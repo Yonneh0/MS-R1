@@ -32,17 +32,27 @@ second, zero-DRAM-cost drafter on top of the resident weights.
 - **q8 KV** (reference unit's config): on this hybrid arch KV reads ≈ 20 KB/token × sparse layers;
   at 32K-context serving that's ~40% of per-token traffic → **-ctk q8_0 -ctv q8_0 ≈ +15–20%
   long-context decode**. Adopt in soak/serving config; tg128 (short ctx) unaffected.
-- t12 vs t8 and KleidiAI b2 rows: filling in via running matrix.
+- **Bench matrix (b1 build e010ee1, manual-verified-solo provenance, med t/s):**
+  | arm | pp512 | pp2048 | tg128 |
+  |---|---|---|---|
+  | k0 (KleidiOFF) t8  | 37.23 | 33.69 | **11.31** |
+  | k0 t12             | 36.01 | 32.69 | 6.50 ⚠ |
+  | k1 (env KleidiON) t8 | 37.09 | 33.62 | 11.19 |
+  | k1 t12             | 35.97 | (drawing) | — |
+  Verdicts so far: **t8 is the serving thread count** — t12 collapses decode −42% (big.LITTLE
+  sync-stall; workers 9–12 land on little cores). GGML_CPU_KLEIDIAI=1 via env ≈ no-op (±1%):
+  the flag is baked at build time; runtime env does not flip it (measured, matches audit).
 - 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. Our 6400@49°C stays the right config.
 
 ## Action queue (order matters; all under bq once matrix frees the board)
-1. `git fetch` upstream in /root/b60/llama.cpp, rebase the 1 MS-R1 build-fix commit onto latest,
-   build **b3** (KleidiAI OFF — decode arm) natively.
-2. `bq run q4-spec-base` — new build, plain tg128 (isolates "new-kernel drift" from spec gains).
-3. `bq run q4-spec-mtp` — llama-perplexity/llama-cli with `--spec-type draft-mtp` (zero extra files).
-4. `bq run q4-spec-dflash` — same with `-m .../dflash2-f16.gguf` + `--spec-type draft-dflash2`
-   (exact flag name per --help on the fresh build; nvprobe confirmed the types exist upstream).
-5. Report: base / +MTP / +DFlash2 t/s + acceptance rates; then soak config = best spec path + q8 KV.
+1. ~~b3 build as spec-unlock prerequisite~~ — MOOT: `--spec-type` verified present in our b1
+   binary (b13501 already contains #33626/#33778/#33695 per spec-mine). b3 demoted to a
+   native-march perf experiment, after spec numbers exist.
+2. `spec-chain.sh` (STAGED on board): plain → `--spec-type draft-mtp --spec-draft-n-max 3` →
+   `-md dflash2-f16.gguf --spec-type draft-dflash2 --spec-draft-n-max 7`, each `bq run`,
+   temp-0 fixed prompt, **byte-identity diff vs plain** (gotcha #25618) + accept-len capture.
+3. Engram-Q8 swap arm (20.27 GB from operator kit) once transferred — accuracy lever, watch tg.
+4. Report: base / +MTP / +DFlash2 t/s + acceptance + identity verdict; soak = best path + q8 KV.
 
 ## Standing correction to row 14
 Desk projection (12–19 t/s) holds for the PLAIN path (11.34 = low end). The serving plan's

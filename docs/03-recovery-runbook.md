@@ -34,7 +34,7 @@ and kernel earlycon. A "dead" box is often just video-path-blind (vendor `linlon
 ## Rung 5 — SPI (LAST RESORT)
 8 MiB QSPI NOR is **1.8 V** — a 3.3 V CH341A programmer KILLS the part. Recovery flashing is a
 bench operation: SOIC-8 clip, 1.8 V adapter, verified image (see `firmware/` for the vendor update
-path + mem profile — ANY flash must be followed by re-applying the 6400 MT/s `mem6000.bin` profile
+path + mem profile — ANY flash must be followed by re-applying the 6400 MT/s `mem6400.bin` profile
 per `firmware/MEM-6400.md`).
 
 ## Never-do list (each has burned or would burn this box)

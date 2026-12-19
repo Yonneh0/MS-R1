@@ -31,7 +31,7 @@ release 2026Q3 asset. Community: EvilOlaf + HeyMeco booted MS-R1 from this tree 
 igorpecovnik bricked his MS-R1 and RECOVERED by reflash (same issue) — brick+recover precedent.
 5 downloads; NOBODY has reported a card in the slot yet. Evidence strength: STRONG (source+reports).
 Risk: MEDIUM — settings reset on flash; hang-with-card cause still unexplained; flash is **1.8 V**
-(README:165 — CH341A needs 1.8V adapter/level-shift; in-firmware `FlashUpdate.efi -dump/-s 7/-f`
+(R1.md §Flash/hardware — CH341A needs 1.8V adapter/level-shift; in-firmware `FlashUpdate.efi -dump/-s 7/-f`
 avoids the programmer entirely; image carries retail-extracted BL1/BL2 so the boot chain matches).
 Do: flash CARD-OUT first via FlashUpdate.efi, verify menu+boot, keep vendor recovery path ready.
 

@@ -61,6 +61,7 @@ MS-R1/
 | 11 | **Generic/newer kernels** | 7.3.9 attempt once broke boot (0-byte initrd) → ESP tooling born; Armbian ships official MS-R1 images (6.18/7.3 lineage incl. `cix` patches) when vendor kernel blocks us | boot-policy.md |
 | 12 | **Thermals/fans** | `/sys/cix_fan/mode` {normal,performance}, 4× acpitz passive@85; full OC load = **46 °C peak** → cooling is NOT our constraint (other unit's 6400-cook was that unit's problem) | BENCH1.txt temp logs |
 | 13 | **Firmware format RE** | solved end-to-end: 0x55AA55AA container @0x100000, typed entries, CDCB block format + `~sum` checksums — validated 15/15 against live flash; open tool (v2.00, CI-built) + C sources in kit | firmware/FLASH-SPEC.md |
+| 14 | **Qwen4-35B-A3B serving (mission endgame)** | desk verdict **GO-WITH-CONDITIONS**: projected decode **12–19 t/s** (weight-traffic-bound, effective-BW anchor 32.6 GB/s derived from 2B canary — 3–4× over the 5 t/s interactive bar); pp512 40–60, TTFT ~10 s @512 (batch-friendly). KV never the constraint: staged model = **32 GB** (20.5 weights + 11.5 PLE shard) → >600 K tokens still fit, keep KV F16. **KleidiAI is prefill +9% / decode −7% on this board → A/B mandatory, likely `GGML_CPU_KLEIDIAI=0` for decode.** Gate protocol + scripts pre-staged for first board window | serve/QWEN4-GATE.md |
 
 ## Kit inventory (never delete)
 

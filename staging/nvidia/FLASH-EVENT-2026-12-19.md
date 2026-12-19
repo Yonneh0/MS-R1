@@ -25,4 +25,15 @@
 - If no toggle: vendor-OS USB stick boot = discriminates firmware-vs-OS (community-proven to boot Q3).
 - Worst case: SPI restore (`r1-spi-backup.bin` md5 `8f5ac387…` X1 + ESP `backup.bin` + fresh `preflash.bin` on ESP) via 1.8 V clip — full rollback path intact, nothing overwritten pre-flash.
 
-**To record once resolved:** whether memconfig 6400 survived (setup memory readout / dmidecode post-boot), PCIe setup form contents (photos from operator), watchdog option existence/name — all feed ENABLE-OPTIONS + docs/06.
+## RESOLUTION (same day)
+Rollback to factory executed successfully (`backup.bin` written — via operator at the console; exact path taken recorded next session — the vendor "shell" apparently accepts arguments after all, contrary to our read). Board verified over SSH: BIOS string back to factory `1.0` (matches BENCH1-era ground truth), BootCurrent=0001 NVMe, 62 GiB / no swap, /root/b60 intact, ESP files intact incl. **preflash.bin (Q3-state SPI dump — second restore point kept)**. Expected casualty: memconfig reverted to **5500** (per MEM-6400:58, `-f` wipes it) → re-apply = `FU.efi -mem mem6400.bin` flow, 90 s, on operator's go.
+
+**Post-mortem (agent-side mistakes, permanent lessons):**
+1. CMD-dialect `startup.nsh` → parse failure + unattended shell stop. (EDK2 = single-line only — already re-logged as trap.)
+2. Arming BootNext while benches ran + card state unconfirmed → operator's routine reboot became an unsupervised flash.
+3. Flashing Q3 while the installed kernel was one generation behind the firmware's validated pair — Q3-KERNEL-PATHS.md existed only AFTER the flash. **New standing rule: firmware events require the paired OS path staged and a recovery stick physically built FIRST.**
+4. Told operator "stick ready" before the raw burn could even start (download still in flight) → wasted a board trip. Verify completion before announcing readiness.
+5. Sent operator hunting in setup menus for toggles whose names I should have grepped from source first (SOC Watchdog / SMMU Enable both findable in-repo in minutes).
+
+**Status of the V100/Q3 thread:** parked with full staged kit — Q3 verified image on ESP, factory + Q3-state SPI dumps, Armbian cix-acpi 6.18.68 ISO downloaded+sha-verified (d3ae1e5a…43720), genuine shell binary, V100-Q3-PLAYBOOK + ARMBIAN-SESSION-PACK runbooks, field-report draft (SMMU-toggle negative result included). Retry = operator-scheduled session, Armbian-first, serial recommended.
+

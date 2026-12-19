@@ -42,27 +42,34 @@ until RESUMED message. This file is the resume state.
   the codeword simply did not fit in 48 tokens. Judge must not call this
   MTP corruption; it is a probe-budget artifact on the PLAIN arm.
 
-## Resume plan (after RESUMED)
-1. Verify board up; check /root/benchruns registry for the interrupted
-   needle-mtp run; remove stale /root/b60/needle/arm-mtp.log + any partial
-   mtp files; confirm no llama running and bq lock free.
-2. Re-run: /root/b60/bq run needle-mtp -- bash /root/b60/needle-mtp.sh arm mtp 8091
-   (nohup + poll pattern; ~5 min).
-3. bash /root/b60/needle-mtp.sh judge → /root/b60/needle/verdict.txt.
-4. Open question for lead: depth-75 truncation. Options: (a) accept as
-   probe-budget artifact (judge flags both-arm truncation, not CORRUPT);
-   (b) supplementary one-off probe at depth 75 with n_predict 96 on the
-   plain arm (~4.5 min) to prove recall headroom. Decide on RESUME.
-5. Report full verdict + all probe transcripts to lead.
+## Judge semantics (v1.4, 6a45b6b — IMPLEMENTED + unit-tested locally)
+- Lead rule implemented: identical truncation pattern in BOTH arms at a depth
+  (both stop_type=limit, answers byte-identical, recall failed both) ⇒
+  TRUNCATED_DEPTHS warning with truncated:true, never CORRUPT.
+- NEEDLE_CORRUPT only when mtp recall fails WITHOUT that explanation
+  (genuine recall failure, identical or divergent answers).
+- Supplementary depth-75 n_predict 96 probe added to `arm` (4th request on
+  the warm instance, outputs a-suppl-*/m-suppl-*; failure does not fail rc).
+  Judge prints SUPPLEMENTARY section + headroom-confirmed line when both
+  arms recall at 96.
+- TIMING block per arm: prompt_n/cache_n/prompt_ms per probe — documents the
+  cache-reuse finding (d25=6603/0/224822ms; d50/d75=516/6134/~18000ms).
+- Unit-tested 3 scenarios (trunc-both⇒OK+warning RC0; genuine-fail⇒CORRUPT
+  RC1; diverge⇒DIVERGE+FIRST_DIVERGENCE RC1). All pass.
+- NOT yet deployed to board (board down per lead; deploy = scp needle-mtp.sh
+  + sed 's/\r$//' after RESUMED).
 
-## Judge semantics implemented (needle-mtp.sh cmd_judge)
-- NEEDLE_CORRUPT: mtp recall fails at a depth NOT explained by identical
-  both-arm truncation, or answers missing.
-- NEEDLE_OK: mtp answers byte-identical to plain at all depths AND mtp
-  recall at all depths (both-arm truncation at a depth => WARNING, recall
-  not certifiable there, not CORRUPT).
-- NEEDLE_DIVERGE: recall OK but answers differ; first-divergence depth.
-- NOTE: judge currently does NOT yet have the both-arm-truncation
-  refinement — it was about to be added when the pause hit. Current judge
-  would emit NEEDLE_CORRUPT for a both-arm-identical truncated depth-75;
-  the refinement + supplementary probe decision above resolves this.
+## Resume plan (after RESUMED)
+1. Deploy: scp serve/needle-mtp.sh → /root/b60/needle-mtp.sh; ssh sed -i 's/\r$//'; bash -n.
+2. Verify board: registry state of interrupted run 20261219T141442Z-needle-mtp;
+   rm stale /root/b60/needle/arm-mtp.log + any partial a-mtp-*; confirm no
+   llama running + bq lock free (if f1-transfer rsync running: expected,
+   serialize behind it only for server START — bq load gate handles it).
+3. Re-run plain arm (gets supplementary probe + determinism re-confirm):
+   nohup /root/b60/bq run needle-plain -- bash /root/b60/needle-mtp.sh arm plain 8090
+4. Run mtp arm: nohup /root/b60/bq run needle-mtp -- bash /root/b60/needle-mtp.sh arm mtp 8091
+5. bash /root/b60/needle-mtp.sh judge → /root/b60/needle/verdict.txt
+6. Report verdict + all transcripts + cache-reuse finding + wall-time artifact
+   note (285s = one-time 6.6K prefill at 29.4 t/s; harness exception to the
+   2-min rule; arms' compute ≤ ~225s worst prefill) to lead. build-b5 gate
+   unblocks once verdict.txt exists.

@@ -96,7 +96,7 @@ case "$cmd" in
         L="$(load1)"; M="$(mempct)"
         note=""
         [ -n "$FP" ] && note="$note foreign_pids:$FP"
-        awk -v l="$L" -v n="$N" -v f="$(( LOAD_FACTOR * 200 / 100 ))" 'BEGIN{exit (l > n*(f/100)*2) ? 0 : 1}' && note="$note load_spike:$L"
+        awk -v l="$L" -v n="$N" -v f="$LOAD_FACTOR" 'BEGIN{exit (l > n*f*2) ? 0 : 1}' && note="$note load_spike:$L"
         awk -v m="$M" -v t="$MEM_MIN_PCT" 'BEGIN{exit (m < t/2) ? 0 : 1}' && note="$note mem_drop:${M}%"
         if [ -n "$note" ]; then
           printf 'SUSPECT %s\n' "$note" >> "$dir/monitor.log"
@@ -106,7 +106,7 @@ case "$cmd" in
     mon=$!
     wait "$child"; rc=$?
     wait "$mon" 2>/dev/null
-    st=valid; [ -s "$dir/monitor.log" ] && st=suspect
+    st=valid; [ "$rc" -ne 0 ] && st=failed; [ -s "$dir/monitor.log" ] && st=suspect
     printf '{"id":"%s","name":"%s","op":"end","exit":%s,"status":"%s","post":{%s},"ended":"%s"}\n' \
       "$id" "$name" "$rc" "$st" "$(snapshot)" "$(date -u +%FT%TZ)" >> "$REG"
     rm -f "$PIDF"

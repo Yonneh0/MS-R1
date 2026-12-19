@@ -19,5 +19,5 @@ Curated from probes/incidents/upstream trackers. Static board facts: `C:\Project
 
 ## Model-adjacent (llama.cpp, affects serving choices)
 - qwen4exp UD-IQ4_XS >40 K ctx stutter on prefix-resume (#34331) → `cache_prompt:false` in soak/serving until resolved.
-- GDN-family spec-decode breaks temp-0 output identity (#31472, open) → needle gates, not byte-diffs, are the acceptance bar for MTP/DFlash serving configs.
+- Spec-decode breaks temp-0 output identity on qwen35moe targets (#31472, open; backend-independent, GDN recurrent-state suspect; divergence persists at 100% acceptance) → needle gates, not byte-diffs, are the acceptance bar for MTP/DFlash serving configs.
 - `LLAMA_MOE_CACHE_IN_GRAPH=1` corrupts qwen4 output with both drafters (#34508) → never set.

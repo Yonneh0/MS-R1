@@ -2,14 +2,20 @@
 
 ## STANDING POLICY (session-wide)
 1. **Every benchmark runs through `bq`** (bench-guard). A number that doesn't carry a bq run-id
-   and `status=valid` **does not exist** for reporting purposes.
+   and `status=valid` **does not exist** for reporting purposes. Statuses: `valid` (clean exit, no
+   contention), `failed` (non-zero exit — a crashed arm is NEVER citable; added 2026-12-19 after
+   five crashed/hollow runs sat marked `valid`), `suspect` (mid-flight contention flagged).
 2. Never delete run history; wrong runs get `bq invalidate ID reason`.
 3. Citations in docs/README/REPORT must state host + run-id (+ validity) for bench numbers.
+4. **Every arm ≤ 2 minutes; small-model canary ladder FIRST.** Multi-minute arms are scheduled
+   exceptions, documented as such. (Doctrine born the hard way: hours of dead Qwen4 arms read as
+   "spec-decode died" when a 49 s MiniCPM ladder exposed the real mechanics immediately.)
 
 ## Why (incident ledger — read before "just quickly running" anything)
 - **2026-12-19, 35B gate**: botched `nohup` launches left zombie sessions; two `-t 8`
   llama-benches ran **concurrently pinned on the same 8 cores**, poisoning every number
-  (tg 2.04 vs ~30 baseline). A hardware verdict nearly shipped on contention-poisoned data.
+  (tg 2.04 vs ~11.3 clean baseline — measured later; the "~30" figure floating around was the
+  reference unit's, never this board's). A hardware verdict nearly shipped on contention-poisoned data.
   Related traps discovered: hydra parent shells respawn killed children; `pkill -f` patterns
   self-match the ssh session and kill the cleanup chain mid-flight; sshd keeps channels open
   for `&`'d children (needs setsid + full redirection).
@@ -29,6 +35,8 @@ Runs live under `$BQ_RUNS` (default `~/benchruns/<UTCstamp>-NAME/`): stdout.log 
 registry.jsonl holds start/end snapshots (load1, MemAvailable%, si+so/s) + status.
 
 ## Refusal conditions (all loud, exit 75)
+`bq precheck` checks all of these; `bq run` checks load/mem/foreign inline (swap gate lives in
+`precheck` only — run it first on swapful boxes, which ours is not: no swap by design).
 - another bq run holds the lock (single-instance by construction)
 - 1-min load > 0.7 × cores (`BQ_LOAD_FACTOR`)
 - MemAvailable < 10% of total (`BQ_MEM_MIN_PCT`)
@@ -37,6 +45,8 @@ registry.jsonl holds start/end snapshots (load1, MemAvailable%, si+so/s) + statu
   process outside its own subtree (`BQ_FOREIGN_PAT`)
 Mid-flight supervisor (every 10 s) flags SUSPECT (foreign pids / load spike / memory cliff) —
 status of the run records it, so contaminated data is never *accidentally* trusted.
+(The load-spike leg had a float-arith bug that made it dead code until 2026-12-19; repo and
+board versions are now identical — keep them so: board hotfixes get pulled back immediately.)
 
 ## Integration
 Wrap existing harnesses wholesale: `bq run gate-bench -- bash gate-qwen4.sh bench`.
@@ -44,8 +54,13 @@ The gate's internal serialization (sequential draws) is complementary; bq guards
 machine-level exclusivity and the audit trail. For a board under our own full control with
 nothing else running, `bq precheck` first is still mandatory discipline.
 
-## Known-good run of record pending
-The 2026-12-19 35B matrix (manual, post-cleanup) ran contention-free — verified by
-pgrep-evidence at launch — but predates bq; when it completes, register its verdict in
-`serve/QWEN4-GATE.md` with that provenance note explicitly, or re-run it through bq for the
-official record.
+## Runs of record (as of 2026-12-19 late)
+- **Canonical matrix** (b1, manual-solo provenance, pgrep-verified at launch — predates bq; cited
+  with that note): k0t8 pp512 37.26 med / pp2048 33.69 / **tg128 11.31** — see serve/GAP-ANALYSIS.md.
+- **bq-era**: ladder m1/m2 arms; spec arms (`20261219T133*` re-runs after five `131x/132x` IDs were
+  INVALIDATED for hollow capture — the invalidations are in the registry, reason-cited); PSHAPE
+  battery (psh-*). Anything citing a `1316*/1325*` ID is citing a dead run: values were rescued
+  from output tails, but the ID is not citable.
+- Lesson baked into tooling: exit-awareness (`failed`) exists because rc was swallowed twice
+  (hollow captures + a `llama-cli` args-usage death with rc=0 via pipe — check the `.err`, not
+  just the summary line).

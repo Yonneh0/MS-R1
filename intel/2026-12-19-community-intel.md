@@ -7,7 +7,7 @@ Repos live and current as of fetch. This is the standing watch-file; append date
 full 6400 (dficlk 800 MHz ✓ — same as our board) yet STREAM **caps at ~44 GB/s because `ci700_gclk0`
 is fixed at 1.5 GHz**. Raising it to 1.7 GHz → **48 GB/s**; ≥1.8 GHz → watchdog resets **under GPU
 load** (CPU-only survived 1.8 GHz — voltage doesn't follow; our llama.cpp use is CPU-only: extra
-headroom). Our board verified 2026-12-19: `ci700_pll=1.5 GHz, ci700_gclk0=1.5 GHz` — and our
+headroom). Our board verified 2026-12-19 (output not archived — re-grab into firmware/post-oc/): `ci700_pll=1.5 GHz, ci700_gclk0=1.5 GHz` — and our
 measured ceiling is 44.22 GB/s. **The next bandwidth lever is the fabric clock, not DDR rate.**
 
 ## Corruption class: first real FIX exists (not just workarounds)

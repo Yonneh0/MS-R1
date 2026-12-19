@@ -10,23 +10,13 @@ Another MS-R1 measured **32 t/s base / 40 MTP** — and that unit is handicapped
 6500 MT/s, with **8-bit KV**. Our board: 6400 @ 49 °C peak. So we sit ~3× under a *hot* sibling —
 the gap is software, and this analysis localizes it exactly.
 
-## Root cause found: our build line is too old to use the model's own speed features
-Evidence (board probe 2026-12-19):
-1. `/root/b60/llama.cpp` HEAD = **b13501** + 1 MS-R1 build-fix commit. `strings` of our
-   llama-server: **zero** `dflash`/`draft-mtp` matches → this build line cannot spec-decode.
-2. **The MTP heads are already in our GGUF**: `qwen4exp.nextn_predict_layers` + `nextn` tensors
-   present in Qwen4-35B-A3B-UD-IQ4_XS-00001 — built-in MTP costs zero extra disk.
-3. **DFlash2 drafter already staged**: `/root/b60/models/dflash2-f16.gguf` (801 MB, arch=`dflash`,
-   395M params, full `dflash.*` key set incl. target_layers, block_size, selector_rank). Valid.
-4. Upstream (nvprobe-verified 2026-12-19) carries qwen4 + DFLASH/DFLASH2 `--spec-type` support.
-
-## Why spec-decode specifically fixes OUR 3× (BW-bound math)
-Decode here is weight-streaming-bound. Verifying 8 drafted tokens costs ≈ the same single
-weight pass as 1 token on a BW-bound device → speedup ≈ acceptance length. DFlash2 measured
-**AL ≈ 4.35–4.66** (RadixArk card; lossless: greedy identical, sampling distribution preserved).
-Conservative take at AL≈3 (CPU prompt shapes may accept less): **11.3 → 28–35+ t/s** — lands on
-and likely beats the 32 t/s reference without even touching the base path. MTP heads give a
-second, zero-DRAM-cost drafter on top of the resident weights.
+## ~~Root cause found: build too old to spec-decode~~ — **RETRACTED (CORRECTIONS H8/H4, superseded by measurements below)**
+The `strings` probe missed `--spec-type` because args live in usage text formatting; b1 HAS full
+spec-decode (MTP/dflash2 both RAN same evening). The "28–35+ t/s at AL≈3–4.66" projection is
+likewise retired (CORRECTIONS H8): RadixArk's AL came from CUDA + code/math/json prompt shapes;
+on CPU, verify overhead + prompt-shape-dependent acceptance put us in the +15–32% band (PSHAPE
+below), not 3×. Surviving facts from that section: MTP heads ship inside our GGUF (zero extra
+disk); dflash2-f16 drafter staged and VALID (`target_feature_tap=attn_input` present in-file).
 
 ## Secondary levers (documented, smaller)
 - **q8 KV** (reference unit's config): on this hybrid arch KV reads ≈ 20 KB/token × sparse layers;
@@ -35,22 +25,22 @@ second, zero-DRAM-cost drafter on top of the resident weights.
 - **Bench matrix (b1 build e010ee1, manual-verified-solo provenance, med t/s):**
   | arm | pp512 | pp2048 | tg128 |
   |---|---|---|---|
-  | k0 (KleidiOFF) t8  | 37.23 | 33.69 | **11.31** |
-  | k0 t12             | 36.01 | 32.69 | 6.50 ⚠ |
-  | k1 (env KleidiON) t8 | 37.09 | 33.62 | 11.19 |
-  | k1 t12             | 35.97 | 32.35 | 5.54 ± 1.03 |
+| k0 (KleidiOFF) t8  | 37.23 (true median 37.26, H7) | 33.69 | **11.31** |
+| k0 t12             | 36.01 | 32.69 | 6.50 ⚠ |
+| k1 (env KleidiON) t8 | 37.09 | 33.62 | 11.19 |
+| k1 t12             | 35.97 | 32.35 | 5.54 — **single sample** (2nd run truncated; do not cite ±) |
   Verdicts so far: **t8 is the serving thread count** — t12 collapses decode −42% (big.LITTLE
   sync-stall; workers 9–12 land on little cores). GGML_CPU_KLEIDIAI=1 via env ≈ no-op (±1%):
   the flag is baked at build time; runtime env does not flip it (measured, matches audit).
 - 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. Our 6400@49°C stays the right config.
 
 ## Action queue (order matters; all under bq once matrix frees the board)
-## SPEC-DECODE MEASURED (2026-12-19 13:16Z, bq run 20261219T1316*; cli-regime `[Prompt | Generation]` t/s, -n 128, temp 0, fixed prompt)
+## SPEC-DECODE MEASURED (2026-12-19 13:16Z; cli-regime `[Prompt | Generation]` t/s, -n 128, temp 0, fixed prompt; original bq IDs 1316*/1325* INVALIDATED per H9 hollow-capture — values corroborated by re-run output tails + valid re-runs)
 | arm (Qwen4-35B big8 t8) | gen t/s | vs plain | note |
 |---|---|---|---|
 | spec-plain | 10.4 | — | prompt 34.5 t/s ✓ matrix-consistent; run marked valid but the 22 s ENDs are legit (warm page-cache load) |
-| spec-mtp (`draft-mtp --spec-draft-n-max 3`) | **12.9** | **+24%** | temp-0 identity diff 1681 B vs plain → needle gate before serving (matches upstream #31472: GDN-family spec breaks greedy identity, open bug) |
-| spec-dflash (`draft-dflash2 nmax7`) | 7.1 | **−32%** | ran (ctx_other line is normal fitting) but acceptance ≈ 0 — **upstream #33695 (merged 2026-12-16, `6d44fea`) fixes exactly this**: pre-fix master feeds drafters `hc_mean` instead of trained `attn_mix` taps. Our tree lacks it (ancestry check pending). Upstream post-fix: 51–61% accept on code/math. Also per #34109 (ARM64 M5 Pro, same model): use **n-max 3**, not 7. |
+| spec-mtp (`draft-mtp --spec-draft-n-max 3`) | **12.9** | **+24%** | temp-0 identity diff 1681 B vs plain → needle gate before serving (upstream #31472 open: spec breaks temp-0 identity on qwen35moe targets — GDN recurrent-state/batch numerics suspect, backend-independent; qwen4exp untested there, our diff is the first datapoint) |
+| spec-dflash (`draft-dflash2 nmax7`) | 7.1 | **−32%** | NOT an acceptance≈0 or missing-patch story — PSHAPE below: prose-shape low accept × n7 verify cost. #33695 tap fix CONFIRMED PRESENT in our tree (ancestry-probed). #34109 rule confirmed: **n-max 3, not 7**. |
 ## MiniCPM5 canary ladder (2026-12-19 13:25Z, bq lad-m*; every arm ≤ 45 s — the canary-first doctrine in practice)
 | arm | gen t/s | verdict |
 |---|---|---|

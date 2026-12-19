@@ -75,3 +75,7 @@ is already config-enabled; HeyMeco 2026Q3 removes both provable firmware blocker
 I/O-window bridge drop) and has community-verified MS-R1 boots. The unexplained pre-OS hang with
 the card present is the residual risk; UART capture or a card-in test on the new image is the
 decisive next step.
+## BANDWIDTH ACCEPTANCE BAR (operator, 2026-12-19)
+Usable = sustained >= Gen3-x4 (~3.5 GB/s). V100 is PCIe3-only; below x4 nothing is usable.
+Full-model stream math (20.5 GB): x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s one-time loads; expert-offload configs pay per token.
+Consequence: PRC0 x8 (7.9 raw) = comfortable. PRC1 M.2 riser x4 = marginal pass (resident-weights-only). TB-host-chip chains (~2.2-2.8) = FAIL the bar (documented in ../usb4-tb/USB4-TB-EGPU.md).

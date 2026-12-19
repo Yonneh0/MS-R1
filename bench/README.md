@@ -71,3 +71,6 @@ nothing else running, `bq precheck` first is still mandatory discipline.
 - Deadman `rm startup.nsh` must be line 1 (it was, but the entry ordering made it moot after the reset).
 - Vendor ssh PATH lacks /usr/sbin but efibootmgr lives at /usr/bin/efibootmgr; a login shell (`sh -lc`) is needed. CR gotcha: sed 's/\r\$//' fails on CRLF from pwsh here — use `tr -d '\r'`.
 - After any deadman cycle: verify nsh GONE + BootOrder sane + BootNext absent, and state it from measured output only.
+
+## BENCH BAN (active, 2026-12-19, operator order stated four times)
+NO Qwen4/llama.cpp benchmarks, model loads, or on-board builds on R1 until the operator explicitly releases the ban. All queue assets below stay PRE-BUILT AND UNRUN. halt-benches.sh = parent-first killdown for a running queue; finreg pattern = invalidate dangling runs with honest reason. Agents carry hard-stop ACKs; reactivation requires the operator's stated release.

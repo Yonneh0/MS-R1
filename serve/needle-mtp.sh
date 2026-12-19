@@ -362,6 +362,7 @@ cmd_judge() {
   local stop_p stop_m trunc_p trunc_m trunc_both
   local corrupt_depths="" div_depths="" trunc_depths="" both_fail_depths=""
   local plain_fail="" plain_fail_pre="" first_div="" missing="" verdict="" reason=""
+  local eff_div="" rule_note="" harness_suspect=""
   local a
 
   : > "$bodyf"
@@ -492,21 +493,57 @@ cmd_judge() {
     tline_mtp="$tline_mtp d$d=$(meta_num "$ND/m-mtp-$d.txt" prompt_n)/$(meta_num "$ND/m-mtp-$d.txt" cache_n)/$(meta_num "$ND/m-mtp-$d.txt" prompt_ms)"
   done
 
+  # ---- lead pre-registered supplementary decision layer (2026-12-19) ----
+  # sp_rec/sm_rec = depth-75 recall under adequate budget (n_predict 96):
+  #   rule 1: BOTH arms retrieve => 48-token depth-75 answer drift is
+  #           truncation-induced wording drift => WARNING, not verdict-driving.
+  #   rule 2: MTP fails depth-75 content with adequate budget while plain
+  #           retrieves => NEEDLE_DIVERGE (NO-GO signal; dflash arm follows).
+  #   rule 3: BOTH arms fail at 75 => harness-suspect (ctx construction);
+  #           fix and re-run once; do not certify.
+  eff_div="$div_depths"
+  rule_note=""
+  if [ "$sp_rec" = yes ] && [ "$sm_rec" = yes ]; then
+    if [ -n "$div_depths" ]; then
+      eff_div=$(printf '%s' "$div_depths" | tr ' ' '\n' | grep -vx 75 | tr '\n' ' ')
+      if [ -z "$(printf '%s' "$eff_div" | tr -d ' ')" ]; then
+        rule_note="RULE-1: symmetric suppl-75 retrieval (both arms) — 48-token depth-75 drift demoted to WARNING (truncation wording drift)"
+      else
+        rule_note="RULE-1: symmetric suppl-75 retrieval — depth-75 drift demoted; residual divergence remains verdict-driving"
+      fi
+    else
+      rule_note="RULE-1: symmetric suppl-75 retrieval (both arms) — no 48-token drift"
+    fi
+  elif [ "$sp_rec" = yes ] && [ "$sm_rec" = no ]; then
+    rule_note="RULE-2: MTP fails depth-75 content with adequate budget (suppl-96) while plain retrieves — NEEDLE_DIVERGE / NO-GO signal; dflash arm required"
+    eff_div=" 75"
+    first_div=75
+  elif [ "$sp_rec" = no ] && [ "$sm_rec" = no ]; then
+    harness_suspect=yes
+    rule_note="RULE-3/HARNESS-SUSPECT: both arms fail suppl-75 — ctx-construction bug per lead rule; fix and re-run once; do not certify"
+  else
+    rule_note="ANOMALY: plain suppl-75 failed while MTP retrieved — baseline anomaly, lead review"
+  fi
+
   if [ -n "$missing" ]; then
     verdict=NEEDLE_CORRUPT; reason="probe answers missing — cannot certify"
   elif [ -n "$corrupt_depths" ]; then
     verdict=NEEDLE_CORRUPT; reason="mtp recall failed at depth(s):$corrupt_depths without an identical-truncation explanation (planted codeword absent from mtp answers)"
-  elif [ -z "$div_depths" ]; then
-    verdict=NEEDLE_OK; reason="mtp answers identical to plain at all depths; recall ok"
+  elif [ -z "$(printf '%s' "$eff_div" | tr -d ' ')" ]; then
+    verdict=NEEDLE_OK; reason="mtp answers identical to plain at all verdict-driving depths; recall ok"
   else
-    verdict=NEEDLE_DIVERGE; reason="answers differ at depth(s):$div_depths (first divergence depth $first_div)"
+    verdict=NEEDLE_DIVERGE; reason="answers differ at verdict-driving depth(s):$eff_div"
   fi
 
   {
     printf '# needle-mtp verdict — %s\n' "$(ts)"
     printf 'VERDICT: %s\n' "$verdict"
     printf 'REASON: %s\n' "$reason"
-    [ -n "$first_div" ] && printf 'FIRST_DIVERGENCE: depth %s\n' "$first_div"
+    if [ -n "$(printf '%s' "$eff_div" | tr -d ' ')" ]; then
+      printf 'FIRST_DIVERGENCE:%s\n' "$eff_div"
+    fi
+    [ -n "$rule_note" ] && printf 'RULE: %s\n' "$rule_note"
+    [ -n "$harness_suspect" ] && printf 'HARNESS-SUSPECT: do not certify — lead rule 3 (ctx construction; fix and re-run once)\n'
     [ -n "$trunc_depths" ] && printf 'TRUNCATED_DEPTHS:%s (truncated:true — both arms hit the n_predict=%s cap identically; recall not certifiable at that budget, see SUPPLEMENTARY)\n' "$trunc_depths" "$PROBE_TOKENS"
     [ -n "$plain_fail" ] && printf 'WARNING: plain-arm recall failed at depth(s):%s (baseline anomaly)\n' "$plain_fail"
     [ -n "$both_fail_depths" ] && printf 'WARNING: recall failed on BOTH arms at depth(s):%s (baseline+candidate; outputs differ)\n' "$both_fail_depths"

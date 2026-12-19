@@ -63,6 +63,38 @@ needle-mtp.sh changes) — worktree == HEAD == tested state (diff 0 lines).
   dflash==plain⇒CERTIFIED yes (verdict unaffected); dflash differs⇒CERTIFIED
   no. All green. NOT yet deployed to board (deploy = scp + sed after BOARD-BACK).
 
+## STAGED COMMANDS — run verbatim on BENCH-CLEAR (verified against HEAD 4a7f2ff)
+Board state per lead: factory firmware restored, BIOS 1.0, mem 5500-reverted
+(expected), /root/b60 + ESP intact. Bench release GATED on operator — do not
+touch the board before BENCH-CLEAR.
+
+CMD 1 — invalidate the dangling run (bq invalidate ID REASON syntax confirmed
+against repo bench/bq line 133-137):
+  ssh -i C:\Users\Yonneh\.ssh\id_ai root@10.255.0.2 "/root/b60/bq invalidate 20261219T143034Z-needle-plain operator-reboot-mid-run-for-BIOS-flash"
+
+CMD 2 — deploy HEAD scripts (board currently has v1.4-era needle-mtp.sh; v1.5
+dflash contingency exists only in git) + verify board state in one shot:
+  scp -i C:\Users\Yonneh\.ssh\id_ai C:\Projects\MS-R1\serve\needle-mtp.sh root@10.255.0.2:/root/b60/needle-mtp.sh
+  scp -i C:\Users\Yonneh\.ssh\id_ai C:\Projects\MS-R1\serve\needle-probe.py root@10.255.0.2:/root/b60/needle/probe.py
+  ssh -i C:\Users\Yonneh\.ssh\id_ai root@10.255.0.2 "sed -i 's/\r$//' /root/b60/needle-mtp.sh /root/b60/needle/probe.py; bash -n /root/b60/needle-mtp.sh && python3 -m py_compile /root/b60/needle/probe.py && echo DEPLOY-OK; pgrep -ax llama-server; ls /root/b60/needle/; tail -2 /root/benchruns/registry.jsonl"
+  CONTINGENCY: if ls shows no mtp-ctx.txt (14:08 generation lost), run
+  ssh ... "bash /root/b60/needle-mtp.sh gen" before CMD 3.
+
+CMD 3 — launch plain arm (detached; poll arm-plain.status + a-suppl-plain-75.txt):
+  ssh -i C:\Users\Yonneh\.ssh\id_ai root@10.255.0.2 'nohup /root/b60/bq run needle-plain -- bash /root/b60/needle-mtp.sh arm plain 8090 > /root/b60/needle/bq-plain.out 2>&1 < /dev/null & echo BG-PID=$!'
+
+THEN (same pattern, after each arm's status file appears):
+  CMD 4 — mtp arm:    ... bq run needle-mtp   -- bash /root/b60/needle-mtp.sh arm mtp 8091  (> bq-mtp.out)
+  CMD 5 — dflash arm: ONLY if rule-2 fires (MTP fails depth-75 content with
+          adequate suppl budget while plain retrieves):
+          ... bq run needle-dflash -- bash /root/b60/needle-mtp.sh arm dflash 8092 (> bq-dflash.out)
+  CMD 6 — judge: ssh ... "bash /root/b60/needle-mtp.sh judge"  → /root/b60/needle/verdict.txt
+  CMD 7 — report verdict + all transcripts + cache-reuse finding + wall-time
+          artifact note to lead (unblocks build-b5).
+Expected timing: ~5-6 min/arm (one-time 6.6K prefill ~225s dominates; probes
+2-4 near-free via KV cache reuse). If bq marks a run "suspect": own 8-thread
+load > 0.7x12 threshold — explain, not contention (board verified quiet pre-run).
+
 ## Resume plan (after BOARD-BACK — board was manually flashed by operator, NOT a crash)
 Context: 14:36 UTC board went dark mid plain-arm re-run (bq 20261219T143034Z-
 needle-plain, probe-25 prefill 92%). Lead: operator reboot consumed armed
@@ -74,8 +106,9 @@ verification results + resume order.
 2. Verify board: registry clean, no llama procs, bq lock free, v1.2 plain
    artifacts intact (a-plain-{25,50,75}.txt, m-plain-*, arm-plain.status
    wall=285s — should have survived; the 14:30 re-run died before overwriting).
-3. Re-run plain arm (v1.4, gets a-suppl-plain-75.txt + determinism re-check):
-   nohup /root/b60/bq run needle-plain -- bash /root/b60/needle-mtp.sh arm plain 8090
+3. Re-run plain arm (redeploys HEAD script first; gets a-suppl-plain-75.txt
+   + determinism re-check): nohup /root/b60/bq run needle-plain -- bash
+   /root/b60/needle-mtp.sh arm plain 8090
 4. Re-run mtp arm: nohup /root/b60/bq run needle-mtp -- bash /root/b60/needle-mtp.sh arm mtp 8091
    NOTE: the v1.2 mtp arm had actually COMPLETED (rc=0 wall=294s, 14:19:46) but
    its answer files were deleted by my post-pause cleanup — re-run regenerates

@@ -1,0 +1,79 @@
+# MS-R1 Video-Stack Forensic Audit — Type-C Alt-DP / linlon-dp
+
+Auditor: video-mine (subagent) · 2026-12-19 · Board R1 `10.255.0.2`, kernel `6.6.10-cix-build-generic`
+Method: READ-ONLY ssh, 6 probes. No module load/unload, no kills, nothing written to the board. All cites = command+output or file:line.
+
+## 0. VERDICT (one line)
+Video was **never disabled by config — it was never enabled**, and the only way to enable it (reload `linlon_dp`) **oopses the kernel and force-reboots** (pstore-proven). `linlon_dp` ships `enable_fb=N` (driver default; no config overrides it) so the 5 DP cards create **no framebuffer**; separately the display manager was masked (Dec 17) and the Type-C path now also fails at **firmware/link level** (BIOS HDMI-only; live DP link `chanel_eq_ok[0]`).
+
+## 1. TIMELINE RECONSTRUCTION
+**bash_history is NOT the goldmine for video** — neither `/root/.bash_history` (85 ln) nor `/home/yonneh/.bash_history` (230 ln) contains ANY `modprobe/rmmod/linlon/trilin/mali/drm/fbcon/nomodeset/edid/enable_fb/blacklist/7.3` command (probe6 P6A; only `apt install htop/nvtop/git`, `apt upgrade`). The fumbling left **no shell trace**; artifacts live in pstore + dpkg.log + file mtimes + systemd symlinks:
+- **≤2026-09-23** earliest retained journal boot (`mini-localhost`).
+- **2026-12-16 12:06** boots resume; `linlondp enable fb is 0` already present (P5E) → enable_fb=N predates the repair.
+- **2026-12-17 15:09** `gdm.service`→`/dev/null` (masked); **17:14** `display-manager.service`→`gdm3.service` symlink + `Xsession.d` touched (P6D) — display-manager fumbling.
+- **2026-12-17 18:11→22:50** 7.3.9 saga (dpkg.log, P6C): `linux-modules-7.3.9+deb14` not-installed; `linux-image-7.3.9-cix-build-mainline73` installed→**purged the same second** (the "0-byte initrd" break, README.md:63); `linux-image-7.3.9-cix-r1`+headers **installed 22:48–22:50, still `ii`** — but **no /boot image, no /lib/modules** (S3): orphaned packages.
+- **2026-12-18** recovery: `fstab.bak-20261218-141854`, `initrd.img` rebuilt 14:17, `power.conf`/`r1-power.sh`/`cix-fan-policy.sh` `.bak-20261218-192933` (P2G/P3F) — **power/fan/fstab only, NOT video**.
+- **2026-12-18 20:24 CST** (`[2026:12:18 12:24:42]`) **`rmmod linlon_dp` → kernel oops → CIX DST forced reboot** (pstore, §2). ← the "enabling video crashed the board" event.
+- **2026-12-19** EFI toolkit refreshed 17:14–17:26 (`/boot/efi/EFI/UPD`); clean reboot 17:30; current boot 17:33. Hostname `mini-localhost`→`R1` at Dec17 14:58.
+- **2026-12-19 ~20:56 CST (live, during audit)** Prechen plugged: DP-3 HPD Unplugged→Plugged then **link-EQ failure** (§4).
+
+## 2. CRASH SIGNATURE — FOUND (verbatim, pstore)
+`/var/lib/systemd/pstore/dmesg-ramoops-0` ("Oops#1") + `dmesg-ramoops-1` ("Panic#2"), Dec18 20:24, 6.6.10 (Tainted G S O):
+```
+modprobe Call trace: [2026:12:18 12:24:42] t≈8418s
+  __clk_put+0x34/0x158        <- faulting instr (Code: ... (f9000020))
+  clk_put <- devm_clk_release <- release_nodes <- devres_release_group
+  component_master_del+0xb0/0xb8
+  linlondp_platform_remove+0x20/0x30 [linlon_dp]
+  platform_remove <- device_remove <- driver_detach <- bus_remove_driver
+  driver_unregister <- platform_driver_unregister
+  linlondp_platform_driver_exit+0x18/0x13ac [linlon_dp]
+  __arm64_sys_delete_module   <- rmmod / delete_module(2)
+---[ end trace ]---  ->  dst: set_reboot_reason 0x61; handle_ap_reset "reboot now!"
+```
+**Mechanism:** bad/second `clk_put` in the linlon-dp **remove** path (`component_master_del`→devres) on module unload. **REPRODUCIBLE by mechanism** (trace captured verbatim on the running kernel); **NOT re-run** (prohibited + would brick the live benchmark). The **journal has no oops** — the DST forced-reboot prevented a journald flush, so pstore/ramoops is the authoritative record (P3A `console-ramoops-0` = a *clean* shutdown, for contrast).
+
+## 3. CURRENT STATE TABLE (P1-S6/S8, P3-P3C/D, P5-B/C/D)
+| item | value | source |
+|---|---|---|
+| DRM cards | **5, all `linlondp`** (CIXH5010:00-04 KMS + CIXH502F:00-04 DPTX) | S6 |
+| card0/1/4 | DP-1/2/4 **disconnected** | S6 |
+| card2 | eDP-1 disconnected (panel path; CIXH5040 edp-panel) | S6/P3A |
+| **card3** | **DP-3 connected + enabled** = Type-C Alt-DP (Prechen) | S6 |
+| fb0 | **`efi-framebuffer.0`** (EFI VGA) 1920x1080 32bpp — **the ONLY fb** (`/proc/fb`=`0 EFI VGA`) | P3C |
+| fbcon/console | fbcon on fb0(EFI); consoles tty0(EFI)+ttyAMA0(serial) | P3C |
+| mali | CIXH5000:00 present (kbase r53p0, compute); **`mali-dp` BLACKLISTED + not loaded → NOT a card** | P2B/P3D |
+| loaded mods | linlon_dp, trilin_dpsub, drm_display_helper(←trilin), mali_kbase — all refcount 0 | S8/P3D |
+| **enable_fb** | **`linlon_dp enable_fb=N`** (`-rw-r--r--`); **no config sets it** (cmdline/modprobe.d/initramfs clean) → driver default | P5A |
+| trilin params | aux_timeout_ms=50, power_on_delay_ms=4 (defaults) | P3D |
+| CMA | 655360k total / **632460k free** — not a mem issue | S7 |
+| display mgr | gdm/gdm3 **masked**, lightdm disabled, display-manager→gdm3(masked), cix-check-display disabled; **no weston/Xorg** | P2H/P6D |
+
+## 4. WHY "DISPLAY VANISHES AFTER LOADING" (live mechanism)
+Prechen plugged → DP-3 reads `connected/enabled` (stable ×12/60s, P5B) and EDID 2560x1440 reads, **but** dmesg (P5C) shows the real failure:
+`trilin-dptx-cix CIXH502F:03 … hpd Unplugged→Plugged … link status:[1] but ignore now … [ERROR] clock_recovery_ok[1], chanel_eq_ok[0]` = **DP channel-equalization / link-train FAILS** → connector up, no stable video link → image vanishes. Compounding: continuous `usb usb14-port1: Cannot enable. Maybe the USB cable is bad?` (monitor's USB hub over the same Type-C cable) → **signal-integrity/cable suspect**. typec port0 = host/source, partner present (P5D). Matches operator: BIOS-now-HDMI-only ⇒ path degraded at firmware/link level, not a Linux config.
+
+## 5. WHY-DISABLED VERDICT
+**No blacklist disabled the active path.** `linlon/trilin/dptx` are NOT blacklisted and ARE loaded; the only video blacklists are `mali-dp`+`drm_{vram,shmem,ttm}_helper`+`pl111_drm` (blacklist.conf:433-470) and old-PCI-fb (fbdev-blacklist.conf) — **none is the Type-C DP path**. Effective "disabled" state = **`enable_fb=N` (driver default, never enabled by any config)** + **no framebuffer created** + **the rmmod-to-enable path oopses** (attempts abandoned) + **display-manager masked (Dec17, GUI layer)** + **firmware/link-level Type-C degradation**. I.e. *"it just never came back"* — compounded by a crash-on-reload bug, not a deliberate disable. (Answers "crashes-now vs never-re-enabled": **both** — never enabled, AND enabling-now crashes.)
+
+## 6. SAFE ENABLEMENT LADDER (zero-brick; RUNG 1 = document-only, await green-light)
+- **R0 (done, read-only):** state above. *Obs:* DP-3 connected but link-EQ fails; enable_fb=N; only EFI fb.
+- **R1 — COLD BOOT w/ Prechen in Type-C, watch BIOS/POST video** (vs HDMI). *Distinguishes:* BIOS-shows ⇒ hardware/PD/mux/link OK at firmware ⇒ pure-Linux problem (go R2+); BIOS-HDMI-only ⇒ firmware/hardware/cable path dead ⇒ no Linux fix. **DOCUMENT ONLY — do not reboot until benchmark done + lead green-light.**
+- **R2 — reseat/swap cable, replug Prechen, watch dmesg HPD+link** (physical, safe). *Obs:* does `chanel_eq_ok` go 1 / a mode get set? Transient-flap vs persistent-EQ-fail; rules out bad cable.
+- **R3 — config-only, REBOOT (never rmmod):** write `/etc/modprobe.d/linlon-dp.conf` → `options linlon-dp enable_fb=Y`; reboot (clean shutdown avoids the buggy remove path — cf. clean `console-ramoops-0`). *Obs:* `enable_fb=Y`, dmesg `enable fb is 1`, `/proc/fb` gains a card3 DRM fb, fbcon binds → console on DP **iff** link trains (R2) & firmware OK (R1). Needs the same reboot green-light.
+- **R4 — modeset test (only if R3 fb exists, no image):** `modetest`/CIX `linlondp_cv_unit` on the **already-loaded** card3 (no reload). *Obs:* test-pattern on monitor.
+- **R5 — GUI (optional, orthogonal):** unmask gdm3/display-manager only if a desktop is wanted (was masked Dec17).
+- **AVOID — BRICK PATH:** never `rmmod/modprobe -r linlon_dp` (or reload trilin/dptx): remove-path oops → DST force-reboot (§2). Also don't load `mali-dp` (blacklisted, not the path).
+
+## 7. OPEN QUESTIONS (≤3)
+1. **Cable/connector known-good?** `usb14 … bad cable` + DP `chanel_eq_ok[0]` both implicate signal integrity on that Type-C cable/port — a verified DP-alt-mode cable or a second port separates cable vs board PHY/retimer.
+2. **When did BIOS regress to HDMI-only** — before or after the Dec17-18 7.3.9 recovery/flash (FlashUpdate/mem6400 reflash Dec19)? Pins whether an NVRAM/firmware event caused the firmware-level Type-C loss.
+3. **Where did the enable attempts run?** Nothing in any bash_history and no surviving script unloads the DP modules — interactive root shell (history unflushed) or a since-deleted script? Confirms rmmod-oops is the only crash mechanism vs other (mali-dp/modeset) attempts.
+
+## 8. EVIDENCE-SOURCE COVERAGE (all 10)
+1 `/root/.bash_history` — **EMPTY of video** (85 ln; only apt). +`/home/yonneh` (230 ln) EMPTY of video. 2 modprobe.d/modules-load/modules — **no video blacklist in /etc**; `/lib/modprobe.d/blacklist.conf:470 blacklist mali-dp` (+drm helpers), `fbdev-blacklist.conf`=old PCI fb only. 3 `/boot` — single 6.6.10 kernel, **no 7.3.9 image, no .bak config**; `/boot/config`==`build/.config` (diff empty). 4 journal — **persists** (Sep23→now); **NO crash** (ramoops false-positives only); crash is in **pstore**. 5 services/ps/bin — **no DM/compositor** (gdm masked, no weston/Xorg); modetest present. 6 card map — 5×linlondp, card3-DP-3=Type-C, fb0=EFI-VGA, mali-dp blacklisted. 7 CMA — 632M/640M free, **not a factor**. 8 module params — **`enable_fb=N`** (the knob), trilin defaults. 9 hung/modetest — **none** (no blocked tasks; load=LLM bench). 10 local repo — README.md:63 (7.3.9 boot-break); **git has NO video/drm/mali commits**; `staging/dp/`=fb0-shot.py+103B png only; `firmware/`=flash/mem docs, no video-recovery doc.
+## OPERATOR CONSTRAINT + BOUNCE CHECKLIST (post-audit)
+- Console is status/monitoring only: pin 1920x1080 (video=DP-3:1920x1080 if cmdline used). No 4K/2560 framebuffer memory reservation.
+- STAGED NOW (boot-time effect only): /etc/modprobe.d/linlon-fb.conf = options linlon_dp enable_fb=Y. Runtime sysfs echo Y accepted but NO fb created (probe-time param; harmless). NEVER rmmod linlon_dp (pstore-oops-dec18.txt = proof).
+- BOUNCE CHECKLIST: (1) matrix collected; (2) cp initrd backup; (3) check if linlon_dp in initramfs -> update-initramfs -u; (4) efibootmgr snapshot (Boot0001=NVM e is BootCurrent; vendor chain, no grub); (5) COLD boot w/ Prechen+HDMI both attached, operator watches which port BIOS paints; (6) post-boot: ls /sys/class/graphics (expect fb1+ on linlon cards), fbcon target, chanel_eq_ok in dmesg; (7) if warm-plug link EQ still fails but cold-boot trains -> policy: Type-C console = connect-at-boot device.
+- Open Qs to operator: BIOS HDMI-only regression timeline vs Dec17-18 recovery; known-good DP-alt-mode cable test.

@@ -70,6 +70,7 @@ reset at the same point:
 | `nomodeset` | no change |
 | `panic=-1 nomodeset` | no change (no panic screen ever appears) |
 | `systemd.unit=multi-user.target` (GRUB edit) | no effect before the reset |
+| UEFI setup: "SMMU Enable" toggled both ways (System Manager → SoC Configuration), save, reboot | **no change** — identical reset in both states |
 
 Caveat on the table: we have not independently photographed the GRUB menu to confirm which entry
 booted, so the negative results assume the edits took effect.

@@ -28,8 +28,17 @@ running **in irq/softirq context** (capture lines 333-353: pid 349, cpu11, `__do
 then the vendor `dst` black-box dump runs and forces the reset: `set reboot reason 0x61` ->
 `reboot now!` (lines 566-568). The hard-lockup detector is disabled (-19) on this kernel
 (Mechanism section above), so these are **panic-path** deaths, not watchdog resets.
-Operator/lead read: **vendor-kernel console deadlock** - a **separate bug class** from the
-Q3-era tzgt/mali NULL-deref loop above.
+~~Operator/lead interim read: vendor-kernel console deadlock - a separate bug class~~
+**CORRECTED by full decode (OOPS-DECODE-DEC20.md §6, instruction-level): ONE bug class.**
+The `console_flush_all/vt_ioctl` tail is an NMI-backtrace BYSTANDER (cpu11 doing a normal
+console ioctl when the panic NMI arrived) - panic-path console output in a dying context,
+not a deadlock. The capture's single fault is the **same kbase power-model NULL-deref**:
+`-517` power-model recalc -> `IPA init failed` -> `Continuing without devfreq` -> ~8 ms later
+`sky1_power_model_work_handler` fires `kbase_get_real_power_locked+0xc8`, faulting insn
+`(f9400ac2)` = `LDR x2,[x22,#0x10]` with x22=0 -> VA 0x10 exactly -> Oops -> panic ->
+`dst` blackbox reset (`reboot reason 0x61`), total -517->reset ~4.5 s. Trigger is the
+boot-time init-failure path itself; display hotplug ruled out (zero connector events in the
+full ring).
 
 **What the same capture also shows (recorded as captured, line-cited):** ahead of the panic
 window the console ring holds a mali CIXH5000 power-model failure - `recalculation of power
@@ -41,13 +50,14 @@ model ... returned error -517`, `IPA initialization failed`, `Continuing without
 not syncing: Oops: Fatal exception` (line 221) and the panic-notifier chain (lines 502-550;
 525-528 `dst::ap_panic_notify`). The hardware string reads `MS-R1/P1WSB, BIOS 1.0 11/17/2026`
 (lines 29, 356); board state per operator = factory 1.0 restored
-(serve/NEEDLE-MTP-CHECKPOINT.md:67; FLASH-EVENT RESOLUTION). The DMI "1.0" matches the
-factory-restored state; the 11/17/2026 date field is unexplained - recorded as-is, not
-reconciled here.
-
-**Status of the two reads:** one boot generation is captured; the tail signature above is what
-the operator keyed on (console-deadlock class). Whether the mali kbase preamble recurs in every
-micro-boot of the storm - and therefore whether this is the same kbase power-model path as the
-Q3 loop or a distinct console-deadlock class - is not settled by this single capture. Next step
-if it matters: on the next storm, `journalctl -b -1` + a `tzgt` grep per boot (does the evening
-boot carry the Q3-era `Error -19 getting thermal zone 'tzgt'` line or not?).
+(serve/NEEDLE-MTP-CHECKPOINT.md:67; FLASH-EVENT RESOLUTION).
+**DMI date RESOLVED:** `11/17/2026` is a Q3-generation build date (repo tag: 2026Q3 commit
+11/16, vendor build lands 11/17) - the micro-boot storm ran on the operator's Q3 RE-FLASH
+("BIOS update failed"), which produced the identical kbase crash-loop signature; the operator
+then restored factory (post-restore boot 00:43 CST reads `1.0 / 10/25/2025`, verified twice).
+Consistent firmware matrix from all captures: factory 10/25/2025 = no kbase crash (dec18
+2h20m uptime + dec19 daytime boots); Q3-generation = crash loop; **0429 (April 2026) = the
+unfilled matrix cell** and the staged surgical `-s ... 7` target.
+**Open (bounded):** tzgt line absent from the dec20 ring, but the ring window (ends 4.187 s)
+predates where the analogous thermal message sits on dec18 (4.327 s) - inconclusive either way;
+settles with first post-flash boot greps (canary list in OOPS-DECODE-DEC20.md §5).

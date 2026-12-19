@@ -1,0 +1,1115 @@
+﻿Oops#1 Part1
+<6>[    2.626505] [pid:298,cpu1,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk2: set rate = 270950400, get rate = 270950399
+<6>[    2.626596] [pid:298,cpu1,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk3: set rate = 316108800, get rate = 316108799
+<6>[    2.626717] [pid:298,cpu2,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk4: set rate = 800000000, get rate = 800000000
+<6>[    2.626827] [pid:298,cpu2,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk5: set rate = 48000000, get rate = 48000000
+<6>[    2.628058] [pid:278,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_edp_phy_register][info]end
+<6>[    2.628155] [pid:278,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.628208] [pid:278,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:01: succeed register hdcp misc device.
+<6>[    2.628295] [pid:278,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_init_config][info]init hpd high is 0
+<6>[    2.628541] [pid:278,cpu10,(udev-worker)]linlondp CIXH5010:01: bound CIXH502F:01 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.629580] [pid:278,cpu11,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:01 on minor 1
+<6>[    2.631190] [pid:310,cpu1,(udev-worker)]r8127 0000:01:00.0: Adding to iommu group 2
+<6>[    2.631361] [pid:310,cpu1,(udev-worker)]r8127 Ethernet controller driver 11.015.00-NAPI loaded
+<6>[    2.631410] [pid:310,cpu1,(udev-worker)]r8127 0000:01:00.0: enabling device (0000 -> 0003)
+<6>[    2.632404] [pid:278,cpu11,(udev-worker)][drm] Found ARMCHINA Linlon-D60 version r0p0
+<6>[    2.632495] [pid:278,cpu11,(udev-worker)]linlondp_parse_acpi node.name=pipeline@0
+<6>[    2.632498] [pid:278,cpu11,(udev-worker)]linlondp_parse_acpi pipeId=0, n_pipelines=2
+<6>[    2.632500] [pid:278,cpu11,(udev-worker)]linlondp_parse_acpi node.name=pipeline@1
+<6>[    2.632503] [pid:278,cpu11,(udev-worker)]linlondp_parse_acpi pipeId=1, n_pipelines=2
+<6>[    2.632583] [pid:278,cpu11,(udev-worker)][drm] Pipeline-0: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.632586] [pid:278,cpu11,(udev-worker)][drm]     pipe->fwnode: pipeline@0.
+<6>[    2.632587] [pid:278,cpu11,(udev-worker)][drm]     pipe->fwnode_output_port: port@0.
+<6>[    2.632589] [pid:278,cpu11,(udev-worker)][drm]     output_link[0]: DP02.
+<6>[    2.632592] [pid:278,cpu11,(udev-worker)][drm] Pipeline-1: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.632594] [pid:278,cpu11,(udev-worker)][drm]     pipe->fwnode: pipeline@1.
+<6>[    2.632596] [pid:278,cpu11,(udev-worker)][drm]     pipe->fwnode_output_port: port@1.
+<6>[    2.632597] [pid:278,cpu11,(udev-worker)][drm]     output_link[0]: DP02.
+<6>[    2.632699] [pid:278,cpu11,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+<6>[    2.632702] [pid:278,cpu11,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+<6>[    2.632959] [pid:278,cpu0,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+<6>[    2.632966] [pid:278,cpu0,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+<6>[    2.632971] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:02: trilin_dp_probe, edp-panel CIXH5040:00 is found
+<6>[    2.633246] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_probe][info]end
+<6>[    2.633251] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_drm_init][info]begin
+<4>[    2.635167] [pid:278,cpu6,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_register_phy][warn]no dp_phy
+<6>[    2.635173] [pid:278,cpu6,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_edp_phy_register][info]end
+<6>[    2.635378] [pid:278,cpu6,(udev-worker)]cix-edp-panel CIXH5040:00: cix_edp_panel_prepare, begin
+<6>[    2.636940] [pid:277,cpu0,(udev-worker)]usbcore: registered new interface driver usb-storage
+<4>[    2.637590] [pid:277,cpu0,(udev-worker)]Driver 'uas' needs updating - please use bus_type methods
+<6>[    2.640637] [pid:277,cpu2,(udev-worker)]scsi host0: uas
+<5>[    2.641621] [pid:27,cpu2,kworker/2:0]scsi 0:0:0:0: Direct-Access     ASMT     2115             0    PQ: 0 ANSI: 6
+<5>[    2.644249] [pid:77,cpu4,kworker/u24:1]sd 0:0:0:0: [sda] 7814037168 512-byte logical blocks: (4.00 TB/3.64 TiB)
+<5>[    2.644260] [pid:77,cpu4,kworker/u24:1]sd 0:0:0:0: [sda] 4096-byte physical blocks
+<5>[    2.644418] [pid:77,cpu4,kworker/u24:1]sd 0:0:0:0: [sda] Write Protect is off
+<7>[    2.644429] [pid:77,cpu4,kworker/u24:1]sd 0:0:0:0: [sda] Mode Sense: 43 00 00 00
+<5>[    2.644648] [pid:77,cpu4,kworker/u24:1]sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+<6>[    2.644849] [pid:77,cpu4,kworker/u24:1]sd 0:0:0:0: [sda] Preferred minimum I/O size 4096 bytes
+<4>[    2.644861] [pid:77,cpu4,kworker/u24:1]sd 0:0:0:0: [sda] Optimal transfer size 33553920 bytes not a multiple of preferred minimum block size (4096 bytes)
+<6>[    2.645088] [pid:277,cpu0,(udev-worker)]scsi host1: uas
+<6>[    2.645500] [pid:277,cpu5,(udev-worker)]usbcore: registered new interface driver uas
+<5>[    2.645933] [pid:165,cpu5,kworker/5:1]scsi 1:0:0:0: Direct-Access     ASMT     2115             0    PQ: 0 ANSI: 6
+<6>[    2.646328] [pid:310,cpu6,(udev-worker)]r8127: This product is covered by one or more of the following patents: US6,570,884, US6,115,776, and US6,327,625.
+<4>[    2.646447] [pid:310,cpu6,(udev-worker)]r8127  Copyright (C) 2025 Realtek NIC software team <nicfae@realtek.com> 
+<4>[    2.646447]  This program comes with ABSOLUTELY NO WARRANTY; for details, please see <http://www.gnu.org/licenses/>. 
+<4>[    2.646447]  This is free software, and you are welcome to redistribute it under certain conditions; see <http://www.gnu.org/licenses/>. 
+<5>[    2.647712] [pid:161,cpu9,kworker/u24:7]sd 1:0:0:0: [sdb] 7814037168 512-byte logical blocks: (4.00 TB/3.64 TiB)
+<5>[    2.647716] [pid:161,cpu9,kworker/u24:7]sd 1:0:0:0: [sdb] 4096-byte physical blocks
+<5>[    2.647819] [pid:161,cpu9,kworker/u24:7]sd 1:0:0:0: [sdb] Write Protect is off
+<7>[    2.647822] [pid:161,cpu9,kworker/u24:7]sd 1:0:0:0: [sdb] Mode Sense: 43 00 00 00
+<5>[    2.647981] [pid:161,cpu0,kworker/u24:7]sd 1:0:0:0: [sdb] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+<6>[    2.648204] [pid:161,cpu3,kworker/u24:7]sd 1:0:0:0: [sdb] Preferred minimum I/O size 4096 bytes
+<4>[    2.648218] [pid:161,cpu3,kworker/u24:7]sd 1:0:0:0: [sdb] Optimal transfer size 33553920 bytes not a multiple of preferred minimum block size (4096 bytes)
+<6>[    2.648710] [pid:310,cpu0,(udev-worker)]r8127 0000:31:00.0: Adding to iommu group 3
+<6>[    2.649782] [pid:310,cpu10,(udev-worker)]r8127 Ethernet controller driver 11.015.00-NAPI loaded
+<6>[    2.649815] [pid:310,cpu10,(udev-worker)]r8127 0000:31:00.0: enabling device (0000 -> 0003)
+<5>[    2.650084] [pid:77,cpu0,kworker/u24:1]sd 0:0:0:0: [sda] Attached SCSI disk
+<5>[    2.653239] [pid:161,cpu0,kworker/u24:7]sd 1:0:0:0: [sdb] Attached SCSI disk
+<6>[    2.667768] [pid:310,cpu0,(udev-worker)]r8127: This product is covered by one or more of the following patents: US6,570,884, US6,115,776, and US6,327,625.
+<4>[    2.667822] [pid:310,cpu0,(udev-worker)]r8127  Copyright (C) 2025 Realtek NIC software team <nicfae@realtek.com> 
+<4>[    2.667822]  This program comes with ABSOLUTELY NO WARRANTY; for details, please see <http://www.gnu.org/licenses/>. 
+<4>[    2.667822]  This is free software, and you are welcome to redistribute it under certain conditions; see <http://www.gnu.org/licenses/>. 
+<6>[    2.762045] [pid:278,cpu6,(udev-worker)]cix-edp-panel CIXH5040:00: cix_edp_panel_prepare, end
+<6>[    2.822052] [pid:278,cpu6,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.822328] [pid:278,cpu6,(udev-worker)]trilin-dptx-cix CIXH502F:02: succeed register hdcp misc device.
+<6>[    2.822582] [pid:278,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_init_config][info]init hpd high is 0
+<6>[    2.822677] [pid:278,cpu7,(udev-worker)]linlondp CIXH5010:02: bound CIXH502F:02 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.823330] [pid:278,cpu7,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:02 on minor 2
+<6>[    2.823724] [pid:278,cpu7,(udev-worker)][drm] Found ARMCHINA Linlon-D60 version r0p0
+<6>[    2.823825] [pid:278,cpu7,(udev-worker)]linlondp_parse_acpi node.name=pipeline@0
+<6>[    2.823829] [pid:278,cpu7,(udev-worker)]linlondp_parse_acpi pipeId=0, n_pipelines=2
+<6>[    2.823832] [pid:278,cpu7,(udev-worker)]linlondp_parse_acpi node.name=pipeline@1
+<6>[    2.823835] [pid:278,cpu7,(udev-worker)]linlondp_parse_acpi pipeId=1, n_pipelines=2
+<6>[    2.823862] [pid:278,cpu7,(udev-worker)][drm] Pipeline-0: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.823868] [pid:278,cpu7,(udev-worker)][drm]     pipe->fwnode: pipeline@0.
+<6>[    2.823872] [pid:278,cpu7,(udev-worker)][drm]     pipe->fwnode_output_port: port@0.
+<6>[    2.823877] [pid:278,cpu7,(udev-worker)][drm]     output_link[0]: DP03.
+<6>[    2.823883] [pid:278,cpu7,(udev-worker)][drm] Pipeline-1: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.823887] [pid:278,cpu7,(udev-worker)][drm]     pipe->fwnode: pipeline@1.
+<6>[    2.823890] [pid:278,cpu7,(udev-worker)][drm]     pipe->fwnode_output_port: port@1.
+<6>[    2.823894] [pid:278,cpu7,(udev-worker)][drm]     output_link[0]: DP03.
+<6>[    2.823991] [pid:278,cpu7,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+<6>[    2.823997] [pid:278,cpu7,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+<6>[    2.824568] [pid:278,cpu6,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+<6>[    2.824580] [pid:278,cpu6,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+<6>[    2.824892] [pid:278,cpu6,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_probe][info]end
+<6>[    2.824905] [pid:278,cpu6,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_drm_init][info]begin
+<6>[    2.826056] [pid:278,cpu6,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_edp_phy_register][info]end
+<6>[    2.826187] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.826502] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:03: succeed register hdcp misc device.
+<6>[    2.826928] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_init_config][info]init hpd high is 0
+<6>[    2.826990] [pid:278,cpu0,(udev-worker)]linlondp CIXH5010:03: bound CIXH502F:03 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.827563] [pid:278,cpu0,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:03 on minor 3
+<6>[    2.827759] [pid:278,cpu0,(udev-worker)][drm] Found ARMCHINA Linlon-D60 version r0p0
+<6>[    2.827851] [pid:278,cpu0,(udev-worker)]linlondp_parse_acpi node.name=pipeline@0
+<6>[    2.827854] [pid:278,cpu0,(udev-worker)]linlondp_parse_acpi pipeId=0, n_pipelines=2
+<6>[    2.827855] [pid:278,cpu0,(udev-worker)]linlondp_parse_acpi node.name=pipeline@1
+<6>[    2.827857] [pid:278,cpu0,(udev-worker)]linlondp_parse_acpi pipeId=1, n_pipelines=2
+<6>[    2.827872] [pid:278,cpu0,(udev-worker)][drm] Pipeline-0: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.827874] [pid:278,cpu0,(udev-worker)][drm]     pipe->fwnode: pipeline@0.
+<6>[    2.827875] [pid:278,cpu0,(udev-worker)][drm]     pipe->fwnode_output_port: port@0.
+<6>[    2.827876] [pid:278,cpu0,(udev-worker)][drm]     output_link[0]: DP04.
+<6>[    2.827878] [pid:278,cpu0,(udev-worker)][drm] Pipeline-1: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.827880] [pid:278,cpu0,(udev-worker)][drm]     pipe->fwnode: pipeline@1.
+<6>[    2.827881] [pid:278,cpu0,(udev-worker)][drm]     pipe->fwnode_output_port: port@1.
+<6>[    2.827882] [pid:278,cpu0,(udev-worker)][drm]     output_link[0]: DP04.
+<6>[    2.827920] [pid:278,cpu0,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+<6>[    2.827922] [pid:278,cpu0,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+<6>[    2.828413] [pid:278,cpu0,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+<6>[    2.828423] [pid:278,cpu0,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+<6>[    2.828699] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_probe][info]end
+<6>[    2.828710] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_drm_init][info]begin
+<6>[    2.829623] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_edp_phy_register][info]end
+<6>[    2.829726] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.829945] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:04: succeed register hdcp misc device.
+<6>[    2.830367] [pid:278,cpu0,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_init_config][info]init hpd high is 0
+<6>[    2.830419] [pid:278,cpu0,(udev-worker)]linlondp CIXH5010:04: bound CIXH502F:04 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.830845] [pid:278,cpu0,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:04 on minor 4
+<6>[    2.830924] [pid:278,cpu0,(udev-worker)]<dst::do_boottime_initcall:99> initcall trilin_dp_driver_init+0x0/0x1000 [trilin_dpsub] returned 0 after 224053 usecs
+<6>[    3.168856] [pid:375,cpu5,mount]EXT4-fs (nvme0n1p2): mounted filesystem 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a r/w with ordered data mode. Quota mode: none.
+<30>[    3.417700] [2026:12:18 10:04:28][pid:1,cpu1,systemd]systemd[1]: RTC configured in localtime, applying delta of 480 minutes to system time.
+<6>[    3.431870] [pid:157,cpu11,bbox_bootcheck]<dst::rdr_bootcheck_thread_body:130> ============wait for fs ready start =============
+<6>[    3.431882] [pid:157,cpu11,bbox_bootcheck]<dst::rdr_bootcheck_thread_body:133> ============wait for fs ready e n d =============
+<6>[    3.431885] [pid:157,cpu11,bbox_bootcheck]<dst::rdr_get_reboot_type:81> 1,type = 0x0
+<6>[    3.431888] [pid:157,cpu11,bbox_bootcheck]<dst::rdr_check_exceptionboot:48> reboot_type = 0x0
+<6>[    3.431890] [pid:157,cpu11,bbox_bootcheck]<dst::rdr_bootcheck_thread_body:136> need not save dump file when boot
+<30>[    3.504024] [pid:1,cpu1,systemd]systemd[1]: systemd 252.39-1~deb12u2 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified)
+<30>[    3.504055] [pid:1,cpu1,systemd]systemd[1]: Detected architecture arm64.
+<30>[    3.505288] [pid:1,cpu1,systemd]systemd[1]: Hostname set to <R1>.
+<4>[    3.563390] [pid:1,cpu11,systemd]systemd[1]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set
+<28>[    3.699485] [pid:1,cpu11,systemd]systemd[1]: Configuration file /lib/systemd/system/cix-audio-switch.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<27>[    3.699839] [pid:1,cpu11,systemd]systemd[1]: cix-audio-switch.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.
+<28>[    3.713217] [pid:1,cpu11,systemd]systemd[1]: Configuration file /etc/systemd/system/S30tee-supplicant.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<28>[    3.741015] [pid:1,cpu11,systemd]systemd[1]: Configuration file /etc/systemd/system/load-modules.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<28>[    3.742678] [pid:1,cpu11,systemd]systemd[1]: Configuration file /lib/systemd/system/cix_resume_prepare.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<28>[    3.742924] [pid:1,cpu11,systemd]systemd[1]: Configuration file /lib/systemd/system/cix_resume.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<28>[    3.752369] [pid:1,cpu11,systemd]systemd[1]: cix-audio-switch.service: Cannot add dependency job, ignoring: Unit cix-audio-switch.service has a bad unit file setting.
+<30>[    3.753021] [pid:1,cpu11,systemd]systemd[1]: Queued start job for default target multi-user.target.
+<30>[    3.775315] [pid:1,cpu11,systemd]systemd[1]: Created slice system-getty.slice - Slice /system/getty.
+<30>[    3.776158] [pid:1,cpu11,systemd]systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+<30>[    3.776563] [pid:1,cpu11,systemd]systemd[1]: Created slice system-serial\x2dgetty.slice - Slice /system/serial-getty.
+<30>[    3.776943] [pid:1,cpu11,systemd]systemd[1]: Created slice system-systemd\x2dfsck.slice - Slice /system/systemd-fsck.
+<30>[    3.777220] [pid:1,cpu11,systemd]systemd[1]: Created slice user.slice - User and Session Slice.
+<30>[    3.777348] [pid:1,cpu11,systemd]systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+<30>[    3.777586] [pid:1,cpu11,systemd]systemd[1]: Set up automount proc-sys-fs-binfmt_misc.automount - Arbitrary Executable File Formats File System Automount Point.
+<30>[    3.777652] [pid:1,cpu11,systemd]systemd[1]: Expecting device dev-disk-by\x2duuid-4CD8\x2d2DA5.device - /dev/disk/by-uuid/4CD8-2DA5...
+<30>[    3.777695] [pid:1,cpu11,systemd]systemd[1]: Expecting device dev-disk-by\x2duuid-7899b61b\x2d0aa9\x2d451e\x2d9f27\x2dd7ae244944de.device - /dev/disk/by-uuid/7899b61b-0aa9-451e-9f27-d7ae244944de...
+<30>[    3.777728] [pid:1,cpu11,systemd]systemd[1]: Expecting device dev-ttyAMA0.device - /dev/ttyAMA0...
+<30>[    3.777780] [pid:1,cpu11,systemd]systemd[1]: Reached target integritysetup.target - Local Integrity Protected Volumes.
+<30>[    3.777862] [pid:1,cpu11,systemd]systemd[1]: Reached target slices.target - Slice Units.
+<30>[    3.777915] [pid:1,cpu11,systemd]systemd[1]: Reached target swap.target - Swaps.
+<30>[    3.777962] [pid:1,cpu11,systemd]systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+<30>[    3.778146] [pid:1,cpu11,systemd]systemd[1]: Listening on dm-event.socket - Device-mapper event daemon FIFOs.
+<30>[    3.778368] [pid:1,cpu11,systemd]systemd[1]: Listening on lvm2-lvmpolld.socket - LVM2 poll daemon socket.
+<30>[    3.786000] [pid:1,cpu11,systemd]systemd[1]: Listening on rpcbind.socket - RPCbind Server Activation Socket.
+<30>[    3.786592] [pid:1,cpu11,systemd]systemd[1]: Listening on systemd-fsckd.socket - fsck to fsckd communication Socket.
+<30>[    3.786821] [pid:1,cpu11,systemd]systemd[1]: Listening on systemd-initctl.socket - initctl Compatibility Named Pipe.
+<30>[    3.787627] [pid:1,cpu11,systemd]systemd[1]: Listening on systemd-journald-audit.socket - Journal Audit Socket.
+<30>[    3.787934] [pid:1,cpu11,systemd]systemd[1]: Listening on systemd-journald-dev-log.socket - Journal Socket (/dev/log).
+<30>[    3.788256] [pid:1,cpu11,systemd]systemd[1]: Listening on systemd-journald.socket - Journal Socket.
+<30>[    3.788824] [pid:1,cpu11,systemd]systemd[1]: Listening on systemd-networkd.socket - Network Service Netlink Socket.
+<30>[    3.789939] [pid:1,cpu11,systemd]systemd[1]: Listening on systemd-udevd-control.socket - udev Control Socket.
+<30>[    3.790242] [pid:1,cpu11,systemd]systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+<30>[    3.791449] [pid:1,cpu11,systemd]systemd[1]: Mounting dev-hugepages.mount - Huge Pages File System...
+<30>[    3.792835] [pid:1,cpu11,systemd]systemd[1]: Mounting dev-mqueue.mount - POSIX Message Queue File System...
+<30>[    3.794347] [pid:1,cpu11,systemd]systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+<30>[    3.795567] [pid:1,cpu11,systemd]systemd[1]: Mounting sys-kernel-tracing.mount - Kernel Trace File System...
+<30>[    3.795754] [pid:1,cpu11,systemd]systemd[1]: auth-rpcgss-module.service - Kernel Module supporting RPCSEC_GSS was skipped because of an unmet condition check (ConditionPathExists=/etc/krb5.keytab).
+<30>[    3.795883] [pid:1,cpu11,systemd]systemd[1]: Finished blk-availability.service - Availability of block devices.
+<30>[    3.797384] [pid:1,cpu11,systemd]systemd[1]: Starting cix_resume_prepare.service - mount rootfs rw if no swsuspend...
+<30>[    3.798733] [pid:1,cpu11,systemd]systemd[1]: Starting ifupdown-wait-online.service - Wait for network to be configured by ifupdown...
+<30>[    3.800082] [pid:1,cpu11,systemd]systemd[1]: Starting kmod-static-nodes.service - Create List of Static Device Nodes...
+<30>[    3.801312] [pid:1,cpu11,systemd]systemd[1]: Starting lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+<30>[    3.802601] [pid:1,cpu11,systemd]systemd[1]: Starting modprobe@configfs.service - Load Kernel Module configfs...
+<30>[    3.803860] [pid:1,cpu11,systemd]systemd[1]: Starting modprobe@dm_mod.service - Load Kernel Module dm_mod...
+<30>[    3.805124] [pid:1,cpu11,systemd]systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+<30>[    3.806355] [pid:1,cpu11,systemd]systemd[1]: Starting modprobe@efi_pstore.service - Load Kernel Module efi_pstore...
+<30>[    3.807683] [pid:1,cpu11,systemd]systemd[1]: Starting modprobe@fuse.service - Load Kernel Module fuse...
+<30>[    3.808749] [pid:1,cpu11,systemd]systemd[1]: Starting modprobe@loop.service - Load Kernel Module loop...
+<30>[    3.808990] [pid:1,cpu11,systemd]systemd[1]: systemd-fsck-root.service - File System Check on Root Device was skipped because of an unmet condition check (ConditionPathExists=!/run/initramfs/fsck-root).
+<30>[    3.810939] [pid:1,cpu11,systemd]systemd[1]: Starting systemd-journald.service - Journal Service...
+<30>[    3.812611] [pid:1,cpu11,systemd]systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+<30>[    3.813700] [pid:1,cpu11,systemd]systemd[1]: Starting systemd-network-generator.service - Generate network units from Kernel command line...
+<30>[    3.814891] [pid:1,cpu11,systemd]systemd[1]: Starting systemd-remount-fs.service - Remount Root and Kernel File Systems...
+<30>[    3.815956] [pid:1,cpu11,systemd]systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+<30>[    3.817480] [pid:1,cpu11,systemd]systemd[1]: Mounted dev-hugepages.mount - Huge Pages File System.
+<30>[    3.817777] [pid:1,cpu11,systemd]systemd[1]: Mounted dev-mqueue.mount - POSIX Message Queue File System.
+<30>[    3.818016] [pid:1,cpu11,systemd]systemd[1]: Mounted sys-kernel-debug.mount - Kernel Debug File System.
+<30>[    3.818392] [pid:1,cpu11,systemd]systemd[1]: Mounted sys-kernel-tracing.mount - Kernel Trace File System.
+<30>[    3.818827] [pid:1,cpu11,systemd]systemd[1]: Finished kmod-static-nodes.service - Create List of Static Device Nodes.
+<30>[    3.819333] [pid:1,cpu11,systemd]systemd[1]: modprobe@configfs.service: Deactivated successfully.
+<30>[    3.819513] [pid:1,cpu11,systemd]systemd[1]: Finished modprobe@configfs.service - Load Kernel Module configfs.
+<30>[    3.819963] [pid:1,cpu11,systemd]systemd[1]: Finished ifupdown-wait-online.service - Wait for network to be configured by ifupdown.
+<30>[    3.820399] [pid:1,cpu11,systemd]systemd[1]: modprobe@dm_mod.service: Deactivated successfully.
+<30>[    3.820562] [pid:1,cpu11,systemd]systemd[1]: Finished modprobe@dm_mod.service - Load Kernel Module dm_mod.
+<30>[    3.820926] [pid:1,cpu11,systemd]systemd[1]: modprobe@drm.service: Deactivated successfully.
+<30>[    3.821087] [pid:1,cpu11,systemd]systemd[1]: Finished modprobe@drm.service - Load Kernel Module drm.
+<30>[    3.821440] [pid:1,cpu11,systemd]systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+<30>[    3.821599] [pid:1,cpu11,systemd]systemd[1]: Finished modprobe@efi_pstore.service - Load Kernel Module efi_pstore.
+<30>[    3.821960] [pid:1,cpu11,systemd]systemd[1]: modprobe@fuse.service: Deactivated successfully.
+<30>[    3.822171] [pid:1,cpu11,systemd]systemd[1]: Finished modprobe@fuse.service - Load Kernel Module fuse.
+<30>[    3.822523] [pid:1,cpu11,systemd]systemd[1]: modprobe@loop.service: Deactivated successfully.
+<30>[    3.822678] [pid:1,cpu11,systemd]systemd[1]: Finished modprobe@loop.service - Load Kernel Module loop.
+<30>[    3.823037] [pid:1,cpu11,systemd]systemd[1]: Finished systemd-modules-load.service - Load Kernel Modules.
+<30>[    3.823474] [pid:1,cpu11,systemd]systemd[1]: Finished systemd-network-generator.service - Generate network units from Kernel command line.
+<30>[    3.824930] [pid:1,cpu11,systemd]systemd[1]: Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+<30>[    3.825950] [pid:1,cpu11,systemd]systemd[1]: Mounting sys-kernel-config.mount - Kernel Configuration File System...
+<30>[    3.826156] [pid:1,cpu11,systemd]systemd[1]: systemd-repart.service - Repartition Root Disk was skipped because no trigger condition checks were met.
+<30>[    3.827251] [pid:1,cpu11,systemd]systemd[1]: Starting systemd-sysctl.service - Apply Kernel Variables...
+<30>[    3.828616] [pid:1,cpu11,systemd]systemd[1]: Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+<30>[    3.828941] [pid:1,cpu11,systemd]systemd[1]: Mounted sys-kernel-config.mount - Kernel Configuration File System.
+<30>[    3.854271] [pid:1,cpu10,systemd]systemd[1]: Finished systemd-sysctl.service - Apply Kernel Variables.
+<6>[    3.878763] [pid:438,cpu3,mount]EXT4-fs (nvme0n1p2): re-mounted 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a r/w. Quota mode: none.
+<30>[    3.880487] [pid:1,cpu10,systemd]systemd[1]: Finished systemd-remount-fs.service - Remount Root and Kernel File Systems.
+<30>[    3.880784] [pid:1,cpu10,systemd]systemd[1]: systemd-firstboot.service - First Boot Wizard was skipped because of an unmet condition check (ConditionFirstBoot=yes).
+<30>[    3.880833] [pid:1,cpu10,systemd]systemd[1]: systemd-pstore.service - Platform Persistent Storage Archival was skipped because of an unmet condition check (ConditionDirectoryNotEmpty=/sys/fs/pstore).
+<30>[    3.881912] [pid:1,cpu10,systemd]systemd[1]: Starting systemd-random-seed.service - Load/Save Random Seed...
+<30>[    3.883047] [pid:1,cpu10,systemd]systemd[1]: Starting systemd-sysusers.service - Create System Users...
+<30>[    3.892498] [pid:1,cpu10,systemd]systemd[1]: Finished systemd-sysusers.service - Create System Users.
+<30>[    3.893654] [pid:1,cpu10,systemd]systemd[1]: Starting systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev...
+<30>[    3.900319] [pid:1,cpu10,systemd]systemd[1]: Started systemd-journald.service - Journal Service.
+<46>[    3.923727] [pid:428,cpu1,systemd-journal]systemd-journald[428]: Received client request to flush runtime journal.
+<6>[    4.022571] [pid:457,cpu0,mount]EXT4-fs (nvme0n1p2): re-mounted 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a r/w. Quota mode: none.
+<6>[    4.070117] [pid:490,cpu8,(udev-worker)]r8127 0000:31:00.0 enp49s0: renamed from eth1
+<6>[    4.128919] [pid:478,cpu9,(udev-worker)]arm-dma350 CIXHA014:00: initialized
+<6>[    4.130187] [pid:476,cpu10,(udev-worker)]r8127 0000:01:00.0 enp1s0: renamed from eth0
+<4>[    4.142806] [pid:102,cpu4,kworker/u24:2]rt5682s i2c-RTL5682:00: Using default DAI clk names: rt5682-dai-wclk, rt5682-dai-bclk
+<4>[    4.143015] [pid:102,cpu4,kworker/u24:2]rt5682s i2c-RTL5682:00: supply AVDD not found, using dummy regulator
+<4>[    4.143177] [pid:102,cpu4,kworker/u24:2]rt5682s i2c-RTL5682:00: supply MICVDD not found, using dummy regulator
+<4>[    4.143224] [pid:102,cpu4,kworker/u24:2]rt5682s i2c-RTL5682:00: supply DBVDD not found, using dummy regulator
+<4>[    4.143267] [pid:102,cpu4,kworker/u24:2]rt5682s i2c-RTL5682:00: supply LDO1-IN not found, using dummy regulator
+<4>[    4.149005] [pid:497,cpu11,(udev-worker)]memory_group_manager: loading out-of-tree module taints kernel.
+<6>[    4.150139] [pid:497,cpu11,(udev-worker)]physical-memory-group-manager CIXHA013:00: Memory group manager probed successfully
+<6>[    4.171561] [pid:500,cpu6,(udev-worker)]armchina CIXH4000:00: Adding to iommu group 9
+<6>[    4.180785] [pid:494,cpu0,(udev-worker)]cix-dsp-rproc CIXH6000:00: wdg irq registered
+<6>[    4.181174] [pid:494,cpu0,(udev-worker)]remoteproc remoteproc0: cix-dsp-rproc is available
+<6>[    4.182995] [pid:498,cpu9,(udev-worker)]simple_protected_memory_allocator CIXHA012:00: Protected memory allocator probed successfully
+<6>[    4.183003] [pid:498,cpu9,(udev-worker)]simple_protected_memory_allocator CIXHA012:00: Protected memory region: base=0000000082653101 num pages=4096
+<6>[    4.183956] [pid:465,cpu5,(udev-worker)]sky1-asoc-card CIXH6070:00: dp[0]:cpu[CIXH6011:02][i2s-mc-aif1] codec[hdmi-audio-codec.11.auto][i2s-hifi] platform[CIXH6011:02]
+<6>[    4.185187] [pid:465,cpu0,(udev-worker)]sky1-asoc-card CIXH6070:00: dp[1]:cpu[CIXH6011:03][i2s-mc-aif1] codec[hdmi-audio-codec.12.auto][i2s-hifi] platform[CIXH6011:03]
+<6>[    4.187413] [pid:478,cpu10,(udev-worker)]arm-dma350 CIXH1006:00: initialized
+<6>[    4.187685] [pid:465,cpu7,(udev-worker)]sky1-asoc-card CIXH6070:00: dp[3]:cpu[CIXH6011:05][i2s-mc-aif1] codec[hdmi-audio-codec.14.auto][i2s-hifi] platform[CIXH6011:05]
+<3>[    4.193511] [pid:161,cpu7,kworker/u24:7]sky1-pinctrl CIXHA016:00: does not have pin group pinctrl_substrate_i2s5_dbg
+<6>[    4.196131] [pid:500,cpu10,(udev-worker)]armchina CIXH4000:00: sky1_npu_probe: NPU core num is 3
+<6>[    4.196272] [pid:478,cpu0,(udev-worker)]<dst::do_boottime_initcall:99> initcall arm_dma350_driver_init+0x0/0x1000 [arm_dma350] returned 0 after 83860 usecs
+<3>[    4.198098] [pid:102,cpu11,kworker/u24:2]rt5682s i2c-RTL5682:00: Device with ID register 0 is not rt5682s
+<3>[    4.205128] [pid:161,cpu7,kworker/u24:7]sky1-pinctrl CIXHA016:00: Pin group cannot be found
+<6>[    4.222353] [pid:161,cpu7,kworker/u24:7]cdns-i2s-mc CIXH6011:02: I2S-MC driver probed
+<3>[    4.229795] [pid:161,cpu9,kworker/u24:7]sky1-pinctrl CIXHA016:00: does not have pin group pinctrl_substrate_i2s6_dbg
+<3>[    4.240550] [pid:161,cpu0,kworker/u24:7]sky1-pinctrl CIXHA016:00: Pin group cannot be found
+<6>[    4.250238] [pid:161,cpu0,kworker/u24:7]cdns-i2s-mc CIXH6011:03: I2S-MC driver probed
+<3>[    4.264321] [pid:161,cpu11,kworker/u24:7]sky1-pinctrl CIXHA016:00: does not have pin group pinctrl_substrate_i2s8_dbg
+<3>[    4.276552] [pid:161,cpu9,kworker/u24:7]sky1-pinctrl CIXHA016:00: Pin group cannot be found
+<6>[    4.278190] [pid:159,cpu6,kworker/6:2]cix-ipbloq-hda CIXH6020:00: chipset global capabilities = 0x4403
+<6>[    4.286374] [pid:161,cpu9,kworker/u24:7]cdns-i2s-mc CIXH6011:05: I2S-MC driver probed
+<6>[    4.288476] [pid:159,cpu6,kworker/6:2]cix-ipbloq-hda CIXH6020:00: codec detection mask = 0x1
+<5>[    4.292473] [pid:493,cpu0,(udev-worker)]cfg80211: Loading compiled-in X.509 certificates for regulatory database
+<6>[    4.297077] [pid:161,cpu0,kworker/u24:7]sky1-asoc-card CIXH6070:00: dp[0]:cpu[CIXH6011:02][i2s-mc-aif1] codec[hdmi-audio-codec.11.auto][i2s-hifi] platform[CIXH6011:02]
+<6>[    4.297062] [pid:474,cpu5,(udev-worker)]<dst::do_boottime_initcall:99> initcall cix_ipbloq_hda_driver_init+0x0/0x1000 [snd_hda_cix_ipbloq] returned 0 after 70671 usecs
+<6>[    4.297090] [pid:161,cpu0,kworker/u24:7]sky1-asoc-card CIXH6070:00: dp[1]:cpu[CIXH6011:03][i2s-mc-aif1] codec[hdmi-audio-codec.12.auto][i2s-hifi] platform[CIXH6011:03]
+<6>[    4.297101] [pid:161,cpu0,kworker/u24:7]sky1-asoc-card CIXH6070:00: dp[3]:cpu[CIXH6011:05][i2s-mc-aif1] codec[hdmi-audio-codec.14.auto][i2s-hifi] platform[CIXH6011:05]
+<4>[    4.298108] [pid:161,cpu0,kworker/u24:7]hdmi-audio-codec hdmi-audio-codec.12.auto: ASoC: sink widget TX overwritten
+<4>[    4.298114] [pid:161,cpu0,kworker/u24:7]hdmi-audio-codec hdmi-audio-codec.12.auto: ASoC: source widget RX overwritten
+<4>[    4.298118] [pid:161,cpu0,kworker/u24:7]hdmi-audio-codec hdmi-audio-codec.14.auto: ASoC: sink widget TX overwritten
+<4>[    4.298119] [pid:161,cpu0,kworker/u24:7]hdmi-audio-codec hdmi-audio-codec.14.auto: ASoC: source widget I2S Playback overwritten
+<4>[    4.298121] [pid:161,cpu0,kworker/u24:7]hdmi-audio-codec hdmi-audio-codec.14.auto: ASoC: sink widget TX overwritten
+<4>[    4.298123] [pid:161,cpu0,kworker/u24:7]hdmi-audio-codec hdmi-audio-codec.14.auto: ASoC: source widget RX overwritten
+<4>[    4.298125] [pid:161,cpu0,kworker/u24:7]hdmi-audio-codec hdmi-audio-codec.14.auto: ASoC: sink widget Capture overwritten
+<4>[    4.298126] [pid:161,cpu0,kworker/u24:7]hdmi-audio-codec hdmi-audio-codec.14.auto: ASoC: source widget RX overwritten
+<6>[    4.298142] [pid:161,cpu0,kworker/u24:7]sky1-asoc-card CIXH6070:00: codec component hdmi-audio-codec.11.auto
+<6>[    4.298208] [pid:161,cpu0,kworker/u24:7]sky1-asoc-card CIXH6070:00: codec component hdmi-audio-codec.12.auto
+<6>[    4.298234] [pid:500,cpu6,(udev-worker)]armchina CIXH4000:00: AIPU KMD (v5.10.0) probe start...
+<6>[    4.298248] [pid:161,cpu0,kworker/u24:7]sky1-asoc-card CIXH6070:00: codec component hdmi-audio-codec.14.auto
+<6>[    4.301638] [pid:102,cpu1,kworker/u24:2]mali CIXH5000:00: Kernel DDK version r53p0-00eac0
+<6>[    4.301704] [pid:102,cpu1,kworker/u24:2]mali CIXH5000:00: GPU metrics tracepoint support enabled
+<6>[    4.302642] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: sky1_gpu_attach_pd
+<5>[    4.303232] [pid:493,cpu10,(udev-worker)]Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+<5>[    4.303512] [pid:493,cpu10,(udev-worker)]Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+<6>[    4.306241] [pid:500,cpu6,(udev-worker)]armchina CIXH4000:00: GM policy is shared
+<6>[    4.306248] [pid:500,cpu6,(udev-worker)]armchina CIXH4000:00: AIPU is behind an IOMMU
+<6>[    4.306250] [pid:500,cpu6,(udev-worker)]armchina CIXH4000:00: driver mem management is disabled
+<6>[    4.306296] [pid:106,cpu10,kworker/10:1]cfg80211: loaded regulatory.db is malformed or signature is missing/invalid
+<6>[    4.311111] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: AIPU detected: zhouyi-v3
+<6>[    4.312379] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: ############# ZHOUYI V3 AIPU #############
+<6>[    4.312384] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: # Maximum Partition Count: 1
+<6>[    4.312387] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: # Maximum Command Pool Count: 1
+<6>[    4.312390] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: # Enabled Partition Count: 1
+<6>[    4.312392] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: # Enabled Cluster Count: 1
+<6>[    4.312394] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: #
+<6>[    4.312397] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: # -- Partition #0
+<6>[    4.312399] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: # Cluster Count: 1
+<6>[    4.312400] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: # Core Count per Cluster: 3
+<6>[    4.312402] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: # TEC Count per Core: 4
+<6>[    4.312404] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: ##########################################
+<3>[    4.312408] [pid:500,cpu9,(udev-worker)]armchina CIXH4000:00: sky1_npu_probe: armchina_aipu_probe done
+<6>[    4.314293] [pid:102,cpu1,kworker/u24:2]mali CIXH5000:00: core mask after harvesting 0x550555
+<6>[    4.322028] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: Register LUT 000c0000 initialized for GPU arch 0x000c0807
+<5>[    4.322045] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: r0p0 status 8 not found in HW issues table;
+<5>[    4.322048] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: falling back to closest match: r0p0 status 0
+<5>[    4.322050] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: Execution proceeding normally with fallback match
+<6>[    4.322051] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: GPU identified as 0x0 arch 12.8.7 r0p0 status 0
+<6>[    4.322089] [pid:172,cpu9,kworker/9:1]armchina CIXH4000:00: configure cluster #0 done: en_core_cnt 0 (0x1014)
+<4>[    4.323065] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: CSF_FIRMWARE_TIMEOUT is capped from 6000ms to 4500ms
+<4>[    4.323070] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: CSF_PM_TIMEOUT is capped from 5000ms to 4500ms
+<4>[    4.323072] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: CSF_GPU_RESET_TIMEOUT is capped from 62000ms to 4500ms
+<4>[    4.323075] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: CSF_GPU_SUSPEND_TIMEOUT is capped from 31000ms to 4500ms
+<4>[    4.323077] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: CSF_FIRMWARE_PING_TIMEOUT is capped from 6000ms to 4500ms
+<4>[    4.323079] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: KCPU_FENCE_SIGNAL_TIMEOUT is capped from 10000ms to 4500ms
+<4>[    4.323081] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: KBASE_PRFCNT_ACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+<4>[    4.323083] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: KBASE_AS_INACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+<4>[    4.323085] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: IPA_INACTIVE_TIMEOUT is capped from 10000ms to 4500ms
+<4>[    4.323087] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: CSF_FIRMWARE_STOP_TIMEOUT is capped from 120000ms to 4500ms
+<6>[    4.323564] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x2 r0x3 w0x2
+<6>[    4.323568] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x4 r0x3 w0x2
+<6>[    4.323570] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x10 r0x2 w0x2
+<6>[    4.323572] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x11 r0x2 w0x3
+<6>[    4.323574] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x12 r0x2 w0x5
+<6>[    4.323575] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x15 r0x2 w0x3
+<6>[    4.323577] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x16 r0x2 w0x5
+<6>[    4.323579] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x18 r0x2 w0x2
+<6>[    4.323580] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: pbha.int_id_override 0x1c r0x2 w0x3
+<6>[    4.323584] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: No priority control manager is configured
+<6>[    4.323587] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: Large page allocation set to false after hardware feature check
+<6>[    4.324291] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: Memory group manager successfully loaded
+<6>[    4.324308] [pid:102,cpu0,kworker/u24:2]mali CIXH5000:00: Protected memory allocator successfully loaded
+<6>[    4.327186] [pid:102,cpu2,kworker/u24:2]mali CIXH5000:00: init perf opp[0] freq = 72000000 real_freq =350000000 core_mask = 0x110000
+<6>[    4.327277] [pid:102,cpu2,kworker/u24:2]mali CIXH5000:00: init perf opp[1] freq = 216000000 real_freq =350000000 core_mask = 0x555
+<6>[    4.327353] [pid:102,cpu2,kworker/u24:2]mali CIXH5000:00: init perf opp[2] freq = 350000000 real_freq =350000000 core_mask = 0x550555
+<6>[    4.327439] [pid:102,cpu2,kworker/u24:2]mali CIXH5000:00: init perf opp[3] freq = 600000000 real_freq =600000000 core_mask = 0x550555
+<6>[    4.327511] [pid:102,cpu2,kworker/u24:2]mali CIXH5000:00: init perf opp[4] freq = 800000000 real_freq =800000000 core_mask = 0x550555
+<6>[    4.327595] [pid:102,cpu2,kworker/u24:2]mali CIXH5000:00: init perf opp[5] freq = 1000000000 real_freq =1000000000 core_mask = 0x550555
+<4>[    4.327769] [pid:102,cpu2,kworker/u24:2]mali CIXH5000:00: No thermal zone specified, will use the default temperature value of 55000
+<6>[    4.327834] [pid:102,cpu2,kworker/u24:2]mali CIXH5000:00: Using configured power model mali-ttix-power-model, and fallback mali-simple-power-model
+<6>[    4.328796] [pid:500,cpu8,(udev-worker)]<dst::do_boottime_initcall:99> initcall aipu_platform_driver_init+0x0/0x1000 [aipu] returned 0 after 171141 usecs
+<6>[    4.333679] [pid:161,cpu8,kworker/u24:7]input: cix,sky1 HDMI/DP,pcm=0 as /devices/platform/CIXH6070:00/sound/card1/input1
+<6>[    4.436715] [2026:12:18 10:04:29][pid:161,cpu0,kworker/u24:7]input: cix,sky1 HDMI/DP,pcm=1 as /devices/platform/CIXH6070:00/sound/card1/input2
+<6>[    4.465561] [pid:102,cpu8,kworker/u24:2]mali CIXH5000:00: * MALI kbase_mmap_min_addr compiled to CONFIG_LSM_MMAP_MIN_ADDR, no runtime update possible! *
+<6>[    4.465569] [pid:102,cpu8,kworker/u24:2]mali CIXH5000:00: Probed as mali0
+<6>[    4.489902] [pid:161,cpu11,kworker/u24:7]input: cix,sky1 HDMI/DP,pcm=2 as /devices/platform/CIXH6070:00/sound/card1/input3
+<6>[    4.501490] [pid:658,cpu11,modprobe]snd_hda_codec_realtek hdaudioC0D0: autoconfig for ALC269VC: line_outs=1 (0x15/0x0/0x0/0x0/0x0) type:hp
+<6>[    4.501502] [pid:658,cpu11,modprobe]snd_hda_codec_realtek hdaudioC0D0:    speaker_outs=0 (0x0/0x0/0x0/0x0/0x0)
+<6>[    4.501505] [pid:658,cpu11,modprobe]snd_hda_codec_realtek hdaudioC0D0:    hp_outs=0 (0x0/0x0/0x0/0x0/0x0)
+<6>[    4.501509] [pid:658,cpu11,modprobe]snd_hda_codec_realtek hdaudioC0D0:    mono: mono_out=0x0
+<6>[    4.501511] [pid:658,cpu11,modprobe]snd_hda_codec_realtek hdaudioC0D0:    inputs:
+<6>[    4.501514] [pid:658,cpu11,modprobe]snd_hda_codec_realtek hdaudioC0D0:      Mic=0x18
+<6>[    4.506777] [pid:159,cpu6,kworker/6:2]input: cix-ipbloq-hda Mic as /devices/platform/CIXH6020:00/sound/card0/input4
+<6>[    4.506892] [pid:159,cpu6,kworker/6:2]input: cix-ipbloq-hda Headphone as /devices/platform/CIXH6020:00/sound/card0/input5
+<6>[    4.507008] [pid:159,cpu6,kworker/6:2]cix-ipbloq-hda CIXH6020:00: cix ipbloq hda probed
+<6>[    4.555441] [pid:493,cpu2,(udev-worker)]mt7921e 0000:61:00.0: Adding to iommu group 1
+<6>[    4.555582] [pid:493,cpu2,(udev-worker)]mt7921e 0000:61:00.0: enabling device (0000 -> 0002)
+<6>[    4.572989] [pid:493,cpu2,(udev-worker)]mt7921e 0000:61:00.0: ASIC revision: 79220010
+<6>[    4.652703] [pid:493,cpu2,(udev-worker)]<dst::do_boottime_initcall:99> initcall mt7921_pci_driver_init+0x0/0x1000 [mt7921e] returned 0 after 97667 usecs
+<6>[    4.655881] [pid:27,cpu2,kworker/2:0]mt7921e 0000:61:00.0: HW/SW Version: 0x8a108a10, Build Time: 20250523103150a
+<6>[    4.655881] 
+<6>[    5.029731] [pid:27,cpu2,kworker/2:0]mt7921e 0000:61:00.0: WM Firmware Version: ____000000, Build Time: 20250523103234
+<6>[    5.143138] [pid:880,cpu10,insmod]rtk_btusb: Realtek Bluetooth USB driver ver 3.1.156d109.20220110-123626
+<6>[    5.143146] [pid:880,cpu10,insmod]rtk_btcoex: rtk_btcoex_init: version: 1.2
+<6>[    5.143148] [pid:880,cpu10,insmod]rtk_btcoex: create workqueue
+<6>[    5.143224] [pid:880,cpu10,insmod]rtk_btcoex: alloc buffers 1792, 2432 for ev and l2
+<6>[    5.143280] [pid:880,cpu10,insmod]usbcore: registered new interface driver rtk_btusb
+<4>[    5.194776] [pid:899,cpu7,insmod]RTW: module init start
+<4>[    5.194784] [pid:899,cpu7,insmod]RTW: rtl8852be v1.15.10.0.5-0-gfa2af07cf.20220503
+<4>[    5.194787] [pid:899,cpu7,insmod]RTW: build time: Oct 11 2025 18:55:16
+<4>[    5.202694] [pid:899,cpu8,insmod]RTW: module init ret=0
+<4>[    5.242180] [pid:959,cpu6,insmod]MVX dev: Linlon v5276 identified. cores=4, nlsid=4, id=0.
+<6>[    5.273359] [pid:981,cpu2,modprobe]usbcore: registered new interface driver btusb
+<6>[    5.276801] [pid:846,cpu7,NetworkManager]enp1s0: 0xffff800084b00000, 00:11:22:33:44:55, IRQ 156
+<6>[    5.280915] [pid:702,cpu3,kworker/u25:1]Bluetooth: hci0: HW/SW Version: 0x008a008a, Build Time: 20250523103438
+<6>[    5.309632] [pid:846,cpu8,NetworkManager]enp49s0: 0xffff800084840000, 00:11:22:33:44:55, IRQ 158
+<6>[    5.327369] [pid:1020,cpu0,modprobe]gnss: GNSS driver registered with major 502
+<3>[    5.435728] [pid:1020,cpu11,modprobe]module ice: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+<6>[    5.534848] [2026:12:18 10:04:30][pid:1068,cpu10,mount]EXT4-fs (nvme0n1p2): re-mounted 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a r/w. Quota mode: none.
+<6>[    5.718428] [pid:907,cpu7,mount]EXT4-fs (dm-0): mounted filesystem 7899b61b-0aa9-451e-9f27-d7ae244944de r/w with ordered data mode. Quota mode: none.
+<6>[    6.130113] [pid:460,cpu9,(udev-worker)]mt7921e 0000:61:00.0 wlp97s0: renamed from wlan0
+<6>[    7.775801] [2026:12:18 10:04:32][pid:702,cpu5,kworker/u25:1]Bluetooth: hci0: Device setup in 2444009 usecs
+<4>[    7.775851] [pid:702,cpu5,kworker/u25:1]Bluetooth: hci0: HCI Enhanced Setup Synchronous Connection command is advertised, but not supported.
+<6>[    7.833405] [pid:1007,cpu8,bluetoothd]Bluetooth: MGMT ver 1.22
+<6>[    8.587867] [pid:106,cpu10,kworker/10:1]r8127: enp1s0: link up
+<6>[    9.346809] [2026:12:18 10:04:34][pid:850,cpu2,wpa_supplicant]wlp97s0: authenticate with 00:11:22:33:44:55
+<6>[    9.843771] [pid:850,cpu2,wpa_supplicant]wlp97s0: send auth to 00:11:22:33:44:55 (try 1/3)
+<6>[    9.847526] [pid:102,cpu0,kworker/u24:2]wlp97s0: authenticated
+<6>[    9.850094] [pid:102,cpu0,kworker/u24:2]wlp97s0: associate with 00:11:22:33:44:55 (try 1/3)
+<6>[    9.860737] [pid:102,cpu0,kworker/u24:2]wlp97s0: RX AssocResp from 00:11:22:33:44:55 (capab=0x1011 status=0 aid=15)
+<6>[    9.890319] [pid:102,cpu10,kworker/u24:2]wlp97s0: associated
+<7>[   10.110166] [pid:123,cpu7,kworker/u24:5]wlp97s0: Limiting TX power to 30 (30 - 0) dBm as advertised by 00:11:22:33:44:55
+<12>[   10.274441] [pid:946,cpu3,cix-fan-policy.]mode: performance -> normal (maxtemp 29000)
+<3>[ 1260.043961] [2026:12:18 10:25:24][pid:3320,cpu0,bash]EXT4-fs (nvme0n1p2): Inode 157224 (000000006ea8713b): i_reserved_data_blocks (1) not cleared!
+<6>[ 1260.090894] [pid:3320,cpu0,bash]bash (3320): drop_caches: 3
+<6>[ 1708.327979] [2026:12:18 10:32:52][pid:3320,cpu1,bash]bash (3320): drop_caches: 3
+<3>[ 4163.114274] [2026:12:18 11:13:47][pid:12039,cpu8,bash]CPPC Cpufreq:BOOST not supported by CPU or firmware
+<3>[ 4163.123876] [pid:12039,cpu8,bash]cpufreq: cpufreq_boost_trigger_state: Cannot enable BOOST
+<3>[ 4163.132146] [pid:12039,cpu8,bash]cpufreq: store_boost: Cannot enable BOOST!
+<12>[ 4203.558076] [2026:12:18 11:14:28][pid:946,cpu2,cix-fan-policy.]mode: performance -> normal (maxtemp 45000)
+<12>[ 4582.926986] [2026:12:18 11:20:47][pid:946,cpu0,cix-fan-policy.]mode: performance -> normal (maxtemp 52000)
+<12>[ 4819.401237] [2026:12:18 11:24:43][pid:13189,cpu8,cix-fan-policy.]mode: performance -> normal (maxtemp 37000)
+<12>[ 5234.477374] [2026:12:18 11:31:39][pid:13889,cpu9,cix-fan-policy.]fan: normal -> performance (maxtemp 50000 loadavg 3.76)
+<12>[ 5416.892796] [2026:12:18 11:34:41][pid:13889,cpu7,cix-fan-policy.]fan: performance -> normal (maxtemp 33000 loadavg 2.30, held 6 samples)
+<6>[ 7124.915413] [2026:12:18 12:03:09][pid:165,cpu5,kworker/5:1]usb 6-1: USB disconnect, device number 2
+<5>[ 7124.995378] [pid:165,cpu5,kworker/5:1]sd 0:0:0:0: [sda] Synchronizing SCSI cache
+<6>[ 7125.219412] [pid:165,cpu5,kworker/5:1]sd 0:0:0:0: [sda] Synchronize Cache(10) failed: Result: hostbyte=0x07 driverbyte=DRIVER_OK
+<6>[ 7129.607313] [2026:12:18 12:03:14][pid:105,cpu6,kworker/6:1]usb 8-1: USB disconnect, device number 2
+<5>[ 7129.671329] [pid:105,cpu6,kworker/6:1]sd 1:0:0:0: [sdb] Synchronizing SCSI cache
+<6>[ 7129.903308] [pid:105,cpu6,kworker/6:1]sd 1:0:0:0: [sdb] Synchronize Cache(10) failed: Result: hostbyte=0x07 driverbyte=DRIVER_OK
+<6>[ 7937.273468] [2026:12:18 12:16:41][pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+<6>[ 7937.273484] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 7937.273487] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 7937.273491] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 7937.273494] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 7937.273499] [pid:158,cpu0,irq/139-i2c-CIX]cdns-usbssp CIXH2031:01: cur role:0, new role: 1
+<6>[ 7937.273505] [pid:158,cpu0,irq/139-i2c-CIX]cdns-usbssp CIXH2031:01: usb set role end
+<6>[ 7937.273536] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:USB) 
+<6>[ 7937.273536]  oritation(oritation normal)
+<6>[ 7937.273536]  power role(power source), usb_data_role(usb host)
+<6>[ 7937.273540] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): register partner
+<6>[ 7937.273601] [pid:8,cpu0,kworker/0:0]cdns-usbssp CIXH2031:01: usb role switch work queue start
+<6>[ 7937.273613] [pid:8,cpu0,kworker/0:0]cdnsp-sky1 CIXH2030:01: ---------sky1_usb_clk_disable_all----------
+<6>[ 7937.274081] [pid:8,cpu0,kworker/0:0]cdnsp-sky1 CIXH2030:01: ---------sky1_usb_clk_enable_all----------
+<6>[ 7937.274409] [pid:8,cpu0,kworker/0:0]cix-usbdp-phy CIXH2033:01: sky1_udphy_init: typec dir= 0x0
+<6>[ 7937.274716] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.16.auto: xHCI Host Controller
+<6>[ 7937.274725] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.16.auto: new USB bus registered, assigned bus number 13
+<6>[ 7937.274778] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.16.auto: hcc params 0x08007f0d hci version 0x110 quirks 0x0001002020000010
+<6>[ 7937.274802] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.16.auto: irq 93, io mem 0x09088000
+<6>[ 7937.274891] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.16.auto: xHCI Host Controller
+<6>[ 7937.274895] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.16.auto: new USB bus registered, assigned bus number 14
+<6>[ 7937.274899] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.16.auto: Host supports USB 3.1 Enhanced SuperSpeed
+<6>[ 7937.274976] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+<6>[ 7937.274982] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+<6>[ 7937.274984] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+<6>[ 7937.275225] [pid:8,cpu0,kworker/0:0]hub 13-0:1.0: USB hub found
+<6>[ 7937.275234] [pid:8,cpu0,kworker/0:0]hub 13-0:1.0: 1 port detected
+<6>[ 7937.275317] [pid:8,cpu0,kworker/0:0]usb usb14: We don't know the algorithms for LPM for this host, disabling LPM.
+<6>[ 7937.275508] [pid:8,cpu0,kworker/0:0]hub 14-0:1.0: USB hub found
+<6>[ 7937.275516] [pid:8,cpu0,kworker/0:0]hub 14-0:1.0: 1 port detected
+<6>[ 7937.275574] [pid:8,cpu0,kworker/0:0]cdns-usbssp CIXH2031:01: usb role switch work queue end
+<6>[ 7937.276386] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+<6>[ 7937.276392] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 7937.276395] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 7937.276397] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 7937.276399] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 7937.277795] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+<6>[ 7937.277800] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+<6>[ 7937.277802] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+<3>[ 7943.255614] [2026:12:18 12:16:47][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7947.343612] [2026:12:18 12:16:51][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7951.423607] [2026:12:18 12:16:55][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7955.503603] [2026:12:18 12:17:00][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7959.583595] [2026:12:18 12:17:04][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7963.663595] [2026:12:18 12:17:08][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7967.743587] [2026:12:18 12:17:12][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7971.823583] [2026:12:18 12:17:16][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7975.903579] [2026:12:18 12:17:20][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7979.983586] [2026:12:18 12:17:24][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7984.063569] [2026:12:18 12:17:28][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7988.143567] [2026:12:18 12:17:32][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7992.223558] [2026:12:18 12:17:36][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 7996.303553] [2026:12:18 12:17:40][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8000.383547] [2026:12:18 12:17:44][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8004.463543] [2026:12:18 12:17:49][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8008.543539] [2026:12:18 12:17:53][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8012.627542] [2026:12:18 12:17:57][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8016.707530] [2026:12:18 12:18:01][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8020.787530] [2026:12:18 12:18:05][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8024.867519] [2026:12:18 12:18:09][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8028.947513] [2026:12:18 12:18:13][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8033.027509] [2026:12:18 12:18:17][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8037.107506] [2026:12:18 12:18:21][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8041.187499] [2026:12:18 12:18:25][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8045.267495] [2026:12:18 12:18:29][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8049.351488] [2026:12:18 12:18:33][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8053.431481] [2026:12:18 12:18:37][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8057.519477] [2026:12:18 12:18:42][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8061.603473] [2026:12:18 12:18:46][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8065.683469] [2026:12:18 12:18:50][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8069.763466] [2026:12:18 12:18:54][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8073.843456] [2026:12:18 12:18:58][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8077.923450] [2026:12:18 12:19:02][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8082.003447] [2026:12:18 12:19:06][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8086.083441] [2026:12:18 12:19:10][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8090.167435] [2026:12:18 12:19:14][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8094.251430] [2026:12:18 12:19:18][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8098.331422] [2026:12:18 12:19:22][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8102.411417] [2026:12:18 12:19:26][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8106.495440] [2026:12:18 12:19:31][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8110.579404] [2026:12:18 12:19:35][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8114.659399] [2026:12:18 12:19:39][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8118.739393] [2026:12:18 12:19:43][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8122.823390] [2026:12:18 12:19:47][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8126.915384] [2026:12:18 12:19:51][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8130.995376] [2026:12:18 12:19:55][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8135.075374] [2026:12:18 12:19:59][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8139.159365] [2026:12:18 12:20:03][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8143.239359] [2026:12:18 12:20:07][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8147.319361] [2026:12:18 12:20:11][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8151.399345] [2026:12:18 12:20:15][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8155.479349] [2026:12:18 12:20:20][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8159.559337] [2026:12:18 12:20:24][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8163.639327] [2026:12:18 12:20:28][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8167.723327] [2026:12:18 12:20:32][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8171.803319] [2026:12:18 12:20:36][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8175.883313] [2026:12:18 12:20:40][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8179.963305] [2026:12:18 12:20:44][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8184.043300] [2026:12:18 12:20:48][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8188.123293] [2026:12:18 12:20:52][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8192.203288] [2026:12:18 12:20:56][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8196.283282] [2026:12:18 12:21:00][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8200.367275] [2026:12:18 12:21:04][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8204.451273] [2026:12:18 12:21:09][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8208.531311] [2026:12:18 12:21:13][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8212.615391] [2026:12:18 12:21:17][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8216.699472] [2026:12:18 12:21:21][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8220.783555] [2026:12:18 12:21:25][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8224.867635] [2026:12:18 12:21:29][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8228.947710] [2026:12:18 12:21:33][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8233.027789] [2026:12:18 12:21:37][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8237.107868] [2026:12:18 12:21:41][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8241.187946] [2026:12:18 12:21:45][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8245.268021] [2026:12:18 12:21:49][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8249.352102] [2026:12:18 12:21:53][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8253.436178] [2026:12:18 12:21:58][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8257.516246] [2026:12:18 12:22:02][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8261.596326] [2026:12:18 12:22:06][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8265.676395] [2026:12:18 12:22:10][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8269.760468] [2026:12:18 12:22:14][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8273.840552] [2026:12:18 12:22:18][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8277.920612] [2026:12:18 12:22:22][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8282.004686] [2026:12:18 12:22:26][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8286.088755] [2026:12:18 12:22:30][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8290.172830] [2026:12:18 12:22:34][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8294.256898] [2026:12:18 12:22:38][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8298.336964] [2026:12:18 12:22:42][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8302.425047] [2026:12:18 12:22:46][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8306.505102] [2026:12:18 12:22:51][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8310.585173] [2026:12:18 12:22:55][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8314.665237] [2026:12:18 12:22:59][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8318.745302] [2026:12:18 12:23:03][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8322.833371] [2026:12:18 12:23:07][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8326.913435] [2026:12:18 12:23:11][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8330.993508] [2026:12:18 12:23:15][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8335.073565] [2026:12:18 12:23:19][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8339.153626] [2026:12:18 12:23:23][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8343.233692] [2026:12:18 12:23:27][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8347.317752] [2026:12:18 12:23:31][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8351.397817] [2026:12:18 12:23:35][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8355.481881] [2026:12:18 12:23:40][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8359.561940] [2026:12:18 12:23:44][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8363.642001] [2026:12:18 12:23:48][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8367.722062] [2026:12:18 12:23:52][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8371.806123] [2026:12:18 12:23:56][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8375.890183] [2026:12:18 12:24:00][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8379.970241] [2026:12:18 12:24:04][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8384.050300] [2026:12:18 12:24:08][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8388.134359] [2026:12:18 12:24:12][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8392.218415] [2026:12:18 12:24:16][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8396.298501] [2026:12:18 12:24:20][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8400.378538] [2026:12:18 12:24:24][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8404.458590] [2026:12:18 12:24:29][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8408.542643] [2026:12:18 12:24:33][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<3>[ 8412.622699] [2026:12:18 12:24:37][pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<6>[ 8414.499510] [2026:12:18 12:24:39][pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+<6>[ 8414.499519] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 8414.499522] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 8414.499526] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 8414.499530] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 8414.500908] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+<6>[ 8414.500912] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+<6>[ 8414.500915] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+<6>[ 8414.500918] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+<6>[ 8414.500921] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+<6>[ 8414.500925] [pid:158,cpu0,irq/139-i2c-CIX]cdns-usbssp CIXH2031:00: cur role:0, new role: 1
+<6>[ 8414.500929] [pid:158,cpu0,irq/139-i2c-CIX]cdns-usbssp CIXH2031:00: usb set role end
+<6>[ 8414.500957] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0): alt mode(Alt Mode:USB) 
+<6>[ 8414.500957]  oritation(oritation normal)
+<6>[ 8414.500957]  power role(power source), usb_data_role(usb host)
+<6>[ 8414.500960] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0): register partner
+<6>[ 8414.501011] [pid:8,cpu0,kworker/0:0]cdns-usbssp CIXH2031:00: usb role switch work queue start
+<6>[ 8414.501021] [pid:8,cpu0,kworker/0:0]cdnsp-sky1 CIXH2030:00: ---------sky1_usb_clk_disable_all----------
+<6>[ 8414.501334] [pid:8,cpu0,kworker/0:0]cdnsp-sky1 CIXH2030:00: ---------sky1_usb_clk_enable_all----------
+<6>[ 8414.501658] [pid:8,cpu0,kworker/0:0]cix-usbdp-phy CIXH2033:00: sky1_udphy_init: typec dir= 0x0
+<6>[ 8414.501955] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.17.auto: xHCI Host Controller
+<6>[ 8414.501963] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.17.auto: new USB bus registered, assigned bus number 15
+<6>[ 8414.502016] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.17.auto: hcc params 0x08007f0d hci version 0x110 quirks 0x0001002020000010
+<6>[ 8414.502040] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.17.auto: irq 91, io mem 0x09018000
+<6>[ 8414.502126] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.17.auto: xHCI Host Controller
+<6>[ 8414.502131] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.17.auto: new USB bus registered, assigned bus number 16
+<6>[ 8414.502135] [pid:8,cpu0,kworker/0:0]xhci-hcd xhci-hcd.17.auto: Host supports USB 3.1 Enhanced SuperSpeed
+<6>[ 8414.502383] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+<6>[ 8414.502387] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 8414.502389] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 8414.502392] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 8414.502394] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 8414.502468] [pid:8,cpu0,kworker/0:0]hub 15-0:1.0: USB hub found
+<6>[ 8414.502478] [pid:8,cpu0,kworker/0:0]hub 15-0:1.0: 1 port detected
+<6>[ 8414.502564] [pid:8,cpu0,kworker/0:0]usb usb16: We don't know the algorithms for LPM for this host, disabling LPM.
+<6>[ 8414.502798] [pid:8,cpu0,kworker/0:0]hub 16-0:1.0: USB hub found
+<6>[ 8414.502807] [pid:8,cpu0,kworker/0:0]hub 16-0:1.0: 1 port detected
+<6>[ 8414.502873] [pid:8,cpu0,kworker/0:0]cdns-usbssp CIXH2031:00: usb role switch work queue end
+<6>[ 8414.503776] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+<6>[ 8414.503779] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+<6>[ 8414.503781] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+<6>[ 8414.503783] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+<6>[ 8414.503785] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+<6>[ 8414.505159] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+<6>[ 8414.505162] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 8414.505163] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+<6>[ 8414.505165] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 8414.505166] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<6>[ 8414.506539] [pid:158,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+<6>[ 8414.506541] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+<6>[ 8414.506543] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+<6>[ 8414.506544] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+<6>[ 8414.506546] [pid:158,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+<6>[ 8416.225920] [2026:12:18 12:24:40][pid:22106,cpu4,modprobe]linlondp CIXH5010:04: linlondp_dev_resume
+<4>[ 8416.225954] [pid:22106,cpu4,modprobe][drm] Connect mmu without internal TBU!
+<6>[ 8416.226002] [pid:22106,cpu4,modprobe]linlondp CIXH5010:04: linlondp_dev_suspend
+<4>[ 8416.226012] [pid:22106,cpu4,modprobe][drm] Disconnect mmu without internal TBU!
+<6>[ 8416.228128] [pid:22106,cpu4,modprobe]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_remove][info]end
+<4>[ 8416.228906] [pid:22106,cpu2,modprobe]------------[ cut here ]------------
+<4>[ 8416.228918] [pid:22106,cpu2,modprobe]WARNING: CPU: 2 PID: 22106 at drivers/clk/clk.c:4594 __clk_put+0x12c/0x158
+<4>[ 8416.228941] [pid:22106,cpu2,modprobe]Modules linked in: gnss btusb btrtl btintel btbcm btmtk amvx(O) rtl_wlan(O) rtl_btusb(O) mt7921e mt7921_common mt792x_lib mt76_connac_lib mt76 mac80211 snd_hda_codec_realtek snd_hda_codec_generic ledtrig_audio cfg80211 mali_kbase(O) snd_soc_hdmi_codec snd_hda_cix_ipbloq snd_hda_codec protected_memory_allocator(O) snd_soc_sky1_sound_card snd_hda_core snd_soc_cdns_i2s_mc cix_dsp_rproc aipu(O) memory_group_manager(O) snd_soc_rt5682s arm_dma350 uas usb_storage r8127 clk_sky1_audss reset_sky1_audss trilin_dpsub pwm_bl drm_display_helper linlon_dp(-)
+<4>[ 8416.229116] [pid:22106,cpu2,modprobe]CPU: 2 PID: 22106 Comm: modprobe Tainted: G S         O       6.6.10-cix-build-generic #2
+<4>[ 8416.229124] [pid:22106,cpu2,modprobe]Hardware name: Micro Computer (HK) Tech Limited MS-R1/P1WSB, BIOS 1.0 10/25/2025
+<4>[ 8416.229130] [pid:22106,cpu2,modprobe]pstate: 63400009 (nZCv daif +PAN -UAO +TCO +DIT -SSBS BTYPE=--)
+<4>[ 8416.229139] [pid:22106,cpu2,modprobe]pc : __clk_put+0x12c/0x158
+<4>[ 8416.229149] [pid:22106,cpu2,modprobe]lr : __clk_put+0x28/0x158
+<4>[ 8416.229158] [pid:22106,cpu2,modprobe]sp : ffff8000974ebb30
+<4>[ 8416.229164] [pid:22106,cpu2,modprobe]x29: ffff8000974ebb30 x28: ffff0000c4be6900 x27: 0000000000000000
+<4>[ 8416.229181] [pid:22106,cpu2,modprobe]x26: 0000000000000000 x25: 0000000000000000 x24: ffff800081f9ae88
+<4>[ 8416.229195] [pid:22106,cpu2,modprobe]x23: ffff800081b40008 x22: ffff0000814fa810 x21: ffff8000974ebc18
+<4>[ 8416.229210] [pid:22106,cpu2,modprobe]x20: ffff0000da3f50c0 x19: ffff0000bd7f6f00 x18: 0000000000000000
+<4>[ 8416.229224] [pid:22106,cpu2,modprobe]x17: 0000000000000000 x16: 0000000000000000 x15: 0000000000000000
+<4>[ 8416.229238] [pid:22106,cpu2,modprobe]x14: 0000000000000004 x13: ffff8000826ff288 x12: 0000000000000000
+<4>[ 8416.229252] [pid:22106,cpu2,modprobe]x11: ffff0000807ce038 x10: ffff0000807cdff0 x9 : ffff8000826ff288
+<4>[ 8416.229265] [pid:22106,cpu2,modprobe]x8 : ffff8000974ebb20 x7 : 0000000000000000 x6 : ffff0000c4be6900
+<4>[ 8416.229279] [pid:22106,cpu2,modprobe]x5 : ffff0000c4be6900 x4 : 0000000000000000 x3 : 0000000000000000
+<4>[ 8416.229292] [pid:22106,cpu2,modprobe]x2 : ffff0000c4be6900 x1 : ffff0000c4be6900 x0 : 00000000bd7f6f60
+<4>[ 8416.229307] [pid:22106,cpu2,modprobe]
+<4>[ 8416.229307] PC: 0xffff8000807be1e0:
+<4>[ 8416.229312] [pid:22106,cpu2,modprobe]e160  f9400e60 97eb9029 aa1303e0 97ebce75 f94013f5 a94153f3 a8c37bfd d50323bf
+<4>[ 8416.229345] [pid:22106,cpu2,modprobe]e180  d65f03c0 9103c285 52800022 f98000b1 885f7ca1 4b020023 8804fca3 35ffffa4
+<4>[ 8416.229378] [pid:22106,cpu2,modprobe]e1a0  7100043f 54fffd41 d50339bf aa1403e0 97ffe13c f9400280 97eb9014 aa1403e0
+<4>[ 8416.229409] [pid:22106,cpu2,modprobe]e1c0  97ebce60 17ffffe4 d65f03c0 52800061 97faa6d9 17ffffe0 d4210000 17ffffe6
+<4>[ 8416.229440] [pid:22106,cpu2,modprobe]e1e0  d4210000 f9400261 b9403262 b9408420 4b020000 11000400 b9008420 f9400260
+<4>[ 8416.229471] [pid:22106,cpu2,modprobe]e200  97ffdd84 b900327f 17ffffb7 d503233f a9b77bfd d5384103 910003fd a90153f3
+<4>[ 8416.229504] [pid:22106,cpu2,modprobe]e220  aa0003f3 2a0103f4 f90013f5 52800001 aa0203f5 d2800a02 f9423c60 f90047e0
+<4>[ 8416.229535] [pid:22106,cpu2,modprobe]e240  d2800000 9100e3e0 9428c69e aa1503e2 9100e3e3 2a1403e1 aa1303e0 97ffdbf1
+<4>[ 8416.229569] [pid:22106,cpu2,modprobe]
+<4>[ 8416.229569] LR: 0xffff8000807be0dc:
+<4>[ 8416.229573] [pid:22106,cpu2,modprobe]e05c  aa1503e0 97ffff1a f8337a80 2a1303e1 91000673 b5ffff00 a94153f3 2a0103e0
+<4>[ 8416.229606] [pid:22106,cpu2,modprobe]e07c  a9425bf5 a8c37bfd d50323bf d65f03c0 11000421 a94153f3 2a0103e0 a9425bf5
+<4>[ 8416.229639] [pid:22106,cpu2,modprobe]e09c  a8c37bfd d50323bf d65f03c0 52800001 2a0103e0 d65f03c0 b40008a0 d503233f
+<4>[ 8416.229670] [pid:22106,cpu2,modprobe]e0bc  a9bd7bfd 910003fd a90153f3 aa0003f3 b140041f 54000848 f90013f5 97ffdd8e
+<4>[ 8416.229702] [pid:22106,cpu2,modprobe]e0dc  b9403260 35000800 a9438660 f9000020 b4000040 f9000401 f9401260 d2802002
+<4>[ 8416.229733] [pid:22106,cpu2,modprobe]e0fc  d2802441 f2fbd5a2 f2fbd5a1 a9038662 b5000080 f9401660 b100041f 540000a0
+<4>[ 8416.229763] [pid:22106,cpu2,modprobe]e11c  aa1303e0 92800002 d2800001 97fffc67 f9400274 9103c280 f9400e95 d503201f
+<4>[ 8416.229791] [pid:22106,cpu2,modprobe]e13c  12800001 b8610001 7100043f 54000300 7100003f 540003ed 97ffdc7d aa1503e0
+<4>[ 8416.229820] [pid:22106,cpu2,modprobe]
+<4>[ 8416.229820] SP: 0xffff8000974ebb30:
+<4>[ 8416.229824] [pid:22106,cpu2,modprobe]bab0  00000000 00000000 00000000 00000000 c4be6900 ffff0000 974ebb30 ffff8000
+<4>[ 8416.229853] [pid:22106,cpu2,modprobe]bad0  807be0dc ffff8000 974ebb30 ffff8000 807be1e0 ffff8000 63400009 00000000
+<4>[ 8416.229880] [pid:22106,cpu2,modprobe]baf0  00000000 00000000 00000000 00000000 00000000 00000000 80150002 00000000
+<4>[ 8416.229910] [pid:22106,cpu2,modprobe]bb10  974ebb30 ffff8000 807be1e0 ffff8000 00000000 00000000 da3f50c0 ffff0000
+<4>[ 8416.229937] [pid:22106,cpu2,modprobe]bb30  974ebb60 ffff8000 807b3820 05eb8000 da3f5200 ffff0000 da3f50c0 ffff0000
+<4>[ 8416.229965] [pid:22106,cpu2,modprobe]bb50  974ebc18 ffff8000 808e0998 32848000 974ebb70 ffff8000 807b28c8 60f18000
+<4>[ 8416.229991] [pid:22106,cpu2,modprobe]bb70  974ebb90 ffff8000 80932ab8 db808000 da3f5180 ffff0000 814fa810 ffff0000
+<4>[ 8416.230018] [pid:22106,cpu2,modprobe]bb90  974ebbe0 ffff8000 80932c14 b6db8000 00000006 00000000 814faabc ffff0000
+<4>[ 8416.230046] [pid:22106,cpu2,modprobe]
+<4>[ 8416.230046] X1: 0xffff0000c4be6900:
+<4>[ 8416.230051] [pid:22106,cpu2,modprobe]6880  fd0de1e2 8b810d04 f1bdad5a dd75ba3b 846313ff 0c3a91b6 8790f956 a0a716c7
+<4>[ 8416.230079] [pid:22106,cpu2,modprobe]68a0  48415b00 5827bde2 7a0fa3de e4f0c14a 753054f4 058fe8fc c8002000 00000000
+<4>[ 8416.230106] [pid:22106,cpu2,modprobe]68c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230133] [pid:22106,cpu2,modprobe]68e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230159] [pid:22106,cpu2,modprobe]6900  0080000c 00000000 00000003 00000001 00000002 00000000 00000000 00000000
+<4>[ 8416.230184] [pid:22106,cpu2,modprobe]6920  974e8000 ffff8000 00000001 00400100 00000000 00000001 00000000 00000000
+<4>[ 8416.230210] [pid:22106,cpu2,modprobe]6940  00000030 00000000 00000007 00000000 001ef5ad 00000001 802c1e00 ffff0000
+<4>[ 8416.230236] [pid:22106,cpu2,modprobe]6960  00000004 00000002 00000001 00000078 00000078 00000078 00000000 00000000
+<4>[ 8416.230262] [pid:22106,cpu2,modprobe]
+<4>[ 8416.230262] X2: 0xffff0000c4be6900:
+<4>[ 8416.230266] [pid:22106,cpu2,modprobe]6880  fd0de1e2 8b810d04 f1bdad5a dd75ba3b 846313ff 0c3a91b6 8790f956 a0a716c7
+<4>[ 8416.230293] [pid:22106,cpu2,modprobe]68a0  48415b00 5827bde2 7a0fa3de e4f0c14a 753054f4 058fe8fc c8002000 00000000
+<4>[ 8416.230319] [pid:22106,cpu2,modprobe]68c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230346] [pid:22106,cpu2,modprobe]68e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230372] [pid:22106,cpu2,modprobe]6900  0080000c 00000000 00000003 00000001 00000002 00000000 00000000 00000000
+<4>[ 8416.230398] [pid:22106,cpu2,modprobe]6920  974e8000 ffff8000 00000001 00400100 00000000 00000001 00000000 00000000
+<4>[ 8416.230424] [pid:22106,cpu2,modprobe]6940  00000030 00000000 00000007 00000000 001ef5ad 00000001 802c1e00 ffff0000
+<4>[ 8416.230450] [pid:22106,cpu2,modprobe]6960  00000004 00000002 00000001 00000078 00000078 00000078 00000000 00000000
+<4>[ 8416.230476] [pid:22106,cpu2,modprobe]
+<4>[ 8416.230476] X5: 0xffff0000c4be6900:
+<4>[ 8416.230480] [pid:22106,cpu2,modprobe]6880  fd0de1e2 8b810d04 f1bdad5a dd75ba3b 846313ff 0c3a91b6 8790f956 a0a716c7
+<4>[ 8416.230506] [pid:22106,cpu2,modprobe]68a0  48415b00 5827bde2 7a0fa3de e4f0c14a 753054f4 058fe8fc c8002000 00000000
+<4>[ 8416.230531] [pid:22106,cpu2,modprobe]68c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230556] [pid:22106,cpu2,modprobe]68e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230582] [pid:22106,cpu2,modprobe]6900  0080000c 00000000 00000003 00000001 00000002 00000000 00000000 00000000
+<4>[ 8416.230608] [pid:22106,cpu2,modprobe]6920  974e8000 ffff8000 00000001 00400100 00000000 00000001 00000000 00000000
+<4>[ 8416.230633] [pid:22106,cpu2,modprobe]6940  00000030 00000000 00000007 00000000 001ef5ad 00000001 802c1e00 ffff0000
+<4>[ 8416.230660] [pid:22106,cpu2,modprobe]6960  00000004 00000002 00000001 00000078 00000078 00000078 00000000 00000000
+<4>[ 8416.230687] [pid:22106,cpu2,modprobe]
+<4>[ 8416.230687] X6: 0xffff0000c4be6900:
+<4>[ 8416.230690] [pid:22106,cpu2,modprobe]6880  fd0de1e2 8b810d04 f1bdad5a dd75ba3b 846313ff 0c3a91b6 8790f956 a0a716c7
+<4>[ 8416.230716] [pid:22106,cpu2,modprobe]68a0  48415b00 5827bde2 7a0fa3de e4f0c14a 753054f4 058fe8fc c8002000 00000000
+<4>[ 8416.230742] [pid:22106,cpu2,modprobe]68c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230769] [pid:22106,cpu2,modprobe]68e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230795] [pid:22106,cpu2,modprobe]6900  0080000c 00000000 00000003 00000001 00000002 00000000 00000000 00000000
+<4>[ 8416.230822] [pid:22106,cpu2,modprobe]6920  974e8000 ffff8000 00000001 00400100 00000000 00000001 00000000 00000000
+<4>[ 8416.230849] [pid:22106,cpu2,modprobe]6940  00000030 00000000 00000007 00000000 001ef5ad 00000001 802c1e00 ffff0000
+<4>[ 8416.230874] [pid:22106,cpu2,modprobe]6960  00000004 00000002 00000001 00000078 00000078 00000078 00000000 00000000
+<4>[ 8416.230901] [pid:22106,cpu2,modprobe]
+<4>[ 8416.230901] X8: 0xffff8000974ebb20:
+<4>[ 8416.230904] [pid:22106,cpu2,modprobe]baa0  81f9ae88 ffff8000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230930] [pid:22106,cpu2,modprobe]bac0  c4be6900 ffff0000 974ebb30 ffff8000 807be0dc ffff8000 974ebb30 ffff8000
+<4>[ 8416.230956] [pid:22106,cpu2,modprobe]bae0  807be1e0 ffff8000 63400009 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.230982] [pid:22106,cpu2,modprobe]bb00  00000000 00000000 80150002 00000000 974ebb30 ffff8000 807be1e0 ffff8000
+<4>[ 8416.231007] [pid:22106,cpu2,modprobe]bb20  00000000 00000000 da3f50c0 ffff0000 974ebb60 ffff8000 807b3820 05eb8000
+<4>[ 8416.231033] [pid:22106,cpu2,modprobe]bb40  da3f5200 ffff0000 da3f50c0 ffff0000 974ebc18 ffff8000 808e0998 32848000
+<4>[ 8416.231058] [pid:22106,cpu2,modprobe]bb60  974ebb70 ffff8000 807b28c8 60f18000 974ebb90 ffff8000 80932ab8 db808000
+<4>[ 8416.231083] [pid:22106,cpu2,modprobe]bb80  da3f5180 ffff0000 814fa810 ffff0000 974ebbe0 ffff8000 80932c14 b6db8000
+<4>[ 8416.231109] [pid:22106,cpu2,modprobe]
+<4>[ 8416.231109] X9: 0xffff8000826ff288:
+<4>[ 8416.231112] [pid:22106,cpu2,modprobe]f208  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231138] [pid:22106,cpu2,modprobe]f228  00000000 00000000 00000000 00000000 00000000 00000000 80d9ba20 ffff0000
+<4>[ 8416.231164] [pid:22106,cpu2,modprobe]f248  00000000 00000000 00000000 00000000 8196a158 ffff8000 00000001 00000000
+<4>[ 8416.231189] [pid:22106,cpu2,modprobe]f268  8024c600 ffff0000 00000004 00000000 8e466020 ffff0000 80570900 ffff0000
+<4>[ 8416.231214] [pid:22106,cpu2,modprobe]f288  00000000 04000004 807cddaa ffff0000 00000000 00000000 00000000 00000001
+<4>[ 8416.231240] [pid:22106,cpu2,modprobe]f2a8  0000002e 00000000 00000000 00000000 00000000 00000000 80a15ea0 ffff0000
+<4>[ 8416.231265] [pid:22106,cpu2,modprobe]f2c8  80404b40 ffff0000 00000000 00000000 80d9b6c0 ffff0000 80d775c0 ffff0000
+<4>[ 8416.231291] [pid:22106,cpu2,modprobe]f2e8  80d77600 ffff0000 00000000 00000000 80d77740 ffff0000 00000100 00000000
+<4>[ 8416.231317] [pid:22106,cpu2,modprobe]
+<4>[ 8416.231317] X10: 0xffff0000807cdff0:
+<4>[ 8416.231321] [pid:22106,cpu2,modprobe]df70  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231347] [pid:22106,cpu2,modprobe]df90  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231372] [pid:22106,cpu2,modprobe]dfb0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231397] [pid:22106,cpu2,modprobe]dfd0  ffffffff ffffffff 00000000 00000000 00000000 00000000 807cdff0 ffff0000
+<4>[ 8416.231424] [pid:22106,cpu2,modprobe]dff0  00040200 00000000 807cdda8 ffff0000 826ff288 ffff8000 807ce008 ffff0000
+<4>[ 8416.231450] [pid:22106,cpu2,modprobe]e010  807ce008 ffff0000 8e424a80 ffff0000 81714280 ffff0000 8e787e80 ffff0000
+<4>[ 8416.231477] [pid:22106,cpu2,modprobe]e030  c65fd680 ffff0000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231504] [pid:22106,cpu2,modprobe]e050  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231547] [pid:22106,cpu2,modprobe]
+<4>[ 8416.231547] X11: 0xffff0000807ce038:
+<4>[ 8416.231551] [pid:22106,cpu2,modprobe]dfb8  00000000 00000000 00000000 00000000 00000000 00000000 ffffffff ffffffff
+<4>[ 8416.231590] [pid:22106,cpu2,modprobe]dfd8  00000000 00000000 00000000 00000000 807cdff0 ffff0000 00040200 00000000
+<4>[ 8416.231616] [pid:22106,cpu2,modprobe]dff8  807cdda8 ffff0000 826ff288 ffff8000 807ce008 ffff0000 807ce008 ffff0000
+<4>[ 8416.231644] [pid:22106,cpu2,modprobe]e018  8e424a80 ffff0000 81714280 ffff0000 8e787e80 ffff0000 c65fd680 ffff0000
+<4>[ 8416.231670] [pid:22106,cpu2,modprobe]e038  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231694] [pid:22106,cpu2,modprobe]e058  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231719] [pid:22106,cpu2,modprobe]e078  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231744] [pid:22106,cpu2,modprobe]e098  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231772] [pid:22106,cpu2,modprobe]
+<4>[ 8416.231772] X13: 0xffff8000826ff288:
+<4>[ 8416.231775] [pid:22106,cpu2,modprobe]f208  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.231803] [pid:22106,cpu2,modprobe]f228  00000000 00000000 00000000 00000000 00000000 00000000 80d9ba20 ffff0000
+<4>[ 8416.231831] [pid:22106,cpu2,modprobe]f248  00000000 00000000 00000000 00000000 8196a158 ffff8000 00000001 00000000
+<4>[ 8416.231858] [pid:22106,cpu2,modprobe]f268  8024c600 ffff0000 00000004 00000000 8e466020 ffff0000 80570900 ffff0000
+<4>[ 8416.231884] [pid:22106,cpu2,modprobe]f288  00000000 04000004 807cddaa ffff0000 00000000 00000000 00000000 00000001
+<4>[ 8416.231928] [pid:22106,cpu2,modprobe]f2a8  0000002e 00000000 00000000 00000000 00000000 00000000 80a15ea0 ffff0000
+<4>[ 8416.231953] [pid:22106,cpu2,modprobe]f2c8  80404b40 ffff0000 00000000 00000000 80d9b6c0 ffff0000 80d775c0 ffff0000
+<4>[ 8416.231980] [pid:22106,cpu2,modprobe]f2e8  80d77600 ffff0000 00000000 00000000 80d77740 ffff0000 00000100 00000000
+<4>[ 8416.232006] [pid:22106,cpu2,modprobe]
+<4>[ 8416.232006] X19: 0xffff0000bd7f6f00:
+<4>[ 8416.232010] [pid:22106,cpu2,modprobe]6e80  36314752 36314742 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232036] [pid:22106,cpu2,modprobe]6ea0  30335241 30334241 30334152 30334142 34325241 34324241 34324152 34324142
+<4>[ 8416.232063] [pid:22106,cpu2,modprobe]6ec0  34325258 34324258 34325852 34325842 bd7f6ae0 ffff0000 35314152 35314241
+<4>[ 8416.232089] [pid:22106,cpu2,modprobe]6ee0  36314752 36314742 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232114] [pid:22106,cpu2,modprobe]6f00  817b2d00 ffff0000 814fa810 ffff0000 815c8dd0 ffff0000 82831e30 ffff0000
+<4>[ 8416.232140] [pid:22106,cpu2,modprobe]6f20  00000000 00000000 ffffffff ffffffff bd7f6f60 ffff0000 00000100 dead0000
+<4>[ 8416.232166] [pid:22106,cpu2,modprobe]6f40  00000122 dead0000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232192] [pid:22106,cpu2,modprobe]6f60  817b2c00 ffff0000 814fa810 ffff0000 815c8dd0 ffff0000 82831e20 ffff0000
+<4>[ 8416.232218] [pid:22106,cpu2,modprobe]
+<4>[ 8416.232218] X20: 0xffff0000da3f50c0:
+<4>[ 8416.232221] [pid:22106,cpu2,modprobe]5040  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232248] [pid:22106,cpu2,modprobe]5060  da3f5f00 ffff0000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232274] [pid:22106,cpu2,modprobe]5080  ddff5f60 ffff0000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232300] [pid:22106,cpu2,modprobe]50a0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232326] [pid:22106,cpu2,modprobe]50c0  da3f5180 ffff0000 ce7f8480 ffff0000 807b289c ffff8000 81816500 ffff8000
+<4>[ 8416.232351] [pid:22106,cpu2,modprobe]50e0  00000010 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232377] [pid:22106,cpu2,modprobe]5100  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232402] [pid:22106,cpu2,modprobe]5120  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232429] [pid:22106,cpu2,modprobe]
+<4>[ 8416.232429] X21: 0xffff8000974ebc18:
+<4>[ 8416.232432] [pid:22106,cpu2,modprobe]bb98  80932c14 b6db8000 00000006 00000000 814faabc ffff0000 814fa810 ffff0000
+<4>[ 8416.232458] [pid:22106,cpu2,modprobe]bbb8  974ebc18 ffff8000 82437e50 ffff8000 00000000 00000000 00000000 00000000
+<4>[ 8416.232486] [pid:22106,cpu2,modprobe]bbd8  80933b70 a9c58000 974ebc30 ffff8000 80922b10 a4c68000 80cfa980 ffff0000
+<4>[ 8416.232513] [pid:22106,cpu2,modprobe]bbf8  814fa810 ffff0000 7a7483d8 ffff8000 82437758 ffff8000 974ebc30 ffff8000
+<4>[ 8416.232539] [pid:22106,cpu2,modprobe]bc18  ce7f89c0 ffff0000 ddff5f00 ffff0000 efa09800 8c41e841 974ebc60 ffff8000
+<4>[ 8416.232565] [pid:22106,cpu2,modprobe]bc38  7a7300d8 56818000 814fa810 ffff0000 82437dd0 ffff8000 7a7410f0 ffff8000
+<4>[ 8416.232591] [pid:22106,cpu2,modprobe]bc58  814fa890 ffff0000 974ebc70 ffff8000 80930330 d6f68000 974ebc90 ffff8000
+<4>[ 8416.232617] [pid:22106,cpu2,modprobe]bc78  8092c7dc dbcf8000 814fa810 ffff0000 8092c7c4 f1bf8000 974ebcb0 ffff8000
+<4>[ 8416.232643] [pid:22106,cpu2,modprobe]
+<4>[ 8416.232643] X22: 0xffff0000814fa810:
+<4>[ 8416.232647] [pid:22106,cpu2,modprobe]a790  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232674] [pid:22106,cpu2,modprobe]a7b0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232700] [pid:22106,cpu2,modprobe]a7d0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.232726] [pid:22106,cpu2,modprobe]a7f0  00000000 00000000 00000000 00000000 814fab48 ffff0000 ffffffff 00000000
+<4>[ 8416.232754] [pid:22106,cpu2,modprobe]a810  815c8dd0 ffff0000 8111f408 ffff0000 8165ac08 ffff0000 82437dd0 ffff8000
+<4>[ 8416.232781] [pid:22106,cpu2,modprobe]a830  80d9b6c0 ffff0000 81399738 ffff8000 815f6800 ffff0000 00000007 00000007
+<4>[ 8416.232807] [pid:22106,cpu2,modprobe]a850  82437dd0 ffff8000 81432000 ffff0000 00000000 00000000 00000000 00000000
+<4>[ 8416.232833] [pid:22106,cpu2,modprobe]a870  824380c8 ffff8000 7a7410f0 ffff8000 00000000 00000000 00000000 00000000
+<4>[ 8416.232860] [pid:22106,cpu2,modprobe]
+<4>[ 8416.232860] X23: 0xffff800081b40008:
+<4>[ 8416.232864] [pid:22106,cpu2,modprobe]ff88  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8416.232899] [pid:22106,cpu2,modprobe]ffa8  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8416.232933] [pid:22106,cpu2,modprobe]ffc8  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8416.232966] [pid:22106,cpu2,modprobe]ffe8  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8416.233001] [pid:22106,cpu2,modprobe]0008  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8416.233034] [pid:22106,cpu2,modprobe]0028  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8416.233069] [pid:22106,cpu2,modprobe]0048  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8416.233101] [pid:22106,cpu2,modprobe]0068  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8416.233135] [pid:22106,cpu2,modprobe]
+<4>[ 8416.233135] X24: 0xffff800081f9ae88:
+<4>[ 8416.233140] [pid:22106,cpu2,modprobe]ae08  00000001 00000008 8000d800 ffff0000 8000da00 ffff0000 8000dc00 ffff0000
+<4>[ 8416.233166] [pid:22106,cpu2,modprobe]ae28  8000de00 ffff0000 8000e000 ffff0000 8000e200 ffff0000 8000e400 ffff0000
+<4>[ 8416.233193] [pid:22106,cpu2,modprobe]ae48  8000e600 ffff0000 00000000 00000000 80045a38 ffff8000 80045a74 ffff8000
+<4>[ 8416.233218] [pid:22106,cpu2,modprobe]ae68  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.233245] [pid:22106,cpu2,modprobe]ae88  00000fff 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.233272] [pid:22106,cpu2,modprobe]aea8  00000fff 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.233297] [pid:22106,cpu2,modprobe]aec8  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.233325] [pid:22106,cpu2,modprobe]aee8  00000fff 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.233352] [pid:22106,cpu2,modprobe]
+<4>[ 8416.233352] X28: 0xffff0000c4be6900:
+<4>[ 8416.233356] [pid:22106,cpu2,modprobe]6880  fd0de1e2 8b810d04 f1bdad5a dd75ba3b 846313ff 0c3a91b6 8790f956 a0a716c7
+<4>[ 8416.233383] [pid:22106,cpu2,modprobe]68a0  48415b00 5827bde2 7a0fa3de e4f0c14a 753054f4 058fe8fc c8002000 00000000
+<4>[ 8416.233409] [pid:22106,cpu2,modprobe]68c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.233436] [pid:22106,cpu2,modprobe]68e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.233463] [pid:22106,cpu2,modprobe]6900  0080000c 00000000 00000003 00000001 00000002 00000000 00000000 00000000
+<4>[ 8416.233490] [pid:22106,cpu2,modprobe]6920  974e8000 ffff8000 00000001 00400100 00000000 00000001 00000000 00000000
+<4>[ 8416.233518] [pid:22106,cpu2,modprobe]6940  00000030 00000000 00000007 00000000 001ef5ad 00000001 802c1e00 ffff0000
+<4>[ 8416.233546] [pid:22106,cpu2,modprobe]6960  00000004 00000002 00000001 00000078 00000078 00000078 00000000 00000000
+<4>[ 8416.233573] [pid:22106,cpu2,modprobe]
+<4>[ 8416.233573] X29: 0xffff8000974ebb30:
+<4>[ 8416.233577] [pid:22106,cpu2,modprobe]bab0  00000000 00000000 00000000 00000000 c4be6900 ffff0000 974ebb30 ffff8000
+<4>[ 8416.233605] [pid:22106,cpu2,modprobe]bad0  807be0dc ffff8000 974ebb30 ffff8000 807be1e0 ffff8000 63400009 00000000
+<4>[ 8416.233632] [pid:22106,cpu2,modprobe]baf0  00000000 00000000 00000000 00000000 00000000 00000000 80150002 00000000
+<4>[ 8416.233658] [pid:22106,cpu2,modprobe]bb10  974ebb30 ffff8000 807be1e0 ffff8000 00000000 00000000 da3f50c0 ffff0000
+<4>[ 8416.233685] [pid:22106,cpu2,modprobe]bb30  974ebb60 ffff8000 807b3820 05eb8000 da3f5200 ffff0000 da3f50c0 ffff0000
+<4>[ 8416.233712] [pid:22106,cpu2,modprobe]bb50  974ebc18 ffff8000 808e0998 32848000 974ebb70 ffff8000 807b28c8 60f18000
+<4>[ 8416.233739] [pid:22106,cpu2,modprobe]bb70  974ebb90 ffff8000 80932ab8 db808000 da3f5180 ffff0000 814fa810 ffff0000
+<4>[ 8416.233766] [pid:22106,cpu2,modprobe]bb90  974ebbe0 ffff8000 80932c14 b6db8000 00000006 00000000 814faabc ffff0000
+<4>[ 8416.233794] [pid:22106,cpu2,modprobe]Call trace:
+<4>[ 8416.233800] [pid:22106,cpu2,modprobe] __clk_put+0x12c/0x158
+<4>[ 8416.233811] [pid:22106,cpu2,modprobe] clk_put+0x10/0x1c
+<4>[ 8416.233822] [pid:22106,cpu2,modprobe] devm_clk_release+0x2c/0x3c
+<4>[ 8416.233833] [pid:22106,cpu2,modprobe] release_nodes+0x64/0xf8
+<4>[ 8416.233846] [pid:22106,cpu2,modprobe] devres_release_group+0xc8/0x130
+<4>[ 8416.233853] [pid:22106,cpu2,modprobe] component_master_del+0xb0/0xb8
+<4>[ 8416.233863] [pid:22106,cpu2,modprobe] linlondp_platform_remove+0x20/0x30 [linlon_dp]
+<4>[ 8416.233890] [pid:22106,cpu2,modprobe] platform_remove+0x54/0x6c
+<4>[ 8416.233899] [pid:22106,cpu2,modprobe] device_remove+0x4c/0x80
+<4>[ 8416.233906] [pid:22106,cpu2,modprobe] device_release_driver_internal+0x1d4/0x230
+<4>[ 8416.233912] [pid:22106,cpu2,modprobe] driver_detach+0x50/0x98
+<4>[ 8416.233918] [pid:22106,cpu2,modprobe] bus_remove_driver+0x70/0xf4
+<4>[ 8416.233924] [pid:22106,cpu2,modprobe] driver_unregister+0x30/0x60
+<4>[ 8416.233930] [pid:22106,cpu2,modprobe] platform_driver_unregister+0x14/0x20
+<4>[ 8416.233937] [pid:22106,cpu2,modprobe] linlondp_platform_driver_exit+0x18/0x13ac [linlon_dp]
+<4>[ 8416.233956] [pid:22106,cpu2,modprobe] __arm64_sys_delete_module+0x1a0/0x2a8
+<4>[ 8416.233968] [pid:22106,cpu2,modprobe] invoke_syscall+0x48/0x114
+<4>[ 8416.233979] [pid:22106,cpu2,modprobe] el0_svc_common.constprop.0+0x58/0x144
+<4>[ 8416.233987] [pid:22106,cpu2,modprobe] do_el0_svc+0x1c/0x28
+<4>[ 8416.233995] [pid:22106,cpu2,modprobe] el0_svc+0x34/0xc0
+<4>[ 8416.234006] [pid:22106,cpu2,modprobe] el0t_64_sync_handler+0x100/0x12c
+<4>[ 8416.234015] [pid:22106,cpu2,modprobe] el0t_64_sync+0x174/0x178
+<4>[ 8416.234024] [pid:22106,cpu2,modprobe]---[ end trace 0000000000000000 ]---
+<1>[ 8416.234078] [pid:22106,cpu2,modprobe]Unable to handle kernel paging request at virtual address dead000000000122
+<1>[ 8416.244238] [pid:22106,cpu2,modprobe]Mem abort info:
+<1>[ 8416.249237] [pid:22106,cpu2,modprobe]  ESR = 0x0000000096000044
+<1>[ 8416.255232] [pid:22106,cpu1,modprobe]  EC = 0x25: DABT (current EL), IL = 32 bits
+<1>[ 8416.262752] [pid:22106,cpu1,modprobe]  SET = 0, FnV = 0
+<1>[ 8416.267973] [pid:22106,cpu1,modprobe]  EA = 0, S1PTW = 0
+<1>[ 8416.273279] [pid:22106,cpu1,modprobe]  FSC = 0x04: level 0 translation fault
+<1>[ 8416.280319] [pid:22106,cpu1,modprobe]Data abort info:
+<1>[ 8416.285361] [pid:22106,cpu1,modprobe]  ISV = 0, ISS = 0x00000044, ISS2 = 0x00000000
+<1>[ 8416.293010] [pid:22106,cpu1,modprobe]  CM = 0, WnR = 1, TnD = 0, TagAccess = 0
+<1>[ 8416.300225] [pid:22106,cpu1,modprobe]  GCS = 0, Overlay = 0, DirtyBit = 0, Xs = 0
+<1>[ 8416.307701] [pid:22106,cpu1,modprobe][dead000000000122] address between user and kernel address ranges
+<0>[ 8416.317000] [pid:22106,cpu1,modprobe]Internal error: Oops: 0000000096000044 [#1] PREEMPT SMP
+<4>[ 8416.325429] [pid:22106,cpu1,modprobe]Modules linked in: gnss btusb btrtl btintel btbcm btmtk amvx(O) rtl_wlan(O) rtl_btusb(O) mt7921e mt7921_common mt792x_lib mt76_connac_lib mt76 mac80211 snd_hda_codec_realtek snd_hda_codec_generic ledtrig_audio cfg80211 mali_kbase(O) snd_soc_hdmi_codec snd_hda_cix_ipbloq snd_hda_codec protected_memory_allocator(O) snd_soc_sky1_sound_card snd_hda_core snd_soc_cdns_i2s_mc cix_dsp_rproc aipu(O) memory_group_manager(O) snd_soc_rt5682s arm_dma350 uas usb_storage r8127 clk_sky1_audss reset_sky1_audss trilin_dpsub pwm_bl drm_display_helper linlon_dp(-)
+<4>[ 8416.376868] [pid:22106,cpu1,modprobe]CPU: 1 PID: 22106 Comm: modprobe Tainted: G S      W  O       6.6.10-cix-build-generic #2
+<4>[ 8416.388246] [pid:22106,cpu1,modprobe]Hardware name: Micro Computer (HK) Tech Limited MS-R1/P1WSB, BIOS 1.0 10/25/2025
+<4>[ 8416.398843] [pid:22106,cpu1,modprobe]pstate: 63400009 (nZCv daif +PAN -UAO +TCO +DIT -SSBS BTYPE=--)
+<4>[ 8416.407964] [pid:22106,cpu1,modprobe]pc : __clk_put+0x34/0x158
+<4>[ 8416.413792] [pid:22106,cpu1,modprobe]lr : __clk_put+0x150/0x158
+<4>[ 8416.419701] [pid:22106,cpu1,modprobe]sp : ffff8000974ebb30
+<4>[ 8416.425175] [pid:22106,cpu1,modprobe]x29: ffff8000974ebb30 x28: ffff0000c4be6900 x27: 0000000000000000
+<4>[ 8416.434472] [pid:22106,cpu1,modprobe]x26: 0000000000000000 x25: 0000000000000000 x24: ffff800081f9ae88
+<4>[ 8416.443768] [pid:22106,cpu1,modprobe]x23: ffff800081b40008 x22: ffff0000814fa810 x21: ffff8000974ebc18
+<4>[ 8416.453064] [pid:22106,cpu1,modprobe]x20: ffff0000da3f50c0 x19: ffff0000bd7f6f00 x18: 0000000000000000
+<4>[ 8416.462360] [pid:22106,cpu1,modprobe]x17: 0000000000000000 x16: 0000000000000000 x15: 0000000000000000
+<4>[ 8416.471656] [pid:22106,cpu1,modprobe]x14: 0000000000000004 x13: ffff8000826ff288 x12: 0000000000000000
+<4>[ 8416.480952] [pid:22106,cpu1,modprobe]x11: ffff0000807ce038 x10: ffff0000807cdff0 x9 : ffff8000826ff288
+<4>[ 8416.490248] [pid:22106,cpu1,modprobe]x8 : ffff8000974ebb20 x7 : 0000000000000000 x6 : ffff0000c4be6900
+<4>[ 8416.499545] [pid:22106,cpu1,modprobe]x5 : ffff0000c4be6900 x4 : 0000000000000000 x3 : 0000000000000000
+<4>[ 8416.508840] [pid:22106,cpu1,modprobe]x2 : 00000000bd7f6f60 x1 : dead000000000122 x0 : dead000000000100
+<4>[ 8416.518136] [pid:22106,cpu1,modprobe]
+<4>[ 8416.518136] PC: 0xffff8000807be0e8:
+<4>[ 8416.525260] [pid:22106,cpu1,modprobe]e068  2a1303e1 91000673 b5ffff00 a94153f3 2a0103e0 a9425bf5 a8c37bfd d50323bf
+<4>[ 8416.535602] [pid:22106,cpu1,modprobe]e088  d65f03c0 11000421 a94153f3 2a0103e0 a9425bf5 a8c37bfd d50323bf d65f03c0
+<4>[ 8416.545943] [pid:22106,cpu1,modprobe]e0a8  52800001 2a0103e0 d65f03c0 b40008a0 d503233f a9bd7bfd 910003fd a90153f3
+<4>[ 8416.556285] [pid:22106,cpu1,modprobe]e0c8  aa0003f3 b140041f 54000848 f90013f5 97ffdd8e b9403260 35000800 a9438660
+<4>[ 8416.566626] [pid:22106,cpu1,modprobe]e0e8  f9000020 b4000040 f9000401 f9401260 d2802002 d2802441 f2fbd5a2 f2fbd5a1
+<4>[ 8416.576967] [pid:22106,cpu1,modprobe]e108  a9038662 b5000080 f9401660 b100041f 540000a0 aa1303e0 92800002 d2800001
+<4>[ 8416.587308] [pid:22106,cpu1,modprobe]e128  97fffc67 f9400274 9103c280 f9400e95 d503201f 12800001 b8610001 7100043f
+<4>[ 8416.597649] [pid:22106,cpu1,modprobe]e148  54000300 7100003f 540003ed 97ffdc7d aa1503e0 97e64187 f9400e60 97eb9029
+<4>[ 8416.607990] [pid:22106,cpu1,modprobe]
+<4>[ 8416.607990] LR: 0xffff8000807be204:
+<4>[ 8416.615114] [pid:22106,cpu1,modprobe]e184  9103c285 52800022 f98000b1 885f7ca1 4b020023 8804fca3 35ffffa4 7100043f
+<4>[ 8416.625456] [pid:22106,cpu1,modprobe]e1a4  54fffd41 d50339bf aa1403e0 97ffe13c f9400280 97eb9014 aa1403e0 97ebce60
+<4>[ 8416.635797] [pid:22106,cpu1,modprobe]e1c4  17ffffe4 d65f03c0 52800061 97faa6d9 17ffffe0 d4210000 17ffffe6 d4210000
+<4>[ 8416.646139] [pid:22106,cpu1,modprobe]e1e4  f9400261 b9403262 b9408420 4b020000 11000400 b9008420 f9400260 97ffdd84
+<4>[ 8416.656480] [pid:22106,cpu1,modprobe]e204  b900327f 17ffffb7 d503233f a9b77bfd d5384103 910003fd a90153f3 aa0003f3
+<4>[ 8416.666820] [pid:22106,cpu1,modprobe]e224  2a0103f4 f90013f5 52800001 aa0203f5 d2800a02 f9423c60 f90047e0 d2800000
+<4>[ 8416.677162] [pid:22106,cpu1,modprobe]e244  9100e3e0 9428c69e aa1503e2 9100e3e3 2a1403e1 aa1303e0 97ffdbf1 340001a0
+<4>[ 8416.687503] [pid:22106,cpu1,modprobe]e264  93407c00 d5384101 f94047e3 f9423c22 eb020063 d2800002 54000121 a94153f3
+<4>[ 8416.697846] [pid:22106,cpu1,modprobe]
+<4>[ 8416.697846] SP: 0xffff8000974ebb30:
+<4>[ 8416.704969] [pid:22106,cpu1,modprobe]bab0  00000000 00000000 00000000 00000000 c4be6900 ffff0000 974ebb30 ffff8000
+<3>[ 8416.706765] [pid:172,cpu9,kworker/9:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+<4>[ 8416.715308] [pid:22106,cpu1,modprobe]bad0  807be204 ffff8000 974ebb30 ffff8000 807be0e8 ffff8000 63400009 00000000
+<4>[ 8416.715313] [pid:22106,cpu1,modprobe]baf0  00000000 00000000 00000000 00000000 00000000 00000000 80150002 00000000
+<4>[ 8416.744851] [pid:22106,cpu1,modprobe]bb10  974ebb30 ffff8000 807be0e8 ffff8000 974ebb30 ffff8000 00000000 00000000
+<4>[ 8416.755192] [pid:22106,cpu1,modprobe]bb30  974ebb60 ffff8000 807b3820 05eb8000 da3f5200 ffff0000 da3f50c0 ffff0000
+<4>[ 8416.765533] [pid:22106,cpu1,modprobe]bb50  974ebc18 ffff8000 808e0998 32848000 974ebb70 ffff8000 807b28c8 60f18000
+<4>[ 8416.775875] [pid:22106,cpu1,modprobe]bb70  974ebb90 ffff8000 80932ab8 db808000 da3f5180 ffff0000 814fa810 ffff0000
+<4>[ 8416.786216] [pid:22106,cpu1,modprobe]bb90  974ebbe0 ffff8000 80932c14 b6db8000 00000006 00000000 814faabc ffff0000
+<6>[ 8416.786734] [pid:20230,cpu0,kworker/0:2]usb 15-1: new full-speed USB device number 2 using xhci-hcd
+<4>[ 8416.796554] [pid:22106,cpu1,modprobe]
+<4>[ 8416.796554] X5: 0xffff0000c4be6900:
+<4>[ 8416.796555] [pid:22106,cpu1,modprobe]6880  fd0de1e2 8b810d04 f1bdad5a dd75ba3b 846313ff 0c3a91b6 8790f956 a0a716c7
+<4>[ 8416.823053] [pid:22106,cpu1,modprobe]68a0  48415b00 5827bde2 7a0fa3de e4f0c14a 753054f4 058fe8fc c8002000 00000000
+<4>[ 8416.833394] [pid:22106,cpu1,modprobe]68c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.843735] [pid:22106,cpu1,modprobe]68e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.854077] [pid:22106,cpu1,modprobe]6900  0080000c 00000000 00000002 00000001 00000001 00000000 00000000 00000000
+<4>[ 8416.864418] [pid:22106,cpu1,modprobe]6920  974e8000 ffff8000 00000001 00400100 00000000 00000001 00000000 00000000
+<4>[ 8416.874759] [pid:22106,cpu1,modprobe]6940  00000030 00000000 0000000a 00000000 001ef5ad 00000001 723d5a00 ffff0007
+<4>[ 8416.885100] [pid:22106,cpu1,modprobe]6960  00000004 00000001 00000001 00000078 00000078 00000078 00000000 00000000
+<4>[ 8416.895441] [pid:22106,cpu1,modprobe]
+<4>[ 8416.895441] X6: 0xffff0000c4be6900:
+<4>[ 8416.902564] [pid:22106,cpu1,modprobe]6880  fd0de1e2 8b810d04 f1bdad5a dd75ba3b 846313ff 0c3a91b6 8790f956 a0a716c7
+<4>[ 8416.912905] [pid:22106,cpu1,modprobe]68a0  48415b00 5827bde2 7a0fa3de e4f0c14a 753054f4 058fe8fc c8002000 00000000
+<4>[ 8416.923246] [pid:22106,cpu1,modprobe]68c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<3>[ 8416.930745] [pid:20230,cpu0,kworker/0:2]usb 15-1: device descriptor read/64, error -71
+<4>[ 8416.933584] [pid:22106,cpu1,modprobe]68e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8416.951832] [pid:22106,cpu1,modprobe]6900  0080000c 00000000 00000002 00000001 00000001 00000000 00000000 00000000
+<4>[ 8416.962174] [pid:22106,cpu1,modprobe]6920  974e8000 ffff8000 00000001 00400100 00000000 00000001 00000000 00000000
+<4>[ 8416.972515] [pid:22106,cpu1,modprobe]6940  00000030 00000000 0000000a 00000000 001ef5ad 00000001 723d5a00 ffff0007
+<4>[ 8416.982856] [pid:22106,cpu1,modprobe]6960  00000004 00000001 00000001 00000078 00000078 00000078 00000000 00000000
+<4>[ 8416.993197] [pid:22106,cpu1,modprobe]
+<4>[ 8416.993197] X8: 0xffff8000974ebb20:
+<4>[ 8417.000320] [pid:22106,cpu1,modprobe]baa0  81f9ae88 ffff8000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.010662] [pid:22106,cpu1,modprobe]bac0  c4be6900 ffff0000 974ebb30 ffff8000 807be204 ffff8000 974ebb30 ffff8000
+<4>[ 8417.021003] [pid:22106,cpu1,modprobe]bae0  807be0e8 ffff8000 63400009 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.031344] [pid:22106,cpu1,modprobe]bb00  00000000 00000000 80150002 00000000 974ebb30 ffff8000 807be0e8 ffff8000
+<4>[ 8417.041685] [pid:22106,cpu1,modprobe]bb20  974ebb30 ffff8000 00000000 00000000 974ebb60 ffff8000 807b3820 05eb8000
+<4>[ 8417.052027] [pid:22106,cpu1,modprobe]bb40  da3f5200 ffff0000 da3f50c0 ffff0000 974ebc18 ffff8000 808e0998 32848000
+<4>[ 8417.062368] [pid:22106,cpu1,modprobe]bb60  974ebb70 ffff8000 807b28c8 60f18000 974ebb90 ffff8000 80932ab8 db808000
+<4>[ 8417.072709] [pid:22106,cpu1,modprobe]bb80  da3f5180 ffff0000 814fa810 ffff0000 974ebbe0 ffff8000 80932c14 b6db8000
+<4>[ 8417.083050] [pid:22106,cpu1,modprobe]
+<4>[ 8417.083050] X9: 0xffff8000826ff288:
+<4>[ 8417.090173] [pid:22106,cpu1,modprobe]f208  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.100514] [pid:22106,cpu1,modprobe]f228  00000000 00000000 00000000 00000000 00000000 00000000 80d9ba20 ffff0000
+<4>[ 8417.110855] [pid:22106,cpu1,modprobe]f248  00000000 00000000 00000000 00000000 8196a158 ffff8000 00000001 00000000
+<4>[ 8417.121197] [pid:22106,cpu1,modprobe]f268  8024c600 ffff0000 00000004 00000000 8e466020 ffff0000 80570900 ffff0000
+<4>[ 8417.131538] [pid:22106,cpu1,modprobe]f288  00000000 04000004 807cddaa ffff0000 00000000 00000000 00000000 00000001
+<4>[ 8417.141879] [pid:22106,cpu1,modprobe]f2a8  0000002e 00000000 00000000 00000000 00000000 00000000 80a15ea0 ffff0000
+<4>[ 8417.152221] [pid:22106,cpu1,modprobe]f2c8  80404b40 ffff0000 00000000 00000000 80d9b6c0 ffff0000 80d775c0 ffff0000
+<4>[ 8417.162562] [pid:22106,cpu1,modprobe]f2e8  80d77600 ffff0000 00000000 00000000 80d77740 ffff0000 00000100 00000000
+<4>[ 8417.172903] [pid:22106,cpu1,modprobe]
+<4>[ 8417.172903] X10: 0xffff0000807cdff0:
+<3>[ 8417.174748] [pid:20230,cpu0,kworker/0:2]usb 15-1: device descriptor read/64, error -71
+<4>[ 8417.180111] [pid:22106,cpu1,modprobe]df70  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.198357] [pid:22106,cpu1,modprobe]df90  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.208699] [pid:22106,cpu1,modprobe]dfb0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.219040] [pid:22106,cpu1,modprobe]dfd0  ffffffff ffffffff 00000000 00000000 00000000 00000000 807cdff0 ffff0000
+<4>[ 8417.229381] [2026:12:18 12:24:41][pid:22106,cpu1,modprobe]dff0  00040200 00000000 807cdda8 ffff0000 826ff288 ffff8000 807ce008 ffff0000
+<4>[ 8417.241546] [pid:22106,cpu1,modprobe]e010  807ce008 ffff0000 8e424a80 ffff0000 81714280 ffff0000 8e787e80 ffff0000
+<4>[ 8417.251887] [pid:22106,cpu1,modprobe]e030  c65fd680 ffff0000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.262228] [pid:22106,cpu1,modprobe]e050  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.272569] [pid:22106,cpu1,modprobe]
+<4>[ 8417.272569] X11: 0xffff0000807ce038:
+<4>[ 8417.279780] [pid:22106,cpu1,modprobe]dfb8  00000000 00000000 00000000 00000000 00000000 00000000 ffffffff ffffffff
+<4>[ 8417.290121] [pid:22106,cpu1,modprobe]dfd8  00000000 00000000 00000000 00000000 807cdff0 ffff0000 00040200 00000000
+<4>[ 8417.300462] [pid:22106,cpu1,modprobe]dff8  807cdda8 ffff0000 826ff288 ffff8000 807ce008 ffff0000 807ce008 ffff0000
+<4>[ 8417.310803] [pid:22106,cpu1,modprobe]e018  8e424a80 ffff0000 81714280 ffff0000 8e787e80 ffff0000 c65fd680 ffff0000
+<4>[ 8417.321145] [pid:22106,cpu1,modprobe]e038  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.331488] [pid:22106,cpu1,modprobe]e058  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.341831] [pid:22106,cpu1,modprobe]e078  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.352174] [pid:22106,cpu1,modprobe]e098  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.362518] [pid:22106,cpu1,modprobe]
+<4>[ 8417.362518] X13: 0xffff8000826ff288:
+<4>[ 8417.369728] [pid:22106,cpu1,modprobe]f208  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.380072] [pid:22106,cpu1,modprobe]f228  00000000 00000000 00000000 00000000 00000000 00000000 80d9ba20 ffff0000
+<4>[ 8417.390416] [pid:22106,cpu1,modprobe]f248  00000000 00000000 00000000 00000000 8196a158 ffff8000 00000001 00000000
+<4>[ 8417.400760] [pid:22106,cpu1,modprobe]f268  8024c600 ffff0000 00000004 00000000 8e466020 ffff0000 80570900 ffff0000
+<4>[ 8417.411104] [pid:22106,cpu1,modprobe]f288  00000000 04000004 807cddaa ffff0000 00000000 00000000 00000000 00000001
+<4>[ 8417.421447] [pid:22106,cpu1,modprobe]f2a8  0000002e 00000000 00000000 00000000 00000000 00000000 80a15ea0 ffff0000
+<6>[ 8417.422740] [pid:20230,cpu0,kworker/0:2]usb 15-1: new full-speed USB device number 3 using xhci-hcd
+<4>[ 8417.431787] [pid:22106,cpu1,modprobe]f2c8  80404b40 ffff0000 00000000 00000000 80d9b6c0 ffff0000 80d775c0 ffff0000
+<4>[ 8417.451166] [pid:22106,cpu1,modprobe]f2e8  80d77600 ffff0000 00000000 00000000 80d77740 ffff0000 00000100 00000000
+<4>[ 8417.461510] [pid:22106,cpu1,modprobe]
+<4>[ 8417.461510] X19: 0xffff0000bd7f6f00:
+<4>[ 8417.468720] [pid:22106,cpu1,modprobe]6e80  36314752 36314742 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.479063] [pid:22106,cpu1,modprobe]6ea0  30335241 30334241 30334152 30334142 34325241 34324241 34324152 34324142
+<4>[ 8417.489407] [pid:22106,cpu1,modprobe]6ec0  34325258 34324258 34325852 34325842 bd7f6ae0 ffff0000 35314152 35314241
+<4>[ 8417.499750] [pid:22106,cpu1,modprobe]6ee0  36314752 36314742 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.510094] [pid:22106,cpu1,modprobe]6f00  817b2d00 ffff0000 814fa810 ffff0000 815c8dd0 ffff0000 82831e30 ffff0000
+<4>[ 8417.520438] [pid:22106,cpu1,modprobe]6f20  00000000 00000000 ffffffff ffffffff 00000000 ffff0000 00000100 dead0000
+<4>[ 8417.530781] [pid:22106,cpu1,modprobe]6f40  00000122 dead0000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.541125] [pid:22106,cpu1,modprobe]6f60  817b2c00 ffff0000 814fa810 ffff0000 815c8dd0 ffff0000 82831e20 ffff0000
+<4>[ 8417.551468] [pid:22106,cpu1,modprobe]
+<4>[ 8417.551468] X20: 0xffff0000da3f50c0:
+<4>[ 8417.558678] [pid:22106,cpu1,modprobe]5040  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<3>[ 8417.566750] [pid:20230,cpu0,kworker/0:2]usb 15-1: device descriptor read/64, error -71
+<4>[ 8417.569018] [pid:22106,cpu1,modprobe]5060  da3f5f00 ffff0000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.587268] [pid:22106,cpu1,modprobe]5080  ddff5f60 ffff0000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.597612] [pid:22106,cpu1,modprobe]50a0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.607956] [pid:22106,cpu1,modprobe]50c0  da3f5180 ffff0000 ce7f8480 ffff0000 807b289c ffff8000 81816500 ffff8000
+<4>[ 8417.618299] [pid:22106,cpu1,modprobe]50e0  00000010 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.628643] [pid:22106,cpu1,modprobe]5100  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.638986] [pid:22106,cpu1,modprobe]5120  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.649330] [pid:22106,cpu1,modprobe]
+<4>[ 8417.649330] X21: 0xffff8000974ebc18:
+<4>[ 8417.656539] [pid:22106,cpu1,modprobe]bb98  80932c14 b6db8000 00000006 00000000 814faabc ffff0000 814fa810 ffff0000
+<4>[ 8417.666882] [pid:22106,cpu1,modprobe]bbb8  974ebc18 ffff8000 82437e50 ffff8000 00000000 00000000 00000000 00000000
+<4>[ 8417.677226] [pid:22106,cpu1,modprobe]bbd8  80933b70 a9c58000 974ebc30 ffff8000 80922b10 a4c68000 80cfa980 ffff0000
+<4>[ 8417.687570] [pid:22106,cpu1,modprobe]bbf8  814fa810 ffff0000 7a7483d8 ffff8000 82437758 ffff8000 974ebc30 ffff8000
+<4>[ 8417.697914] [pid:22106,cpu1,modprobe]bc18  ce7f89c0 ffff0000 ddff5f00 ffff0000 efa09800 8c41e841 974ebc60 ffff8000
+<4>[ 8417.708260] [pid:22106,cpu1,modprobe]bc38  7a7300d8 56818000 814fa810 ffff0000 82437dd0 ffff8000 7a7410f0 ffff8000
+<4>[ 8417.718605] [pid:22106,cpu1,modprobe]bc58  814fa890 ffff0000 974ebc70 ffff8000 80930330 d6f68000 974ebc90 ffff8000
+<4>[ 8417.728951] [pid:22106,cpu1,modprobe]bc78  8092c7dc dbcf8000 814fa810 ffff0000 8092c7c4 f1bf8000 974ebcb0 ffff8000
+<4>[ 8417.739296] [pid:22106,cpu1,modprobe]
+<4>[ 8417.739296] X22: 0xffff0000814fa810:
+<4>[ 8417.746506] [pid:22106,cpu1,modprobe]a790  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.756852] [pid:22106,cpu1,modprobe]a7b0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.767195] [pid:22106,cpu1,modprobe]a7d0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.777539] [pid:22106,cpu1,modprobe]a7f0  00000000 00000000 00000000 00000000 814fab48 ffff0000 ffffffff 00000000
+<4>[ 8417.787882] [pid:22106,cpu1,modprobe]a810  815c8dd0 ffff0000 8111f408 ffff0000 8165ac08 ffff0000 82437dd0 ffff8000
+<4>[ 8417.798225] [pid:22106,cpu1,modprobe]a830  80d9b6c0 ffff0000 81399738 ffff8000 815f6800 ffff0000 00000007 00000007
+<4>[ 8417.808569] [pid:22106,cpu1,modprobe]a850  82437dd0 ffff8000 81432000 ffff0000 00000000 00000000 00000000 00000000
+<3>[ 8417.810760] [pid:20230,cpu0,kworker/0:2]usb 15-1: device descriptor read/64, error -71
+<4>[ 8417.818909] [pid:22106,cpu1,modprobe]a870  824380c8 ffff8000 7a7410f0 ffff8000 00000000 00000000 00000000 00000000
+<4>[ 8417.837159] [pid:22106,cpu1,modprobe]
+<4>[ 8417.837159] X23: 0xffff800081b40008:
+<4>[ 8417.844370] [pid:22106,cpu1,modprobe]ff88  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8417.854716] [pid:22106,cpu1,modprobe]ffa8  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8417.865060] [pid:22106,cpu1,modprobe]ffc8  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8417.875404] [pid:22106,cpu1,modprobe]ffe8  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8417.885749] [pid:22106,cpu1,modprobe]0008  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8417.896093] [pid:22106,cpu1,modprobe]0028  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8417.906437] [pid:22106,cpu1,modprobe]0048  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8417.916782] [pid:22106,cpu1,modprobe]0068  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[ 8417.927126] [pid:22106,cpu1,modprobe]
+<4>[ 8417.927126] X24: 0xffff800081f9ae88:
+<4>[ 8417.934336] [pid:22106,cpu1,modprobe]ae08  00000001 00000008 8000d800 ffff0000 8000da00 ffff0000 8000dc00 ffff0000
+<6>[ 8417.934794] [pid:20230,cpu0,kworker/0:2]usb usb15-port1: attempt power cycle
+<4>[ 8417.944677] [pid:22106,cpu1,modprobe]ae28  8000de00 ffff0000 8000e000 ffff0000 8000e200 ffff0000 8000e400 ffff0000
+<4>[ 8417.962058] [pid:22106,cpu1,modprobe]ae48  8000e600 ffff0000 00000000 00000000 80045a38 ffff8000 80045a74 ffff8000
+<4>[ 8417.972402] [pid:22106,cpu1,modprobe]ae68  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.982746] [pid:22106,cpu1,modprobe]ae88  00000fff 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8417.993089] [pid:22106,cpu1,modprobe]aea8  00000fff 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8418.003433] [pid:22106,cpu1,modprobe]aec8  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8418.013777] [pid:22106,cpu1,modprobe]aee8  00000fff 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8418.024120] [pid:22106,cpu1,modprobe]
+<4>[ 8418.024120] X28: 0xffff0000c4be6900:
+<4>[ 8418.031330] [pid:22106,cpu1,modprobe]6880  fd0de1e2 8b810d04 f1bdad5a dd75ba3b 846313ff 0c3a91b6 8790f956 a0a716c7
+<4>[ 8418.041674] [pid:22106,cpu1,modprobe]68a0  48415b00 5827bde2 7a0fa3de e4f0c14a 753054f4 058fe8fc c8002000 00000000
+<4>[ 8418.052017] [pid:22106,cpu1,modprobe]68c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8418.062358] [pid:22106,cpu1,modprobe]68e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[ 8418.072699] [pid:22106,cpu1,modprobe]6900  0080000e 00000000 00000002 00000001 00000001 00000000 00000000 00000000
+<6>[ 8418.078781] [pid:8,cpu0,kworker/0:0]usb 16-1: new SuperSpeed Plus Gen 2x1 USB device number 2 using xhci-hcd
+<4>[ 8418.083037] [pid:22106,cpu1,modprobe]6920  974e8000 ffff8000 00000001 00400100 00000000 00000001 00000000 00000000
+<4>[ 8418.103194] [pid:22106,cpu1,modprobe]6940  00000030 00000000 0000000a 00000000 001ef5ad 00000001 723d5a00 ffff0007
+<6>[ 8418.111875] [pid:8,cpu0,kworker/0:0]hub 16-1:1.0: USB hub found
+<4>[ 8418.113532] [pid:22106,cpu1,modprobe]6960  00000004 00000001 00000001 00000078 00000078 00000078 00000000 00000000
+<6>[ 8418.119507] [pid:8,cpu0,kworker/0:0]hub 16-1:1.0: 4 ports detected
+<4>[ 8418.129780] [pid:22106,cpu1,modprobe]
+<4>[ 8418.129780] X29: 0xffff8000974ebb30:
+<4>[ 8418.129781] [pid:22106,cpu1,modprobe]bab0  00000000 00000000 00000000 00000000 c4be6900 ffff0000 974ebb30 ffff8000
+<4>[ 8418.153504] [pid:22106,cpu1,modprobe]bad0  807be204 ffff8000 974ebb30 ffff8000 807be0e8 ffff8000 63400009 00000000
+<4>[ 8418.163849] [pid:22106,cpu1,modprobe]baf0  00000000 00000000 00000000 00000000 00000000 00000000 80150002 00000000
+<4>[ 8418.174193] [pid:22106,cpu1,modprobe]bb10  974ebb30 ffff8000 807be0e8 ffff8000 974ebb30 ffff8000 00000000 00000000
+<4>[ 8418.184536] [pid:22106,cpu1,modprobe]bb30  974ebb60 ffff8000 807b3820 05eb8000 da3f5200 ffff0000 da3f50c0 ffff0000
+<4>[ 8418.194879] [pid:22106,cpu1,modprobe]bb50  974ebc18 ffff8000 808e0998 32848000 974ebb70 ffff8000 807b28c8 60f18000
+<4>[ 8418.205221] [pid:22106,cpu1,modprobe]bb70  974ebb90 ffff8000 80932ab8 db808000 da3f5180 ffff0000 814fa810 ffff0000
+<4>[ 8418.215564] [pid:22106,cpu1,modprobe]bb90  974ebbe0 ffff8000 80932c14 b6db8000 00000006 00000000 814faabc ffff0000
+<4>[ 8418.225907] [pid:22106,cpu1,modprobe]Call trace:
+<4>[ 8418.230514] [pid:22106,cpu1,modprobe] __clk_put+0x34/0x158
+<4>[ 8418.235991] [2026:12:18 12:24:42][pid:22106,cpu1,modprobe] clk_put+0x10/0x1c
+<4>[ 8418.243044] [pid:22106,cpu1,modprobe] devm_clk_release+0x2c/0x3c
+<4>[ 8418.249042] [pid:22106,cpu1,modprobe] release_nodes+0x64/0xf8
+<4>[ 8418.254790] [pid:22106,cpu1,modprobe] devres_release_group+0xc8/0x130
+<4>[ 8418.261221] [pid:22106,cpu1,modprobe] component_master_del+0xb0/0xb8
+<4>[ 8418.267571] [pid:22106,cpu1,modprobe] linlondp_platform_remove+0x20/0x30 [linlon_dp]
+<4>[ 8418.275313] [pid:22106,cpu1,modprobe] platform_remove+0x54/0x6c
+<4>[ 8418.281223] [pid:22106,cpu1,modprobe] device_remove+0x4c/0x80
+<4>[ 8418.286959] [pid:22106,cpu1,modprobe] device_release_driver_internal+0x1d4/0x230
+<4>[ 8418.294344] [pid:22106,cpu1,modprobe] driver_detach+0x50/0x98
+<4>[ 8418.300080] [pid:22106,cpu1,modprobe] bus_remove_driver+0x70/0xf4
+<4>[ 8418.306162] [pid:22106,cpu1,modprobe] driver_unregister+0x30/0x60
+<4>[ 8418.312245] [pid:22106,cpu1,modprobe] platform_driver_unregister+0x14/0x20
+<4>[ 8418.319109] [pid:22106,cpu1,modprobe] linlondp_platform_driver_exit+0x18/0x13ac [linlon_dp]
+<4>[ 8418.327453] [pid:22106,cpu1,modprobe] __arm64_sys_delete_module+0x1a0/0x2a8
+<4>[ 8418.334415] [pid:22106,cpu1,modprobe] invoke_syscall+0x48/0x114
+<4>[ 8418.340339] [pid:22106,cpu1,modprobe] el0_svc_common.constprop.0+0x58/0x144
+<4>[ 8418.347290] [pid:22106,cpu1,modprobe] do_el0_svc+0x1c/0x28
+<4>[ 8418.352767] [pid:22106,cpu1,modprobe] el0_svc+0x34/0xc0
+<4>[ 8418.357995] [pid:22106,cpu1,modprobe] el0t_64_sync_handler+0x100/0x12c
+<4>[ 8418.364515] [pid:22106,cpu1,modprobe] el0t_64_sync+0x174/0x178
+<0>[ 8418.370341] [pid:22106,cpu1,modprobe]Code: 97ffdd8e b9403260 35000800 a9438660 (f9000020) 
+<4>[ 8418.378595] [pid:22106,cpu1,modprobe]---[ end trace 0000000000000000 ]---
+

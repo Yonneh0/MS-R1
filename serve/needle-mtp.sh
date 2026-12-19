@@ -98,20 +98,29 @@ llama_pids() {
     pgrep -x llama-bench 2>/dev/null; } | sort -u | tr '\n' ' '
 }
 
-is_ancestor() {  # is_ancestor PID -> 0 when PID is an ancestor of this shell
-  local cur=$$
-  while [ "$cur" -gt 1 ]; do
-    [ "$cur" = "$1" ] && return 0
+my_ancestors() {  # space-separated pid list from $$ upward, excluding 1
+  local cur=$$ out=""
+  while [ -n "$cur" ] && [ "$cur" != "1" ]; do
+    out="$out$cur "
     cur=$(ps -o ppid= -p "$cur" 2>/dev/null | tr -d '[:space:]')
-    [ -n "$cur" ] || return 1
   done
-  return 1
+  printf '%s' "$out"
 }
 
-foreign_bq_pids() {  # bq runs that are NOT our own ancestor chain
-  local p out=""
+foreign_bq_pids() {  # 'bq run' processes outside our own process tree
+  # A candidate is ours when its ppid-chain touches any of our ancestors:
+  # that covers bq itself, its monitor subshell (same argv, sibling of this
+  # script) and anything we spawn. Genuine foreign runs share no chain element
+  # (we never compare against pid 1, which every chain ends at).
+  local p q mine skip out=""
+  mine=$(my_ancestors)
   for p in $(pgrep -f 'bq run' 2>/dev/null); do
-    is_ancestor "$p" || out="$out$p "
+    skip=0; q=$p
+    while [ -n "$q" ] && [ "$q" != "1" ]; do
+      case " $mine " in *" $q "*) skip=1; break ;; esac
+      q=$(ps -o ppid= -p "$q" 2>/dev/null | tr -d '[:space:]')
+    done
+    [ "$skip" -eq 0 ] && out="$out$p "
   done
   printf '%s' "$out"
 }

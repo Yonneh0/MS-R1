@@ -16,3 +16,5 @@ firmware/r1-uefi-factory-entry.bin
 *.log
 
 staging/nvidia/_research/
+
+*.iso

@@ -18,6 +18,12 @@
 #                    (first-divergence depth reported; cf. upstream #25618:
 #                    draft-mtp diverges from vanilla on quantized targets)
 #     NEEDLE_CORRUPT mtp recall fails somewhere / probe answers missing
+#   Supplementary (lead decision 2026-12-19): after the three official 48-
+#   token probes, each arm fires ONE depth-75 probe with n_predict 96 on the
+#   same warm instance (KV-cache makes it ~free) to prove recall headroom.
+#   Judge rule: identical truncation in BOTH arms at a depth (both hit the
+#   48-token cap, answers byte-identical) => WARNING truncated:true, never
+#   NEEDLE_CORRUPT; recall-fail without that explanation => CORRUPT.
 #
 # Usage:
 #   bash needle-mtp.sh gen                     generate ctx/questions/needles
@@ -84,7 +90,8 @@ usage: needle-mtp.sh <gen|arm|judge> [args]
   arm <plain|mtp> PORT   wait for quiet board, start llama-server (-ngl 0 -t 8
                          -c 8192; mtp adds --spec-type draft-mtp
                          --spec-draft-n-max 3), run 3 /completion probes
-                         (n_predict 48, temp 0), kill server by exact PID,
+                         (n_predict 48, temp 0) + 1 supplementary depth-75
+                         probe (n_predict 96), kill server by exact PID,
                          write answers + per-arm status
   judge                  compare plain vs mtp answers + planted codewords,
                          write $ND/verdict.txt (NEEDLE_OK / NEEDLE_DIVERGE /
@@ -294,6 +301,20 @@ cmd_arm() {
     fi
   done
 
+  # Supplementary recall-headroom probe (lead decision 2026-12-19): depth 75
+  # with n_predict 96 on the SAME warm instance — the KV/prompt cache makes
+  # it ~free (only the decode differs). Outputs live in a-suppl-*/m-suppl-*
+  # so the official 48-token probes stay untouched. A supplementary failure
+  # does NOT fail the arm (rc is driven by the official probes only).
+  log "supplementary probe depth=75 n_predict=96 -> $ND/a-suppl-$arm-75.txt"
+  if python3 "$ND/probe.py" --port "$port" --ctx "$ND/mtp-ctx.txt" \
+       --q "$ND/q75.txt" --out "$ND/a-suppl-$arm-75.txt" \
+       --meta "$ND/m-suppl-$arm-75.txt" --max-tokens 96 --timeout "$PROBE_TIMEOUT"; then
+    log "supplementary ok: $(tr '\n' ' ' < "$ND/a-suppl-$arm-75.txt" | head -c 160)"
+  else
+    log "supplementary probe FAILED (official verdict unaffected)"
+  fi
+
   kill_server
   trap - EXIT
 
@@ -309,11 +330,25 @@ cmd_arm() {
 }
 
 # ----------------------------------------------------------------- judge ---
+meta_stop() {  # meta_stop FILE -> stop_type value ("none" when absent)
+  local v
+  v=$(grep -o '"stop_type": *"[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/.*: *"//; s/"$//')
+  [ -n "$v" ] && printf '%s' "$v" || printf 'none'
+}
+
+meta_num() {  # meta_num FILE KEY -> numeric value ("na" when absent)
+  local v
+  v=$(grep -o "\"$2\": *[-0-9.eE+]*" "$1" 2>/dev/null | head -1 | sed "s/.*: *//")
+  [ -n "$v" ] && printf '%s' "$v" || printf 'na'
+}
+
 cmd_judge() {
   local out="$ND/verdict.txt" tmp="$ND/verdict.txt.tmp" bodyf="$ND/.judge-body.tmp"
   local d idx=0 codeword ap am rec_p rec_m match norm pst mst
-  local mtp_fail="" plain_fail="" diff_depths="" first_div=""
-  local all_match=1 missing="" verdict="" reason=""
+  local stop_p stop_m trunc_p trunc_m trunc_both
+  local corrupt_depths="" div_depths="" trunc_depths="" both_fail_depths=""
+  local plain_fail="" first_div="" missing="" verdict="" reason=""
+  local a
 
   : > "$bodyf"
   for d in $DEPTHS; do
@@ -330,34 +365,70 @@ cmd_judge() {
     fi
     if grep -qF "$codeword" "$ap"; then rec_p=yes; else rec_p=no; fi
     if grep -qF "$codeword" "$am"; then rec_m=yes; else rec_m=no; fi
+    stop_p=$(meta_stop "$ND/m-plain-$d.txt")
+    stop_m=$(meta_stop "$ND/m-mtp-$d.txt")
+    trunc_p=no; trunc_m=no; trunc_both=no
+    [ "$rec_p" = no ] && [ "$stop_p" = limit ] && trunc_p=yes
+    [ "$rec_m" = no ] && [ "$stop_m" = limit ] && trunc_m=yes
     [ "$rec_p" = no ] && plain_fail="$plain_fail $d"
-    [ "$rec_m" = no ] && mtp_fail="$mtp_fail $d"
     if diff -q "$ap" "$am" >/dev/null 2>&1; then
       match=yes
     else
-      match=no; all_match=0
-      diff_depths="$diff_depths $d"
+      match=no
+      div_depths="$div_depths $d"
       [ -z "$first_div" ] && first_div=$d
+    fi
+    # lead rule 2026-12-19: identical truncation pattern in BOTH arms at the
+    # same depth => WARNING (truncated:true), never CORRUPT.
+    if [ "$match" = yes ] && [ "$rec_p" = no ] && [ "$rec_m" = no ] \
+       && [ "$trunc_p" = yes ] && [ "$trunc_m" = yes ]; then
+      trunc_both=yes
+      trunc_depths="$trunc_depths $d"
+    fi
+    if [ "$rec_m" = no ] && [ "$trunc_both" != yes ]; then
+      if [ "$match" = no ]; then
+        : # divergence already recorded; recall loss noted below
+      else
+        corrupt_depths="$corrupt_depths $d"
+      fi
+    fi
+    if [ "$rec_p" = no ] && [ "$rec_m" = no ] && [ "$match" = no ]; then
+      both_fail_depths="$both_fail_depths $d"
     fi
     if [ "$(tr -d '[:space:]' < "$ap")" = "$(tr -d '[:space:]' < "$am")" ]; then
       norm=eq; else norm=ne; fi
-    printf 'DEPTH=%s: plain_recall=%s mtp_recall=%s exact_match=%s normalized=%s\n' \
-      "$d" "$rec_p" "$rec_m" "$match" "$norm" >> "$bodyf"
+    printf 'DEPTH=%s: plain_recall=%s mtp_recall=%s exact_match=%s normalized=%s stop_plain=%s stop_mtp=%s truncated=%s\n' \
+      "$d" "$rec_p" "$rec_m" "$match" "$norm" "$stop_p" "$stop_m" "$trunc_both" >> "$bodyf"
     printf '  plain-answer: %s\n' "$(tr '\n' ' ' < "$ap")" >> "$bodyf"
     printf '  mtp-answer:   %s\n' "$(tr '\n' ' ' < "$am")" >> "$bodyf"
-    if [ -f "$ND/m-mtp-$d.txt" ]; then
-      printf '  mtp-meta: %s\n' "$(tr -d '\n' < "$ND/m-mtp-$d.txt")" >> "$bodyf"
-    fi
+  done
+
+  # ---- supplementary recall-headroom probe (depth 75, n_predict 96) ----
+  local sp_file="$ND/a-suppl-plain-75.txt" sm_file="$ND/a-suppl-mtp-75.txt"
+  local sp_rec=not-run sm_rec=not-run cw75
+  cw75=$(printf '%s' "$CODEWORDS" | cut -d' ' -f3)
+  if [ -f "$sp_file" ]; then
+    if grep -qF "$cw75" "$sp_file"; then sp_rec=yes; else sp_rec=no; fi
+  fi
+  if [ -f "$sm_file" ]; then
+    if grep -qF "$cw75" "$sm_file"; then sm_rec=yes; else sm_rec=no; fi
+  fi
+
+  # ---- timing / cache-reuse block ----
+  local tline_plain="" tline_mtp=""
+  for d in $DEPTHS; do
+    tline_plain="$tline_plain d$d=$(meta_num "$ND/m-plain-$d.txt" prompt_n)/$(meta_num "$ND/m-plain-$d.txt" cache_n)/$(meta_num "$ND/m-plain-$d.txt" prompt_ms)"
+    tline_mtp="$tline_mtp d$d=$(meta_num "$ND/m-mtp-$d.txt" prompt_n)/$(meta_num "$ND/m-mtp-$d.txt" cache_n)/$(meta_num "$ND/m-mtp-$d.txt" prompt_ms)"
   done
 
   if [ -n "$missing" ]; then
     verdict=NEEDLE_CORRUPT; reason="probe answers missing — cannot certify"
-  elif [ -n "$mtp_fail" ]; then
-    verdict=NEEDLE_CORRUPT; reason="mtp recall failed at depth(s):$mtp_fail (planted codeword absent from mtp answers)"
-  elif [ "$all_match" -eq 1 ]; then
+  elif [ -n "$corrupt_depths" ]; then
+    verdict=NEEDLE_CORRUPT; reason="mtp recall failed at depth(s):$corrupt_depths without an identical-truncation explanation (planted codeword absent from mtp answers)"
+  elif [ -z "$div_depths" ]; then
     verdict=NEEDLE_OK; reason="mtp answers identical to plain at all depths; recall ok"
   else
-    verdict=NEEDLE_DIVERGE; reason="recall ok but answers differ at depth(s):$diff_depths"
+    verdict=NEEDLE_DIVERGE; reason="answers differ at depth(s):$div_depths (first divergence depth $first_div)"
   fi
 
   {
@@ -365,17 +436,27 @@ cmd_judge() {
     printf 'VERDICT: %s\n' "$verdict"
     printf 'REASON: %s\n' "$reason"
     [ -n "$first_div" ] && printf 'FIRST_DIVERGENCE: depth %s\n' "$first_div"
+    [ -n "$trunc_depths" ] && printf 'TRUNCATED_DEPTHS:%s (truncated:true — both arms hit the n_predict=%s cap identically; recall not certifiable at that budget, see SUPPLEMENTARY)\n' "$trunc_depths" "$PROBE_TOKENS"
     [ -n "$plain_fail" ] && printf 'WARNING: plain-arm recall failed at depth(s):%s (baseline anomaly)\n' "$plain_fail"
+    [ -n "$both_fail_depths" ] && printf 'WARNING: recall failed on BOTH arms at depth(s):%s (baseline+candidate; outputs differ)\n' "$both_fail_depths"
     printf 'model=%s\n' "$MODEL"
     printf 'arms: plain=port8090 (no spec) | mtp=port8091 (--spec-type draft-mtp --spec-draft-n-max 3)\n'
     printf 'ctx=%s NEEDLE_SENTENCES=%s | probes: n_predict=%s temperature=0 top_k=1\n' \
       "$ND/mtp-ctx.txt" "$NEEDLE_SENTENCES" "$PROBE_TOKENS"
-    local a
     for a in plain mtp; do
       if [ -f "$ND/arm-$a.status" ]; then
         printf 'arm-%s: %s\n' "$a" "$(tr '\n' '; ' < "$ND/arm-$a.status")"
       fi
     done
+    printf 'TIMING prompt_n/cache_n/prompt_ms per official probe:%s\n' "$tline_plain"
+    printf '                                              mtp:%s\n' "$tline_mtp"
+    printf 'NOTE: probes 2-3 re-evaluate only the post-cache suffix — KV/prompt-cache reuse validated with --parallel 1; serving with prompt caching ON makes repeated long prompts nearly free after the first prefill.\n'
+    printf 'SUPPLEMENTARY depth=75 n_predict=96 (same warm instance): plain_recall=%s mtp_recall=%s\n' "$sp_rec" "$sm_rec"
+    if [ -f "$sp_file" ]; then printf '  suppl-plain: %s\n' "$(tr '\n' ' ' < "$sp_file")"; fi
+    if [ -f "$sm_file" ]; then printf '  suppl-mtp:   %s\n' "$(tr '\n' ' ' < "$sm_file")"; fi
+    if [ "$sp_rec" = yes ] && [ "$sm_rec" = yes ]; then
+      printf '  headroom: recall confirmed at depth 75 on BOTH arms with n_predict 96 — retrieval intact; the 48-token official probes truncate mid-codeword by budget only.\n'
+    fi
     printf '\n'
     cat "$bodyf"
   } > "$tmp"

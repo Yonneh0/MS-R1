@@ -33,9 +33,9 @@
 # The arm subcommand first waits for a quiet board (no llama-cli/llama-server/
 # llama-bench process, no pshape.sh battery, no foreign bq run): poll 60 s,
 # up to NMTP_QUIET_MIN minutes (default 30). It also reports whether
-# /root/b60/pshape.out carries PSHAPE-DONE — warning only, because the
-# on-disk pshape.sh never echoes that marker; process quiescence is the real
-# gate. Server is killed by exact PID (saved from $!) on every exit path.
+# /root/b60/pshape.out carries PSHAPE-DONE — warning only; the marker is
+# appended by the battery owner, so process quiescence is the real gate.
+# Server is killed by exact PID (saved from $!) on every exit path.
 #
 # Env overrides: NMTP_WORKDIR (=/root/b60), NMTP_NEEDLE_DIR, NMTP_MODEL,
 #   NMTP_SERVER, NEEDLE_SENTENCES (=300), NMTP_READY_TIMEOUT (=300),
@@ -53,7 +53,10 @@ PSHAPE_OUT="$WORKDIR/pshape.out"
 CTX=8192
 THREADS=8
 NGL=0
-NEEDLE_SENTENCES="${NEEDLE_SENTENCES:-300}"
+# 210 filler sentences -> ~6.6K tokens with question (calibrated 2026-12-19:
+# 300-sentence ctx+question measured 9351 tokens server-side, ~2.03 tok/word,
+# ~30.4 tok/filler; 8192 ctx leaves ~1.5K headroom for n_predict 48).
+NEEDLE_SENTENCES="${NEEDLE_SENTENCES:-210}"
 READY_TIMEOUT="${NMTP_READY_TIMEOUT:-300}"
 QUIET_MIN="${NMTP_QUIET_MIN:-30}"
 QUIET_POLL=60
@@ -77,7 +80,7 @@ needle-mtp.sh — MTP needle-gate (MS-R1, Qwen4-35B-A3B-UD-IQ4_XS, build-b1)
 usage: needle-mtp.sh <gen|arm|judge> [args]
 
   gen                    write $ND/{mtp-ctx.txt,q25.txt,q50.txt,q75.txt,needles.txt}
-                         (deterministic; NEEDLE_SENTENCES fillers, default 300)
+                         (deterministic; NEEDLE_SENTENCES fillers, default 210)
   arm <plain|mtp> PORT   wait for quiet board, start llama-server (-ngl 0 -t 8
                          -c 8192; mtp adds --spec-type draft-mtp
                          --spec-draft-n-max 3), run 3 /completion probes
@@ -183,11 +186,14 @@ cmd_gen() {
   printf '%s\n' $CODEWORDS > "$ND/needles.txt"
 
   # self-check: every filler id unique, every codeword present exactly once,
-  # estimated token count leaves headroom under the 8192 context
+  # estimated token count leaves headroom under the 8192 context.
+  # Factor 41/20 ~= 2.05 tok/word is calibrated against the server's own
+  # tokenizer (measured 2.03 tok/word on this filler template); gen-needle's
+  # old 1.3 factor undercounts Qwen subwords by ~2x.
   local n_ids words est status=OK c
   n_ids=$(grep -o 'FILLER-[0-9]\{6\}' "$txt" | awk '!seen[$0]++' | wc -l)
   words=$(wc -w < "$txt")
-  est=$(( words * 13 / 10 ))
+  est=$(( words * 41 / 20 ))
   [ "$n_ids" -eq "$NEEDLE_SENTENCES" ] || status=FAIL
   for c in $CODEWORDS; do
     [ "$(grep -cF "$c" "$txt")" -eq 1 ] || status=FAIL

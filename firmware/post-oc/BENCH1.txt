@@ -1,0 +1,40 @@
+BENCH1-MS-R1-Phase2-impl10
+Sat Dec 19 16:36:46 CST 2026
+===
+GATE: memtester 4G x2 RC=0, stress-ng vm4x2G 120s RC=0, no error/fail lines in memsmoke.log, dmesg clean. Fan policy svc auto normal/perf 55-65C.
+--- BANDWIDTH MICRO (numpy triad 3x512MiB f32 a=b*c + C OpenMP triad 3x256MiB) ---
+numpy (single-thread elementwise; pinning irrelevant, all ~24):
+  single cpu0: best 24.05 GB/s | big8: 24.98 | all12: 23.91
+C OpenMP triad (real scaling, best-of-20):
+  omp1 cpu0:        22.99 GB/s
+  omp8 big8:        42.68 GB/s  <- headline, ~97% of 44 GB/s theoretical ceiling
+  omp12 all:        41.85 GB/s  (little cores add nothing; slightly worse than big8)
+VERDICT: memory subsystem HEALTHY. No 20/30 GB/s anomaly. Big8 >= all12.
+PEAK TEMP since logger start: 49.0 C (fan policy svc auto-switches perf 55-65C; manual echo performance reverts - noted)
+NOTE: predecessor stress-ng ran -t 120s not 180s (gate still clean).=== 6400 PHASE === (lead BIOS/mem work: config-only memconfig MaxFreq 2750->3200MHz via RE'd CDCB blob + official update driver; board now 6400 MT/s; BIOS still 1.0; boot order temp 0002,0001,0000)
+Confirmed: dmidecode Configured Memory Speed = 6400 MT/s (all channels). Idle temp 40-41C. Fan: cix-fan-policy svc auto (manual perf echo reverts to normal; auto-perf kicks in >55C).
+
+--- STEP 2: STREAM BASELINE @ 6400 (same tools as 5500 baseline) ---
+C OpenMP triad (3x256MiB f32, a=b+0.5c, best-of-20) [THE apples-to-apples tool; gave big8=42.68 @5500]:
+  omp1  cpu0 : 23.02 GB/s  (5500: 22.99)  ~flat, single-core not BW-bound
+  omp8  big8 : 44.22 GB/s  (5500: 42.68)  +1.54 GB/s (+3.6%)
+  omp12 all  : 43.59 GB/s  (5500: 41.85)  +1.74 GB/s (+4.2%)
+numpy triad (3x512MiB f32, single-thread elementwise) [reference; ~flat vs 5500]:
+  single cpu0: 24.42 best  (5500: 24.05)
+  big8       : 25.31 best  (5500: 24.98)
+  all12      : 25.17 best  (5500: 23.91)
+VERDICT: 6400 OC gives +1.5-1.7 GB/s on multithread triad (big8 42.68 -> 44.22). Single-core/numpy unchanged (not BW-bound). big8 remains best config.--- STEP 3: OC STABILITY SCREEN (memtester 4G x1 full pass) @ 6400 ---
+RESULT: CLEAN. memtester 4G 1-pass completed, MEM_RC=0, 0 fail/corrupt lines in log.
+Window: 09:41:35 -> 09:52:53 UTC (~11.3 min). Peak temp during run: 46C (zone0), well under 75C cap.
+VERDICT: 6400 MT/s OC is STABLE under memtester. No rollback needed.--- STEP 4: SUSTAINED 12-MIN COMBINED LOAD @ 6400 ---
+Load: stress-ng --vm 4 --vm-bytes 2G -t 720s (usual vm params) + memtester 2G x2 alongside. Window 09:55:20 -> 10:09:53 UTC.
+Results: stress-ng RC=0 (56.38M bogo-ops, 720.05s); memtester 2G x2 RC=0, 0 fail/corrupt lines.
+Peak temps per zone (sustained window): zone0=49.0C zone1=48.0C zone2=47.0C zone3=45.0C. (Whole-log peak: 49/48/47/47.) ALL << 75C cap.
+Throttling: NONE. Governor=performance; scaling_cur_freq reached 2600000 kHz (2.6 GHz = A720 max); no throttle/freq events in dmesg; fan=normal (auto policy, temps low).
+dmesg -T scan (error/mce/panic/edac/watchdog/thermal): CLEAN - only benign boot msgs (thermal-zone registration, EDAC banner, SBSA watchdog detect, mali default-temp note, hard-watchdog-disabled). No runtime errors/MCE/EDAC/thermal events.
+VERDICT: 6400 MT/s handles sustained combined memory load with huge thermal headroom (peak 49C vs 75C cap). No throttling, no errors.--- STEP 5: BENCH DELTA — MiniCPM5-2B all12 Kleidi-ON (build-b2) @ 6400 ---
+Config: llama-bench -m MiniCPM5-2B-Q4_K_M.gguf -p 512,2048 -n 32,128 -t 12 (build-b2 = KleidiAI ON), 12 threads all cores. Model 2.52B params, 1.45 GiB Q4_K_M, build 76559a2.
+PREFILL: pp512 = 83.18 +/- 0.20 t/s | pp2048 = 42.72 +/- 0.11 t/s
+DECODE:  tg32  = 20.95 +/- 0.32 t/s | tg128 = 20.44 +/- 0.10 t/s
+5500 COMPARISON: NO clean 5500 baseline exists for this exact config (2B all12 Kleidi-ON) - the pre-OC canary matrix died before completing ANY 2B run. Closest 5500 reference (DIFFERENT model, Kleidi-OFF, 1B all12): pp512=173.02 pp2048=81.57 tg32=51.01 tg128=48.69. A true 5500->6400 delta comes from STEP 6 (1B Kleidi-OFF @6400 vs those 5500 numbers).
+NOTE: 2B is ~2.3x the 1B params, so ~half the t/s is expected (pp512 83 vs 173; tg32 21 vs 51). Decode ~20 t/s on 2B is the mission-relevant number for larger-model planning.

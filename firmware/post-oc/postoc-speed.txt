@@ -1,0 +1,8 @@
+	Configured Memory Speed: 6400 MT/s
+	Configured Voltage: Unknown
+	Configured Memory Speed: 6400 MT/s
+	Configured Voltage: Unknown
+	Configured Memory Speed: 6400 MT/s
+	Configured Voltage: Unknown
+	Configured Memory Speed: 6400 MT/s
+	Configured Voltage: Unknown

@@ -1,0 +1,438 @@
+From bd37e98f345f8f697b3b5fb5166ac917c7673a1b Mon Sep 17 00:00:00 2001
+From: Nikita Belokopytov <belokopytov.n@gmail.com>
+Date: Mon, 7 Dec 2026 14:29:08 +0100
+Subject: [PATCH] dflash : honor the target feature source declared by the
+ draft
+
+---
+ common/speculative.cpp         |  5 ++--
+ conversion/qwen.py             |  8 ++++++
+ docs/speculative.md            |  8 +++++-
+ gguf-py/gguf/constants.py      |  1 +
+ gguf-py/gguf/gguf_writer.py    |  3 ++
+ include/llama.h                |  5 +---
+ src/llama-arch.cpp             |  1 +
+ src/llama-arch.h               |  1 +
+ src/llama-context.cpp          |  7 ++---
+ src/llama-cparams.h            |  6 +---
+ src/llama-ext.h                |  9 ++++++
+ src/llama-model.cpp            | 15 ++++++++++
+ src/models/dflash.cpp          |  4 +++
+ src/models/models.h            |  1 +
+ src/models/qwen4exp.cpp        |  1 +
+ tests/CMakeLists.txt           |  1 +
+ tests/test-llama-archs.cpp     | 50 ++++++++++++++++++++++++++++------
+ tests/test_conversion_vocab.py | 32 +++++++++++++++++++---
+ 18 files changed, 129 insertions(+), 29 deletions(-)
+
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index 461976694..bf815048b 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -4,6 +4,7 @@
+ #include "ggml.h"
+ #include "ggml-cpp.h"
+ #include "llama.h"
++#include "../src/llama-ext.h"
+ #include "log.h"
+ #include "ngram-cache.h"
+ #include "ngram-map.h"
+@@ -1077,6 +1078,7 @@ protected:
+ 
+         const llama_model * model_dft = llama_get_model(ctx_dft);
+ 
++        const auto source = llama_model_dflash_layer_input(llama_get_model(ctx_tgt), model_dft);
+         const int32_t n_draft_max = opt.n_draft_max;
+         if (this->params.n_max > n_draft_max || this->params.n_min > n_draft_max) {
+             LOG_WRN("%s: requested draft size (n_max=%d, n_min=%d) exceeds the trained block size %d -- clamping to %d\n",
+@@ -1115,9 +1117,8 @@ protected:
+         }
+ 
+         // turn on extraction of the target layers' input embeddings
+-        const auto variant = llama_model_dflash_variant(model_dft);
+         for (uint32_t k = 0; k < target_layer_ids_n; ++k) {
+-            llama_set_embeddings_layer_inp_for_draft(ctx_tgt, target_layer_ids[k], variant);
++            llama_set_embeddings_layer_inp_source(ctx_tgt, (uint32_t) target_layer_ids[k], source);
+         }
+ 
+         // the device buffer keeps layers in ascending id order, the fc input expects target_layer_ids order
+diff --git a/conversion/qwen.py b/conversion/qwen.py
+index 5cf166c4d..529eae363 100644
+--- a/conversion/qwen.py
++++ b/conversion/qwen.py
+@@ -993,6 +993,14 @@ class DFlashModel(Qwen3Model):
+         if embedding_scale is not None:
+             self.gguf_writer.add_embedding_scale(float(embedding_scale))
+ 
++        feature_source = dflash_config.get("feature_source", self.hparams.get("feature_source"))
++        if feature_source is not None:
++            if feature_source in ("post_next_hc_mix", "attn_in_next"):
++                feature_source = "attn_mix"
++            if feature_source not in ("mean", "attn_mix"):
++                raise ValueError(f"DFlash: unknown feature_source {feature_source!r}")
++            self.gguf_writer.add_target_feature_source(feature_source)
++
+         target_layer_ids = dflash_config.get("target_layer_ids", self.hparams.get("target_layer_ids", []))
+         if target_layer_ids:
+             # Inkling ids count loop visits, the last one is the final norm output
+diff --git a/docs/speculative.md b/docs/speculative.md
+index 5a6292234..117842427 100644
+--- a/docs/speculative.md
++++ b/docs/speculative.md
+@@ -79,6 +79,12 @@ DFlash2, DSpark and LiliCorr drafts are DFlash backbones with a head on the bloc
+ The other spec types must match the head of the draft model: `draft-dspark` needs the Markov head, `draft-dflash2` the candidate selector and `draft-lilicorr` the candidate scorer. On a mismatch, speculative decoding is not initialized.
+ Without `--spec-type`, the type is detected from the draft model.
+ 
++A draft can declare the target input it was trained on through `dflash.target.feature_source` in its GGUF.
++On Qwen4, `mean` selects the average of the residual streams and `attn_mix` selects the mixed input to attention.
++The converter reads `dflash_config.feature_source` or the top-level `feature_source` from the draft configuration.
++It writes `post_next_hc_mix` and `attn_in_next` as `attn_mix`. When the field is absent, Qwen4-35B-A3B with
++a DFlash2 draft uses `attn_mix` for compatibility with the published RadixArk drafter. Other pairs use the target's default layer input.
++
+ See:
+ 
+ - #22105
+@@ -124,7 +130,7 @@ llama-server -m Qwen4-35B-A3B-Q6_K.gguf -md Qwen4-35B-A3B-DFlash2-BF16.gguf \
+     --spec-type draft-dflash2 --spec-draft-n-max 5 -fa on --jinja
+ ```
+ 
+-The converter also supports `--outtype q8_0` for this draft. The RadixArk checkpoint lists layers 19, 23, 27, 31 and 35. DFlash2 reads the mixed attention inputs of the following blocks (20, 24, 28, 32 and 36). Regular Qwen4 layer-input capture returns the mean of the residual streams.
++The converter also supports `--outtype q8_0` for this draft. The RadixArk checkpoint lists layers 19, 23, 27, 31 and 35. For this draft llama.cpp reads the mixed attention inputs of the following blocks (20, 24, 28, 32 and 36). Regular Qwen4 layer-input capture returns the mean of the residual streams.
+ 
+ ### DSpark (`draft-dspark`)
+ 
+diff --git a/gguf-py/gguf/constants.py b/gguf-py/gguf/constants.py
+index 0bb95dbf3..2bd044395 100644
+--- a/gguf-py/gguf/constants.py
++++ b/gguf-py/gguf/constants.py
+@@ -170,6 +170,7 @@ class Keys:
+         DENSE_FEAT_IN_SIZE                = "{arch}.{dense}_feat_in"
+         DENSE_FEAT_OUT_SIZE               = "{arch}.{dense}_feat_out"
+         TARGET_LAYERS                     = "{arch}.target_layers"
++        TARGET_FEATURE_SOURCE             = "{arch}.target.feature_source"
+         TARGET_HIDDEN_SIZE                = "{arch}.target_hidden_size"
+         BLOCK_SIZE                        = "{arch}.block_size"
+         CONV_KERNEL_SIZE                  = "{arch}.conv_kernel_size"
+diff --git a/gguf-py/gguf/gguf_writer.py b/gguf-py/gguf/gguf_writer.py
+index d3c408571..58d12c400 100644
+--- a/gguf-py/gguf/gguf_writer.py
++++ b/gguf-py/gguf/gguf_writer.py
+@@ -1129,6 +1129,9 @@ class GGUFWriter:
+     def add_target_layers(self, value: Sequence[int]) -> None:
+         self.add_array(Keys.LLM.TARGET_LAYERS.format(arch=self.arch), value)
+ 
++    def add_target_feature_source(self, value: str) -> None:
++        self.add_string(Keys.LLM.TARGET_FEATURE_SOURCE.format(arch=self.arch), value)
++
+     def add_target_hidden_size(self, value: int) -> None:
+         self.add_uint32(Keys.LLM.TARGET_HIDDEN_SIZE.format(arch=self.arch), value)
+ 
+diff --git a/include/llama.h b/include/llama.h
+index 686acadbc..f9902fa15 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -1198,12 +1198,9 @@ extern "C" {
+     // Get the nextn embeddings for the ith token, mirroring llama_get_embeddings_ith()
+     LLAMA_API float * llama_get_embeddings_nextn_ith(struct llama_context * ctx, int32_t i);
+ 
+-    // Set whether the context outputs the input embeddings of a specific layer
++    // Enable the default input embeddings for a layer, or disable capture when value is false.
+     LLAMA_API void llama_set_embeddings_layer_inp(struct llama_context * ctx, uint32_t lid, bool value);
+ 
+-    // Enable the input feature at lid for the given DFlash variant. The regular setter restores the default layer input.
+-    LLAMA_API void llama_set_embeddings_layer_inp_for_draft(struct llama_context * ctx, uint32_t lid, enum llama_dflash_variant variant);
+-
+     // Get the input embeddings of a specific layer, mirroring llama_get_embeddings()
+     LLAMA_API float * llama_get_embeddings_layer_inp(struct llama_context * ctx, uint32_t lid);
+ 
+diff --git a/src/llama-arch.cpp b/src/llama-arch.cpp
+index 7ce297e19..3f76d17f7 100644
+--- a/src/llama-arch.cpp
++++ b/src/llama-arch.cpp
+@@ -455,6 +455,7 @@ static const std::map<llm_kv, const char *> LLM_KV_NAMES = {
+     { LLM_KV_NORM_BEFORE_FC,        "%s.norm_before_fc"       },
+ 
+     { LLM_KV_DFLASH_BLOCK_SIZE,                        "%s.block_size"                        },
++    { LLM_KV_DFLASH_TARGET_FEATURE_SOURCE,             "%s.target.feature_source"             },
+     { LLM_KV_DFLASH_CONV_KERNEL_SIZE,                  "%s.conv_kernel_size"                  },
+     { LLM_KV_DFLASH_CONV_GROUP_SIZE,                   "%s.conv_group_size"                   },
+     { LLM_KV_DFLASH_SELECTOR_RANK,                     "%s.selector_rank"                     },
+diff --git a/src/llama-arch.h b/src/llama-arch.h
+index 9e7eb99aa..b3fa28ebc 100644
+--- a/src/llama-arch.h
++++ b/src/llama-arch.h
+@@ -501,6 +501,7 @@ enum llm_kv {
+     LLM_KV_TARGET_LAYERS,
+     LLM_KV_TARGET_HIDDEN_SIZE,
+     LLM_KV_DFLASH_BLOCK_SIZE,
++    LLM_KV_DFLASH_TARGET_FEATURE_SOURCE,
+     LLM_KV_DFLASH_CONV_KERNEL_SIZE,
+     LLM_KV_DFLASH_CONV_GROUP_SIZE,
+     LLM_KV_DFLASH_SELECTOR_RANK,
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index c09bcf655..8fa153970 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -4803,11 +4803,8 @@ void llama_set_embeddings_layer_inp(llama_context * ctx, uint32_t lid, bool valu
+     ctx->set_embeddings_layer_inp(lid, value ? LLAMA_LAYER_INPUT_DEFAULT : LLAMA_LAYER_INPUT_NONE);
+ }
+ 
+-void llama_set_embeddings_layer_inp_for_draft(llama_context * ctx, uint32_t lid, llama_dflash_variant variant) {
+-    const auto & target = ctx->get_model();
+-    const bool attn_mix = target.arch == LLM_ARCH_QWEN4EXP && target.type == LLM_TYPE_35B_A3B &&
+-                          variant == LLAMA_DFLASH_VARIANT_DFLASH2;
+-    ctx->set_embeddings_layer_inp(lid, attn_mix ? LLAMA_LAYER_INPUT_ATTN_MIX : LLAMA_LAYER_INPUT_DEFAULT);
++void llama_set_embeddings_layer_inp_source(llama_context * ctx, uint32_t lid, llama_layer_input source) {
++    ctx->set_embeddings_layer_inp(lid, source);
+ }
+ 
+ void llama_set_nextn_layer_offset(llama_context * ctx, int32_t offset) {
+diff --git a/src/llama-cparams.h b/src/llama-cparams.h
+index 38e5df7d1..ca06fec2c 100644
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -7,11 +7,7 @@
+ 
+ #define LLAMA_MAX_SEQ 256
+ 
+-enum llama_layer_input : uint8_t {
+-    LLAMA_LAYER_INPUT_NONE,
+-    LLAMA_LAYER_INPUT_DEFAULT,
+-    LLAMA_LAYER_INPUT_ATTN_MIX,
+-};
++enum llama_layer_input : uint8_t;
+ 
+ struct llama_cparams {
+     uint32_t n_ctx;           // context size used during inference
+diff --git a/src/llama-ext.h b/src/llama-ext.h
+index 2dbe9fa2d..1d7c18945 100644
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -35,6 +35,15 @@ LLAMA_API bool llama_arch_supports_mixed_batch(llm_arch arch);
+ // FIXME temporary function for better error messages
+ LLAMA_API bool llama_arch_supports_save(llm_arch arch);
+ 
++enum llama_layer_input : uint8_t {
++    LLAMA_LAYER_INPUT_NONE,
++    LLAMA_LAYER_INPUT_DEFAULT,
++    LLAMA_LAYER_INPUT_ATTN_MIX,
++};
++
++LLAMA_API void llama_set_embeddings_layer_inp_source(llama_context * ctx, uint32_t lid, llama_layer_input source);
++LLAMA_API llama_layer_input llama_model_dflash_layer_input(const llama_model * target, const llama_model * draft);
++
+ // Reserve a new compute graph. It is valid until the next call to llama_graph_reserve.
+ LLAMA_API struct ggml_cgraph * llama_graph_reserve(
+         struct llama_context * ctx,
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index fc63dcead..1872cf570 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -3775,6 +3775,21 @@ llama_dflash_variant llama_model_dflash_variant(const llama_model * model) {
+     return LLAMA_DFLASH_VARIANT_NONE;
+ }
+ 
++llama_layer_input llama_model_dflash_layer_input(const llama_model * target, const llama_model * draft) {
++    const auto & dflash = dynamic_cast<const llama_model_dflash &>(*draft);
++    if (dflash.target_feature_source == "attn_mix" && target->arch != LLM_ARCH_QWEN4EXP) {
++        throw std::runtime_error("dflash.target.feature_source 'attn_mix' requires a Qwen4Exp target");
++    }
++    // Older RadixArk drafts do not declare how their training features were captured.
++    const bool legacy_mix = dflash.target_feature_source.empty() && target->arch == LLM_ARCH_QWEN4EXP &&
++                            target->type == LLM_TYPE_35B_A3B && dflash.variant == llama_model_dflash::VARIANT_DFLASH2;
++    const bool mix = dflash.target_feature_source == "attn_mix" || legacy_mix;
++    const char * source = mix ? "attn_mix" : target->arch == LLM_ARCH_QWEN4EXP ? "mean" : "default";
++    LLAMA_LOG_INFO("%s: DFlash target feature source = %s (%s)\n", __func__,
++            source, dflash.target_feature_source.empty() ? "legacy fallback" : "draft GGUF");
++    return mix ? LLAMA_LAYER_INPUT_ATTN_MIX : LLAMA_LAYER_INPUT_DEFAULT;
++}
++
+ int32_t llama_model_dflash_selector_top_k(const llama_model * model) {
+     return model->hparams.dflash_selector_top_k;
+ }
+diff --git a/src/models/dflash.cpp b/src/models/dflash.cpp
+index 04749dfad..f1ccb7155 100644
+--- a/src/models/dflash.cpp
++++ b/src/models/dflash.cpp
+@@ -35,6 +35,10 @@ void llama_model_dflash::load_arch_hparams(llama_model_loader & ml) {
+     ml.get_key(LLM_KV_DFLASH_CONV_GROUP_SIZE,  hparams.dflash_conv_group_size,  false);
+     ml.get_key(LLM_KV_DFLASH_SELECTOR_RANK,    hparams.dflash_selector_rank,    false);
+     ml.get_key(LLM_KV_DFLASH_SELECTOR_TOP_K,   hparams.dflash_selector_top_k,   false);
++    if (ml.get_key(LLM_KV_DFLASH_TARGET_FEATURE_SOURCE, target_feature_source, false) &&
++            target_feature_source != "mean" && target_feature_source != "attn_mix") {
++        throw std::runtime_error("unknown dflash.target.feature_source: '" + target_feature_source + "' (expected mean or attn_mix)");
++    }
+ 
+     const bool has_markov   = ml.get_tensor_meta("markov_w1.weight")       != nullptr;
+     const bool has_selector = ml.get_tensor_meta("selector_hidden.weight") != nullptr;
+diff --git a/src/models/models.h b/src/models/models.h
+index ebb1f2113..ff2f1a53a 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -1653,6 +1653,7 @@ struct llama_model_dflash : public llama_model_base {
+ 
+     variant_type  variant  = VARIANT_DFLASH;
+     backbone_type backbone = BACKBONE_BASE;
++    std::string target_feature_source; // empty for legacy drafts
+ 
+     void load_hparams_lilicorr(llama_model_loader & ml);
+     void load_hparams_dsv4(llama_model_loader & ml);
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index d2c32e3eb..dbb397ffd 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1,4 +1,5 @@
+ #include "models.h"
++#include "llama-ext.h"
+ #include "llama-impl.h"
+ #include "llama-memory-hybrid-idx.h"
+ #include "llama-memory-recurrent.h"
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 420489115..bfb1a8d9a 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -230,6 +230,7 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+ endif()
+ 
+ llama_build(test-llama-archs.cpp)
++target_include_directories(test-llama-archs PRIVATE ${PROJECT_SOURCE_DIR}/src)
+ llama_test(test-llama-archs NAME test-qwen4-layer-capture LABEL behavior ARGS --qwen4-capture)
+ if (GGML_CPU AND (NOT WIN32 OR NOT BUILD_SHARED_LIBS))
+     llama_build(test-fp8.cpp)
+diff --git a/tests/test-llama-archs.cpp b/tests/test-llama-archs.cpp
+index fc14bf308..8031035bb 100644
+--- a/tests/test-llama-archs.cpp
++++ b/tests/test-llama-archs.cpp
+@@ -7,6 +7,7 @@
+ #include "llama.h"
+ #include "llama-cpp.h"
+ #include "../src/llama-ext.h"
++#include "models/models.h"
+ 
+ #include <algorithm>
+ #include <cinttypes>
+@@ -2080,14 +2081,35 @@ static int test_qwen4_capture() {
+     const int layers[] = {20, 24, 28, 32, 36};
+     const int n_embd = llama_model_n_embd(model.get());
+     llama_set_embeddings_layer_inp(ctx.get(), 21, true);
+-    for (int pass = 0; pass < 3; ++pass) {
++    auto draft_meta = get_gguf_ctx(LLM_ARCH_DFLASH, false);
++    kv_writer draft_kv(LLM_ARCH_DFLASH, draft_meta.get());
++    draft_kv.add_kv(LLM_KV_TARGET_LAYERS, std::vector<uint32_t>{20, 24, 28, 32, 36});
++    gguf_remove_key(draft_meta.get(), "dflash.attention.kv_lora_rank");
++    gguf_remove_key(draft_meta.get(), "dflash.attention.sliding_window");
++
++    struct capture_case {
++        llama_model_dflash::variant_type variant;
++        const char * feature_source;
++        bool expect_mix;
++    };
++    const capture_case cases[] = {
++        { llama_model_dflash::VARIANT_DFLASH,  nullptr,    false },
++        { llama_model_dflash::VARIANT_DFLASH2, nullptr,    true  },
++        { llama_model_dflash::VARIANT_DFLASH2, "mean",     false },
++        { llama_model_dflash::VARIANT_DFLASH,  "attn_mix", true  },
++    };
++    int pass = 0;
++    for (const auto & c : cases) {
++        if (c.feature_source) {
++            draft_kv.add_kv(LLM_KV_DFLASH_TARGET_FEATURE_SOURCE, c.feature_source);
++        }
++        llama_model_ptr draft(llama_model_init_from_user(draft_meta.get(), fill_qwen4_capture_tensor, nullptr, mp));
++        GGML_ASSERT(draft);
++        // In-memory fixtures have no file-backed selector tensor to identify the draft head.
++        static_cast<llama_model_dflash *>(draft.get())->variant = c.variant;
++        const auto source = llama_model_dflash_layer_input(model.get(), draft.get());
+         for (int layer : layers) {
+-            if (pass == 2) {
+-                llama_set_embeddings_layer_inp(ctx.get(), layer, true);
+-            } else {
+-                llama_set_embeddings_layer_inp_for_draft(ctx.get(), layer,
+-                        pass == 1 ? LLAMA_DFLASH_VARIANT_DFLASH2 : LLAMA_DFLASH_VARIANT_DFLASH);
+-            }
++            llama_set_embeddings_layer_inp_source(ctx.get(), layer, source);
+         }
+         common_batch batch(ctx.get());
+         batch.add(1, pass, 0, true);
+@@ -2097,7 +2119,7 @@ static int test_qwen4_capture() {
+         for (int layer : layers) {
+             const float * row = llama_get_embeddings_layer_inp(ctx.get(), layer);
+             GGML_ASSERT(row);
+-            const float expected = pass == 1 ? 0.5f * (layer + 1) / std::sqrt(1.0f + 1e-5f) : 1.0f;
++            const float expected = c.expect_mix ? 0.5f * (layer + 1) / std::sqrt(1.0f + 1e-5f) : 1.0f;
+             for (int i = 0; i < n_embd; ++i) {
+                 if (!(std::abs(row[i] - expected) < 1e-4f)) {
+                     LOG_ERR("Qwen4 capture pass %d, layer %d, column %d: expected %f, got %f\n", pass, layer, i, expected, row[i]);
+@@ -2105,7 +2127,19 @@ static int test_qwen4_capture() {
+                 }
+             }
+         }
++        ++pass;
+     }
++    // The ordinary setter also restores the default on a layer previously set to attn_mix.
++    llama_set_embeddings_layer_inp(ctx.get(), layers[0], true);
++    common_batch restored(ctx.get());
++    restored.add(1, pass, 0, true);
++    GGML_ASSERT(llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, restored.get()) == 0);
++    const float * row = llama_get_embeddings_layer_inp(ctx.get(), layers[0]);
++    GGML_ASSERT(row && std::abs(row[0] - 1.0f) < 1e-4f);
++
++    draft_kv.add_kv(LLM_KV_DFLASH_TARGET_FEATURE_SOURCE, "unknown");
++    llama_model_ptr invalid(llama_model_init_from_user(draft_meta.get(), fill_qwen4_capture_tensor, nullptr, mp));
++    GGML_ASSERT(!invalid);
+     return 0;
+ }
+ 
+diff --git a/tests/test_conversion_vocab.py b/tests/test_conversion_vocab.py
+index dd4965e36..34b536785 100644
+--- a/tests/test_conversion_vocab.py
++++ b/tests/test_conversion_vocab.py
+@@ -56,17 +56,41 @@ class TestQwen4VocabConversion(unittest.TestCase):
+         model = Qwen4ExpTextModel(self.target, gguf.LlamaFileType.MOSTLY_F16, self.path / "target.gguf")
+         self.check_vocab(model, "root")
+ 
+-    def test_draft_reads_compat_tokenizer(self):
++    def make_draft(self, **hparams):
+         draft = self.path / "draft"
+-        draft.mkdir()
++        draft.mkdir(exist_ok=True)
+         (draft / "config.json").write_text(json.dumps({
+             "model_type": "dflash",
+             "architectures": ["DFlash2DraftModel"],
+             "num_hidden_layers": 1,
+             "vocab_size": 4,
++            **hparams,
+         }), encoding="utf-8")
+-        model = DFlashModel(draft, gguf.LlamaFileType.MOSTLY_F16, self.path / "draft.gguf", target_model_dir=self.target)
+-        self.check_vocab(model, "compat")
++        return DFlashModel(draft, gguf.LlamaFileType.MOSTLY_F16, self.path / "draft.gguf", target_model_dir=self.target)
++
++    def test_draft_reads_compat_tokenizer(self):
++        self.check_vocab(self.make_draft(), "compat")
++
++    def test_draft_feature_source(self):
++        key = "dflash.target.feature_source"
++        for config, expected in [
++            ({}, None),
++            ({"feature_source": "mean"}, "mean"),
++            ({"dflash_config": {"feature_source": "attn_mix"}}, "attn_mix"),
++            ({"feature_source": "post_next_hc_mix"}, "attn_mix"),
++            ({"feature_source": "mean", "dflash_config": {"feature_source": "attn_in_next"}}, "attn_mix"),
++        ]:
++            with self.subTest(config=config):
++                model = self.make_draft(**config)
++                model.set_gguf_parameters()
++                kv = model.gguf_writer.kv_data[0]
++                if expected is None:
++                    self.assertNotIn(key, kv)
++                else:
++                    self.assertEqual(kv[key].value, expected)
++
++        with self.assertRaisesRegex(ValueError, "unknown feature_source"):
++            self.make_draft(feature_source="typo").set_gguf_parameters()
+ 
+ 
+ if __name__ == "__main__":
+-- 
+2.56.0.windows.4
+

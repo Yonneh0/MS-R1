@@ -1,0 +1,25 @@
+From 570d615963caa8d4a111f6d921aea0a030fe5a54 Mon Sep 17 00:00:00 2001
+From: um780-agent <agent@um780.local>
+Date: Wed, 9 Dec 2026 03:57:39 -0500
+Subject: [PATCH] docs: correct prefill floor to measured 1866 t/s
+
+---
+ docs/um780-backports.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/docs/um780-backports.md b/docs/um780-backports.md
+index 498a78284..e05d7ebc1 100644
+--- a/docs/um780-backports.md
++++ b/docs/um780-backports.md
+@@ -235,7 +235,7 @@ balanced; adaptive matches n3 on prose while retaining ~90% of n7's math peak.
+ 
+ | Context | t/s |
+ |---|---|
+-| ~3.6K (probe prompts) | 1870–2023 |
++| ~3.6K (probe prompts) | 1866–2023 |
+ | ~17K (verify gate) | 2013–2065 |
+ | ~144K | ~1120 (decay is attention-bound, §7.3) |
+ 
+-- 
+2.56.0.windows.4
+

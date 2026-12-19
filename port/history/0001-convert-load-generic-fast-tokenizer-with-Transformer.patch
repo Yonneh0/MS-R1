@@ -1,0 +1,47 @@
+From 263d5a192bfacb528d39a5138eb47aaa2830928e Mon Sep 17 00:00:00 2001
+From: Nikita Belokopytov <belokopytov.n@gmail.com>
+Date: Fri, 4 Dec 2026 21:37:49 +0100
+Subject: [PATCH] convert : load generic fast tokenizer with Transformers 4
+
+The Qwen4 compatibility tokenizer declares TokenizersBackend, which
+Transformers 4.57.6 cannot resolve. Use PreTrainedTokenizerFast for this
+class when the installed Transformers lacks it and the checkpoint ships
+a local tokenizer.json without a custom auto mapping.
+
+Verified the original RadixArk Qwen4 DFlash2 source conversion against
+Transformers 4.57.6 and 5.14.1. Both reproduce the reference tokenizer
+and DFlash metadata and all BF16 tensor bytes.
+
+Assisted-by: Codex
+---
+ conversion/base.py | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/conversion/base.py b/conversion/base.py
+index 025dc4790..7267dac89 100644
+--- a/conversion/base.py
++++ b/conversion/base.py
+@@ -2170,8 +2170,18 @@ class TextModel(ModelBase):
+         tokens: list[str] = []
+         toktypes: list[int] = []
+ 
+-        from transformers import AutoTokenizer
+-        tokenizer = AutoTokenizer.from_pretrained(self.dir_model)
++        import transformers
++
++        tokenizer_class = transformers.AutoTokenizer
++        tokenizer_config = self.dir_model / "tokenizer_config.json"
++        if not hasattr(transformers, "TokenizersBackend") and tokenizer_config.is_file() and (self.dir_model / "tokenizer.json").is_file():
++            with tokenizer_config.open(encoding="utf-8") as f:
++                config = json.load(f)
++            if config.get("tokenizer_class") == "TokenizersBackend" and not config.get("auto_map"):
++                # Transformers 4 uses PreTrainedTokenizerFast for this backend.
++                tokenizer_class = transformers.PreTrainedTokenizerFast
++
++        tokenizer = tokenizer_class.from_pretrained(self.dir_model)
+         assert tokenizer is not None
+         vocab_size = self.hparams.get("vocab_size", len(tokenizer.vocab))
+         assert max(tokenizer.vocab.values()) < vocab_size
+-- 
+2.56.0.windows.4
+

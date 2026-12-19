@@ -59,17 +59,29 @@ until RESUMED message. This file is the resume state.
 - NOT yet deployed to board (board down per lead; deploy = scp needle-mtp.sh
   + sed 's/\r$//' after RESUMED).
 
-## Resume plan (after RESUMED)
-1. Deploy: scp serve/needle-mtp.sh → /root/b60/needle-mtp.sh; ssh sed -i 's/\r$//'; bash -n.
-2. Verify board: registry state of interrupted run 20261219T141442Z-needle-mtp;
-   rm stale /root/b60/needle/arm-mtp.log + any partial a-mtp-*; confirm no
-   llama running + bq lock free (if f1-transfer rsync running: expected,
-   serialize behind it only for server START — bq load gate handles it).
-3. Re-run plain arm (gets supplementary probe + determinism re-confirm):
+## Resume plan (after BOARD-BACK — board was manually flashed by operator, NOT a crash)
+Context: 14:36 UTC board went dark mid plain-arm re-run (bq 20261219T143034Z-
+needle-plain, probe-25 prefill 92%). Lead: operator reboot consumed armed
+BootNext → UEFI Shell → deadman script parse failure → manual FU.efi flash in
+progress. DO NOT poll while flashing; lead messages BOARD-BACK with
+verification results + resume order.
+1. `bq invalidate` the dangling run: id 20261219T143034Z-needle-plain,
+   reason "operator reboot mid-run for BIOS flash" (lead instruction).
+2. Verify board: registry clean, no llama procs, bq lock free, v1.2 plain
+   artifacts intact (a-plain-{25,50,75}.txt, m-plain-*, arm-plain.status
+   wall=285s — should have survived; the 14:30 re-run died before overwriting).
+3. Re-run plain arm (v1.4, gets a-suppl-plain-75.txt + determinism re-check):
    nohup /root/b60/bq run needle-plain -- bash /root/b60/needle-mtp.sh arm plain 8090
-4. Run mtp arm: nohup /root/b60/bq run needle-mtp -- bash /root/b60/needle-mtp.sh arm mtp 8091
+4. Re-run mtp arm: nohup /root/b60/bq run needle-mtp -- bash /root/b60/needle-mtp.sh arm mtp 8091
+   NOTE: the v1.2 mtp arm had actually COMPLETED (rc=0 wall=294s, 14:19:46) but
+   its answer files were deleted by my post-pause cleanup — re-run regenerates
+   them, now WITH the supplementary 96-token probe. Salvaged prefixes from the
+   old bq stdout.log: mtp depths 25/50 byte-identical to plain; depth 75
+   DIFFERS in wording (both arms truncated mid-codeword at 48 tokens) — expect
+   NEEDLE_DIVERGE @ 75 unless the re-run shows otherwise.
 5. bash /root/b60/needle-mtp.sh judge → /root/b60/needle/verdict.txt
 6. Report verdict + all transcripts + cache-reuse finding + wall-time artifact
    note (285s = one-time 6.6K prefill at 29.4 t/s; harness exception to the
-   2-min rule; arms' compute ≤ ~225s worst prefill) to lead. build-b5 gate
-   unblocks once verdict.txt exists.
+   2-min rule; arms' compute ≤ ~225s worst prefill) to lead. Note: bq may mark
+   runs "suspect" (own 8-thread load > 0.7×12 threshold) — explain, not contention.
+   build-b5 gate unblocks once verdict.txt exists.

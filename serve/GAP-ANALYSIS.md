@@ -38,7 +38,7 @@ disk); dflash2-f16 drafter staged and VALID (`target_feature_tap=attn_input` pre
 ## SPEC-DECODE MEASURED (2026-12-19 13:16Z; cli-regime `[Prompt | Generation]` t/s, -n 128, temp 0, fixed prompt; original bq IDs 1316*/1325* INVALIDATED per H9 hollow-capture — values corroborated by re-run output tails + valid re-runs)
 | arm (Qwen4-35B big8 t8) | gen t/s | vs plain | note |
 |---|---|---|---|
-| spec-plain | 10.4 | — | prompt 34.5 t/s ✓ matrix-consistent; run marked valid but the 22 s ENDs are legit (warm page-cache load) |
+| spec-plain | 10.4 | — | prompt 34.5 t/s ✓ matrix-consistent; original run-ID invalidated per header — value corroborated by re-run tails |
 | spec-mtp (`draft-mtp --spec-draft-n-max 3`) | **12.9** | **+24%** | temp-0 identity diff 1681 B vs plain → needle gate before serving (upstream #31472 open: spec breaks temp-0 identity on qwen35moe targets — GDN recurrent-state/batch numerics suspect, backend-independent; qwen4exp untested there, our diff is the first datapoint) |
 | spec-dflash (`draft-dflash2 nmax7`) | 7.1 | **−32%** | NOT an acceptance≈0 or missing-patch story — PSHAPE below: prose-shape low accept × n7 verify cost. #33695 tap fix CONFIRMED PRESENT in our tree (ancestry-probed). #34109 rule confirmed: **n-max 3, not 7**. |
 ## MiniCPM5 canary ladder (2026-12-19 13:25Z, bq lad-m*; every arm ≤ 45 s — the canary-first doctrine in practice)
@@ -99,6 +99,14 @@ MTP cells by bench/mtpshape.sh when the board returns.
 | F4 | 128-bit SVE2 prefill regression #34219 (SVE 2.6–3.4× slower than NEON+i8mm on Q8_0; A720 = 128-bit VL) | MED | `-DGGML_SVE=OFF` canary build if F3/F1 leave pp unexplained |
 | F5 | **KleidiAI CLOSED**: regresses on RK3588 (#20386) AND O6; SVE kernels gated to 256-bit VL (excludes A720); matrix already showed ≤1% = consistent with zero kernels compiled | CLOSED | — |
 | — | **New dead ends**: SME2 (no silicon), CIX iGPU Vulkan (freezes), CIX NPU (no llama.cpp path), `--threads auto`, naive armv9.2-a, llama-batched-bench+mask (#28650), `--moe-cache-cpu-share`+`--prio` hang (#35016) | | |
+### forum-mine2 follow-up (primary-source pass — closes the open items)
+- **gcc-12→13/14 perf claim: NO PRIMARY SOURCE EXISTS.** All real gcc-sensitivity on aarch64 is *feature detection*, not codegen (#34700: native-build lost dotprod/i8mm → 557→928 pp t/s restored by explicit arch string; armv9.2-a+full-SVE = 2.7× WORSE). Action: none for compiler; fix the FLAGS (F3) instead.
+- **XDA "cache flag 30.8→40.7" claim: NO PRIMARY SOURCE EXISTS.** The real moe-cache family (--moe-cache-mib/-cpu-share/-fit, merged Dec 15–18) is expert-offload machinery — nothing to do on 62 GB all-resident CPU. CLOSED, no arms. Bonus hazard: #35182 — `--n-cpu-moe` on Qwen4-35B = full graph realloc every ubatch (Vulkan); keep it off.
+- **Orion O6 verbatim recipe (post 1, topic 27813):** `cmake -B build -DGGML_CPU_ARM_ARCH=armv9-a+sve2+dotprod+i8mm+fp16+fp16fml+crypto+sha2+sha3+sm4+rcpc+lse+crc+aes+memtag+sb+ssbs+predres+pauth -DCMAKE_C_COMPILER=gcc-12 -DGGML_NATIVE=off` — without the arch string (their cmake misdetect, ours may too — F3 forensics decide): **pp512 14.85→23.31 (+57%)** on Qwen3-30B-A3B. Same silicon, same gcc-12. THIS is the F3 target build line.
+- **O6 core map CONFIRMED identical to ours** (0,1,6-11 = A720, 2-5 = A520; numbering firmware-dependent; "cores reordered to respect clusters" in recent FW). Per-core proof: A720 62.2 vs A520 47.7 t/s single-core. `-t 7` sweet spot anecdote vs `-t 8` pinned practice — our t7-vs-t8 arm settles it for MS-R1.
+- **Governor recipe (topic 30045): performance + scaling_max_freq per policy** (default schedutil; no mention in bench thread = unexploited on O6 too). Arm: governor flip → tg/pp re-run. Also `vm.overcommit_memory=2 + ratio 80` for big-model stability.
+- **A720 SVE-VL: still no public runtime dump — read our own** (llama.cpp system_info `SVE_CNT` line = free at next bench start). 16 → 128-bit confirmed → KleidiAI-SVE excluded, #34219 relevant.
+- **Dec-15..19 window deltas**: #34580 prefetch-for-tg merged (lands via b5 master-tip — expect tg bump); nothing for IQ4_XS ARM kernels (F1 conclusion STANDS); #35197 affinity-leak PR open (watch for long-server); #34219 unresolved (assigned, awaiting bisect). New spec merges: #34791 draft-vocab fix + #34647 Hadamard-folded weights Qwen4-Exp + #34462 NextN width — all in-tree once b5 builds.
 
 ## Action queue (v7.1 — reordered by harvest; every step canary ≤ 2 min, all under bq)
 ## STRATA HARVEST (strata-mine agent — github.com/Niko1221/Strata @ C:\Projects\Strata-ref: active MIT engine, Qwen4-35B-A3B first-class, last commit 2026-12-19)

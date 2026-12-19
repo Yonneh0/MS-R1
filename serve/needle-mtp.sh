@@ -24,10 +24,16 @@
 #   Judge rule: identical truncation in BOTH arms at a depth (both hit the
 #   48-token cap, answers byte-identical) => WARNING truncated:true, never
 #   NEEDLE_CORRUPT; recall-fail without that explanation => CORRUPT.
+#   Contingency (lead decision rule 2, 2026-12-19): if MTP fails depth-75
+#   CONTENT with adequate budget while plain retrieves, a third arm "dflash"
+#   (suggested port 8092; -md dflash2-f16.gguf --spec-type draft-dflash2
+#   --spec-draft-n-max 3) runs through the identical harness; the judge then
+#   reports a DFLASH-N3 CERTIFIED line alongside the verdict (never changes
+#   the MTP verdict — the numbers decide).
 #
 # Usage:
 #   bash needle-mtp.sh gen                     generate ctx/questions/needles
-#   bash needle-mtp.sh arm <plain|mtp> PORT   start server, 3 probes, kill it
+#   bash needle-mtp.sh arm <plain|mtp|dflash> PORT   run one arm (see usage)
 #   bash needle-mtp.sh judge                   compare arms -> $ND/verdict.txt
 #
 # Board orchestration (sequential; each arm under bq):
@@ -44,8 +50,8 @@
 # Server is killed by exact PID (saved from $!) on every exit path.
 #
 # Env overrides: NMTP_WORKDIR (=/root/b60), NMTP_NEEDLE_DIR, NMTP_MODEL,
-#   NMTP_SERVER, NEEDLE_SENTENCES (=300), NMTP_READY_TIMEOUT (=300),
-#   NMTP_QUIET_MIN (=30), NMTP_PROBE_TIMEOUT (=900).
+#   NMTP_SERVER, NMTP_DRAFTER, NEEDLE_SENTENCES (=210), NMTP_READY_TIMEOUT
+#   (=300), NMTP_QUIET_MIN (=30), NMTP_PROBE_TIMEOUT (=900).
 # =============================================================================
 set -u
 export LC_ALL=C
@@ -54,6 +60,7 @@ WORKDIR="${NMTP_WORKDIR:-/root/b60}"
 ND="${NMTP_NEEDLE_DIR:-$WORKDIR/needle}"
 MODEL="${NMTP_MODEL:-$WORKDIR/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
 SERVER="${NMTP_SERVER:-$WORKDIR/build-b1/bin/llama-server}"
+DRAFTER="${NMTP_DRAFTER:-$WORKDIR/models/dflash2-f16.gguf}"
 PSHAPE_OUT="$WORKDIR/pshape.out"
 
 CTX=8192
@@ -87,18 +94,21 @@ usage: needle-mtp.sh <gen|arm|judge> [args]
 
   gen                    write $ND/{mtp-ctx.txt,q25.txt,q50.txt,q75.txt,needles.txt}
                          (deterministic; NEEDLE_SENTENCES fillers, default 210)
-  arm <plain|mtp> PORT   wait for quiet board, start llama-server (-ngl 0 -t 8
+  arm <plain|mtp|dflash> PORT
+                         wait for quiet board, start llama-server (-ngl 0 -t 8
                          -c 8192; mtp adds --spec-type draft-mtp
-                         --spec-draft-n-max 3), run 3 /completion probes
-                         (n_predict 48, temp 0) + 1 supplementary depth-75
-                         probe (n_predict 96), kill server by exact PID,
-                         write answers + per-arm status
+                         --spec-draft-n-max 3; dflash adds -md <drafter>
+                         --spec-type draft-dflash2 --spec-draft-n-max 3),
+                         run 3 /completion probes (n_predict 48, temp 0)
+                         + 1 supplementary depth-75 probe (n_predict 96),
+                         kill server by exact PID, write answers + status.
+                         Ports: plain 8090, mtp 8091, dflash 8092.
   judge                  compare plain vs mtp answers + planted codewords,
                          write $ND/verdict.txt (NEEDLE_OK / NEEDLE_DIVERGE /
                          NEEDLE_CORRUPT); exit 0 only on NEEDLE_OK
 
 env: NMTP_WORKDIR NMTP_NEEDLE_DIR NMTP_MODEL NMTP_SERVER NEEDLE_SENTENCES
-     NMTP_READY_TIMEOUT NMTP_QUIET_MIN NMTP_PROBE_TIMEOUT
+     NMTP_DRAFTER NMTP_READY_TIMEOUT NMTP_QUIET_MIN NMTP_PROBE_TIMEOUT
 EOF
 }
 
@@ -235,7 +245,11 @@ cmd_arm() {
   case "$arm" in
     plain) local extra=() ;;
     mtp)   local extra=(--spec-type draft-mtp --spec-draft-n-max 3) ;;
-    *) die "arm must be plain|mtp (got: $arm)" ;;
+    dflash)
+      [ -f "$DRAFTER" ] || die "drafter model missing: $DRAFTER (NMTP_DRAFTER)"
+      local extra=(-md "$DRAFTER" --spec-type draft-dflash2 --spec-draft-n-max 3)
+      ;;
+    *) die "arm must be plain|mtp|dflash (got: $arm)" ;;
   esac
   case "$port" in ''|*[!0-9]*) die "port must be numeric (got: $port)" ;; esac
   [ -f "$ND/mtp-ctx.txt" ] || die "missing $ND/mtp-ctx.txt — run 'gen' first"
@@ -347,7 +361,7 @@ cmd_judge() {
   local d idx=0 codeword ap am rec_p rec_m match norm pst mst
   local stop_p stop_m trunc_p trunc_m trunc_both
   local corrupt_depths="" div_depths="" trunc_depths="" both_fail_depths=""
-  local plain_fail="" first_div="" missing="" verdict="" reason=""
+  local plain_fail="" plain_fail_pre="" first_div="" missing="" verdict="" reason=""
   local a
 
   : > "$bodyf"
@@ -370,7 +384,7 @@ cmd_judge() {
     trunc_p=no; trunc_m=no; trunc_both=no
     [ "$rec_p" = no ] && [ "$stop_p" = limit ] && trunc_p=yes
     [ "$rec_m" = no ] && [ "$stop_m" = limit ] && trunc_m=yes
-    [ "$rec_p" = no ] && plain_fail="$plain_fail $d"
+    [ "$rec_p" = no ] && plain_fail_pre="$d"
     if diff -q "$ap" "$am" >/dev/null 2>&1; then
       match=yes
     else
@@ -385,6 +399,12 @@ cmd_judge() {
       trunc_both=yes
       trunc_depths="$trunc_depths $d"
     fi
+    # plain-arm recall failure only matters when NOT explained by identical
+    # truncation (that case is reported via TRUNCATED_DEPTHS + supplementary)
+    if [ -n "$plain_fail_pre" ] && [ "$trunc_both" != yes ]; then
+      plain_fail="$plain_fail $d"
+    fi
+    plain_fail_pre=""
     if [ "$rec_m" = no ] && [ "$trunc_both" != yes ]; then
       if [ "$match" = no ]; then
         : # divergence already recorded; recall loss noted below
@@ -412,6 +432,57 @@ cmd_judge() {
   fi
   if [ -f "$sm_file" ]; then
     if grep -qF "$cw75" "$sm_file"; then sm_rec=yes; else sm_rec=no; fi
+  fi
+
+  # ---- dflash-n3 contingency arm (lead decision rule 2) ----
+  # Reported alongside the MTP verdict; NEVER changes it. CERTIFIED means
+  # dflash answers byte-identical to plain at every depth with recall intact
+  # (recall lost only to identical truncation in both arms => warning).
+  local df_present=no df_cert=yes df_notes="" df_body=""
+  local rec_d mtc_d stp_d stp_pl suppl_needed=no suppl_ans=""
+  if [ -f "$ND/a-dflash-25.txt" ]; then df_present=yes; fi
+  if [ "$df_present" = yes ]; then
+    idx=0
+    for d in $DEPTHS; do
+      idx=$((idx + 1))
+      codeword=$(printf '%s' "$CODEWORDS" | cut -d' ' -f"$idx")
+      if [ ! -f "$ND/a-dflash-$d.txt" ]; then
+        df_cert=no; df_notes="$df_notes missing@$d"
+        df_body+="  DEPTH=$d: dflash answers MISSING"$'\n'
+        continue
+      fi
+      rec_d=no; mtc_d=no
+      if grep -qF "$codeword" "$ND/a-dflash-$d.txt"; then rec_d=yes; fi
+      if diff -q "$ND/a-dflash-$d.txt" "$ND/a-plain-$d.txt" >/dev/null 2>&1; then mtc_d=yes; fi
+      stp_d=$(meta_stop "$ND/m-dflash-$d.txt")
+      stp_pl=$(meta_stop "$ND/m-plain-$d.txt")
+      if [ "$mtc_d" != yes ]; then
+        df_cert=no; df_notes="$df_notes match-no@$d"
+      elif [ "$rec_d" = no ]; then
+        if [ "$stp_d" = limit ] && [ "$stp_pl" = limit ]; then
+          df_notes="$df_notes trunc-warn@$d"
+          [ "$d" = 75 ] && suppl_needed=yes
+        else
+          df_cert=no; df_notes="$df_notes recall-no@$d"
+        fi
+      fi
+      df_body+="  DEPTH=$d: dflash_recall=$rec_d dflash_match_vs_plain=$mtc_d stop_dflash=$stp_d"$'\n'
+    done
+    if [ -f "$ND/a-suppl-dflash-75.txt" ]; then
+      if grep -qF "$cw75" "$ND/a-suppl-dflash-75.txt"; then
+        df_body+="  suppl-75: recall=yes"$'\n'
+        suppl_ans=$(tr '\n' ' ' < "$ND/a-suppl-dflash-75.txt")
+        df_body+="  suppl-75-answer: $suppl_ans"$'\n'
+      else
+        df_body+="  suppl-75: recall=NO"$'\n'
+        if [ "$suppl_needed" = yes ]; then
+          df_cert=no; df_notes="$df_notes suppl-75-failed"
+        fi
+      fi
+    elif [ "$suppl_needed" = yes ]; then
+      df_body+="  suppl-75: MISSING"$'\n'
+      df_cert=no; df_notes="$df_notes suppl-75-missing"
+    fi
   fi
 
   # ---- timing / cache-reuse block ----
@@ -456,6 +527,21 @@ cmd_judge() {
     if [ -f "$sm_file" ]; then printf '  suppl-mtp:   %s\n' "$(tr '\n' ' ' < "$sm_file")"; fi
     if [ "$sp_rec" = yes ] && [ "$sm_rec" = yes ]; then
       printf '  headroom: recall confirmed at depth 75 on BOTH arms with n_predict 96 — retrieval intact; the 48-token official probes truncate mid-codeword by budget only.\n'
+    fi
+    if [ "$df_present" = yes ]; then
+      printf 'DFLASH-N3-ARM (contingency, lead rule 2 — reported; MTP verdict unaffected):\n'
+      printf '%s\n' "$df_body"
+      if [ "$df_cert" = yes ]; then
+        if [ -n "$df_notes" ]; then
+          printf 'DFLASH-N3 CERTIFIED: yes (notes:%s)\n' "$df_notes"
+        else
+          printf 'DFLASH-N3 CERTIFIED: yes\n'
+        fi
+      else
+        printf 'DFLASH-N3 CERTIFIED: no (notes:%s)\n' "$df_notes"
+      fi
+    else
+      printf 'DFLASH-N3-ARM: not-run (contingency arm absent)\n'
     fi
     printf '\n'
     cat "$bodyf"

@@ -51,16 +51,33 @@ disk); dflash2-f16 drafter staged and VALID (`target_feature_tap=attn_input` pre
 | m2-dflash | 23.1 | **NOT a dflash number** (audit-1): `.err` shows `draft reads the attention input, which this target does not expose` → silent **plain-fallback** (≈m2-plain 24.4). |
 **Ladder verdict (corrected by audit-1):** `dflash2-f16.gguf` **is** the Qwen4-family drafter (taps
 layer 28 → out of range on 1B's 24 layers; needs attn-input exposure MiniCPM lacks). It ran on Qwen4
-at −32% — acceptance ≈ 0 — which is the **signature of pre-#33695 tap mismatch**, not a wrong drafter.
-The "30+ t/s via DFlash2" projection stands **conditional on landing `6d44fea`**; without it DFlash2
-is dead weight. **MTP (+24%) is the live lever today**; dflash re-arms after the patch. MiniCPM still
-proved its worth: it exposed the fallback mechanics and the layer-tap facts in 45 s/arm.
+at −32% — later explained by PSHAPE (prose-shape low acceptance × n7 verify cost), **not** by a
+missing tap fix (#33695 CONFIRMED present in-tree — see UPSTREAM HARVEST row + PSHAPE section). The
+old "conditional on landing 6d44fea" framing and the 30+ projection are retired (CORRECTIONS H8).
+**Spec-decode is workload-shaped** (PSHAPE below): dflash-n3 wins structured shapes (+15…+32%),
+MTP-n3 wins prose (+24%). MiniCPM still proved its worth: it exposed the fallback mechanics and the
+layer-tap facts in 45 s/arm.
+
+## PSHAPE — spec-decode × prompt-shape battery (2026-12-19 13:51–13:53Z, bq run-ids psh-<label>, wall ≤32 s/arm)
+Generation t/s, Qwen4-35B big8 t8, -c 4096, temp 0, -n 128; same fixed prompt per shape across arms:
+| shape | plain | dflash n7 | dflash **n3** | MTP n3 |
+|---|---|---|---|---|
+| code (RFC3339 parser) | 11.2 | 9.2 (−18%) | **12.9 (+15%)** | pending (mtpshape.sh) |
+| json (proxy config) | 11.3 | 12.9 (+14%) | **14.9 (+32%)** | pending (mtpshape.sh) |
+| story (prose, earlier cli-regime) | 10.4 | 7.1 (−32%) | 10.4 (≈0) | **12.9 (+24%)** |
+**Verdicts:** (1) DFlash2 works on Qwen4 — acceptance tracks structure (json > code ≫ prose); (2) **n3
+dominates n7 everywhere** (upstream #34109 confirmed); (3) best measured board number: **json +
+draft-dflash2 n3 = 14.9 t/s**; (4) serving config must be workload-aware: dflash-n3 for structured
+output, MTP-n3 for prose/mixed (MTP subject to the needle gate); (5) CPU spec-decode band is
+**+15…+32%**, RadixArk's 2.1× (51–61% accept, CUDA) does not transfer — verify cost on CPU eats
+draft advantage at low acceptance. Provenance: pick2-build battery (results file /root/b60/pshape-results.txt);
+MTP cells by bench/mtpshape.sh when the board returns.
 
 ## UPSTREAM HARVEST (hunt-1 agent, Dec 9–19 window; verdicts pending board checks)
 | upstream | what | ACTION for us |
 |---|---|---|
-| **PR #33695** `6d44fea` MERGED Dec16 | DFlash2 attn_mix tap fix for Qwen4-35B-A3B — upstream 210→434/510/495 t/s on 51–61% accept (code/math/json; prose 14%) | **CHERRY-PICK TOP PRIORITY** (ancestry check running; likely absent → rebuild → re-ladder → Qwen4 dflash arms) |
-| issue #31472 open | temp-0 spec (dflash/dspark) ≠ plain AR output on GDN targets, backend-independent | explains our MTP 1681 B diff class; needle-gate is the right gate |
+| **PR #33695** `6d44fea` MERGED Dec16 | DFlash2 attn_mix tap fix for Qwen4-35B-A3B — upstream 210→434/510/495 t/s on 51–61% accept (code/math/json; prose 14%) | **RESOLVED: already in our tree** (base commit 76559a2 IS the b13501 tag; `merge-base --is-ancestor` YES; drafter GGUF carries `target_feature_tap=attn_input`). The real story is PSHAPE (workload-shaped acceptance), not the patch. |
+| issue #31472 open | temp-0 spec (dflash/dspark) ≠ plain AR output on **qwen35moe targets**, backend-independent, persists at 100% acceptance (title); GDN recurrent-state handling = suspect mechanism (body) | explains our MTP 1681 B diff class (first qwen4exp-adjacent datapoint); needle-gate is the right gate |
 | **PR #35197** open Dec19 | OpenMP graph affinity leak → caller stuck on CPU0 (37→0.14 t/s incident) | big.LITTLE hazard; avoid growing thread teams w/ strict masks; watch |
 | PR #33664 merged Dec15 | quantized-KV tiled FA **prefill** 2.2–3× (ARM64 SD8E: 5.19→11.55 q8_0) | boosts our q8KV arm value at long ctx (prefill side; decode deliberately unchanged) |
 | PR #33007 merged Dec10 `d521ac5` | QSA K/V row-lists: attention no longer scans whole cache — long-ctx decode enabler + greedy determinism fix | CHECK if in our tree (Dec10 cutoff — borderline); if absent = high-value pick |

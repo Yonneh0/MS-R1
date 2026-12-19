@@ -46,7 +46,7 @@ Artifacts: `gate-report.txt`, `gate-temp.log`, `gate-logs/` (bench + check
 logs, server log, needle response), `gate-needle/` — all under `/root/b60`.
 
 ## Decision table
-| measured (best t=8 arm, medians) | verdict |
+| measured (canonical k0t8 arm, medians; legacy KLEIDIAI env legs are identical configs — see note) | verdict |
 |---|---|
 | tg128 < 2 t/s | **NO-GO** |
 | 2 ≤ tg128 < 6 t/s | **BATCH-ONLY** (offline batch OK, not interactive) |

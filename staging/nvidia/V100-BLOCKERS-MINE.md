@@ -10,6 +10,8 @@ forensics only — NO board, NO ssh, NO benchmarks.** Every claim carries a URL 
   build** (`Beta2-W18M260429130207N`, `ref/extract/MS-R1-BIOS-20260429/cix_flash_all2_MGP1WSB_20260429.bin`;
   menu surface tabulated in `staging/nvidia/FIRMWARE-MENU-DIFF.md`).
 - Card: Tesla V100 **SXM2 module on a third-party PCIe adapter dock**, in the OCuLink "x8" slot.
+  Identity confirmed by concurrent work: **32 GB SXM2, board PG500-216** (PCI-ID-verified, commit
+  `f2c403e` "operator capacity correction confirmed by PCI ID") → **BAR1 = 32 GiB**.
   Slot = **PRC0** (x8 RC, ctrl-id 0, ECAM 0x2C000000, buses C0–FF, 16 GiB 64-bit window
   0x18_0000_0000–0x1B_FFFF_FFFF) — `staging/nvidia/PCIe-TOPOLOGY.md:9-31`.
 - Slot `_STA` is **link-up gated**: PRC0/PCP0/PCI0 appear only when ARV byte 0x0D (RP_00 link-up,
@@ -128,8 +130,10 @@ to hang on, in either upstream EDK2 or this board's firmware fork.**
    `docs/architecture.md:125-133`). A Resizable BAR must align to its own size, so **a 16 GB BAR1
    can only sit at the window base, leaving zero room for the device's other BARs or the bridge
    window — "GPUs with 16 GB of VRAM fail to resize and 24 GB cards (32 GB BAR) cannot be placed
-   at all"** (patch 0010:7-11). The V100's BAR1 is full-VRAM (16 or 32 GB; verify on bench —
-   `staging/nvidia/VOLTA-CAPABILITY.md:27-29`, `boot-survival-kit.md:26-29`). **V100 (Volta) has no
+   at all"** (patch 0010:7-11). This card's BAR1 is **32 GiB** (32 GB SXM2, PG500-216, PCI-ID
+   verified — `f2c403e`; BAR1 = full VRAM per `staging/nvidia/VOLTA-CAPABILITY.md:27-29`) → it
+   **cannot be placed at all** in the stock 16 GiB window; the 64G layout is the minimum that
+   houses it (`V100-Q3-PLAYBOOK.md:80`: "64G suits 24 GB GPUs" i.e. 32 GiB BARs). **V100 (Volta) has no
    Resizable-BAR capability** [INFERRED — ReBAR postdates Volta; playbook `V100-Q3-PLAYBOOK.md:94`
    reaches the same conclusion], so even Q3's "Auto" window mode picks Stock 16G for it
    (`V100-Q3-PLAYBOOK.md:94`) — the window must be set **manually** (32G for a 16 GiB BAR1).
@@ -192,8 +196,10 @@ to hang on, in either upstream EDK2 or this board's firmware fork.**
   skipped (`V100-Q3-PLAYBOOK.md:248,274`); **C0–FF present but no `10de`** = enumeration/resource
   problem; **`10de` present with `BAR1 0M`** = allocation failure (Dell signature). Record actual
   BAR1 size (16 vs 32 GiB) — decides whether the stock window could ever fit it.
-- **Known fix:** flash Q3/HeyMeco image (carries patch 0010) → setup **PCIe 64-bit Window = 32G
-  manual** (not Auto — Auto keys off a ReBAR capability the V100 lacks, `V100-Q3-PLAYBOOK.md:94,127`)
+- **Known fix:** flash Q3/HeyMeco image (carries patch 0010) → setup **PCIe 64-bit Window = 64G
+  manual** for this card's 32 GiB BAR1 (not Auto — Auto keys off a ReBAR capability the V100 lacks,
+  `V100-Q3-PLAYBOOK.md:94,127`; 64G is the layout that houses a 32 GiB BAR per
+  `V100-Q3-PLAYBOOK.md:80`; a 16 GiB-BAR1 card would use 32G)
   + patch 0009 I/O window + a kernel matched to Q3 tables (the 2026-12-19 boot loop was
   Q3-tables + year-old vendor kernel, Mali kbase −517; `FLASH-EVENT-2026-12-19.md`,
   `HEYMECO-FIELD-REPORT-DRAFT.md`) — a **two-variable change**, and igorpecovnik's brick-and-recover
@@ -413,6 +419,18 @@ x8 slot on PRC0 · link-status byte visible in ARV table · M.2 disappears with 
 | 3 | **Class 4 — UEFI-level ASPM** | **~10–15%** | 0429 carries a real ASPM knob (single item, {Disable, Enable, L0sL1} — `FIRMWARE-MENU-DIFF.md` §2b) and ASPM L1 entrance latency is a documented ARM-controller hazard (Tegra194 patch; Spacemit vendor `disable_aspm_l1` workaround — lore URLs above). But source-tree defaults are ASPM=Disabled per-port, and ASPM acts post-training; the trainer would have to enable L1 for this to bite. **Cheapest class to rule out: free setup test, no flash.** |
 | 4 | **Class 1 — VBIOS/OpROM** | **<5% — source-refuted as a hang cause** | No x86 OpROM execution exists in EDK2 (upstream or this fork): PCAT OpROMs are load-only; EFI OpROMs dispatch via LoadImage/StartImage and x64 images fail closed on arm64 (Class 1 §1–2, URLs above). The only stall vector is the ROM-BAR MMIO read on an unresponsive card = Class 3. Listed so the team does **not** chase VBIOS flashing (brick risk documented). |
 | 5 | Unexplained residual | ~5–10% | Board-level hardware (OCuLink connector/riser fault, board rail), EC power-state quirk (`docs/06-known-issues.md:16`), or closed-trainer behavior invisible in any source (the trainer is closed-source — `docs/closed-firmware.md`). UART capture from power-on is the only way to convert this residual (`boot-survival-kit.md:34-35`). |
+
+**Postscript — concurrent data point (commit `f2c403e`, landed during this research):** "V100 ALIVE
+on Q3+blacklist: c1:00.0 PG500-216 (32GB SXM2 …) enumerated in predicted PRC0 range; BAR1 32GiB
+pending 64G window menu." Implications: (a) the pre-OS hang **did not reproduce on Q3 firmware** in
+that test — consistent with the hang being **0429-specific or state-dependent** (dock power/
+sequencing state at test time), which *strengthens* the Class 3+5 ranking (a state-dependent hang
+is exactly what power/PERST marginality produces); (b) enumeration at c1:00.0 inside the predicted
+PRC0 bus range proves the x8 link **can** train with this card+dock — the training path is not
+universally broken; (c) "BAR1 32GiB pending 64G window menu" confirms Class 2 as the **next wall**
+(32 GiB BAR1 unplaceable in stock 16 GiB; 64G manual window required); (d) the blacklist implies
+the Q3 boot needed kernel-module mitigation (kbase family) — the two-variable flash risk stands
+(`FLASH-EVENT-2026-12-19.md`).
 
 **Top 3 with discriminators up front (for the lead):**
 

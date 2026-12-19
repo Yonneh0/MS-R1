@@ -3,7 +3,7 @@
 Date: 2026-12-19. Author: usb-ops (delegated by lead). Planning doc - nothing here executed on hardware yet.
 Builds ON `Q3-KERNEL-PATHS.md` sec.7 (recommendation) + sec.8 (checklist) - do not re-derive them here.
 READ FIRST (local): `Q3-KERNEL-PATHS.md` sec.7/sec.8 | `FLASH-EVENT-2026-12-19.md` | `V100-Q3-PLAYBOOK.md` sec.2.6+sec.4.3 (abort tables) | `docs\03-recovery-runbook.md` | `firmware\MEM-6400.md` + `firmware\FLASH-SPEC.md`.
-Board state: 2026Q3 HeyMeco firmware; installed Debian 12 rootfs (kernel 6.6.10-cix) hard-resets at splash; vendor "shell" is fake-locked only (root login normally allowed); board at 10.255.0.2, fixed ethernet to X1 at 10.255.0.3; ssh key `C:\Users\Yonneh\.ssh\id_ai`.
+Board state: **factory BIOS 1.0 `Beta2-W43M251025052445N` (release 10/25/2025) restored 2026-12-19 post-flash-event** (FLASH-EVENT RESOLUTION; re-confirmed the same evening after the failed 0429 update attempt — FLASH-EVENT "Second event"); re-flash to Q3 is a deliberate pre-session step, not the standing state. The 6.6.10 hard-reset-at-splash loop was the **Q3-firmware-era** symptom (CRASH-FORENSICS-2026-12-19.md) — on factory the board boots and serves. Memconfig is **5500 stock** (the `-f` restore wiped the 6400 profile; re-apply pending operator go). Installed Debian 12 rootfs (kernel 6.6.10-cix); vendor "shell" is fake-locked only (root login normally allowed); board at 10.255.0.2, fixed ethernet to X1 at 10.255.0.3; ssh key `C:\Users\Yonneh\.ssh\id_ai`.
 
 ## 0. Constants (verified; re-verify only the two marked LIVE)
 
@@ -17,7 +17,7 @@ Board state: 2026Q3 HeyMeco firmware; installed Debian 12 rootfs (kernel 6.6.10-
 | Disk | NVMe `2646:502d`: p1 = 500M vfat ESP (GRUB.CFG + own Image/initrd copies + backup.bin), p2 = 953.4G ext4 root |
 | Vendor boot chain | ESP text `/GRUB/GRUB.CFG` (`set default=1`, timeout 5, 3 entries); kernel Image + initrd boot FROM THE ESP, rootfs /boot does not boot (Q3-KPATHS sec.1) |
 | shellaa64.efi sha256 (verified 2026-12-19, matches CE2290...AA9E) | `CE22900F22BCE4E31EDC26ADC7BDB7608ECE852D24370A9CF4095E4A2BE5AA9E` (1,105,920 B, at `staging\nvidia\`) |
-| memconfig | 6400 profile lives in SPI CDCB; 2026-12-19 flash was `FU.efi -s ms-r1_2026Q3.bin 7` = type-7-only, which keeps vars/BL/memconfig (FLASH-SPEC:16) -> 6400 should still be live; `-f` wipes it |
+| memconfig | 6400 profile lives in SPI CDCB. History: the Q3 flash was `FU.efi -s ms-r1_2026Q3.bin 7` = type-7-only, which keeps vars/BL/memconfig (FLASH-SPEC:16) — but the same-day **rollback ran `-f backup.bin`, which wipes memconfig** (FLASH-SPEC:19) -> live config is **5500 stock** (MEM-6400.md:58; FLASH-EVENT RESOLUTION; NEEDLE-MTP-CHECKPOINT:67). Re-apply on operator go: `FU.efi -mem mem6400.bin` (~90 s) |
 
 ## 1. USB burn on X1 (before board time)
 
@@ -86,7 +86,7 @@ SUCCESS looks like: Armbian MOTD banner on console/serial -> login -> `uname -a`
 ABORT ladder (same reset-at-splash as the 6.6.10 loop, or no boot at all): capture serial first, then:
 - **E1**: Setup (Del/F2) -> System Manager -> Soc Configuration -> **SMMU Enable = Disabled** -> save/reboot -> retry USB boot once. Rationale: Q3 enables PCIe SMMU in IORT (patch 0014); this removes the newest variable without touching the kernel (playbook sec.2.6/sec.3.4).
 - **E2**: still failing -> **edge 7.3.9** ISO (sec.0 contingency; re-burn stick, re-apply sec.2 preset). Rationale: definitively carries the AER-storm fix 4016 (Q3-KPATHS sec.7); the Dec-17 7.3.9 failure was packaging, not kernel.
-- **E3**: both fail -> declare **firmware-agnostic failure** -> rollback: boot the shellaa64 USB (place as `\EFI\BOOT\BOOTAA64.EFI` on FAT32, or Boot From File -> `\shellaa64.efi`). EDK2 shell rules: **single-line commands only, no if/else blocks** (FLASH-EVENT:6 trap). Then: `map -b` -> switch to the board ESP (e.g. `fs1:`) -> locate `FU.efi` (normally `\EFI\UPD\`) and `backup.bin` (on the ESP; md5 anchor FLASH-EVENT:4) -> `FU.efi -f backup.bin` (documented restore path, FlashUpdate README:33 + FLASH-EVENT:20). Consequences: NVRAM/settings back to defaults, boot entries lost (FLASH-SPEC:19); memconfig reset to template (MEM-6400:58) -> immediately re-apply `FU.efi -mem mem6400.bin` (~90 s; MEM-6400.md:46, FLASH-EVENT:20). Then boot: vendor Debian must POST again (known-good baseline); confirm 6400 via sec.5.
+- **E3**: both fail -> declare **firmware-agnostic failure** -> rollback: boot the shellaa64 USB (place as `\EFI\BOOT\BOOTAA64.EFI` on FAT32, or Boot From File -> `\shellaa64.efi`). EDK2 shell rules: **single-line commands only, no if/else blocks** (FLASH-EVENT:6 trap). Then: `map -b` -> switch to the board ESP (e.g. `fs1:`) -> locate `FU.efi` (normally `\EFI\UPD\`) and `backup.bin` (on the ESP; md5 anchor FLASH-EVENT:4) -> `FU.efi -f backup.bin` (documented restore path: firmware/FLASH-SPEC.md:19 — `-f` rewrites NVRAM to defaults — + firmware/MEM-6400.md:58; FLASH-EVENT:20). **Status: already executed 2026-12-19** (FLASH-EVENT RESOLUTION) and effectively re-executed by the evening's failed 0429 attempt — E3 is history, kept as the documented procedure. Consequences observed: NVRAM/settings back to defaults, boot entries lost — BootOrder reverted to factory-ish `0000,0002,0001`, USB entry gone (FLASH-EVENT second event; FLASH-SPEC:19); memconfig reset to template = **5500** (MEM-6400:58) -> re-apply `FU.efi -mem mem6400.bin` (~90 s; MEM-6400.md:46) **only on operator go**. Then boot: vendor Debian must POST again (known-good baseline); verify mem speed via sec.5 (reads 5500 until re-apply).
 
 ## 4. INSIDE Armbian (success path) - decision tree
 
@@ -124,7 +124,7 @@ Back up BEFORE wiping (from the booted USB):
 ```
 tar -C /mnt/r1 -cf /mnt/art/r1-etc.tar etc
 find /mnt/r1/root/b60 -type f -exec sha256sum {} + > /mnt/art/r1-b60-sha256.txt
-mkdir -p /mnt/art/r1-b60 && cp -a /mnt/r1/root/b60 /mnt/art/r1-b60/    # only if the stick has room; list+hash above is the documented minimum (models re-stageable, README row 11)
+mkdir -p /mnt/art/r1-b60 && cp -a /mnt/r1/root/b60 /mnt/art/r1-b60/    # only if the stick has room; list+hash above is the documented minimum (models re-stageable, README line 11)
 ```
 Then (ESP backup of 4.0 already done):
 ```
@@ -157,7 +157,7 @@ chmod 600 /etc/netplan/01-static.yaml && netplan apply
 ```
 dmidecode -t 17 | grep -i speed        # install first if missing: apt-get install -y dmidecode
 ```
-Expected: `Speed: 6400 MT/s` + `Configured Memory Speed: 6400 MT/s` (anchor: firmware\post-oc\postoc-dmi.txt lines 29/35; BENCH1.txt:15). Rationale it should survive: the 2026-12-19 flash used `-s ... 7` (type-7 only = keeps memconfig, FLASH-SPEC:16); the DMI speed field was verified accurate post-OC even though other DMI fields on this soldered LPDDR5 are unreliable (MEM-6400 fact 2). If NOT 6400: memconfig was lost -> re-apply from EFI shell: `FU.efi -mem mem6400.bin` (~90 s, MEM-6400.md:46).
+Expected right now: `Speed: 5500 MT/s` — the 2026-12-19 `-f` rollback wiped memconfig (FLASH-SPEC:19; MEM-6400:58; NEEDLE-MTP-CHECKPOINT:67 "mem 5500-reverted (expected)"). After a re-apply (`FU.efi -mem mem6400.bin`, ~90 s, MEM-6400.md:46): `Speed: 6400 MT/s` + `Configured Memory Speed: 6400 MT/s` (anchor: firmware\post-oc\postoc-dmi.txt lines 29/35; BENCH1.txt:15). The DMI speed field was verified accurate post-OC even though other DMI fields on this soldered LPDDR5 are unreliable (MEM-6400 fact 2).
 
 ## 6. Artifacts to copy OUT on success (field-report appendix -> /mnt/art/)
 1. `config-6.6.10-cix-build-generic` full file + the ARM_SMMU grep result (sec.4.0 - already copied).

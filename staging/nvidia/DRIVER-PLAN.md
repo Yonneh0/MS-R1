@@ -125,6 +125,14 @@ table above is the direct proof the branch we need still has aarch64 binaries.
 
 ## 9. Sequencing note (important)
 
+> **CORRECTION 2026-12-19 (authoritative override — PCIe-TOPOLOGY.md:81-82; ENABLE-OPTIONS.md:6-20):**
+> the "SKU-gated OFF" premise below is RETRACTED. 0xFFFE000D is byte 0x0D of the RAM-side ARV/GPNV
+> link-status table rebuilt every boot (0 = empty slot = normal), not a factory SKU byte; Port0 is
+> enabled-by-default (`PcdPcieRootPort0Enable=TRUE`, x8) in both the retail and HeyMeco trees
+> (MGP1WSB.dsc:371/381). The slot is enabled-by-default (link-status gated); the real, sole blocker
+> is the unexplained pre-OS hang with a card present. Keep the sequencing below — read step 1 as
+> "resolve the pre-OS hang / confirm link-up", not "unlock a SKU byte".
+
 PRC0 (the x8 RC behind the OCuLink slot) is **SKU-gated OFF on this unit** (GETV(0x0D)=0 — see
 PCIe-TOPOLOGY.md). Installing the driver is only meaningful **after** the slot is exposed by
 firmware (SKU byte / firmware update / SSDT route). Order of operations:

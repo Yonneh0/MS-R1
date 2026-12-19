@@ -2,7 +2,7 @@
 
 ## Clean baseline (contention-free, verified solo, manual run pre-bq)
 `qwen4exp 35B.A3B IQ4_XS 4.25bpw · 29.83 GiB · big8 t8 · build b1 e010ee1 (KleidiAI-OFF)`:
-**pp512 37.2 · pp2048 33.7 · tg128 11.34 t/s**
+**pp512 37.2 · pp2048 33.7 · tg128 11.31 t/s**
 (The earlier 2.04 tg was two benches fighting over big8 — see bench/README.md incident ledger.)
 
 ## Reference point (operator)
@@ -34,7 +34,7 @@ disk); dflash2-f16 drafter staged and VALID (`target_feature_tap=attn_input` pre
   the flag is baked at build time; runtime env does not flip it (measured, matches audit).
 - 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. Our 6400@49°C stays the right config.
 
-## Action queue (order matters; all under bq once matrix frees the board)
+## Action queue (order matters; all under bq once matrix frees the board) — **BENCH-BAN (operator; HEAD c63848a): assets pre-built/unrun; execution requires explicit operator release (bench/README.md:75-76); matrix already complete (22ced12), so "once matrix frees the board" is moot.**
 ## SPEC-DECODE MEASURED (2026-12-19 13:16Z; cli-regime `[Prompt | Generation]` t/s, -n 128, temp 0, fixed prompt; original bq IDs 1316*/1325* INVALIDATED per H9 hollow-capture — values corroborated by re-run output tails + valid re-runs)
 | arm (Qwen4-35B big8 t8) | gen t/s | vs plain | note |
 |---|---|---|---|
@@ -71,7 +71,7 @@ draft-dflash2 n3 = 14.9 t/s**; (4) serving config must be workload-aware: dflash
 output, MTP-n3 for prose/mixed (MTP subject to the needle gate); (5) CPU spec-decode band is
 **+15…+32%**, RadixArk's 2.1× (51–61% accept, CUDA) does not transfer — verify cost on CPU eats
 draft advantage at low acceptance. Provenance: pick2-build battery (results file /root/b60/pshape-results.txt);
-MTP cells by bench/mtpshape.sh when the board returns.
+MTP cells by bench/mtpshape.sh (staged, unrun — BENCH-BAN; runs only on explicit operator release).
 
 ## UPSTREAM HARVEST (hunt-1 agent, Dec 9–19 window; verdicts pending board checks)
 | upstream | what | ACTION for us |
@@ -88,7 +88,7 @@ MTP cells by bench/mtpshape.sh when the board returns.
 | issue #34331 open | UD-IQ4_XS stutters >40K ctx on prefix-resume | soak config: `cache_prompt:false` workaround until root-caused |
 | issue #30944 | engram+prompt-cache reuse → single-token subs (branch-only) | keep cache_prompt off for engram arm regardless |
 
-## Action queue (v7 — every step canary ≤ 2 min, all under bq)
+## Action queue (v7 — every step canary ≤ 2 min, all under bq) — **BENCH-BAN: assets pre-built/unrun; execution requires explicit operator release (bench/README.md:75-76; HEAD c63848a).**
 ## COMMUNITY HARVEST (forum-mine agent, ARM sweep 2026-12-19 — ranked; full source list in agent report)
 **Sibling-board reframe (Radxa Orion O6 = same CIX P1 silicon):** our **pp512 37.23 is HEALTHY** (O6: 23–28 on a smaller model); **decode is the gap** — O6 does 15–16 t/s on 3.3B-active vs our 11.3 on 3B-active → ≈18 GB/s effective ≈ 30–45% of the 40–50 GB/s practical on this silicon. Kernel/flag/placement problem, not DRAM.
 | # | lever | class | arm (≤2 min each) |
@@ -108,7 +108,7 @@ MTP cells by bench/mtpshape.sh when the board returns.
 - **A720 SVE-VL: still no public runtime dump — read our own** (llama.cpp system_info `SVE_CNT` line = free at next bench start). 16 → 128-bit confirmed → KleidiAI-SVE excluded, #34219 relevant.
 - **Dec-15..19 window deltas**: #34580 prefetch-for-tg merged (lands via b5 master-tip — expect tg bump); nothing for IQ4_XS ARM kernels (F1 conclusion STANDS); #35197 affinity-leak PR open (watch for long-server); #34219 unresolved (assigned, awaiting bisect). New spec merges: #34791 draft-vocab fix + #34647 Hadamard-folded weights Qwen4-Exp + #34462 NextN width — all in-tree once b5 builds.
 
-## Action queue (v7.1 — reordered by harvest; every step canary ≤ 2 min, all under bq)
+## Action queue (v7.1 — reordered by harvest; every step canary ≤ 2 min, all under bq) — **BENCH-BAN: assets pre-built/unrun; execution requires explicit operator release (bench/README.md:75-76; HEAD c63848a).**
 ## STRATA HARVEST (strata-mine agent — github.com/Niko1221/Strata @ C:\Projects\Strata-ref: active MIT engine, Qwen4-35B-A3B first-class, last commit 2026-12-19)
 Separate engine (NOT a llama.cpp fork; own clean-room GGUF quant layer, ggml vendored only as test oracle). MIT ↔ llama.cpp MIT = port-compatible (keep copyright headers; avoid `terminal/ref/tqp/` which is verbatim fork code). Ideas ranked for OUR board (benefits Strata-measured on x86/GPU = INFERRED transfer; file:line anchors verified in-tree):
 | # | idea | Strata anchor | llama.cpp gap |
@@ -116,7 +116,7 @@ Separate engine (NOT a llama.cpp fork; own clean-room GGUF quant layer, ggml ven
 | R1 | **big.LITTLE worker policy**: P−1 + E/2 workers, affinity modes, timed auto-measure | pool_plan.hpp:103, generate.cpp:3304 (+27% i7-13700K) | none — `-t` has no P/E notion |
 | R2 | **MoE-aware spec cost model** (expert-miss term; picks none/lookup/MTP per step, min-gain 5%) | spec/controller.cpp 73 lines | fixed draft length; no cost model |
 | R6 | **host-thread pinning**: unpinned spinning host stole 1.35× pool bandwidth | pool.hpp:150-176 | main loop unpinned |
-| R7 | pool sized from **sched_getaffinity, not hardware_concurrency** | nc_cpu_mfp4.cpp:557 | -t defaults over-report under cpusets |
+| R7 | pool sized from **sched_getaffinity, not hardware_concurrency** | nc_cpu_mxfp4.cpp:557 | -t defaults over-report under cpusets |
 | R4 | expert-cache **budget + post-layout re-validation + learned routing profile** | DETAILS.md:452-471 | --n-cpu-moe has no budget/recheck (we'd OOM-kill, no swap) |
 | R5 | KV ladder w/ measured KL: int8-K + rotated-Q4-V hybrid exact-scores | kv_q4.hpp/layer.cpp:211 | no rotation/E4M3/k8v4 |
 | R8 | `--spec-min-p 0.5` confidence gate (+7%, verify-only, output exact) | QWEN4_35B.md:244 | no min-p gate |

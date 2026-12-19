@@ -38,7 +38,7 @@ failure. `--dry-run` on any stage prints the commands without executing.
 | stage | does | expected output |
 |---|---|---|
 | `check` | discovers model, prints shard sizes + sha256 of shard 1, loads model with `llama-cli -p "Reply with OK" --check-tensors -t 8` under `GGML_CPU_KLEIDIAI=0` and `=1` | `GATE:model_found=PASS`, `GATE:model_shards=PASS`, sha256 line, `GATE:tensor_check_kleidi0=PASS`, `GATE:tensor_check_kleidi1=PASS` |
-| `bench` | `llama-bench -ngl 0 -p 512,2048 -n 128` at `-t 8` and `-t 12`, 3 draws each (the KLEIDIAI env legs are vestigial — identical configs, kept for log continuity only); prints median table | `GATE:bench_verdict=PASS/FAIL` (+ `bench_tg`, `bench_pp512`); healthy = tg128 ≥ ~9 / pp512 ≥ ~30 (measured baseline −20%); **t12 decode collapse (−42%) is EXPECTED on big.LITTLE — never serve past big-core count** |
+| `bench` | `llama-bench -ngl 0 -p 512,2048 -n 128` at `-t 8` and `-t 12`, 3 draws each (the canonical driver KILLS the KLEIDIAI env legs and the t12 leg — single k0t8 arm, fast pass/fail; see Files + KleidiAI note); prints median table | `GATE:bench_verdict=PASS/FAIL` (+ `bench_tg`, `bench_pp512`); healthy = tg128 ≥ ~9 / pp512 ≥ ~30 (measured baseline −20%); **t12 decode collapse (−42%) is EXPECTED on big.LITTLE — never serve past big-core count** |
 | `soak` | `taskset -c 0,1,6-11 llama-server -ngl 0 -t 8 -c 32768 -b 2048 -ub 512 -fa on` in background; 10-min sampler → `/root/b60/gate-temp.log` every 5 s; then ~32K needle via `POST /completion` | `GATE:soak_server/temp/ram/swap/needle=PASS`, `NEEDLE_OK`; loud `!!! ERROR` + abort on gate trip |
 | `report` | tails `gate-report.txt` + latest verdict per gate + last temp samples | summary table |
 
@@ -46,7 +46,7 @@ Artifacts: `gate-report.txt`, `gate-temp.log`, `gate-logs/` (bench + check
 logs, server log, needle response), `gate-needle/` — all under `/root/b60`.
 
 ## Decision table
-| measured (canonical k0t8 arm, medians; legacy KLEIDIAI env legs are identical configs — see note) | verdict |
+| measured (canonical k0t8 arm, medians; KLEIDIAI env legs killed in the canonical driver — see KleidiAI note) | verdict |
 |---|---|
 | tg128 < 2 t/s | **NO-GO** |
 | 2 ≤ tg128 < 6 t/s | **BATCH-ONLY** (offline batch OK, not interactive) |
@@ -75,5 +75,5 @@ NO-GO · swap active → abort · thermal > 75 °C → abort · MemAvailable < 4
 under load → abort.
 
 ## Files
-`gate-qwen4.sh` (driver) · `gen-needle.sh` (needle harness generator) ·
+`gate-qwen4.sh` (driver — **canonical copy: `bench/gate-qwen4.sh`**, the eb68d48 rewrite implementing this doc's k0t8-only decision table; the `serve/gate-qwen4.sh` copy is the superseded pre-rewrite driver, still carrying the killed KLEIDIAI env legs) · `gen-needle.sh` (needle harness generator) ·
 `gate-needle.txt` (needle protocol) · this file.

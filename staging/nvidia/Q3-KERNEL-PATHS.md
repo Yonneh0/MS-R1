@@ -5,7 +5,7 @@ executed on the board.** Every claim carries a URL or a local `path:line` citati
 tagged `[INFERRED]`.
 
 **Why this file exists.** The 2026-12-19 flash of `ms-r1_2026Q3.bin` (HeyMeco/edk2-cix-sky1 2026Q3,
-release commit `4b480f2`) left the board in a boot loop: GRUB loads, Debian splash appears, **immediate
+image build date-matches commit `4b480f2` ('Merge PR #3', 2026-11-16; the 2026Q3 tag itself is `9b9b16d`) left the board in a boot loop: GRUB loads, Debian splash appears, **immediate
 hard reset**, network never up (`FLASH-EVENT-2026-12-19.md:10`). Prime suspect H1 = kernel-generation
 mismatch: our vendor kernel `6.6.10-cix-build-generic` (Debian 12) predates the 2026Q3 BSP by ~a year
 (public CIX tree = 6.6.89), and Q3 enables PCIe SMMU in the IORT + new ASPM/boot-perf defaults
@@ -20,18 +20,18 @@ This doc answers: *which kernel, from where, installed how, rolled back how.*
 | Fact | Value | Source |
 |---|---|---|
 | SoC / platform | CIX CP8180 ("P1"), codename **Sky1**; 12 cores (8×A720 + 4×A520), 62 GiB, no swap | `docs/hardware/R1.md:36-39`; `MS-R1/README.md:8` |
-| Boot mode | **UEFI arm64, ACPI** ("CIXTEK SKY1EDK2" EDK2; DSDT declares all 5 RCs + 3 PHYs). DT boot exists but is the experimental path | `pcie-bifurcation.md:90-92`; `R1.md:150-163` |
-| GRUB | Plain text on ESP: `/boot/efi/GRUB/GRUB.CFG`, `set default=1`, timeout 5, **3 entries**, all load `/Image` + `/initrd.img-6.6.10-cix-build-generic` from the ESP. Entry 0 = DT mode (`devicetree /sky1-evb.dtb`, `acpi=off`, ttyAMA2); entries 1/2 = ACPI (`acpi=force`, ttyAMA0); entry 2 adds `linlon_dp.enable_fb=1` | `R1.md:150-163`; `docs/03-recovery-runbook.md:7-8` |
-| Working cmdline | `console=tty0 console=ttyAMA0,115200 earlycon=pl011,0x040d0000 loglevel=4 arm-smmu-v3.disable_bypass=0 cma=640M acpi=force splash pcie_aspm=off root=PARTUUID=1733039a-… rootwait rw` | `R1.md:157-159` |
+| Boot mode | **UEFI arm64, ACPI** ("CIXTEK SKY1EDK2" EDK2; DSDT declares all 5 RCs + 3 PHYs). DT boot exists but is the experimental path | `pcie-bifurcation.md:90-92`; `R1.md:58-68` |
+| GRUB | Plain text on ESP: `/boot/efi/GRUB/GRUB.CFG`, `set default=1`, timeout 5, **3 entries**, all load `/Image` + `/initrd.img-6.6.10-cix-build-generic` from the ESP. Entry 0 = DT mode (`devicetree /sky1-evb.dtb`, `acpi=off`, ttyAMA2); entries 1/2 = ACPI (`acpi=force`, ttyAMA0); entry 2 adds `linlon_dp.enable_fb=1` | `R1.md:58-68`; `docs/03-recovery-runbook.md:7-8` |
+| Working cmdline | `console=tty0 console=ttyAMA0,115200 earlycon=pl011,0x040d0000 loglevel=4 arm-smmu-v3.disable_bypass=0 cma=640M acpi=force splash pcie_aspm=off root=PARTUUID=1733039a-… rootwait rw` | `R1.md:56` |
 | Storage | Kingston NVMe `2646:502d` 953.9 G; `p1` 500 M vfat ESP, `p2` 953.4 G ext4 `/`. **Root is on NVMe** — never remove NVMe from a kernel's feature set | `R1.md:40`; `docs/03-recovery-runbook.md:24-25` |
 | NIC | 2× **Realtek RTL8127** (`10ec:8127`, multi-gig 10M–10G) on PRC3/PRC4 (x1 Gen4 each) → `enp1s0` (2.5 Gb link) / `enp49s0`. Vendor kernel driver = **`r8127` 11.015.00-NAPI** (Realtek NIC software team, 2025) — *not* r8125/r8168 | `pcie-bifurcation.md:101-102,113-114,147`; `staging/dp/pstore-oops-dec18.txt:13,53,233-235` |
 | Wi-Fi | MediaTek MT7922 (`14c3:0616`) → `mt7921e` (in-tree) | `R1.md:43` |
-| cpufreq | `cppc_cpufreq`, 5 policies, firmware-fixed ceilings (2600/2500/2300/2200/1800 MHz); `CONFIG_ARM_SCMI_CPUFREQ`/`ACPI_CPPC_CPUFREQ` in vendor config | `R1.md:38`; `q3-research/cix.config:453,456` |
+| cpufreq | `cppc_cpufreq`, 5 policies, firmware-fixed ceilings (2600/2500/2300/2200/1800 MHz); `CONFIG_ARM_SCMI_CPUFREQ`/`ACPI_CPPC_CPUFREQ` in vendor config | `R1.md:38`; `q3-research/cix.config:282,288` |
 | Display | Vendor `linlon_dp` DRM stack; `enable_fb=N` default → **black console is normal, not a fault**. Headless use does not need it | `R1.md:41,161-163`; `docs/06-known-issues.md:10-13` |
 | Kernel of record | `6.6.10-cix-build-generic` (Debian 12 vendor). Public CIX tree = **6.6.89** | `MS-R1/README.md:9`; `FLASH-EVENT:13` |
 | Current world kernel line | mainline **7.3.x (edge)** / **6.18.x (LTS "current")**; Armbian 26.11.9 ships 7.3.9 edge + 6.18.68 current | armbian.com (fetched 2026-12-19); dl listing §2.1 |
 | Never-do | `rmmod linlon_dp` → oops → CIX DST forced reboot; leaving an unproven kernel as GRUB default | `docs/03-recovery-runbook.md:40-43`; `docs/06-known-issues.md:11` |
-| Prior mainline attempt | "7.3.9" (Dec 17) purged its own package on a **0-byte initrd** + orphaned dpkg entries — a packaging failure, not a kernel verdict | `docs/06-known-issues.md:18`; `MS-R1/README.md:11` |
+| Prior mainline attempt | "7.3.9" (Dec 17) purged its own package on a **0-byte initrd** + orphaned dpkg entries — a packaging failure, not a kernel verdict | `docs/06-known-issues.md:18`; `MS-R1/README.md:63` (Explored-table row 11) |
 
 Boot-chain fact used throughout: the kernel is a raw arm64 `Image` loaded by GRUB's EFI stub from the
 **ESP** (the ESP carries its own `Image` + `initrd.img-*` copies — rootfs `/boot` is *not* what boots,
@@ -71,7 +71,7 @@ respect that tooling or mount the ESP manually.
 - **Community repo / people:** armbian/build (above) + forum.armbian.com. Board pages at
   `armbian.com/ms-r1` and `armbian.com/cix-acpi` both 404 as of 2026-12-19 — the dl dir + build tree are
   the authoritative artifacts; treat "official" per our own README row 11 ("Armbian ships official MS-R1
-  images (6.18/7.3 lineage incl. cix patches)", `MS-R1/README.md:11`).
+  images (6.18/7.3 lineage incl. cix patches)", `MS-R1/README.md:63` — README row 11 = file line 63).
 
 ### 2.2 Kernel version
 - `current` line: **6.18.68** (LTS) — the line the community itself prefers ("6.18 LTS preferred over
@@ -99,13 +99,13 @@ respect that tooling or mount the ESP manually.
   pointing at the Armbian `Image`/initrd with our proven cmdline (`acpi=force`, `console=ttyAMA0,115200`,
   `earlycon=pl011,0x040d0000`, `arm-smmu-v3.disable_bypass=0`, `cma=640M`, `pcie_aspm=off`,
   `root=PARTUUID=1733039a-…`). Verify the installer's entry carries `acpi=force` — that flag is load-
-  bearing on this board (`R1.md:159`).
+  bearing on this board (`R1.md:64-68` — entry table; `acpi=force` on the default ACPI entry).
 - UEFI Shell fallback for manual boot is unchanged (Rung 2, `docs/03-recovery-runbook.md:16-22`).
 
 ### 2.4 Driver completeness for OUR stack
 | Component | Status on cix-acpi | Evidence / caveat |
 |---|---|---|
-| NVMe root | Yes — family config keeps NVMe built-in (vendor `cix.config` has `NVME_CORE=y`, `BLK_DEV_NVME=y`, `q3-research/cix.config:191-193`) + 4022 handoff fix | verify `lspci` post-install |
+| NVMe root | Yes — family config keeps NVMe built-in (vendor `cix.config` has `NVME_CORE=y`, `BLK_DEV_NVME=y`, `q3-research/cix.config:355-356`) + 4022 handoff fix | verify `lspci` post-install |
 | RTL8127 NIC | **Verify item.** No r8127 patch visible in the cix-7.3 listing; family is vendor-derived and the vendor tree carries `CONFIG_R8125/R8126/R8127=m` (`cix.config:71-75`); Sky1-Linux documents RTL8125/8126 coverage only (§5) | `lspci -k -s 01:00.0` after install; fallback = Realtek out-of-tree driver or the vendor `r8127` module. Note family NIC quirk: link retrain after warm reboot, random-MAC issue under sky1 ACPI → pin via systemd `.link` `Path=*pci-<addr>` (`community-intel.md:34`) |
 | cpufreq/DVFS | Yes — SCMI + CPPC paths carried (clk-cix, scmi-acpi patches; vendor config `ARM_SCMI_CPUFREQ=y`/`ACPI_CPPC_CPUFREQ=y`) | ceilings stay firmware-set (`R1.md:38`) |
 | linlon_dp / display | Carried + 26q2 updates + fixes to v7.1 (patches 00100/00101/1001-1008). **Not needed headless**; EvilOlaf saw linlondp errors on 7.3.4 + new UEFI — cosmetic for us, blacklist if noisy | `docs/06-known-issues.md:10-13` |
@@ -206,7 +206,7 @@ kernel line is younger than Armbian's 6.18 LTS channel.
 
 ### 4.2 How it boots on MS-R1
 ACPI mode, same as today: `CONFIG_CIX_SOC_ACPI=y`, `CIX_ACPI_CLK/POWER_DOMAIN=y`, SCMI DT+ACPI
-(`cix.config:398,548-552`). **No DTB needed** (the ESP `sky1-evb.dtb` path is the DT experiment only).
+(`cix.config:511` — ARM_SCMI_SUPPORT_DT_ACPI). **No DTB needed** (the ESP `sky1-evb.dtb` path is the DT experiment only).
 GRUB delta = one new `menuentry` + new `Image`/initrd staged on the ESP (mind the `msr1-esp-stage`
 stock-payload constraint, §1) with the vendor cmdline verbatim (`acpi=force …`). Boot policy unchanged:
 additive entry, `set default=1` stays on 6.6.10, `grub-reboot` for the one-shot test.
@@ -214,10 +214,10 @@ additive entry, `set default=1` stays on 6.6.10, `grub-reboot` for the one-shot 
 ### 4.3 Driver completeness for our stack (vs vendor 6.6.10 image)
 | Component | In public 6.6.89 tree? | Note |
 |---|---|---|
-| NVMe | **Yes, built-in** (`NVME_CORE=y`, `BLK_DEV_NVME=y`, `cix.config:191-193`) | root-on-NVMe safe |
+| NVMe | **Yes, built-in** (`NVME_CORE=y`, `BLK_DEV_NVME=y`, `cix.config:355-356`) | root-on-NVMe safe |
 | RTL8127 NIC | **Yes** — `CONFIG_R8125=m`, `R8126=m`, **`R8127=m`**, `R8169=m`, `REALTEK_PHY=y` (`cix.config:71-79`) | the one option where the NIC driver is *in the tree by config* |
-| cpufreq | Yes — `ARM_SCMI_CPUFREQ=y`, `ACPI_CPPC_CPUFREQ=y` (`cix.config:453-456`); `ARM_CIX_CPUFREQ` off | same cppc model as today |
-| linlon_dp | **Yes** — `DRM_LINLONDP=m`, `DRM_TRILIN_DPSUB=m`, `DRM_CIX=y` (`cix.config:511-516`) | corrects the task brief's worry: vendor display driver is *not* lost; and we don't need it headless anyway |
+| cpufreq | Yes — `ARM_SCMI_CPUFREQ=y`, `ACPI_CPPC_CPUFREQ=y` (`cix.config:282,288`); `ARM_CIX_CPUFREQ` off | same cppc model as today |
+| linlon_dp | **Yes** — `DRM_LINLONDP=m`, `DRM_TRILIN_DPSUB=m`, `DRM_CIX=y` (`cix.config:189,333,194` — DRM_LINLONDP/DRM_TRILIN_DPSUB/DRM_CIX) | corrects the task brief's worry: vendor display driver is *not* lost; and we don't need it headless anyway |
 | Watchdog / RTC / thermal | Yes — `SKY1_WATCHDOG=y`, `RTC_DRV_RX8900=y`, `CIX_THERMAL=y` | |
 | Fan sysfs | Yes — `CIX_SYSCTL`/`CIX_SYSCTL_DRIVER=y` (`cix.config:597-599`) | `/sys/cix_fan/mode` survives |
 | **Lost vs vendor image** | `aipu` NPU (no AIPU symbol anywhere in cix.config; upstreaming stalled — `README.md:7`, cix-linux issue #24), `mali_kbase` blob (replaced by open `DRM_PANTHOR=m`), `amvx` VPU, TEE helpers (`memory_group_manager`, `protected_memory_allocator`), `rtl_wlan` | **All irrelevant to a headless CPU-inference box**; NPU was already "CPU-only mission stands" |
@@ -379,7 +379,7 @@ CDCB and survives any OS install; only a *firmware* reflash wipes it (re-apply `
    (`ref/MS-R1-2025101202-0003301.7z`), `FLASH-SPEC.md` command reference. Confirm the 1.8 V programmer
    + SOIC-8 clip are physically present (3.3 V CH341A kills the part — `docs/03-recovery-runbook.md:34-38`).
 5. **Build the serial rig:** USB-TTL adapter on the UART1 pads (back side, beside the BIOS-flash header;
-   115200 8N1 — `R1.md:45,172-176`), loopback-test on X1, and a capture script (putty logging or
+   115200 8N1 — `R1.md:45`), loopback-test on X1, and a capture script (putty logging or
    `picocom --capture`) writing timestamped logs. This is the only witness for a pre-OS hang.
 6. **Draft the GRUB artifacts (text files on the USB):** (a) side-by-side entry template for the Armbian
    kernel if we keep our `GRUB.CFG`; (b) Option-4 entry template using the *board-proven* cmdline

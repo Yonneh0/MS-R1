@@ -165,7 +165,7 @@ A toggle exists (§2.6): **SMMU Enable = Disabled** makes firmware expose the IO
 2. The V100 compute workload needs no DMA isolation; nothing in the plan uses VFIO/passthrough of the device.
 3. It is firmware-side, so it works even if the kernel's arm-smmu-v3 state is unknown (§3.2).
 
-Trade-offs to record, not to skip: disabling exposes **no SMMU at all** — the MM-hub SMMUs (DPU/NPU/ISP/CSI behind `MmSmmuNode`, `Iort.aslc:303-411`, enabled by `MM_HUB_SMMU_ENABLE 1`, `CommonDefines.h:36`) also drop out of the OS view [INFERRED consequence of `AcpiSocDxe.c:690-712` exposing the no-SMMU table; the board's DPU/NPU drivers currently run with those SMMUs exposed under factory firmware — re-test display/NPU function after changing this toggle]. If the board must keep MM-hub SMMUs exposed, the alternative is: keep SMMU Enable = Enabled **and** run a firmware-matched kernel (the q3-kernel agent's `Q3-KERNEL-PATHS.md`, referenced at `FLASH-EVENT-2026-12-19.md:20`, is **not present locally** — obtain it before choosing this path), accepting the event-storm risk.
+Trade-offs to record, not to skip: disabling exposes **no SMMU at all** — the MM-hub SMMUs (DPU/NPU/ISP/CSI behind `MmSmmuNode`, `Iort.aslc:303-411`, enabled by `MM_HUB_SMMU_ENABLE 1`, `CommonDefines.h:36`) also drop out of the OS view [INFERRED consequence of `AcpiSocDxe.c:690-712` exposing the no-SMMU table; the board's DPU/NPU drivers currently run with those SMMUs exposed under factory firmware — re-test display/NPU function after changing this toggle]. If the board must keep MM-hub SMMUs exposed, the alternative is: keep SMMU Enable = Enabled **and** run a firmware-matched kernel (the q3-kernel agent's `Q3-KERNEL-PATHS.md` — **in-repo at `staging/nvidia/Q3-KERNEL-PATHS.md`** (36,813 B, commit fd21d08), referenced at `FLASH-EVENT-2026-12-19.md:20`), accepting the event-storm risk.
 
 ### 3.5 Kernel cmdline (one tier at a time, non-default GRUB entry)
 
@@ -183,7 +183,7 @@ From `boot-survival-kit.md:37-49` (table) and `REF\kernel-parameters-6.6.txt`:
 
 ### 3.6 Driver prerequisite (pointer)
 
-Only after enumeration is proven: install the **proprietary 580.x** branch (`.run`, aarch64; 580.159.03 pinned; open modules cannot drive Volta; apt repos carry only 590+) — `DRIVER-PLAN.md:11-22,29-43,58-62,64-74`; order of operations `DRIVER-PLAN.md:126-132` (firmware exposes slot → `lspci` sees `10de` → then driver). Headless: `nvidia.ko` + `nvidia-uvm` only, skip nvidia-drm/modeset, run `nvidia-persistenced` (`VOLTA-CAPABILITY.md:65-68`).
+Only after enumeration is proven: install the **proprietary 580.x** branch (`.run`, aarch64; 580.159.03 pinned; open modules cannot drive Volta; apt repos carry only 590+) — `DRIVER-PLAN.md:11-22,29-43,58-62,64-74`; order of operations `DRIVER-PLAN.md:126-140` (firmware exposes slot → `lspci` sees `10de` → then driver). Headless: `nvidia.ko` + `nvidia-uvm` only, skip nvidia-drm/modeset, run `nvidia-persistenced` (`VOLTA-CAPABILITY.md:65-68`).
 
 ---
 

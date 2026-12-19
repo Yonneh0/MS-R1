@@ -6,7 +6,7 @@ formats, board dumps, kernel/llama patches, and the end state of every investiga
 | | |
 |---|---|
 | Board | Minisforum **MS-R1**, CIX **CP8180** (Sky1): 4×A720 clusters + 4×A520 (Linux: big=CPU 0,1,6-11 @2.6/2.5/2.3/2.2 GHz, small=2-5 @1.8), SVE2+SVEi8mm+SVEBF16+I8MM+BF16 on **all** cores, NPU (idle, driver broken upstream), 2×RTL8127 10GbE, PCIe x16 slot (x8 elect.), ARM SystemReady UEFI |
-| State NOW | **LIVE at 6400 MT/s LPDDR5** (OC via decoded config patch — [firmware/MEM-6400.md](firmware/MEM-6400.md)); kernel 6.6.10-cix-build-generic (Debian 12 vendor); BIOS factory 1.0 `Beta2-W43M251025052445N`; 62 GiB RAM; SSH `root@10.255.0.2` (key `id_ai`; fleet-direct LAN is 10.255.0.0/24) |
+| State NOW | **5500 MT/s stock** — the 6400 OC of 2026-12-19 was rolled back the same day (the `-f` restore wiped memconfig; re-apply pending operator go — [firmware/MEM-6400.md](firmware/MEM-6400.md)); BIOS **factory 1.0** `Beta2-W43M251025052445N` (release 10/25/2025) — re-confirmed 2026-12-19 evening after the failed `cix_flash_all2_MGP1WSB_20260429.bin` update attempt wiped NVRAM boot vars ([staging/nvidia/FLASH-EVENT-2026-12-19.md](staging/nvidia/FLASH-EVENT-2026-12-19.md) second event); kernel 6.6.10-cix-build-generic (Debian 12 vendor); 62 GiB RAM; SSH `root@10.255.0.2` (key `id_ai`; fleet-direct LAN is 10.255.0.0/24; wired SSH works whenever the OS is up — Wi-Fi 192.168.1.209 fallback) |
 | Distinction | **First documented stable 6400 MT/s on MS-R1 with stock cooling** (49 °C sustained peak). The one other stable-6400 MS-R1 report known adds a heatsink; nothing above 6400 reported anywhere. Our thermal/oc data IS the public dataset; long-run validation ongoing |
 | Work root on board | `/root/b60/` (never the home root); models staged sha-verified |
 | ESP policy | `/etc/msr1/boot-policy.md` on board — read before touching boot files; tools `msr1-esp-rw/-ro/-stage/-check`; ESP mounted RO by default |
@@ -23,7 +23,7 @@ MS-R1/
 │   ├── FLASH-SPEC.md              CIX flash container + CDCB memconfig format (full spec + commands)
 │   ├── MEM-6400.md                memory overclock end-state: the 12-byte patch, validation, rollback
 │   ├── r1-memlive.bin             live memory_config entry @0x3F8000 (stock-trained, 5500 — rollback source)
-│   ├── r1-mem-6400.bin            patched entry (6400 — what's flashed now; 12 bytes differ)
+│   ├── r1-mem-6400.bin            patched entry (6400 — flashed 2026-12-19, rolled back to stock same day; re-apply source; 12 bytes differ)
 │   ├── post-oc/                   dated post-OC evidence: dmidecode(6400), clk_summary, BENCH1.txt
 │   └── tools/memconfig-cdcb.ps1   verify/patch tool for CDCB blobs (checksums per FLASH-SPEC)
 ├── serve/                         Qwen4-35B first-trial gate: QWEN4-GATE.md, gate-qwen4.sh, gen-needle.sh
@@ -50,7 +50,7 @@ MS-R1/
 
 | # | Rabbit hole | End state | Where |
 |---|---|---|---|
-| 1 | **Memory speed push** | ✅ **6400 MT/s LIVE & STABLE**: 12-byte CDCB patch (CONF `MaxFreq` 0x0ABE→0x0C80), first-boot, memtester 4G clean ×2, 12-min sustained soak = **0 errors, 49 °C peak, zero throttling (2.6 GHz held)**, STREAM big8 44.22 (from 42.68). dficlk re-trained 687.5→**800 MHz**, aclk 916→1067. Above 6400: NO — firmware profiles (BCL5/PADC) end at 3200 MHz; inventing electricals = corruption roulette | [firmware/MEM-6400.md](firmware/MEM-6400.md) |
+| 1 | **Memory speed push** | ✅ **6400 MT/s achieved & validated — rolled back to 5500 stock 2026-12-19** (the `-f` restore wiped memconfig; re-apply = `FU.efi -mem mem6400.bin`, pending operator go): 12-byte CDCB patch (CONF `MaxFreq` 0x0ABE→0x0C80), first-boot, memtester 4G clean ×2, 12-min sustained soak = **0 errors, 49 °C peak, zero throttling (2.6 GHz held)**, STREAM big8 44.22 (from 42.68). dficlk re-trained 687.5→**800 MHz**, aclk 916→1067. Above 6400: NO — firmware profiles (BCL5/PADC) end at 3200 MHz; inventing electricals = corruption roulette | [firmware/MEM-6400.md](firmware/MEM-6400.md) |
 | 2 | **ECC** | already **OFF** (IEcc/WrLEcc/RdLEcc = 0, DMI confirms; capacity unclipped). No bandwidth to reclaim; enabling costs ~1/9 BW + 8 GiB → not a lever | FLASH-SPEC notes |
 | 3 | **BIOS code update** | fully feasible headless (`-s pkg 7` = UEFI-only, keeps NVRAM; rollback entry built) — **deferred**: factory 1.0 trains 6400 fine; revisit if V100 fix needs it | firmware/FLASH-SPEC.md |
 | 4 | **BIOS setup knobs (no console)** | efivars: ZERO setup/MRC vars (config = raw SPI only); EFI-shell `startup.nsh` automation = proven headless control channel (7+ boot cycles); `dmpstore` cannot write firmware globals (BootNext re-arm dead → OS-side re-arm) | REPORT §21 |
@@ -79,4 +79,4 @@ MS-R1/
 MGP1WSB mem_config headers = *our format bible*, CI-built tool) · Armbian MS-R1 board page ·
 `cixtech/tools__cix_binary` (Q4-2025 release parts).
 
-*Last sweep: 2026-12-19 (post-6400). Keep this file honest — update the row, don't append the drama.*
+*Last sweep: 2026-12-19 (post-rollback + evening firmware event). Keep this file honest — update the row, don't append the drama.*

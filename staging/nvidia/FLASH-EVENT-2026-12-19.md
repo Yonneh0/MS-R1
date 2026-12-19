@@ -7,17 +7,17 @@
 - 09:3x–09:5x — manual flash by operator from keyboard: `FU.efi -dump preflash.bin` → `FU.efi -s ms-r1_2026Q3.bin 7`.
 - ~09:5x — **flash CONFIRMED APPLIED**: BIOS setup now reads **`2026Q3-w20261116-…`** (was factory `Beta2-W43M251025052445N`).
 
-**Current failure state:** Linux boot-loops — GRUB (entry 2 = default, correct) loads, Debian splash appears, **immediate reset**; `systemd.unit=multi-user.target` GRUB-edit showed no effect before reset; network never answers. Loop is late-boot/OS-reach or firmware-reset class.
+**Current failure state:** Linux boot-loops — the GRUB default entry (`set default=1` → entry 1, the ACPI entry; repo-wide 0-based numbering — CORRECTIONS H1, docs/03-recovery-runbook.md:7) loads, Debian splash appears, **immediate reset**; `systemd.unit=multi-user.target` GRUB-edit showed no effect before reset; network never answers. Loop is late-boot/OS-reach or firmware-reset class.
 
 **Suspects (post-research — q3-mine full sweep, sources in `C:\Projects\q3-research\`):**
-1. **H1 HIGH — kernel-generation mismatch:** 2026Q3 (release = commit 4b480f2, Nov-16) is boot-validated on **Windows only for MS-R1** (repo docs/validation.md: "Linux not yet"). Q3 enables PCIe SMMU in IORT + new ASPM/boot-perf defaults + PciBusDxe root-bridge-skip fragility (patch 0009). Our 6.6.10-cix predates the 2026Q3 BSP by ~a year (public CIX tree = 6.6.89). SMMU event-storm on this SoC documented broken elsewhere (Neol00 issue #2: C_BAD_STREAMID flood; orangepi-6plus-cix-sky1-smmu-fix: `iommu.passthrough=1` → black screen — GPU also behind SMMU).
+1. **H1 HIGH — kernel-generation mismatch:** 2026Q3 (image build date-matches commit 4b480f2 — "Merge PR #3", 2026-11-16; a CI merge, not the release commit — the repo's 2026Q3 tag points at 9b9b16d, 2026-10-26) is boot-validated on **Windows only for MS-R1** (repo docs/validation.md: "Linux not yet"). Q3 enables PCIe SMMU in IORT + new ASPM/boot-perf defaults + PciBusDxe root-bridge-skip fragility (patch 0009). Our 6.6.10-cix predates the 2026Q3 BSP by ~a year (public CIX tree = 6.6.89). SMMU event-storm on this SoC documented broken elsewhere (Neol00 issue #2: C_BAD_STREAMID flood; orangepi-6plus-cix-sky1-smmu-fix: `iommu.passthrough=1` → black screen — GPU also behind SMMU).
 2. Kernel panic→auto-reboot class (would be caught by `panic=-1` — **operator tested: no change**) / PM-firmware 5 s WDT (semantics undocumented, factory had same) — weak.
 3. Global boot WDT: **exonerated** (disarmed at ReadyToBoot = pre-GRUB; patch 0004 20→90 s is anti-false-reset).
 **Operator tests already done (all no-change):** `iommu.passthrough=1` (×2 variants), `nomodeset`, `panic=-1 nomodeset`. Reset unaffected by any cmdline → either edits not reaching kernel (menu identity unconfirmed — asked for photo) or reset source below kernel reach.
 
 **Setup notes:** setup reachable (F2/Del) = `2026Q3-w20261116`; no watchdog item found by eye — the real name from source = **"SOC Watchdog Timer"** (SetupManagerDxe, default ON, feeds PM config; also vendor "Force to recovery" string exists in MGP1WSB menu).
 
-**Decision (recommended to operator):** roll back to factory via `FU.efi -f backup.bin` (documented restore path, FlashUpdate README:33 + tool's own error text; md5 anchors verified morning-of) → restore known-good serving board; **Q3 retry only with a firmware-matched kernel** (see Q3-KERNEL-PATHS.md by q3-kernel agent) **and serial console attached**; first card-in V100 test per V100-Q3-PLAYBOOK.md. Post-rollback: memconfig re-apply = `FU.efi -mem mem6400.bin` deadman flow (MEM-6400.md:46), ~90 s.
+**Decision (recommended to operator):** roll back to factory via `FU.efi -f backup.bin` (documented restore path: firmware/FLASH-SPEC.md:19 — `-f` rewrites NVRAM to defaults — + firmware/MEM-6400.md:58 + tool's own error text; md5 anchors verified morning-of) → restore known-good serving board; **Q3 retry only with a firmware-matched kernel** (see Q3-KERNEL-PATHS.md by q3-kernel agent) **and serial console attached**; first card-in V100 test per V100-Q3-PLAYBOOK.md. Post-rollback: memconfig re-apply = `FU.efi -mem mem6400.bin` deadman flow (MEM-6400.md:46), ~90 s.
 
 
 **Recovery ladder:**
@@ -36,4 +36,40 @@ Rollback to factory executed successfully (`backup.bin` written — via operator
 5. Sent operator hunting in setup menus for toggles whose names I should have grepped from source first (SOC Watchdog / SMMU Enable both findable in-repo in minutes).
 
 **Status of the V100/Q3 thread:** parked with full staged kit — Q3 verified image on ESP, factory + Q3-state SPI dumps, Armbian cix-acpi 6.18.68 ISO downloaded+sha-verified (d3ae1e5a…43720), genuine shell binary, V100-Q3-PLAYBOOK + ARMBIAN-SESSION-PACK runbooks, field-report draft (SMMU-toggle negative result included). Retry = operator-scheduled session, Armbian-first, serial recommended.
+
+## Second event 2026-12-19 evening (operator-driven)
+
+Two developments after the RESOLUTION above; board state as of ~11:50 ET. Every claim below
+cites a repo artifact or is marked operator-reported / measured 11:4x ET.
+
+- **(a) Firmware: factory — via a FAILED update attempt.** The operator attempted to update to
+  `cix_flash_all2_MGP1WSB_20260429.bin` (6,288,062 B, md5 `717e935f433bc8633a6039a82401858f`),
+  staged on the ESP at `/boot/efi/EFI/UPD/` together with FlashUpdate v2.00 `FU.efi` (md5
+  `e8a53756d9e31046262272aea1268b51`). The attempt **failed** and likely ran `-f` — which
+  rewrites NVRAM/UEFI settings to defaults (firmware/FLASH-SPEC.md:19) — and wiped the boot
+  variables: BootOrder reverted to factory-ish `0000,0002,0001` and the USB entry is lost
+  (operator-reported, measured 11:4x ET). **SPI survived on factory**: the flash image itself
+  is intact — the board is on factory `1.0 / Beta2-W43M251025052445N (release 10/25/2025)`
+  (operator-reported, measured 11:4x ET; consistent with the RESOLUTION verification above and
+  serve/NEEDLE-MTP-CHECKPOINT.md:67 "factory firmware restored, BIOS 1.0"). What was lost is
+  NVRAM state, not the firmware image. Doctrine: after any `-f` event, re-establish boot
+  entries before trusting the board — the boot-entry trap class in bench/README.md
+  (BootNext+inactive ignored / active-ahead-of-OS park-loop, commit 6d56d12) applies directly.
+- **(b) Reboot storm 16:38-16:41 UTC = 00:38-00:41 board-local CST (Dec 20): vendor-kernel
+  console-deadlock deaths — separate bug class.** Micro-boot storm on the factory image; boot
+  -1 ends `console_flush_all → vt_ioctl (in irq) → SMP: stopping secondary CPUs`; the
+  hard-lockup detector is disabled (-19) on this kernel (CRASH-FORENSICS Mechanism section),
+  so these are panic-path deaths, not watchdog resets. Full console preserved from the board's
+  `/var/lib/systemd/pstore/console-ramoops-0` and copied into the repo at
+  `staging/dp/console-ramoops-dec20-microboot.txt` (568 lines). Line-cited breakdown + the
+  capture's mali kbase preamble: staging/nvidia/CRASH-FORENSICS-2026-12-19.md "Second crash
+  class" section. Classification as distinct from the Q3-era tzgt/mali NULL-deref loop is the
+  operator/lead read (measured 11:4x ET).
+- **Otherwise unchanged from RESOLUTION above:** memconfig at **5500 stock** (the `-f` restore
+  wiped the 6400 profile — firmware/MEM-6400.md:58; re-apply `FU.efi -mem mem6400.bin` pending
+  operator go); **BENCH BAN still in force** (bench/README.md:75).
+- **Network:** wired SSH at 10.255.0.2 works whenever the OS is up — the earlier "all TCP
+  dropped" observation was a micro-boot-window artifact, not a firewall change (ruleset allows
+  22 from 10.255.0.0/24 and 192.168.1.0/24); Wi-Fi 192.168.1.209 is the reliable fallback
+  (operator-reported, measured 11:4x ET).
 

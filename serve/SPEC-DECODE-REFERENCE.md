@@ -28,7 +28,7 @@ Reported CPU acceptance lengths / speedups for qwen4 (MTP or DFlash2): **none fo
 - Drafter vocab must match target (`common_speculative_are_compatible`, `speculative.h:50`); sharded drafts need explicit `--spec-type` (`arg.cpp:588`).
 
 ## 4. b13501..HEAD — rebuild verdict
-b13501 published 2026-12-19T08:50Z; HEAD tag b13508 published 2026-12-19T12:23Z. `compare/b13501...master` = **15 commits**: vulkan×7, CUDA MXFP4 few-row MMQ, opencl fix, mtmd×2, tests, ui, server /v1/models, one llama fix (re-create KV cache when flash-attn resolves disabled, #26460). **Zero ARM-CPU / qwen4 changes → plain-decode base NEUTRAL; rebuild alone does not raise 11.34.**
+b13501 published 2026-12-19T08:50Z; HEAD tag b13508 published 2026-12-19T12:23Z. `compare/b13501...master` = **15 commits**: vulkan×7, CUDA MXFP4 few-row MMQ, opencl fix, mtmd×2, tests, ui, server /v1/models, one llama fix (re-create KV cache when flash-attn resolves disabled, #26460). **Zero ARM-CPU / qwen4 changes → plain-decode base NEUTRAL; rebuild alone does not raise 11.31.**
 Premise flag: upstream b13501 (Dec 19) already contains qwen4 (#33626, Dec 3), MTP hidden-input normalization (#33778, Dec 5), PLE `ggml_conv_2d_dw_direct` (#34164, Dec 9), Hadamard-folded Qwen4-Exp weights (#34647, Dec 14), dflash/qwen4 sanity checks (#29286, Dec 13), DFlash2 qwen4 fix (#33695, Dec 16). A b13501 binary without these is NOT vanilla upstream — verify the actual build's origin.
 ARM-CPU perf PRs all still OPEN (in no build): #33872 (i8mm 2×2 MUL_MAT_ID/Q5_K), #34600 (MUL_MAT_ID counter chunks, small batches), #33976 (qwen4exp hot PLE rows cached in RAM).
 

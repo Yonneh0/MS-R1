@@ -38,7 +38,7 @@ second, zero-DRAM-cost drafter on top of the resident weights.
   | k0 (KleidiOFF) t8  | 37.23 | 33.69 | **11.31** |
   | k0 t12             | 36.01 | 32.69 | 6.50 ⚠ |
   | k1 (env KleidiON) t8 | 37.09 | 33.62 | 11.19 |
-  | k1 t12             | 35.97 | (drawing) | — |
+  | k1 t12             | 35.97 | 32.35 | 5.54 ± 1.03 |
   Verdicts so far: **t8 is the serving thread count** — t12 collapses decode −42% (big.LITTLE
   sync-stall; workers 9–12 land on little cores). GGML_CPU_KLEIDIAI=1 via env ≈ no-op (±1%):
   the flag is baked at build time; runtime env does not flip it (measured, matches audit).

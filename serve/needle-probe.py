@@ -12,6 +12,7 @@ import argparse
 import json
 import sys
 import time
+import urllib.error
 import urllib.request
 
 
@@ -47,7 +48,16 @@ def main():
     try:
         with urllib.request.urlopen(req, timeout=a.timeout) as r:
             resp = json.loads(r.read().decode('utf-8'))
-    except Exception as e:  # HTTP errors, timeouts, refused — all fatal here
+    except urllib.error.HTTPError as e:
+        body = ''
+        try:
+            body = e.read().decode('utf-8', 'replace')[:500]
+        except Exception:
+            pass
+        print('PROBE-ERROR: HTTP %s %s | %s' % (e.code, e.reason, body),
+              file=sys.stderr)
+        return 1
+    except Exception as e:  # timeouts, refused — all fatal here
         print('PROBE-ERROR: %r' % (e,), file=sys.stderr)
         return 1
     wall = time.time() - t0

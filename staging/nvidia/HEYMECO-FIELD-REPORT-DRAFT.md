@@ -83,7 +83,10 @@ Source-level exclusions (inspection of your repo, not testing):
   menu that contains "SOC Watchdog Timer" is hidden (`suppressif TRUE` in
   `SetupManagerVfr.Vfr`), which matches "no watchdog item found by eye".
 
-## Hypothesis (what we are testing at time of writing)
+## UPDATE — root cause found in our journals (attach `CRASH-FORENSICS-2026-12-19.md`)
+Every crash-era micro-boot (20+, each 2–4 s of journal lifetime) contains a kernel Oops: **NULL pointer dereference at 0x10 in a display-init workqueue**, immediately preceded by `Error -19 getting thermal zone 'tzgt'` from Mali kbase (CIXH5000) and IPA power-model init failures. Factory-boot journals: zero occurrences. We read this as: the 2026Q3 ACPI tables on MS-R1 do not provide the thermal zone Mali kbase (vendor 6.6.10 build) expects; its init path proceeds after the -19 and later NULL-derefs, panicking ~2–4 s into userspace — exactly the "reset at Debian splash" symptom, and why neither nomodeset nor either SMMU state changed anything (Mali is a platform device; the SMMU table is orthogonal). A newer kernel (e.g. Armbian cix-patched 6.18) evidently tolerates the Q3 tables — dated third-party MS-R1 boots exist. **Question to maintainers: is a thermal-zone (tzgt) consumer mismatch in Mali kbase a known Q3-on-older-kernel breakage, and should the MS-R1 Q3 release document a kernel floor for Linux?** (We restored factory firmware meanwhile; happy to re-test Q3 with a patched kernel + serial console on request.)
+
+## Original hypothesis (retained for provenance — superseded by UPDATE above) (what we are testing at time of writing)
 
 Primary hypothesis: the 2026Q3 image's IORT now places an SMMUv3 in front of PCIe, and our vendor
 kernel does not match it. Supporting points, with their evidence grades:

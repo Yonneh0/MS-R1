@@ -49,6 +49,12 @@ mb_lines=$(printf '%s\n' "$lb" | awk 'NF>=10' | tail -4)
 mb_hits=""
 if [ -n "$mb_lines" ]; then
   mb_hits=$(printf '%s\n' "$mb_lines" | while read -r idx bid wk1 d1 t1 tz1 wk2 d2 t2 tz2; do
+    if [ "$idx" = "0" ]; then
+      # current boot is in-progress: its journal tail is 'now', not a death time
+      up=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
+      echo "idx=0 RUNNING up=${up}s (not counted)"
+      continue
+    fi
     s1=$(date -d "$d1 $t1" +%s 2>/dev/null)
     s2=$(date -d "$d2 $t2" +%s 2>/dev/null)
     if [ -n "$s1" ] && [ -n "$s2" ]; then
@@ -56,6 +62,8 @@ if [ -n "$mb_lines" ]; then
       if [ "$dur" -lt 60 ]; then echo "idx=$idx lifetime=${dur}s"; fi
     fi
   done)
+# drop the informational RUNNING line before deciding
+mb_hits=$(printf '%s\n' "$mb_hits" | grep -v 'RUNNING' || true)
 fi
 if [ -n "$mb_hits" ]; then
   echo "micro-boot(s) — lifetime < 60s in last 4 boots:"

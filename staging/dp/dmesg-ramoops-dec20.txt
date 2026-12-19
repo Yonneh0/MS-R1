@@ -1,0 +1,1938 @@
+Panic#2 Part1
+<6>[    0.000000] [pid:0,cpu0,swapper]Booting Linux on physical CPU 0x0000000a00 [0x410fd811]
+<5>[    0.000000] [pid:0,cpu0,swapper]Linux version 6.6.10-cix-build-generic (svc.swciuser@wuh-build01.cixtech.com) (aarch64-none-linux-gnu-gcc (Arm GNU Toolchain 12.3.Rel1 (Build arm-12.35)) 12.3.1 20230626, GNU ld (Arm GNU Toolchain 12.3.Rel1 (Build arm-12.35)) 2.40.0.20230627) #2 SMP PREEMPT Sat Oct 11 18:51:40 UTC 2025
+<6>[    0.000000] [pid:0,cpu0,swapper]KASLR enabled
+<6>[    0.000000] [pid:0,cpu0,swapper]earlycon: pl11 at MMIO 0x00000000040d0000 (options '')
+<6>[    0.000000] [pid:0,cpu0,swapper]printk: bootconsole [pl11] enabled
+<6>[    0.000000] [pid:0,cpu0,swapper]efi: EFI v2.7 by EDK II
+<6>[    0.000000] [pid:0,cpu0,swapper]efi: ACPI 2.0=0x7f7fe0018 SMBIOS 3.0=0x7f7d80000 MEMATTR=0x7f4afc218 ESRT=0x7f579cc98 INITRD=0x7ee72fa18 RNG=0x7f7fefa18 MEMRESERVE=0x7ee72fa98 
+<5>[    0.000000] [pid:0,cpu0,swapper]random: crng init done
+<6>[    0.000000] [pid:0,cpu0,swapper]<dst::kernel_dump_mem_reserve:309> Kernel Dump Enabled. Will reserved:
+<6>[    0.000000] [pid:0,cpu0,swapper]<dst::kernel_dump_mem_reserve:316> 	mem [0x0000000084400000-0x00000000845effff]
+<6>[    0.000000] [pid:0,cpu0,swapper]<dst::kernel_dump_mem_reserve:316> 	mem [0x00000007f0cd0000-0x00000007ffffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]esrt: Reserving ESRT space from 0x00000007f579cc98 to 0x00000007f579ccd0.
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: Early table checksum verification disabled
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: RSDP 0x00000007F7FE0018 000024 (v02 CIXTEK)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: XSDT 0x00000007F7FEFE98 000084 (v01 CIXTEK SKY1EDK2 01000101      01000013)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: FACP 0x00000007F7FEFC98 000114 (v06 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: DSDT 0x00000007F7FC0018 011665 (v02 CIXTEK SKY1EDK2 00000001 INTL 20241212)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: SSDT 0x00000007F7FE7518 001F62 (v02 CIXTEK SKY1EDK2 00000001 INTL 20241212)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: CSRT 0x00000007F7FEFA98 00008C (v00 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: DBG2 0x00000007F7FEFB98 00005C (v00 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: PCCT 0x00000007F7FEF518 00008A (v02 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: SDEI 0x00000007F7FEF898 000024 (v01 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: APIC 0x00000007F7FEDF18 000428 (v05 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: SSDT 0x00000007F7FEB298 001400 (v02 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: PPTT 0x00000007F7FEE598 000298 (v02 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: MCFG 0x00000007F7FEF618 00006C (v01 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: IORT 0x00000007F7FEF918 000084 (v05 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]ACPI: GTDT 0x00000007F7FEE998 000084 (v03 CIXTEK SKY1EDK2 01000101 CIX  00000001)
+<6>[    0.000000] [pid:0,cpu0,swapper]NUMA: Failed to initialise from firmware
+<6>[    0.000000] [pid:0,cpu0,swapper]NUMA: Faking a node at [mem 0x0000000080000000-0x000000887fffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]NUMA: NODE_DATA [mem 0x887807d9c0-0x887807ffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]Zone ranges:
+<6>[    0.000000] [pid:0,cpu0,swapper]  DMA      [mem 0x0000000080000000-0x00000000ffffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  DMA32    empty
+<6>[    0.000000] [pid:0,cpu0,swapper]  Normal   [mem 0x0000000100000000-0x000000887fffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]Movable zone start for each node
+<6>[    0.000000] [pid:0,cpu0,swapper]Early memory node ranges
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x0000000080000000-0x00000000845effff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x0000000085000000-0x0000000085efffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x0000000085f00000-0x0000000085ffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x0000000086000000-0x00000000bcdfffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x00000000bce00000-0x00000000bddfffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x00000000bde00000-0x00000000cddfffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x00000000cde00000-0x00000000d0ffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x00000000d1000000-0x00000000fffdffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x00000000fffe0000-0x00000000fffeffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x00000000ffff0000-0x00000000ffffdfff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x00000000ffffe000-0x00000000ffffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x0000000100000000-0x00000007f0ccffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x00000007f0cd0000-0x00000007ffffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]  node   0: [mem 0x0000008000000000-0x000000887fffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]Initmem setup node 0 [mem 0x0000000080000000-0x000000887fffffff]
+<6>[    0.000000] [pid:0,cpu0,swapper]On node 0, zone DMA: 2576 pages in unavailable ranges
+<6>[    0.000000] [pid:0,cpu0,swapper]cma: Reserved 640 MiB at 0x00000000d7e00000 on node -1
+<6>[    0.000000] [pid:0,cpu0,swapper]psci: probing for conduit method from ACPI.
+<6>[    0.000000] [pid:0,cpu0,swapper]psci: PSCIv1.1 detected in firmware.
+<6>[    0.000000] [pid:0,cpu0,swapper]psci: Using standard PSCI v0.2 function IDs
+<6>[    0.000000] [pid:0,cpu0,swapper]psci: Trusted OS migration not required
+<6>[    0.000000] [pid:0,cpu0,swapper]psci: SMC Calling Convention v1.2
+<6>[    0.000000] [pid:0,cpu0,swapper]percpu: Embedded 31 pages/cpu s88424 r8192 d30360 u126976
+<7>[    0.000000] [pid:0,cpu0,swapper]pcpu-alloc: s88424 r8192 d30360 u126976 alloc=31*4096
+<7>[    0.000000] [pid:0,cpu0,swapper]pcpu-alloc: [0] 00 [0] 01 [0] 02 [0] 03 [0] 04 [0] 05 [0] 06 [0] 07 
+<7>[    0.000000] [pid:0,cpu0,swapper]pcpu-alloc: [0] 08 [0] 09 [0] 10 [0] 11 
+<6>[    0.000000] [pid:0,cpu0,swapper]Detected PIPT I-cache on CPU0
+<6>[    0.000000] [pid:0,cpu0,swapper]CPU features: detected: Address authentication (architected QARMA3 algorithm)
+<6>[    0.000000] [pid:0,cpu0,swapper]CPU features: detected: GIC system register CPU interface
+<6>[    0.000000] [pid:0,cpu0,swapper]CPU features: detected: HCRX_EL2 register
+<6>[    0.000000] [pid:0,cpu0,swapper]CPU features: detected: Virtualization Host Extensions
+<6>[    0.000000] [pid:0,cpu0,swapper]CPU features: detected: Hardware dirty bit management
+<6>[    0.000000] [pid:0,cpu0,swapper]CPU features: detected: Spectre-v4
+<6>[    0.000000] [pid:0,cpu0,swapper]alternatives: applying boot alternatives
+<5>[    0.000000] [pid:0,cpu0,swapper]Kernel command line: BOOT_IMAGE=/Image console=tty0 console=ttyAMA0,115200 earlycon=pl011,0x040d0000 loglevel=4 arm-smmu-v3.disable_bypass=0 cma=640M acpi=force splash pcie_aspm=off root=PARTUUID=1733039a-9fa3-41c3-944d-85420869d4a8 rootwait rw
+<6>[    0.000000] [pid:0,cpu0,swapper]PCIe ASPM is disabled
+<5>[    0.000000] [pid:0,cpu0,swapper]Unknown kernel command line parameters "splash BOOT_IMAGE=/Image", will be passed to user space.
+<6>[    0.000000] [pid:0,cpu0,swapper]Dentry cache hash table entries: 8388608 (order: 14, 67108864 bytes, linear)
+<6>[    0.000000] [pid:0,cpu0,swapper]Inode-cache hash table entries: 4194304 (order: 13, 33554432 bytes, linear)
+<6>[    0.000000] [pid:0,cpu0,swapper]Fallback order for Node 0: 0 
+<6>[    0.000000] [pid:0,cpu0,swapper]Built 1 zonelists, mobility grouping on.  Total pages: 16512496
+<6>[    0.000000] [pid:0,cpu0,swapper]Policy zone: Normal
+<6>[    0.000000] [pid:0,cpu0,swapper]mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+<6>[    0.000000] [pid:0,cpu0,swapper]software IO TLB: area num 16.
+<6>[    0.000000] [pid:0,cpu0,swapper]software IO TLB: mapped [mem 0x00000000d3e00000-0x00000000d7e00000] (64MB)
+<6>[    0.000000] [pid:0,cpu0,swapper]Memory: 64496988K/67098560K available (18624K kernel code, 6178K rwdata, 7972K rodata, 5568K init, 1587K bss, 1946212K reserved, 655360K cma-reserved)
+<6>[    0.000000] [pid:0,cpu0,swapper]SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=12, Nodes=1
+<6>[    0.000000] [pid:0,cpu0,swapper]trace event string verifier disabled
+<6>[    0.000000] [pid:0,cpu0,swapper/0]rcu: Preemptible hierarchical RCU implementation.
+<6>[    0.000000] [pid:0,cpu0,swapper/0]rcu: 	RCU event tracing is enabled.
+<6>[    0.000000] [pid:0,cpu0,swapper/0]rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=12.
+<6>[    0.000000] [pid:0,cpu0,swapper/0]	Trampoline variant of Tasks RCU enabled.
+<6>[    0.000000] [pid:0,cpu0,swapper/0]	Tracing variant of Tasks RCU enabled.
+<6>[    0.000000] [pid:0,cpu0,swapper/0]rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+<6>[    0.000000] [pid:0,cpu0,swapper/0]rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=12
+<6>[    0.000000] [pid:0,cpu0,swapper/0]NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GICv3: GIC: Using split EOI/Deactivate mode
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GIC: enabling workaround for GICv3: ARM64 erratum 2941627
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GICv3: 512 SPIs implemented
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GICv3: 0 Extended SPIs implemented
+<6>[    0.000000] [pid:0,cpu0,swapper/0]Root IRQ handler: gic_handle_irq
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GICv3: GICv3 features: 16 PPIs, DirectLPI
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GICv3: GICv4 features: DirectLPI RVPEID Valid+Dirty 
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GICv3: CPU0: found redistributor a00 region 0:0x000000000e310000
+<6>[    0.000000] [pid:0,cpu0,swapper/0]ITS [mem 0x0e050000-0x0e06ffff]
+<6>[    0.000000] [pid:0,cpu0,swapper/0]ITS@0x000000000e050000: Single VMOVP capable
+<6>[    0.000000] [pid:0,cpu0,swapper/0]ITS@0x000000000e050000: Using GICv4.1 mode 00000000 00000001
+<6>[    0.000000] [pid:0,cpu0,swapper/0]ITS@0x000000000e050000: allocated 8192 Devices @100120000 (indirect, esz 8, psz 64K, shr 1)
+<6>[    0.000000] [pid:0,cpu0,swapper/0]ITS@0x000000000e050000: allocated 32768 Interrupt Collections @100130000 (flat, esz 2, psz 64K, shr 1)
+<6>[    0.000000] [pid:0,cpu0,swapper/0]ITS@0x000000000e050000: allocated 8192 Virtual CPUs @100140000 (flat, esz 8, psz 64K, shr 1)
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GICv3: using LPI property table @0x0000000100150000
+<6>[    0.000000] [pid:0,cpu0,swapper/0]ITS: Using DirectLPI for VPE invalidation
+<6>[    0.000000] [pid:0,cpu0,swapper/0]ITS: Enabling GICv4 support
+<6>[    0.000000] [pid:0,cpu0,swapper/0]GICv3: CPU0: using allocated LPI pending table @0x0000000100170000
+<6>[    0.000000] [pid:0,cpu0,swapper/0]rcu: srcu_init: Setting srcu_struct sizes based on contention.
+<6>[    0.000000] [pid:0,cpu0,swapper/0]arch_timer: cp15 timer(s) running at 1000.00MHz (phys).
+<6>[    0.000000] [pid:0,cpu0,swapper/0]clocksource: arch_sys_counter: mask: 0x1fffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+<6>[    0.000000] [pid:0,cpu0,swapper/0]sched_clock: 61 bits at 1000MHz, resolution 1ns, wraps every 4398046511103ns
+<6>[    0.000075] [pid:0,cpu0,swapper/0]Console: colour dummy device 80x25
+<6>[    0.000081] [pid:0,cpu0,swapper/0]printk: console [tty0] enabled
+<6>[    0.000123] [pid:0,cpu0,swapper/0]ACPI: Core revision 20230628
+<6>[    0.000252] [pid:0,cpu0,swapper/0]Calibrating delay loop (skipped), value calculated using timer frequency.. 2000.00 BogoMIPS (lpj=4000000)
+<6>[    0.000258] [pid:0,cpu0,swapper/0]pid_max: default: 32768 minimum: 301
+<6>[    0.000280] [pid:0,cpu0,swapper/0]LSM: initializing lsm=capability,integrity
+<6>[    0.000341] [pid:0,cpu0,swapper/0]Mount-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+<6>[    0.000379] [pid:0,cpu0,swapper/0]Mountpoint-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+<6>[    0.000811] [pid:1,cpu0,swapper/0]RCU Tasks: Setting shift to 4 and lim to 1 rcu_task_cb_adjust=1.
+<6>[    0.000830] [pid:1,cpu0,swapper/0]RCU Tasks Trace: Setting shift to 4 and lim to 1 rcu_task_cb_adjust=1.
+<6>[    0.000889] [pid:1,cpu0,swapper/0]rcu: Hierarchical SRCU implementation.
+<6>[    0.000891] [pid:1,cpu0,swapper/0]rcu: 	Max phase no-delay instances is 1000.
+<6>[    0.001116] [pid:1,cpu0,swapper/0]Platform MSI: ITS@0xe050000 domain created
+<6>[    0.001123] [pid:1,cpu0,swapper/0]PCI/MSI: ITS@0xe050000 domain created
+<6>[    0.001135] [pid:1,cpu0,swapper/0]<dst::plat_mntn_init:114> DFD NV: platmntn=01000100000000000000000000000000
+<6>[    0.001140] [pid:1,cpu0,swapper/0]<dst::bootup_keypoint_addr_init:123> post code addr: 0x5030f00, 0xffff80008001df00
+<6>[    0.001145] [pid:1,cpu0,swapper/0]<dst::reboot_reason_addr_init:184> last sw reboot reason:0x61
+<6>[    0.001156] [pid:1,cpu0,swapper/0]<dst::print_hw_reboot_reason:164> last hw reboot reason:0x4 (WARM RESET)
+<6>[    0.001161] [pid:1,cpu0,swapper/0]<dst::get_mntn_dump_reserve_addr:98> dts node(cix-dst,mntndump) not found
+<6>[    0.001165] [pid:1,cpu0,swapper/0]<dst::get_mnmt_dump_reserve_addr_acpi:84> get_mntn_dump_addr addr 0x83de0000, size:0x400000
+<6>[    0.001202] [pid:1,cpu0,swapper/0]<dst::mntn_dump_init:164> mntn dump base addr:ffff800080800000
+<6>[    0.001205] [pid:1,cpu0,swapper/0]<dst::mntn_dump_init:184> dump meminfo 0, 0x0, 0xffff800080800000, 0x28
+<6>[    0.001208] [pid:1,cpu0,swapper/0]<dst::mntn_dump_init:184> dump meminfo 1, 0x28, 0xffff800080800028, 0x1d00
+<6>[    0.001232] [pid:1,cpu0,swapper/0]Remapping and enabling EFI services.
+<6>[    0.002713] [pid:1,cpu0,swapper/0]smp: Bringing up secondary CPUs ...
+<6>[    0.002873] [pid:0,cpu1,swapper/1]Detected PIPT I-cache on CPU1
+<6>[    0.002893] [pid:0,cpu1,swapper/1]GICv3: CPU1: found redistributor b00 region 0:0x000000000e350000
+<6>[    0.002901] [pid:0,cpu1,swapper/1]GICv3: CPU1: using allocated LPI pending table @0x0000000100180000
+<6>[    0.002917] [pid:0,cpu1,swapper/1]CPU1: Booted secondary processor 0x0000000b00 [0x410fd811]
+<6>[    0.003136] [pid:0,cpu2,swapper/2]CPU features: detected: ARM erratum 2966298
+<6>[    0.003148] [pid:0,cpu2,swapper/2]Detected PIPT I-cache on CPU2
+<4>[    0.003156] [pid:0,cpu2,swapper/2]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1. Boot CPU: 0x1001111010312122, CPU2: 0x1001111011312122
+<4>[    0.003165] [pid:0,cpu2,swapper/2]CPU features: Unsupported CPU feature variation detected.
+<6>[    0.003178] [pid:0,cpu2,swapper/2]GICv3: CPU2: found redistributor 0 region 0:0x000000000e090000
+<6>[    0.003190] [pid:0,cpu2,swapper/2]GICv3: CPU2: using allocated LPI pending table @0x0000000100190000
+<6>[    0.003222] [pid:0,cpu2,swapper/2]CPU2: Booted secondary processor 0x0000000000 [0x410fd801]
+<6>[    0.003499] [pid:0,cpu3,swapper/3]Detected PIPT I-cache on CPU3
+<4>[    0.003513] [pid:0,cpu3,swapper/3]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1. Boot CPU: 0x1001111010312122, CPU3: 0x1001111011312122
+<6>[    0.003534] [pid:0,cpu3,swapper/3]GICv3: CPU3: found redistributor 100 region 0:0x000000000e0d0000
+<6>[    0.003546] [pid:0,cpu3,swapper/3]GICv3: CPU3: using allocated LPI pending table @0x00000001001a0000
+<6>[    0.003575] [pid:0,cpu3,swapper/3]CPU3: Booted secondary processor 0x0000000100 [0x410fd801]
+<6>[    0.003849] [pid:0,cpu4,swapper/4]Detected PIPT I-cache on CPU4
+<4>[    0.003863] [pid:0,cpu4,swapper/4]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1. Boot CPU: 0x1001111010312122, CPU4: 0x1001111011312122
+<6>[    0.003885] [pid:0,cpu4,swapper/4]GICv3: CPU4: found redistributor 200 region 0:0x000000000e110000
+<6>[    0.003898] [pid:0,cpu4,swapper/4]GICv3: CPU4: using allocated LPI pending table @0x00000001001b0000
+<6>[    0.003928] [pid:0,cpu4,swapper/4]CPU4: Booted secondary processor 0x0000000200 [0x410fd801]
+<6>[    0.004223] [pid:0,cpu5,swapper/5]Detected PIPT I-cache on CPU5
+<4>[    0.004237] [pid:0,cpu5,swapper/5]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1. Boot CPU: 0x1001111010312122, CPU5: 0x1001111011312122
+<6>[    0.004261] [pid:0,cpu5,swapper/5]GICv3: CPU5: found redistributor 300 region 0:0x000000000e150000
+<6>[    0.004274] [pid:0,cpu5,swapper/5]GICv3: CPU5: using allocated LPI pending table @0x00000001001c0000
+<6>[    0.004305] [pid:0,cpu5,swapper/5]CPU5: Booted secondary processor 0x0000000300 [0x410fd801]
+<6>[    0.004547] [pid:0,cpu6,swapper/6]Detected PIPT I-cache on CPU6
+<6>[    0.004563] [pid:0,cpu6,swapper/6]GICv3: CPU6: found redistributor 400 region 0:0x000000000e190000
+<6>[    0.004570] [pid:0,cpu6,swapper/6]GICv3: CPU6: using allocated LPI pending table @0x00000001001d0000
+<6>[    0.004586] [pid:0,cpu6,swapper/6]CPU6: Booted secondary processor 0x0000000400 [0x410fd811]
+<6>[    0.004758] [pid:0,cpu7,swapper/7]Detected PIPT I-cache on CPU7
+<6>[    0.004775] [pid:0,cpu7,swapper/7]GICv3: CPU7: found redistributor 500 region 0:0x000000000e1d0000
+<6>[    0.004783] [pid:0,cpu7,swapper/7]GICv3: CPU7: using allocated LPI pending table @0x00000001001e0000
+<6>[    0.004799] [pid:0,cpu7,swapper/7]CPU7: Booted secondary processor 0x0000000500 [0x410fd811]
+<6>[    0.004974] [pid:0,cpu8,swapper/8]Detected PIPT I-cache on CPU8
+<6>[    0.004994] [pid:0,cpu8,swapper/8]GICv3: CPU8: found redistributor 600 region 0:0x000000000e210000
+<6>[    0.005001] [pid:0,cpu8,swapper/8]GICv3: CPU8: using allocated LPI pending table @0x00000001001f0000
+<6>[    0.005020] [pid:0,cpu8,swapper/8]CPU8: Booted secondary processor 0x0000000600 [0x410fd811]
+<6>[    0.005201] [pid:0,cpu9,swapper/9]Detected PIPT I-cache on CPU9
+<6>[    0.005221] [pid:0,cpu9,swapper/9]GICv3: CPU9: found redistributor 700 region 0:0x000000000e250000
+<6>[    0.005229] [pid:0,cpu9,swapper/9]GICv3: CPU9: using allocated LPI pending table @0x0000000100200000
+<6>[    0.005246] [pid:0,cpu9,swapper/9]CPU9: Booted secondary processor 0x0000000700 [0x410fd811]
+<6>[    0.005431] [pid:0,cpu10,swapper/10]Detected PIPT I-cache on CPU10
+<6>[    0.005450] [pid:0,cpu10,swapper/10]GICv3: CPU10: found redistributor 800 region 0:0x000000000e290000
+<6>[    0.005457] [pid:0,cpu10,swapper/10]GICv3: CPU10: using allocated LPI pending table @0x0000000100210000
+<6>[    0.005474] [pid:0,cpu10,swapper/10]CPU10: Booted secondary processor 0x0000000800 [0x410fd811]
+<6>[    0.005652] [pid:0,cpu11,swapper/11]Detected PIPT I-cache on CPU11
+<6>[    0.005671] [pid:0,cpu11,swapper/11]GICv3: CPU11: found redistributor 900 region 0:0x000000000e2d0000
+<6>[    0.005679] [pid:0,cpu11,swapper/11]GICv3: CPU11: using allocated LPI pending table @0x0000000100220000
+<6>[    0.005696] [pid:0,cpu11,swapper/11]CPU11: Booted secondary processor 0x0000000900 [0x410fd811]
+<6>[    0.005778] [pid:1,cpu0,swapper/0]smp: Brought up 1 node, 12 CPUs
+<6>[    0.005789] [pid:1,cpu0,swapper/0]SMP: Total of 12 processors activated.
+<6>[    0.005791] [pid:1,cpu0,swapper/0]CPU features: detected: Branch Target Identification
+<6>[    0.005794] [pid:1,cpu0,swapper/0]CPU features: detected: ARMv8.4 Translation Table Level
+<6>[    0.005795] [pid:1,cpu0,swapper/0]CPU features: detected: Data cache clean to the PoU not required for I/D coherence
+<6>[    0.005797] [pid:1,cpu0,swapper/0]CPU features: detected: Common not Private translations
+<6>[    0.005799] [pid:1,cpu0,swapper/0]CPU features: detected: CRC32 instructions
+<6>[    0.005800] [pid:1,cpu0,swapper/0]CPU features: detected: Data independent timing control (DIT)
+<6>[    0.005801] [pid:1,cpu0,swapper/0]CPU features: detected: E0PD
+<6>[    0.005803] [pid:1,cpu0,swapper/0]CPU features: detected: Enhanced Counter Virtualization
+<6>[    0.005804] [pid:1,cpu0,swapper/0]CPU features: detected: Enhanced Counter Virtualization (CNTPOFF)
+<6>[    0.005805] [pid:1,cpu0,swapper/0]CPU features: detected: Enhanced Privileged Access Never
+<6>[    0.005807] [pid:1,cpu0,swapper/0]CPU features: detected: Enhanced Virtualization Traps
+<6>[    0.005808] [pid:1,cpu0,swapper/0]CPU features: detected: Fine Grained Traps
+<6>[    0.005810] [pid:1,cpu0,swapper/0]CPU features: detected: Generic authentication (architected QARMA3 algorithm)
+<6>[    0.005811] [pid:1,cpu0,swapper/0]CPU features: detected: RCpc load-acquire (LDAPR)
+<6>[    0.005812] [pid:1,cpu0,swapper/0]CPU features: detected: LSE atomic instructions
+<6>[    0.005814] [pid:1,cpu0,swapper/0]CPU features: detected: Privileged Access Never
+<6>[    0.005816] [pid:1,cpu0,swapper/0]CPU features: detected: RAS Extension Support
+<6>[    0.005817] [pid:1,cpu0,swapper/0]CPU features: detected: Speculation barrier (SB)
+<6>[    0.005818] [pid:1,cpu0,swapper/0]CPU features: detected: Stage-2 Force Write-Back
+<6>[    0.005819] [pid:1,cpu0,swapper/0]CPU features: detected: TLB range maintenance instructions
+<6>[    0.005820] [pid:1,cpu0,swapper/0]CPU features: detected: WFx with timeout
+<6>[    0.005822] [pid:1,cpu0,swapper/0]CPU features: detected: Speculative Store Bypassing Safe (SSBS)
+<6>[    0.005824] [pid:1,cpu0,swapper/0]CPU features: detected: Scalable Vector Extension
+<6>[    0.005849] [pid:17,cpu0,migration/0]CPU features: detected CPU0: Activity Monitors Unit (AMU)
+<6>[    0.005849] [pid:70,cpu11,migration/11]CPU features: detected CPU11: Activity Monitors Unit (AMU)
+<6>[    0.005849] [pid:65,cpu10,migration/10]CPU features: detected CPU10: Activity Monitors Unit (AMU)
+<6>[    0.005849] [pid:45,cpu6,migration/6]CPU features: detected CPU6: Activity Monitors Unit (AMU)
+<6>[    0.005849] [pid:50,cpu7,migration/7]CPU features: detected CPU7: Activity Monitors Unit (AMU)
+<6>[    0.005849] [pid:20,cpu1,migration/1]CPU features: detected CPU1: Activity Monitors Unit (AMU)
+<6>[    0.005849] [pid:60,cpu9,migration/9]CPU features: detected CPU9: Activity Monitors Unit (AMU)
+<6>[    0.005849] [pid:55,cpu8,migration/8]CPU features: detected CPU8: Activity Monitors Unit (AMU)
+<6>[    0.005852] [pid:25,cpu2,migration/2]CPU features: detected CPU2: Activity Monitors Unit (AMU)
+<6>[    0.005852] [pid:35,cpu4,migration/4]CPU features: detected CPU4: Activity Monitors Unit (AMU)
+<6>[    0.005852] [pid:30,cpu3,migration/3]CPU features: detected CPU3: Activity Monitors Unit (AMU)
+<6>[    0.005852] [pid:40,cpu5,migration/5]CPU features: detected CPU5: Activity Monitors Unit (AMU)
+<6>[    0.005890] [pid:1,cpu0,swapper/0]SVE: maximum available vector length 16 bytes per vector
+<6>[    0.005893] [pid:1,cpu0,swapper/0]SVE: default vector length 16 bytes per vector
+<6>[    0.005897] [pid:1,cpu0,swapper/0]CPU: All CPU(s) started at EL2
+<6>[    0.005898] [pid:1,cpu0,swapper/0]alternatives: applying system-wide alternatives
+<6>[    0.007842] [pid:1,cpu0,swapper/0]devtmpfs: initialized
+<6>[    0.012082] [pid:1,cpu0,swapper/0]clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+<6>[    0.012093] [pid:1,cpu0,swapper/0]futex hash table entries: 4096 (order: 6, 262144 bytes, linear)
+<6>[    0.013706] [pid:1,cpu0,swapper/0]pinctrl core: initialized pinctrl subsystem
+<6>[    0.013907] [pid:1,cpu0,swapper/0]SMBIOS 3.6.0 present.
+<6>[    0.013913] [pid:1,cpu0,swapper/0]DMI: Micro Computer (HK) Tech Limited MS-R1/P1WSB, BIOS 1.0 11/17/2026
+<6>[    0.014060] [pid:1,cpu0,swapper/0]NET: Registered PF_NETLINK/PF_ROUTE protocol family
+<6>[    0.014731] [pid:1,cpu0,swapper/0]DMA: preallocated 4096 KiB GFP_KERNEL pool for atomic allocations
+<6>[    0.014892] [pid:1,cpu0,swapper/0]DMA: preallocated 4096 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+<6>[    0.015049] [pid:1,cpu0,swapper/0]DMA: preallocated 4096 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+<6>[    0.015070] [pid:1,cpu0,swapper/0]audit: initializing netlink subsys (disabled)
+<5>[    0.015141] [pid:78,cpu4,kauditd]audit: type=2000 audit(0.012:1): state=initialized audit_enabled=0 res=1
+<6>[    0.015286] [pid:1,cpu0,swapper/0]thermal_sys: Registered thermal governor 'step_wise'
+<6>[    0.015289] [pid:1,cpu0,swapper/0]thermal_sys: Registered thermal governor 'power_allocator'
+<6>[    0.015302] [pid:1,cpu0,swapper/0]cpuidle: using governor menu
+<6>[    0.015330] [pid:1,cpu0,swapper/0]Detected 1 PCC Subspaces
+<6>[    0.015332] [pid:1,cpu0,swapper/0]Registering PCC driver as Mailbox controller
+<6>[    0.015405] [pid:1,cpu0,swapper/0]hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+<6>[    0.015584] [pid:1,cpu0,swapper/0]ASID allocator initialised with 65536 entries
+<6>[    0.015622] [pid:1,cpu0,swapper/0]acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5
+<6>[    0.015933] [pid:1,cpu0,swapper/0]<dst::hw_bp_manage_init:966> CPU MASK =  fff
+<6>[    0.016412] [pid:1,cpu0,swapper/0]Modules: 2G module region forced by RANDOMIZE_MODULE_REGION_FULL
+<6>[    0.016415] [pid:1,cpu0,swapper/0]Modules: 0 pages in range for non-PLT usage
+<6>[    0.016417] [pid:1,cpu0,swapper/0]Modules: 514256 pages in range for PLT usage
+<6>[    0.016696] [pid:1,cpu0,swapper/0]HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+<6>[    0.016699] [pid:1,cpu0,swapper/0]HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+<6>[    0.016702] [pid:1,cpu0,swapper/0]HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+<6>[    0.016703] [pid:1,cpu0,swapper/0]HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+<6>[    0.016705] [pid:1,cpu0,swapper/0]HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+<6>[    0.016707] [pid:1,cpu0,swapper/0]HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+<6>[    0.016709] [pid:1,cpu0,swapper/0]HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+<6>[    0.016710] [pid:1,cpu0,swapper/0]HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+<6>[    0.017135] [pid:1,cpu0,swapper/0]ACPI: Added _OSI(Module Device)
+<6>[    0.017138] [pid:1,cpu0,swapper/0]ACPI: Added _OSI(Processor Device)
+<6>[    0.017140] [pid:1,cpu0,swapper/0]ACPI: Added _OSI(3.0 _SCP Extensions)
+<6>[    0.017141] [pid:1,cpu0,swapper/0]ACPI: Added _OSI(Processor Aggregator Device)
+<6>[    0.022161] [pid:1,cpu0,swapper/0]ACPI: 3 ACPI AML tables successfully acquired and loaded
+<6>[    0.025504] [pid:1,cpu0,swapper/0]ACPI: Interpreter enabled
+<6>[    0.025515] [pid:1,cpu0,swapper/0]ACPI: PM: Efficient low-power S0 idle declared
+<6>[    0.025518] [pid:1,cpu0,swapper/0]ACPI: PM: (supports S0 S3 S4 S5)
+<6>[    0.025520] [pid:1,cpu0,swapper/0]ACPI: Using GIC for interrupt routing
+<6>[    0.025532] [pid:1,cpu0,swapper/0]ACPI: MCFG table detected, 4 entries
+<6>[    0.025566] [pid:1,cpu0,swapper/0]sdei: SDEIv1.0 (0x0) detected in firmware.
+<6>[    0.030629] [pid:1,cpu0,swapper/0]ACPI: \_SB_.ADSS.ACLK.PPRS: New power resource
+<6>[    0.042940] [pid:1,cpu0,swapper/0]ACPI: \_SB_.VPU0.PPRS: New power resource
+<6>[    0.043059] [pid:1,cpu0,swapper/0]ACPI: \_SB_.VPU0.CRE0.PRS0: New power resource
+<6>[    0.043109] [pid:1,cpu0,swapper/0]ACPI: \_SB_.VPU0.CRE1.PRS1: New power resource
+<6>[    0.043156] [pid:1,cpu0,swapper/0]ACPI: \_SB_.VPU0.CRE2.PRS2: New power resource
+<6>[    0.043203] [pid:1,cpu0,swapper/0]ACPI: \_SB_.VPU0.CRE3.PRS3: New power resource
+<6>[    0.044043] [pid:1,cpu0,swapper/0]ACPI: \_SB_.DPU0.PRS0: New power resource
+<6>[    0.044216] [pid:1,cpu0,swapper/0]ACPI: \_SB_.DPU1.PRS1: New power resource
+<6>[    0.044351] [pid:1,cpu0,swapper/0]ACPI: \_SB_.DPU2.PRS2: New power resource
+<6>[    0.044480] [pid:1,cpu0,swapper/0]ACPI: \_SB_.DPU3.PRS3: New power resource
+<6>[    0.044656] [pid:1,cpu0,swapper/0]ACPI: \_SB_.DPU4.PRS4: New power resource
+<6>[    0.045189] [pid:1,cpu0,swapper/0]ACPI: \_SB_.GPUP.PPRS: New power resource
+<6>[    0.045382] [pid:1,cpu0,swapper/0]ACPI: \_SB_.NPU0.PPRS: New power resource
+<6>[    0.045450] [pid:1,cpu0,swapper/0]ACPI: \_SB_.NPU0.CRE0.PRS0: New power resource
+<6>[    0.045520] [pid:1,cpu0,swapper/0]ACPI: \_SB_.NPU0.CRE1.PRS1: New power resource
+<6>[    0.045590] [pid:1,cpu0,swapper/0]ACPI: \_SB_.NPU0.CRE2.PRS2: New power resource
+<6>[    0.048651] [pid:1,cpu0,swapper/0]ACPI: \_SB_.ISPM.PRS0: New power resource
+<6>[    0.050829] [pid:1,cpu0,swapper/0]<dst::rdr_get_reboot_type:81> 1,type = 0x61
+<6>[    0.051209] [pid:1,cpu0,swapper/0]pstore: Using crash dump compression: deflate
+<6>[    0.051215] [pid:1,cpu0,swapper/0]printk: console [ramoops-1] enabled
+<6>[    0.051357] [pid:1,cpu0,swapper/0]pstore: Registered ramoops as persistent store backend
+<6>[    0.051359] [pid:1,cpu0,swapper/0]ramoops: using 0xa0000@0x83d00000, ecc: 0
+<6>[    0.051664] [pid:1,cpu0,swapper/0]cix_mbox CIXHA001:00: cix_mbox_probe, base ffff800081170000, irq 18, dir 0
+<6>[    0.051736] [pid:1,cpu0,swapper/0]cix_mbox CIXHA001:01: cix_mbox_probe, base ffff800081190000, irq 19, dir 1
+<6>[    0.051855] [pid:1,cpu0,swapper/0]cix_mbox CIXHA001:04: cix_mbox_probe, base ffff8000811b0000, irq 20, dir 1
+<6>[    0.051963] [pid:1,cpu0,swapper/0]cix_mbox CIXHA001:05: cix_mbox_probe, base ffff8000811d0000, irq 21, dir 0
+<6>[    0.052036] [pid:1,cpu0,swapper/0]cix_mbox CIXHA001:06: cix_mbox_probe, base ffff8000811f0000, irq 22, dir 0
+<6>[    0.052120] [pid:1,cpu0,swapper/0]cix_mbox CIXHA001:07: cix_mbox_probe, base ffff800081210000, irq 23, dir 1
+<6>[    0.057583] [pid:1,cpu0,swapper/0]sky1-pinctrl CIXHA016:00: initialized SKY1 pinctrl driver
+<6>[    0.057706] [pid:1,cpu0,swapper/0]sky1-pinctrl CIXHA017:00: initialized SKY1 pinctrl driver
+<6>[    0.061462] [pid:1,cpu0,swapper/0]cix_mbox CIXHA001:00: cix_mbox_startup, base ffff800081170000, irq 18, dir 0, type 1, index 10
+<6>[    0.061479] [pid:1,cpu0,swapper/0]cix_mbox CIXHA001:01: cix_mbox_startup, base ffff800081190000, irq 19, dir 1, type 2, index 9
+<6>[    0.061482] [pid:1,cpu0,swapper/0]cix_se2ap_mbox PRP0001:09: probe success
+<6>[    0.062100] [pid:1,cpu0,swapper/0]iommu: Default domain type: Translated
+<6>[    0.062104] [pid:1,cpu0,swapper/0]iommu: DMA domain TLB invalidation policy: strict mode
+<5>[    0.062188] [pid:1,cpu0,swapper/0]SCSI subsystem initialized
+<7>[    0.062250] [pid:1,cpu1,swapper/0]libata version 3.00 loaded.
+<6>[    0.062307] [pid:1,cpu1,swapper/0]ACPI: bus type USB registered
+<6>[    0.062322] [pid:1,cpu1,swapper/0]usbcore: registered new interface driver usbfs
+<6>[    0.062329] [pid:1,cpu1,swapper/0]usbcore: registered new interface driver hub
+<6>[    0.062342] [pid:1,cpu1,swapper/0]usbcore: registered new device driver usb
+<6>[    0.062459] [pid:1,cpu1,swapper/0]mc: Linux media interface: v0.10
+<6>[    0.062480] [pid:1,cpu1,swapper/0]videodev: Linux video capture interface: v2.00
+<6>[    0.062491] [pid:1,cpu1,swapper/0]pps_core: LinuxPPS API ver. 1 registered
+<6>[    0.062493] [pid:1,cpu1,swapper/0]pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+<6>[    0.062497] [pid:1,cpu1,swapper/0]PTP clock support registered
+<6>[    0.062536] [pid:1,cpu1,swapper/0]EDAC MC: Ver: 3.0.0
+<6>[    0.062659] [pid:1,cpu1,swapper/0]scmi_core: SCMI protocol bus registered
+<6>[    0.063097] [pid:1,cpu1,swapper/0]efivars: Registered efivars operations
+<6>[    0.063217] [pid:1,cpu1,swapper/0]FPGA manager framework
+<6>[    0.063247] [pid:1,cpu1,swapper/0]Advanced Linux Sound Architecture Driver Initialized.
+<6>[    0.063444] [pid:1,cpu1,swapper/0]Bluetooth: Core ver 2.22
+<6>[    0.063454] [pid:1,cpu1,swapper/0]NET: Registered PF_BLUETOOTH protocol family
+<6>[    0.063456] [pid:1,cpu1,swapper/0]Bluetooth: HCI device and connection manager initialized
+<6>[    0.063460] [pid:1,cpu1,swapper/0]Bluetooth: HCI socket layer initialized
+<6>[    0.063463] [pid:1,cpu1,swapper/0]Bluetooth: L2CAP socket layer initialized
+<6>[    0.063468] [pid:1,cpu1,swapper/0]Bluetooth: SCO socket layer initialized
+<6>[    0.063589] [pid:1,cpu2,swapper/0]vgaarb: loaded
+<3>[    0.063671] [pid:1,cpu2,swapper/0]Error: Driver 'sdei' is already registered, aborting...
+<6>[    0.072158] [pid:1,cpu2,swapper/0]DdrException: <dst::ddr_exception_probe:916> send ddr disable msg success
+<6>[    0.073126] [pid:1,cpu2,swapper/0]scmi_core: (SCMI) Created SCMI device 'scmi_dev.1' for protocol 0x10 (__scmi_transport_device_tx_10)
+<6>[    0.073193] [pid:1,cpu2,swapper/0]cix_mbox CIXHA001:06: cix_mbox_startup, base ffff8000811f0000, irq 22, dir 0, type 0, index 8
+<6>[    0.073284] [pid:1,cpu2,swapper/0]scmi_core: (SCMI) Created SCMI device 'scmi_dev.2' for protocol 0x10 (__scmi_transport_device_rx_10)
+<6>[    0.073347] [pid:1,cpu2,swapper/0]cix_mbox CIXHA001:07: cix_mbox_startup, base ffff800081210000, irq 23, dir 1, type 0, index 8
+<6>[    0.073493] [pid:1,cpu2,swapper/0]arm-scmi CIXHA006:00: SCMI Notifications - Core Enabled.
+<6>[    0.073822] [pid:1,cpu2,swapper/0]arm-scmi CIXHA006:00: SCMI Protocol v2.0 'cix:cix' Firmware version 0x20b0000
+<6>[    0.184604] [pid:1,cpu2,swapper/0]scmi_core: (SCMI) Created SCMI device 'scmi_dev.3' for protocol 0x14 (clocks)
+<6>[    0.184778] [pid:1,cpu2,swapper/0]<dst::do_boottime_initcall:99> initcall scmi_driver_init+0x0/0xc0 returned 0 after 111846 usecs
+<6>[    0.185158] [pid:1,cpu2,swapper/0]clocksource: Switched to clocksource arch_sys_counter
+<5>[    0.185518] [pid:1,cpu2,swapper/0]VFS: Disk quotas dquot_6.6.0
+<6>[    0.185562] [pid:1,cpu2,swapper/0]VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+<6>[    0.185798] [pid:1,cpu2,swapper/0]pnp: PnP ACPI init
+<6>[    0.189437] [pid:1,cpu2,swapper/0]system 00:00: [mem 0x20000000-0x2fffffff] could not be reserved
+<6>[    0.197678] [pid:1,cpu2,swapper/0]pnp: PnP ACPI: found 1 devices
+<6>[    0.203961] [pid:1,cpu2,swapper/0]NET: Registered PF_INET protocol family
+<6>[    0.204110] [pid:1,cpu2,swapper/0]IP idents hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+<6>[    0.210240] [pid:1,cpu2,swapper/0]tcp_listen_portaddr_hash hash table entries: 32768 (order: 7, 524288 bytes, linear)
+<6>[    0.210425] [pid:1,cpu2,swapper/0]Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+<6>[    0.210474] [pid:1,cpu2,swapper/0]TCP established hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+<6>[    0.211674] [pid:1,cpu2,swapper/0]TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+<6>[    0.212350] [pid:1,cpu2,swapper/0]TCP: Hash tables configured (established 524288 bind 65536)
+<6>[    0.212431] [pid:1,cpu2,swapper/0]UDP hash table entries: 32768 (order: 8, 1048576 bytes, linear)
+<6>[    0.212970] [pid:1,cpu2,swapper/0]UDP-Lite hash table entries: 32768 (order: 8, 1048576 bytes, linear)
+<6>[    0.213601] [pid:1,cpu2,swapper/0]NET: Registered PF_UNIX/PF_LOCAL protocol family
+<6>[    0.213874] [pid:1,cpu2,swapper/0]RPC: Registered named UNIX socket transport module.
+<6>[    0.213887] [pid:1,cpu2,swapper/0]RPC: Registered udp transport module.
+<6>[    0.213892] [pid:1,cpu2,swapper/0]RPC: Registered tcp transport module.
+<6>[    0.213896] [pid:1,cpu2,swapper/0]RPC: Registered tcp-with-tls transport module.
+<6>[    0.213899] [pid:1,cpu2,swapper/0]RPC: Registered tcp NFSv4.1 backchannel transport module.
+<6>[    0.213911] [pid:1,cpu2,swapper/0]PCI: CLS 0 bytes, default 64
+<6>[    0.213997] [pid:103,cpu9,kworker/u24:3]Trying to unpack rootfs image as initramfs...
+<6>[    0.221289] [pid:1,cpu2,swapper/0]kvm [1]: IPA Size Limit: 40 bits
+<6>[    0.221328] [pid:1,cpu2,swapper/0]kvm [1]: GICv4 support disabled
+<6>[    0.221337] [pid:1,cpu2,swapper/0]kvm [1]: GICv3: no GICV resource entry
+<6>[    0.221343] [pid:1,cpu2,swapper/0]kvm [1]: disabling GICv2 emulation
+<6>[    0.221360] [pid:1,cpu2,swapper/0]kvm [1]: GIC system register CPU interface enabled
+<6>[    0.221378] [pid:1,cpu2,swapper/0]kvm [1]: vgic interrupt IRQ9
+<6>[    0.221421] [pid:1,cpu2,swapper/0]kvm [1]: VHE mode initialized successfully
+<5>[    0.222936] [pid:1,cpu2,swapper/0]Initialise system trusted keyrings
+<6>[    0.223045] [pid:1,cpu2,swapper/0]workingset: timestamp_bits=42 max_order=24 bucket_order=0
+<6>[    0.223477] [pid:1,cpu2,swapper/0]squashfs: version 4.0 (2009/01/31) Phillip Lougher
+<5>[    0.223716] [pid:1,cpu2,swapper/0]NFS: Registering the id_resolver key type
+<5>[    0.223745] [pid:1,cpu2,swapper/0]Key type id_resolver registered
+<5>[    0.223754] [pid:1,cpu2,swapper/0]Key type id_legacy registered
+<6>[    0.223778] [pid:1,cpu2,swapper/0]nfs4filelayout_init: NFSv4 File Layout Driver Registering...
+<6>[    0.223796] [pid:1,cpu2,swapper/0]nfs4flexfilelayout_init: NFSv4 Flexfile Layout Driver Registering...
+<6>[    0.223914] [pid:1,cpu2,swapper/0]fuse: init (API version 7.39)
+<6>[    0.224047] [pid:1,cpu2,swapper/0]9p: Installing v9fs 9p2000 file system support
+<5>[    0.240652] [pid:1,cpu2,swapper/0]Key type asymmetric registered
+<5>[    0.240666] [pid:1,cpu2,swapper/0]Asymmetric key parser 'x509' registered
+<6>[    0.240723] [pid:1,cpu2,swapper/0]Block layer SCSI generic (bsg) driver version 0.4 loaded (major 241)
+<6>[    0.240765] [pid:1,cpu2,swapper/0]io scheduler mq-deadline registered
+<6>[    0.240774] [pid:1,cpu2,swapper/0]io scheduler kyber registered
+<6>[    0.240807] [pid:1,cpu2,swapper/0]io scheduler bfq registered
+<6>[    0.242253] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:00: phy init default mode 03
+<6>[    0.242279] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:00: get phy-status:[0]0
+<6>[    0.242289] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:00: phy reset
+<6>[    0.242801] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:01: phy init default mode 03
+<6>[    0.242825] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:01: get phy-status:[1]0
+<6>[    0.242833] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:01: phy reset
+<6>[    0.243321] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:02: phy init default mode 02
+<6>[    0.243343] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:02: get phy-status:[2]3
+<6>[    0.243568] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:02: set dp phy mode: 19
+<6>[    0.243750] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:03: phy init default mode 01
+<6>[    0.243774] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:03: get phy-status:[3]0
+<6>[    0.243782] [pid:1,cpu2,swapper/0]cix-usbdp-phy CIXH2033:03: phy reset
+<6>[    0.246451] [pid:1,cpu2,swapper/0]cix-pcie-phy CIXH2023:01: nsubnodes = 1, num_lanes = 4
+<6>[    0.246890] [pid:1,cpu2,swapper/0]cix-pcie-phy CIXH2023:02: nsubnodes = 3, num_lanes = 4
+<4>[    0.247755] [pid:1,cpu2,swapper/0]gpio gpiochip0: Static allocation of GPIO base is deprecated, use dynamic allocation.
+<4>[    0.248141] [pid:1,cpu2,swapper/0]gpio gpiochip1: Static allocation of GPIO base is deprecated, use dynamic allocation.
+<4>[    0.248519] [pid:1,cpu2,swapper/0]gpio gpiochip2: Static allocation of GPIO base is deprecated, use dynamic allocation.
+<4>[    0.248890] [pid:1,cpu2,swapper/0]gpio gpiochip3: Static allocation of GPIO base is deprecated, use dynamic allocation.
+<4>[    0.249303] [pid:1,cpu2,swapper/0]gpio gpiochip4: Static allocation of GPIO base is deprecated, use dynamic allocation.
+<4>[    0.249673] [pid:1,cpu2,swapper/0]gpio gpiochip5: Static allocation of GPIO base is deprecated, use dynamic allocation.
+<4>[    0.250108] [pid:1,cpu2,swapper/0]gpio gpiochip6: Static allocation of GPIO base is deprecated, use dynamic allocation.
+<6>[    0.252182] [pid:1,cpu2,swapper/0]sky1-pcie CIXH2020:01: sky1_pcie_probe starting!
+<6>[    0.252292] [pid:1,cpu2,swapper/0]ACPI: Remapped I/O 0x0000000050100000 to [io  0x0000-0xfffff window]
+<6>[    0.252322] [pid:1,cpu2,swapper/0]sky1-pcie CIXH2020:01: no vcc-pcie regulator found
+<6>[    0.252333] [pid:1,cpu2,swapper/0]sky1-pcie CIXH2020:01: no wlan-en regulator found
+<6>[    0.252415] [pid:1,cpu2,swapper/0]sky1-pcie CIXH2020:01: ioremap rcsu, paddr:[mem 0x0a060000-0x0a06ffff], vaddr:ffff800081750000
+<6>[    0.252456] [pid:1,cpu2,swapper/0]sky1-pcie CIXH2020:01: ioremap msg, paddr:[mem 0x50000000-0x500fffff], vaddr:ffff800082c00000
+<6>[    0.254282] [pid:1,cpu2,swapper/0]sky1-pcie CIXH2020:01: ECAM at [mem 0x29000000-0x2bffffff] for [bus 90-af]
+<6>[    0.255318] [pid:1,cpu2,swapper/0]efifb: probing for efifb
+<6>[    0.255369] [pid:1,cpu2,swapper/0]efifb: framebuffer at 0x84800000, using 8100k, total 8100k
+<6>[    0.255380] [pid:1,cpu2,swapper/0]efifb: mode is 1920x1080x32, linelength=7680, pages=1
+<6>[    0.255385] [pid:1,cpu2,swapper/0]efifb: scrolling: redraw
+<6>[    0.255388] [pid:1,cpu2,swapper/0]efifb: Truecolor: size=8:8:8:8, shift=24:16:8:0
+<6>[    0.255670] [pid:1,cpu2,swapper/0]Console: switching to colour frame buffer device 240x67
+<6>[    0.259311] [pid:1,cpu2,swapper/0]fb0: EFI VGA frame buffer device
+<6>[    0.259832] [pid:1,cpu2,swapper/0]input: Power Button as /devices/LNXSYSTM:00/LNXSYBUS:00/PNP0C0C:00/input/input0
+<6>[    0.259956] [pid:1,cpu2,swapper/0]ACPI: button: Power Button [PWRB]
+<6>[    0.269574] [pid:11,cpu0,kworker/u24:0]cix-pcie-phy CIXH2023:01: pcie_phy_common_init end 
+<6>[    0.269989] [pid:11,cpu0,kworker/u24:0]sky1-pcie CIXH2020:01: waiting PHY is ready! retries = 2
+<6>[    0.297213] [pid:1,cpu6,swapper/0]thermal LNXTHERM:00: registered as thermal_zone0
+<6>[    0.297222] [pid:1,cpu6,swapper/0]ACPI: thermal: Thermal Zone [TZB0] (39 C)
+<6>[    0.333211] [pid:1,cpu7,swapper/0]thermal LNXTHERM:01: registered as thermal_zone1
+<6>[    0.333220] [pid:1,cpu7,swapper/0]ACPI: thermal: Thermal Zone [TZB1] (38 C)
+<6>[    0.369200] [pid:1,cpu7,swapper/0]thermal LNXTHERM:02: registered as thermal_zone2
+<6>[    0.369207] [pid:1,cpu7,swapper/0]ACPI: thermal: Thermal Zone [TZM0] (38 C)
+<6>[    0.405208] [pid:1,cpu7,swapper/0]thermal LNXTHERM:03: registered as thermal_zone3
+<6>[    0.405217] [pid:1,cpu7,swapper/0]ACPI: thermal: Thermal Zone [TZM1] (38 C)
+<6>[    0.441198] [pid:1,cpu7,swapper/0]thermal LNXTHERM:04: registered as thermal_zone4
+<6>[    0.441203] [pid:1,cpu7,swapper/0]ACPI: thermal: Thermal Zone [TZGT] (38 C)
+<6>[    0.441269] [pid:1,cpu7,swapper/0]<dst::do_boottime_initcall:99> initcall acpi_thermal_init+0x0/0x90 returned 0 after 177419 usecs
+<4>[    0.441334] [pid:1,cpu7,swapper/0]EINJ: EINJ table not found.
+<6>[    0.441451] [pid:1,cpu7,swapper/0]ACPI GTDT: found 1 SBSA generic Watchdog(s).
+<6>[    0.441895] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 0 offset 0 size 4096 addr 0xffff800101014000
+<6>[    0.441902] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 1 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441904] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 2 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441907] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 3 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441909] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 4 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441911] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 5 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441913] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 6 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441915] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 7 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441918] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 8 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441919] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 9 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441921] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 10 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441923] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 11 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441925] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 12 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441927] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 13 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.441929] [pid:1,cpu7,swapper/0]<dst::rdr_exceptiontrace_probe:194> core 14 offset 4096 size 0 addr 0xffff800101015000
+<6>[    0.442087] [pid:1,cpu7,swapper/0]<dst::regsdump_init:27> cannot find reg-dump-regions in dts!
+<6>[    0.442174] [pid:1,cpu7,swapper/0]<dst::regsdump_debug_info:110> num [0x0]
+<6>[    0.442299] [pid:1,cpu7,swapper/0]logger: <dst::create_log:844> created 128K log 'log_exception'
+<6>[    0.442515] [pid:1,cpu7,swapper/0]<dst::dsm_init:825> [dsm]: called, ret 0
+<6>[    0.442521] [pid:1,cpu7,swapper/0]cix_se2ap_register_rx_cbk, Register functio ID: 0x40000011 successful
+<6>[    0.442588] [pid:1,cpu7,swapper/0]cix_se2ap_register_rx_cbk, Register functio ID: 0x40000001 successful
+<6>[    0.442591] [pid:1,cpu7,swapper/0]cix_se2ap_register_rx_cbk, Register functio ID: 0x40000002 successful
+<6>[    0.442593] [pid:1,cpu7,swapper/0]cix_se2ap_register_rx_cbk, Register functio ID: 0x40000003 successful
+<6>[    0.442595] [pid:1,cpu7,swapper/0]cix-se-pm-crash PRP0001:08: se_crash_probe success
+<6>[    0.443263] [pid:1,cpu7,swapper/0]scmi_core: (SCMI) Created SCMI device 'scmi_dev.4' for protocol 0x13 (perf)
+<6>[    0.443653] [pid:1,cpu7,swapper/0]arm-scmi CIXHA006:00: Cannot configure FC for protocol 13 [MSG_ID:7 / RES_ID:1] - ret:-95. Using regular messaging.
+<6>[    0.443686] [pid:1,cpu7,swapper/0]arm-scmi CIXHA006:00: Cannot configure FC for protocol 13 [MSG_ID:8 / RES_ID:1] - ret:-95. Using regular messaging.
+<6>[    0.444819] [pid:1,cpu7,swapper/0]arm-scmi CIXHA006:00: Cannot configure FC for protocol 13 [MSG_ID:7 / RES_ID:7] - ret:-95. Using regular messaging.
+<6>[    0.444857] [pid:1,cpu7,swapper/0]arm-scmi CIXHA006:00: Cannot configure FC for protocol 13 [MSG_ID:8 / RES_ID:7] - ret:-95. Using regular messaging.
+<6>[    0.445309] [pid:1,cpu7,swapper/0]scmi-perf-domain scmi_dev.4: Initialized 12 performance domains
+<6>[    0.446477] [pid:1,cpu7,swapper/0]Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+<6>[    0.447159] [pid:1,cpu7,swapper/0]Serial: AMBA PL011 UART driver
+<6>[    0.447280] [pid:1,cpu7,swapper/0]ARMH0011:02: ttyAMA0 at MMIO 0x40d0000 (irq = 13, base_baud = 0) is a SBSA
+<6>[    0.447449] [pid:1,cpu7,swapper/0]printk: console [ttyAMA0] enabled
+<6>[    0.447452] [pid:1,cpu7,swapper/0]printk: bootconsole [pl11] disabled
+<6>[    0.448883] [pid:1,cpu6,swapper/0]STM32 USART driver initialized
+<6>[    0.449031] [pid:1,cpu6,swapper/0]ACPI: bus type drm_connector registered
+<6>[    0.456567] [pid:1,cpu6,swapper/0]brd: module loaded
+<6>[    0.459559] [pid:1,cpu7,swapper/0]loop: module loaded
+<3>[    0.460178] [pid:1,cpu7,swapper/0]of_reserved_mem_lookup() returned NULL
+<6>[    0.466929] [pid:1,cpu7,swapper/0]megasas: 07.725.01.00-rc1
+<4>[    0.469180] [pid:1,cpu7,swapper/0]spidev spi-SPT0001:00: do not use this driver in production systems!
+<6>[    0.471061] [pid:1,cpu7,swapper/0]cdns-spi CIXH2001:00: Successfully registered SPI master
+<4>[    0.472134] [pid:1,cpu7,swapper/0]spidev spi-SPT0002:00: do not use this driver in production systems!
+<6>[    0.473992] [pid:1,cpu7,swapper/0]cdns-spi CIXH2001:01: Successfully registered SPI master
+<6>[    0.474597] [pid:1,cpu7,swapper/0]tun: Universal TUN/TAP device driver, 1.6
+<6>[    0.474813] [pid:1,cpu6,swapper/0]hns3: Hisilicon Ethernet Network Driver for Hip08 Family - version
+<6>[    0.474819] [pid:1,cpu6,swapper/0]hns3: Copyright (c) 2017 Huawei Corporation.
+<6>[    0.474842] [pid:1,cpu6,swapper/0]hclge is initializing
+<6>[    0.474890] [pid:1,cpu6,swapper/0]PPP generic driver version 2.4.2
+<6>[    0.474942] [pid:1,cpu6,swapper/0]PPP BSD Compression module registered
+<6>[    0.474947] [pid:1,cpu6,swapper/0]PPP Deflate Compression module registered
+<6>[    0.474960] [pid:1,cpu6,swapper/0]PPP MPPE Compression module registered
+<6>[    0.475226] [pid:1,cpu6,swapper/0]VFIO - User Level meta-driver version: 0.3
+<3>[    0.475524] [pid:1,cpu6,swapper/0]sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usb0
+<3>[    0.484340] [pid:1,cpu6,swapper/0]sky1-pinctrl CIXHA017:00: Pin group cannot be found
+<6>[    0.492263] [pid:1,cpu6,swapper/0]cdnsp-sky1 CIXH2030:00: ---------sky1_usb_clk_disable_all----------
+<6>[    0.492268] [pid:1,cpu6,swapper/0]cdnsp-sky1 CIXH2030:00: ---------sky1_usb_clk_enable_all----------
+<3>[    0.492703] [pid:1,cpu6,swapper/0]sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usb1
+<3>[    0.501519] [pid:1,cpu6,swapper/0]sky1-pinctrl CIXHA017:00: Pin group cannot be found
+<6>[    0.509417] [pid:1,cpu6,swapper/0]cdnsp-sky1 CIXH2030:01: ---------sky1_usb_clk_disable_all----------
+<6>[    0.509421] [pid:1,cpu6,swapper/0]cdnsp-sky1 CIXH2030:01: ---------sky1_usb_clk_enable_all----------
+<3>[    0.509794] [pid:1,cpu6,swapper/0]sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usb2
+<3>[    0.518595] [pid:1,cpu6,swapper/0]sky1-pinctrl CIXHA017:00: Pin group cannot be found
+<6>[    0.526485] [pid:1,cpu6,swapper/0]cdnsp-sky1 CIXH2030:02: ---------sky1_usb_clk_disable_all----------
+<6>[    0.526488] [pid:1,cpu6,swapper/0]cdnsp-sky1 CIXH2030:02: ---------sky1_usb_clk_enable_all----------
+<3>[    0.526873] [pid:1,cpu6,swapper/0]sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usb3
+<3>[    0.535754] [pid:1,cpu10,swapper/0]sky1-pinctrl CIXHA017:00: Pin group cannot be found
+<6>[    0.543795] [pid:1,cpu10,swapper/0]cdnsp-sky1 CIXH2030:03: ---------sky1_usb_clk_disable_all----------
+<6>[    0.543800] [pid:1,cpu10,swapper/0]cdnsp-sky1 CIXH2030:03: ---------sky1_usb_clk_enable_all----------
+<3>[    0.544695] [pid:1,cpu10,swapper/0]sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usb4
+<3>[    0.553620] [pid:1,cpu10,swapper/0]sky1-pinctrl CIXHA017:00: Pin group cannot be found
+<6>[    0.561655] [pid:1,cpu10,swapper/0]cdnsp-sky1 CIXH2030:04: ---------sky1_usb_clk_disable_all----------
+<6>[    0.561660] [pid:1,cpu10,swapper/0]cdnsp-sky1 CIXH2030:04: ---------sky1_usb_clk_enable_all----------
+<3>[    0.562198] [pid:1,cpu0,swapper/0]sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usb5
+<3>[    0.571033] [pid:1,cpu0,swapper/0]sky1-pinctrl CIXHA017:00: Pin group cannot be found
+<6>[    0.578998] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:05: ---------sky1_usb_clk_disable_all----------
+<6>[    0.579002] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:05: ---------sky1_usb_clk_enable_all----------
+<6>[    0.579489] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:06: ---------sky1_usb_clk_disable_all----------
+<6>[    0.579492] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:06: ---------sky1_usb_clk_enable_all----------
+<3>[    0.579835] [pid:1,cpu0,swapper/0]sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usb7
+<3>[    0.588639] [pid:1,cpu0,swapper/0]sky1-pinctrl CIXHA017:00: Pin group cannot be found
+<6>[    0.588643] [pid:11,cpu2,kworker/u24:0]sky1-pcie CIXH2020:01: Link up
+<6>[    0.596512] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:07: ---------sky1_usb_clk_disable_all----------
+<6>[    0.596526] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:07: ---------sky1_usb_clk_enable_all----------
+<6>[    0.596528] [pid:11,cpu2,kworker/u24:0]sky1-pcie CIXH2020:01: ret=0, rc->quirk_retrain_flag = 0 
+<6>[    0.596540] [pid:11,cpu2,kworker/u24:0]sky1-pcie CIXH2020:01: ret=0, rc->quirk_retrain_flag = 0 
+<6>[    0.596709] [pid:11,cpu2,kworker/u24:0]sky1-pcie CIXH2020:01: PCI host bridge to bus 0000:90
+<6>[    0.596724] [pid:11,cpu2,kworker/u24:0]pci_bus 0000:90: root bus resource [io  0x0000-0xfffff window] (bus address [0x50100000-0x501fffff])
+<6>[    0.596735] [pid:11,cpu2,kworker/u24:0]pci_bus 0000:90: root bus resource [mem 0x50200000-0x5fffffff window]
+<6>[    0.596742] [pid:11,cpu2,kworker/u24:0]pci_bus 0000:90: root bus resource [mem 0x1400000000-0x17ffffffff window]
+<6>[    0.596750] [pid:11,cpu2,kworker/u24:0]pci_bus 0000:90: root bus resource [bus 90-af]
+<6>[    0.596789] [pid:11,cpu2,kworker/u24:0]pci 0000:90:00.0: [1f6c:0001] type 01 class 0x060400
+<6>[    0.596812] [pid:11,cpu2,kworker/u24:0]pci 0000:90:00.0: reg 0x38: [mem 0x00000000-0x000fffff pref]
+<3>[    0.597247] [pid:1,cpu0,swapper/0]sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usb8
+<6>[    0.597266] [pid:11,cpu2,kworker/u24:0]pci 0000:90:00.0: supports D1
+<3>[    0.606023] [pid:1,cpu0,swapper/0]sky1-pinctrl CIXHA017:00: Pin group cannot be found
+<6>[    0.606073] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:08: ---------sky1_usb_clk_disable_all----------
+<6>[    0.606087] [pid:11,cpu2,kworker/u24:0]pci 0000:90:00.0: PME# supported from D0 D1 D3hot
+<6>[    0.613901] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:08: ---------sky1_usb_clk_enable_all----------
+<6>[    0.614279] [pid:11,cpu2,kworker/u24:0]pci 0000:91:00.0: [2646:502d] type 00 class 0x010802
+<6>[    0.614306] [pid:11,cpu2,kworker/u24:0]pci 0000:91:00.0: reg 0x10: [mem 0x00000000-0x00003fff 64bit]
+<6>[    0.614340] [pid:11,cpu2,kworker/u24:0]pci 0000:91:00.0: Max Payload Size set to 512 (was 128, max 512)
+<6>[    0.614371] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:09: ---------sky1_usb_clk_disable_all----------
+<6>[    0.614374] [pid:1,cpu0,swapper/0]cdnsp-sky1 CIXH2030:09: ---------sky1_usb_clk_enable_all----------
+<6>[    0.614456] [pid:11,cpu2,kworker/u24:0]pci 0000:91:00.0: PME# supported from D0 D3hot D3cold
+<6>[    0.614688] [pid:11,cpu2,kworker/u24:0]pci 0000:90:00.0: BAR 6: assigned [mem 0x50200000-0x502fffff pref]
+<6>[    0.614703] [pid:11,cpu2,kworker/u24:0]pci 0000:90:00.0: BAR 14: assigned [mem 0x50300000-0x503fffff]
+<6>[    0.614713] [pid:11,cpu2,kworker/u24:0]pci 0000:91:00.0: BAR 0: assigned [mem 0x50300000-0x50303fff 64bit]
+<6>[    0.614728] [pid:11,cpu2,kworker/u24:0]pci 0000:90:00.0: PCI bridge to [bus 91-af]
+<6>[    0.614728] [pid:1,cpu0,swapper/0]<dst::do_boottime_initcall:99> initcall cdnsp_sky1_driver_init+0x0/0x28 returned 0 after 139245 usecs
+<6>[    0.614737] [pid:11,cpu2,kworker/u24:0]pci 0000:90:00.0:   bridge window [mem 0x50300000-0x503fffff]
+<6>[    0.614912] [pid:11,cpu2,kworker/u24:0]pcieport 0000:90:00.0: enabling device (0000 -> 0002)
+<6>[    0.614970] [pid:1,cpu0,swapper/0]usbcore: registered new interface driver usbtest
+<6>[    0.615682] [pid:1,cpu0,swapper/0]i2c_dev: i2c /dev entries driver
+<6>[    0.615761] [pid:1,cpu0,swapper/0]cdns-i2c CIXH200B:00: recovery information incomplete
+<6>[    0.616906] [pid:11,cpu2,kworker/u24:0]pcieport 0000:90:00.0: PME: Signaling with IRQ 122
+<6>[    0.617125] [pid:1,cpu0,swapper/0]cdns-i2c CIXH200B:00: 400 kHz mmio 04010000 irq 36
+<6>[    0.617189] [pid:1,cpu0,swapper/0]cdns-i2c CIXH200B:01: recovery information incomplete
+<6>[    0.617342] [pid:11,cpu2,kworker/u24:0]pcieport 0000:90:00.0: AER: enabled with IRQ 122
+<6>[    0.617825] [pid:11,cpu2,kworker/u24:0]nvme nvme0: pci function 0000:91:00.0
+<6>[    0.617839] [pid:11,cpu2,kworker/u24:0]nvme 0000:91:00.0: enabling device (0000 -> 0002)
+<6>[    0.618587] [pid:1,cpu0,swapper/0]cdns-i2c CIXH200B:01: 100 kHz mmio 04020000 irq 37
+<4>[    0.618658] [pid:1,cpu0,swapper/0]gpio-12 (scl): enforced open drain please flag it properly in DT/ACPI DSDT/board file
+<6>[    0.618898] [pid:1,cpu0,swapper/0]i2c i2c-2: using pinctrl states for GPIO recovery
+<6>[    0.619906] [pid:1,cpu0,swapper/0]cdns-i2c CIXH200B:02: 100 kHz mmio 04030000 irq 38
+<6>[    0.619952] [pid:1,cpu0,swapper/0]cdns-i2c CIXH200B:03: recovery information incomplete
+<4>[    0.620799] [pid:1,cpu0,swapper/0]rtc-rx8900 i2c-RX008900:00: Update was detected
+<6>[    0.624669] [pid:11,cpu2,kworker/u24:0]nvme nvme0: allocated 64 MiB host memory buffer.
+<6>[    0.625311] [pid:1,cpu0,swapper/0]rtc-rx8900 i2c-RX008900:00: registered as rtc0
+<6>[    0.626297] [pid:1,cpu0,swapper/0]rtc-rx8900 i2c-RX008900:00: setting system clock to 2026-12-20T00:41:45 UTC (1797727305)
+<6>[    0.626302] [pid:1,cpu0,swapper/0]rtc-rx8900 i2c-RX008900:00: IRQ 124 supplied
+<6>[    0.642230] [pid:1,cpu10,swapper/0]cdns-i2c CIXH200B:03: 100 kHz mmio 04040000 irq 39
+<6>[    0.642304] [pid:1,cpu10,swapper/0]cdns-i2c CIXH200B:04: recovery information incomplete
+<6>[    0.643537] [pid:1,cpu10,swapper/0]cdns-i2c CIXH200B:04: 100 kHz mmio 04050000 irq 40
+<6>[    0.643600] [pid:1,cpu10,swapper/0]cdns-i2c CIXH200B:05: recovery information incomplete
+<6>[    0.644774] [pid:1,cpu10,swapper/0]cdns-i2c CIXH200B:05: 100 kHz mmio 04060000 irq 41
+<6>[    0.644831] [pid:1,cpu10,swapper/0]cdns-i2c CIXH200B:07: recovery information incomplete
+<3>[    0.645380] [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:00: USB role switch handle is error.
+<3>[    0.653934] [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:00: No switch control for port 
+<6>[    0.662034] [pid:1,cpu10,swapper/0]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+<6>[    0.662037] [pid:1,cpu10,swapper/0]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+<3>[    0.662929] [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:01: USB role switch handle is error.
+<6>[    0.664174] [pid:11,cpu0,kworker/u24:0]nvme nvme0: 12/0/0 default/read/poll queues
+<3>[    0.671448] [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:01: No switch control for port 
+<6>[    0.671451] [pid:1,cpu10,swapper/0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<4>[    0.673642] [pid:102,cpu6,kworker/u24:2]GPT:partition_entry_array_crc32 values don't match: 0xd7cb6317 != 0xab54d286
+<6>[    0.679533] [pid:1,cpu10,swapper/0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+<4>[    0.679569] [pid:102,cpu6,kworker/u24:2]GPT: Use GNU Parted to correct GPT errors.
+<6>[    0.679578] [pid:102,cpu6,kworker/u24:2] nvme0n1: p1 p2
+<6>[    0.679918] [pid:11,cpu0,kworker/u24:0]sky1-pcie CIXH2020:01: sky1_pcie_really_probe end!
+<6>[    0.680490] [pid:1,cpu10,swapper/0]cdns-i2c CIXH200B:07: 100 kHz mmio 04080000 irq 42
+<6>[    0.680568] [pid:1,cpu10,swapper/0]<dst::do_boottime_initcall:99> initcall cdns_i2c_drv_init+0x0/0x28 returned 0 after 64877 usecs
+<5>[    0.680822] [pid:1,cpu10,swapper/0]Marvell M88ALP01 'CAFE' Camera Controller version 2
+<6>[    0.681274] [pid:1,cpu0,swapper/0]sbsa-gwdt sbsa-gwdt.0: Initialized with 10s timeout @ 1000000000 Hz, action=0.
+<6>[    0.681658] [pid:1,cpu0,swapper/0]device-mapper: ioctl: 4.48.0-ioctl (2023-03-01) initialised: dm-devel@redhat.com
+<6>[    0.681985] [pid:1,cpu0,swapper/0]scmi_core: (SCMI) Created SCMI device 'scmi_dev.5' for protocol 0x13 (cpufreq)
+<6>[    0.682241] [pid:1,cpu0,swapper/0]sdhci: Secure Digital Host Controller Interface driver
+<6>[    0.682245] [pid:1,cpu0,swapper/0]sdhci: Copyright(c) Pierre Ossman
+<6>[    0.682369] [pid:1,cpu0,swapper/0]Synopsys Designware Multimedia Card Interface Driver
+<6>[    0.682464] [pid:1,cpu0,swapper/0]sdhci-pltfm: SDHCI platform and OF driver helper
+<6>[    0.683258] [pid:1,cpu0,swapper/0]ledtrig-cpu: registered to indicate activity on CPUs
+<4>[    0.683362] [pid:1,cpu0,swapper/0]pstore: backend 'ramoops' already in use: ignoring 'efi_pstore'
+<6>[    0.683452] [pid:1,cpu0,swapper/0]SMCCC: SOC_ID: ARCH_SOC_ID not implemented, skipping ....
+<6>[    0.683610] [pid:1,cpu0,swapper/0]clocksource: sky1_counter: mask: 0xffffffffffffffff max_cycles: 0x5c40939b5, max_idle_ns: 440795202646 ns
+<6>[    0.683718] [pid:1,cpu0,swapper/0]sky1_timer CIXH1007:00: sky1 gpt timer init done
+<6>[    0.683779] [pid:1,cpu0,swapper/0]hid: raw HID events driver (C) Jiri Kosina
+<6>[    0.683955] [pid:1,cpu0,swapper/0]usbcore: registered new interface driver usbhid
+<6>[    0.683958] [pid:1,cpu0,swapper/0]usbhid: USB HID core driver
+<6>[    0.684051] [pid:1,cpu0,swapper/0]ashmem: initialized
+<6>[    0.685469] [pid:1,cpu0,swapper/0]hw perfevents: enabled with armv8_pmuv3_0 PMU driver, 21 counters available
+<6>[    0.686111] [pid:1,cpu0,swapper/0]hw perfevents: enabled with armv8_pmuv3_1 PMU driver, 7 counters available
+<6>[    0.686451] [pid:1,cpu0,swapper/0]optee: probing for conduit method.
+<6>[    0.686470] [pid:1,cpu0,swapper/0]optee: revision 3.17 (6dc7ab48)
+<6>[    0.686615] [pid:8,cpu0,kworker/0:0]watchdog: Delayed init of the lockup detector failed: -19
+<6>[    0.686618] [pid:8,cpu0,kworker/0:0]watchdog: Hard watchdog permanently disabled
+<6>[    0.686792] [pid:1,cpu0,swapper/0]optee: initialized driver
+<6>[    0.686957] [pid:1,cpu0,swapper/0]usbcore: registered new interface driver snd-usb-audio
+<6>[    0.687168] [pid:1,cpu0,swapper/0]u32 classifier
+<6>[    0.687172] [pid:1,cpu0,swapper/0]    input device check on
+<6>[    0.687174] [pid:1,cpu0,swapper/0]    Actions configured
+<6>[    0.687684] [pid:1,cpu0,swapper/0]xt_time: kernel timezone is -0000
+<6>[    0.687771] [pid:1,cpu0,swapper/0]Initializing XFRM netlink socket
+<6>[    0.687796] [pid:1,cpu0,swapper/0]NET: Registered PF_INET6 protocol family
+<6>[    0.688280] [pid:1,cpu0,swapper/0]Segment Routing with IPv6
+<6>[    0.688287] [pid:1,cpu0,swapper/0]In-situ OAM (IOAM) with IPv6
+<6>[    0.688317] [pid:1,cpu0,swapper/0]mip6: Mobile IPv6
+<6>[    0.688343] [pid:1,cpu0,swapper/0]NET: Registered PF_PACKET protocol family
+<6>[    0.688348] [pid:1,cpu0,swapper/0]NET: Registered PF_KEY protocol family
+<5>[    0.688364] [pid:1,cpu0,swapper/0]Bridge firewalling registered
+<6>[    0.688504] [pid:1,cpu0,swapper/0]Bluetooth: RFCOMM TTY layer initialized
+<6>[    0.688508] [pid:1,cpu0,swapper/0]Bluetooth: RFCOMM socket layer initialized
+<6>[    0.688514] [pid:1,cpu0,swapper/0]Bluetooth: RFCOMM ver 1.11
+<6>[    0.688526] [pid:1,cpu0,swapper/0]Bluetooth: BNEP (Ethernet Emulation) ver 1.3
+<6>[    0.688528] [pid:1,cpu0,swapper/0]Bluetooth: BNEP filters: protocol multicast
+<6>[    0.688531] [pid:1,cpu0,swapper/0]Bluetooth: BNEP socket layer initialized
+<6>[    0.688535] [pid:1,cpu0,swapper/0]Bluetooth: HIDP (Human Interface Emulation) ver 1.2
+<6>[    0.688537] [pid:1,cpu0,swapper/0]Bluetooth: HIDP socket layer initialized
+<6>[    0.688619] [pid:1,cpu0,swapper/0]9pnet: Installing 9P2000 support
+<5>[    0.688640] [pid:1,cpu0,swapper/0]Key type dns_resolver registered
+<6>[    0.691100] [pid:1,cpu0,swapper/0]registered taskstats version 1
+<5>[    0.691193] [pid:1,cpu0,swapper/0]Loading compiled-in X.509 certificates
+<6>[    0.696361] [pid:1,cpu0,swapper/0]<dst::init_plat_sdei_event:70> event100 registered & enabled ...
+<6>[    0.696372] [pid:1,cpu0,swapper/0]<dst::init_plat_sdei_event:70> event255 registered & enabled ...
+<6>[    0.696383] [pid:1,cpu0,swapper/0]<dst::init_idm_sdei_event:104> event200 registered & enabled ...
+<6>[    0.696391] [pid:1,cpu0,swapper/0]<dst::init_idm_sdei_event:104> event201 registered & enabled ...
+<6>[    0.696398] [pid:1,cpu0,swapper/0]<dst::init_idm_sdei_event:104> event202 registered & enabled ...
+<6>[    0.696405] [pid:1,cpu0,swapper/0]<dst::init_idm_sdei_event:104> event203 registered & enabled ...
+<6>[    0.696413] [pid:1,cpu0,swapper/0]<dst::init_idm_sdei_event:104> event204 registered & enabled ...
+<6>[    0.696420] [pid:1,cpu0,swapper/0]<dst::init_idm_sdei_event:104> event205 registered & enabled ...
+<6>[    0.696427] [pid:1,cpu0,swapper/0]<dst::init_idm_sdei_event:104> event206 registered & enabled ...
+<6>[    0.696434] [pid:1,cpu0,swapper/0]<dst::init_idm_sdei_event:104> event207 registered & enabled ...
+<6>[    0.696438] [pid:1,cpu0,swapper/0]<dst::dst_tfa_trace_init:33> phys memory address=0x83094200, size=0x4000
+<6>[    0.696442] [pid:1,cpu0,swapper/0]<dst::register_module_dump_mem_func:136> module_name [tfa]
+<6>[    0.696457] [pid:1,cpu0,swapper/0]<dst::init_sdei_tzc400_event:93> event210 registered & enabled ...
+<6>[    0.696465] [pid:1,cpu0,swapper/0]<dst::init_sdei_tzc400_event:93> event211 registered & enabled ...
+<6>[    0.696473] [pid:1,cpu0,swapper/0]<dst::init_sdei_tzc400_event:93> event212 registered & enabled ...
+<6>[    0.696480] [pid:1,cpu0,swapper/0]<dst::init_sdei_tzc400_event:93> event213 registered & enabled ...
+<6>[    0.696498] [pid:1,cpu0,swapper/0]<dst::dsm_register_client:183> [dsm]: client dsm_pmic_info register success
+<4>[    0.697067] [pid:102,cpu6,kworker/u24:2]vdd_3v3_pcie: IC does not support requested over-current limits
+<4>[    0.697072] [pid:102,cpu6,kworker/u24:2]vdd_3v3_pcie: IC does not support requested over voltage limits
+<4>[    0.697074] [pid:102,cpu6,kworker/u24:2]vdd_3v3_pcie: IC does not support requested under voltage limits
+<4>[    0.697076] [pid:102,cpu6,kworker/u24:2]vdd_3v3_pcie: IC does not support requested temperature limits
+<4>[    0.697237] [pid:77,cpu0,kworker/u24:1]gbe2_power_3v3: IC does not support requested over-current limits
+<4>[    0.697241] [pid:77,cpu0,kworker/u24:1]gbe2_power_3v3: IC does not support requested over voltage limits
+<4>[    0.697243] [pid:77,cpu0,kworker/u24:1]gbe2_power_3v3: IC does not support requested under voltage limits
+<4>[    0.697244] [pid:77,cpu0,kworker/u24:1]gbe2_power_3v3: IC does not support requested temperature limits
+<4>[    0.697483] [pid:77,cpu0,kworker/u24:1]gbe1_power_3v3: IC does not support requested over-current limits
+<4>[    0.697485] [pid:77,cpu0,kworker/u24:1]gbe1_power_3v3: IC does not support requested over voltage limits
+<4>[    0.697487] [pid:77,cpu0,kworker/u24:1]gbe1_power_3v3: IC does not support requested under voltage limits
+<4>[    0.697489] [pid:77,cpu0,kworker/u24:1]gbe1_power_3v3: IC does not support requested temperature limits
+<6>[    0.697693] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:02: sky1_pcie_probe starting!
+<6>[    0.697803] [pid:11,cpu4,kworker/u24:0]ACPI: Remapped I/O 0x0000000040100000 to [io  0x100000-0x1fffff window]
+<6>[    0.697926] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:02: no wlan-en regulator found
+<6>[    0.698041] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:02: ioremap rcsu, paddr:[mem 0x0a060000-0x0a06ffff], vaddr:ffff800083a20000
+<6>[    0.698093] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:02: ioremap msg, paddr:[mem 0x40000000-0x400fffff], vaddr:ffff800083b00000
+<6>[    0.714042] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:02: ECAM at [mem 0x26000000-0x28ffffff] for [bus 60-8f]
+<6>[    0.714777] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:03: sky1_pcie_probe starting!
+<6>[    0.714880] [pid:11,cpu4,kworker/u24:0]ACPI: Remapped I/O 0x0000000038100000 to [io  0x200000-0x2fffff window]
+<6>[    0.715002] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:03: no wlan-en regulator found
+<6>[    0.715109] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:03: ioremap rcsu, paddr:[mem 0x0a060000-0x0a06ffff], vaddr:ffff800083a60000
+<6>[    0.715152] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:03: ioremap msg, paddr:[mem 0x38000000-0x380fffff], vaddr:ffff800083d00000
+<6>[    0.716956] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:03: ECAM at [mem 0x23000000-0x25ffffff] for [bus 30-5f]
+<6>[    0.717677] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:04: sky1_pcie_probe starting!
+<6>[    0.717778] [pid:11,cpu4,kworker/u24:0]ACPI: Remapped I/O 0x0000000030100000 to [io  0x300000-0x3fffff window]
+<6>[    0.717899] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:04: no wlan-en regulator found
+<6>[    0.717993] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:04: ioremap rcsu, paddr:[mem 0x0a060000-0x0a06ffff], vaddr:ffff800083aa0000
+<6>[    0.718035] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:04: ioremap msg, paddr:[mem 0x30000000-0x300fffff], vaddr:ffff800086100000
+<6>[    0.719875] [pid:11,cpu4,kworker/u24:0]sky1-pcie CIXH2020:04: ECAM at [mem 0x20000000-0x22ffffff] for [bus 00-2f]
+<6>[    0.729593] [pid:77,cpu0,kworker/u24:1]cix-pcie-phy CIXH2023:02: pcie_phy_common_init end 
+<6>[    0.730220] [pid:77,cpu0,kworker/u24:1]sky1-pcie CIXH2020:02: waiting PHY is ready! retries = 3
+<6>[    0.842581] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.1.auto: xHCI Host Controller
+<6>[    0.842616] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.1.auto: new USB bus registered, assigned bus number 1
+<6>[    0.842703] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.1.auto: hcc params 0x08007f0d hci version 0x110 quirks 0x0001002020000010
+<6>[    0.842722] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.1.auto: irq 101, io mem 0x090f8000
+<6>[    0.842849] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.1.auto: xHCI Host Controller
+<6>[    0.842862] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.1.auto: new USB bus registered, assigned bus number 2
+<6>[    0.842872] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.1.auto: Host supports USB 3.1 Enhanced SuperSpeed
+<6>[    0.843687] [pid:11,cpu2,kworker/u24:0]hub 1-0:1.0: USB hub found
+<6>[    0.843727] [pid:11,cpu2,kworker/u24:0]hub 1-0:1.0: 1 port detected
+<6>[    0.844030] [pid:11,cpu2,kworker/u24:0]usb usb2: We don't know the algorithms for LPM for this host, disabling LPM.
+<6>[    0.844491] [pid:11,cpu2,kworker/u24:0]hub 2-0:1.0: USB hub found
+<6>[    0.844529] [pid:11,cpu2,kworker/u24:0]hub 2-0:1.0: 1 port detected
+<6>[    0.845513] [pid:11,cpu4,kworker/u24:0]cix-usbdp-phy CIXH2033:03: sky1_udphy_init: typec dir= 0x0
+<6>[    0.845939] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.2.auto: xHCI Host Controller
+<6>[    0.845957] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.2.auto: new USB bus registered, assigned bus number 3
+<6>[    0.846023] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.2.auto: hcc params 0x08007f0d hci version 0x110 quirks 0x0001002020000010
+<6>[    0.846041] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.2.auto: irq 103, io mem 0x09168000
+<6>[    0.846149] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.2.auto: xHCI Host Controller
+<6>[    0.846161] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.2.auto: new USB bus registered, assigned bus number 4
+<6>[    0.846171] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.2.auto: Host supports USB 3.1 Enhanced SuperSpeed
+<6>[    0.846687] [pid:11,cpu2,kworker/u24:0]hub 3-0:1.0: USB hub found
+<6>[    0.846724] [pid:11,cpu2,kworker/u24:0]hub 3-0:1.0: 1 port detected
+<6>[    0.846994] [pid:11,cpu2,kworker/u24:0]usb usb4: We don't know the algorithms for LPM for this host, disabling LPM.
+<6>[    0.847375] [pid:11,cpu2,kworker/u24:0]hub 4-0:1.0: USB hub found
+<6>[    0.847409] [pid:11,cpu2,kworker/u24:0]hub 4-0:1.0: 1 port detected
+<6>[    0.848656] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.3.auto: xHCI Host Controller
+<6>[    0.848671] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.3.auto: new USB bus registered, assigned bus number 5
+<6>[    0.848732] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.3.auto: hcc params 0x08007f0d hci version 0x110 quirks 0x0001002020000010
+<6>[    0.848756] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.3.auto: irq 105, io mem 0x091d8000
+<6>[    0.848859] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.3.auto: xHCI Host Controller
+<6>[    0.848871] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.3.auto: new USB bus registered, assigned bus number 6
+<6>[    0.848881] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.3.auto: Host supports USB 3.1 Enhanced SuperSpeed
+<6>[    0.849339] [pid:11,cpu2,kworker/u24:0]hub 5-0:1.0: USB hub found
+<6>[    0.849375] [pid:11,cpu2,kworker/u24:0]hub 5-0:1.0: 1 port detected
+<6>[    0.849661] [pid:11,cpu2,kworker/u24:0]usb usb6: We don't know the algorithms for LPM for this host, disabling LPM.
+<6>[    0.850050] [pid:11,cpu2,kworker/u24:0]hub 6-0:1.0: USB hub found
+<6>[    0.850085] [pid:11,cpu2,kworker/u24:0]hub 6-0:1.0: 1 port detected
+<6>[    0.851058] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.4.auto: xHCI Host Controller
+<6>[    0.851074] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.4.auto: new USB bus registered, assigned bus number 7
+<6>[    0.851140] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.4.auto: hcc params 0x08007f0d hci version 0x110 quirks 0x0001002020000010
+<6>[    0.851158] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.4.auto: irq 107, io mem 0x091e8000
+<6>[    0.851265] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.4.auto: xHCI Host Controller
+<6>[    0.851277] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.4.auto: new USB bus registered, assigned bus number 8
+<6>[    0.851287] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.4.auto: Host supports USB 3.1 Enhanced SuperSpeed
+<6>[    0.851695] [pid:11,cpu2,kworker/u24:0]hub 7-0:1.0: USB hub found
+<6>[    0.851730] [pid:11,cpu2,kworker/u24:0]hub 7-0:1.0: 1 port detected
+<6>[    0.852002] [pid:11,cpu2,kworker/u24:0]usb usb8: We don't know the algorithms for LPM for this host, disabling LPM.
+<6>[    0.852372] [pid:11,cpu2,kworker/u24:0]hub 8-0:1.0: USB hub found
+<6>[    0.852406] [pid:11,cpu2,kworker/u24:0]hub 8-0:1.0: 1 port detected
+<6>[    0.853493] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.5.auto: xHCI Host Controller
+<6>[    0.853511] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.5.auto: new USB bus registered, assigned bus number 9
+<6>[    0.853566] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.5.auto: USB3 root hub has no ports
+<6>[    0.853576] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.5.auto: hcc params 0x08000f8d hci version 0x110 quirks 0x0001002020000010
+<6>[    0.853590] [pid:11,cpu4,kworker/u24:0]xhci-hcd xhci-hcd.5.auto: irq 109, io mem 0x09268000
+<6>[    0.854108] [pid:11,cpu2,kworker/u24:0]hub 9-0:1.0: USB hub found
+<6>[    0.854143] [pid:11,cpu2,kworker/u24:0]hub 9-0:1.0: 1 port detected
+<6>[    0.855099] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.6.auto: xHCI Host Controller
+<6>[    0.855114] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.6.auto: new USB bus registered, assigned bus number 10
+<6>[    0.855171] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.6.auto: USB3 root hub has no ports
+<6>[    0.855181] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.6.auto: hcc params 0x08000f8d hci version 0x110 quirks 0x0001002020000010
+<6>[    0.855195] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.6.auto: irq 111, io mem 0x09298000
+<6>[    0.855737] [pid:11,cpu2,kworker/u24:0]hub 10-0:1.0: USB hub found
+<6>[    0.855778] [pid:11,cpu2,kworker/u24:0]hub 10-0:1.0: 1 port detected
+<6>[    0.856751] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.7.auto: xHCI Host Controller
+<6>[    0.856767] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.7.auto: new USB bus registered, assigned bus number 11
+<6>[    0.856820] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.7.auto: USB3 root hub has no ports
+<6>[    0.856830] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.7.auto: hcc params 0x08000f8d hci version 0x110 quirks 0x0001002020000010
+<6>[    0.856844] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.7.auto: irq 113, io mem 0x092c8000
+<6>[    0.857420] [pid:11,cpu2,kworker/u24:0]hub 11-0:1.0: USB hub found
+<6>[    0.857455] [pid:11,cpu2,kworker/u24:0]hub 11-0:1.0: 1 port detected
+<6>[    0.858449] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.8.auto: xHCI Host Controller
+<6>[    0.858464] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.8.auto: new USB bus registered, assigned bus number 12
+<6>[    0.858522] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.8.auto: USB3 root hub has no ports
+<6>[    0.858532] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.8.auto: hcc params 0x08000f8d hci version 0x110 quirks 0x0001002020000010
+<6>[    0.858546] [pid:11,cpu2,kworker/u24:0]xhci-hcd xhci-hcd.8.auto: irq 115, io mem 0x092f8000
+<6>[    0.859046] [pid:11,cpu2,kworker/u24:0]hub 12-0:1.0: USB hub found
+<6>[    0.859081] [pid:11,cpu2,kworker/u24:0]hub 12-0:1.0: 1 port detected
+<6>[    0.860813] [pid:11,cpu2,kworker/u24:0]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+<6>[    0.860827] [pid:11,cpu2,kworker/u24:0]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+<6>[    0.860833] [pid:11,cpu2,kworker/u24:0]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+<6>[    0.862300] [pid:11,cpu2,kworker/u24:0]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+<6>[    0.862312] [pid:11,cpu2,kworker/u24:0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+<6>[    0.862318] [pid:11,cpu2,kworker/u24:0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+<6>[    0.862545] [pid:1,cpu0,swapper/0]<dst::do_boottime_initcall:99> initcall deferred_probe_initcall+0x0/0xb4 returned 0 after 166035 usecs
+<6>[    0.863891] [pid:1,cpu0,swapper/0]clk: Disabling unused clocks
+<6>[    0.864086] [pid:1,cpu0,swapper/0]ALSA device list:
+<6>[    0.864090] [pid:1,cpu0,swapper/0]  No soundcards found.
+<3>[    0.873422] [pid:27,cpu2,kworker/2:0]genirq: Flags mismatch irq 125. 00002008 (i2c-CIXH200D:01) vs. 00002008 (i2c-CIXH200D:00)
+<6>[    0.885295] [pid:27,cpu2,kworker/2:0]rts5453h i2c-CIXH200D:01: irq 125 already registerd
+<6>[    1.021445] [2026:12:20 00:41:45][pid:104,cpu0,kworker/u24:4]sky1-pcie CIXH2020:04: waiting PHY is ready! retries = 1
+<6>[    1.045348] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:02: Link up
+<6>[    1.045365] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:02: ret=0, rc->quirk_retrain_flag = 0 
+<6>[    1.045372] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:02: ret=0, rc->quirk_retrain_flag = 0 
+<6>[    1.045524] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:02: PCI host bridge to bus 0000:60
+<6>[    1.045533] [pid:77,cpu9,kworker/u24:1]pci_bus 0000:60: root bus resource [io  0x100000-0x1fffff window] (bus address [0x40100000-0x401fffff])
+<6>[    1.045542] [pid:77,cpu9,kworker/u24:1]pci_bus 0000:60: root bus resource [mem 0x40200000-0x4fffffff window]
+<6>[    1.045548] [pid:77,cpu9,kworker/u24:1]pci_bus 0000:60: root bus resource [mem 0x1000000000-0x13ffffffff window]
+<6>[    1.045555] [pid:77,cpu9,kworker/u24:1]pci_bus 0000:60: root bus resource [bus 60-8f]
+<6>[    1.045582] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0: [1f6c:0001] type 01 class 0x060400
+<6>[    1.045598] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0: reg 0x38: [mem 0x00000000-0x000fffff pref]
+<6>[    1.045674] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0: supports D1
+<6>[    1.045680] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0: PME# supported from D0 D1 D3hot
+<6>[    1.045915] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: [14c3:0616] type 00 class 0x028000
+<6>[    1.045942] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: reg 0x10: [mem 0x00000000-0x000fffff 64bit pref]
+<6>[    1.045958] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: reg 0x18: [mem 0x00000000-0x00007fff 64bit]
+<6>[    1.045990] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: Upstream bridge's Max Payload Size set to 128 (was 512, max 512)
+<6>[    1.045997] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: Max Payload Size set to 128 (was 128, max 128)
+<6>[    1.046090] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: PME# supported from D0 D3hot D3cold
+<6>[    1.046270] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0: BAR 6: assigned [mem 0x40200000-0x402fffff pref]
+<6>[    1.046277] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0: BAR 14: assigned [mem 0x40300000-0x403fffff]
+<6>[    1.046284] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0: BAR 15: assigned [mem 0x1000000000-0x10000fffff 64bit pref]
+<6>[    1.046290] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: BAR 0: assigned [mem 0x1000000000-0x10000fffff 64bit pref]
+<6>[    1.046305] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: BAR 2: assigned [mem 0x40300000-0x40307fff 64bit]
+<6>[    1.046320] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0: PCI bridge to [bus 61-8f]
+<6>[    1.046326] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0:   bridge window [mem 0x40300000-0x403fffff]
+<6>[    1.046332] [pid:77,cpu9,kworker/u24:1]pci 0000:60:00.0:   bridge window [mem 0x1000000000-0x10000fffff 64bit pref]
+<6>[    1.046479] [pid:77,cpu9,kworker/u24:1]pcieport 0000:60:00.0: enabling device (0000 -> 0002)
+<6>[    1.047714] [pid:77,cpu9,kworker/u24:1]pcieport 0000:60:00.0: PME: Signaling with IRQ 141
+<6>[    1.048107] [pid:77,cpu9,kworker/u24:1]pcieport 0000:60:00.0: AER: enabled with IRQ 141
+<6>[    1.048174] [pid:77,cpu9,kworker/u24:1]pci 0000:61:00.0: Disabling L0s
+<6>[    1.048214] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:02: sky1_pcie_really_probe end!
+<6>[    1.117421] [pid:109,cpu3,kworker/3:1]usb 10-1: new full-speed USB device number 2 using xhci-hcd
+<6>[    1.121193] [pid:10,cpu0,kworker/0:1]usb 11-1: new high-speed USB device number 2 using xhci-hcd
+<6>[    1.273754] [pid:109,cpu3,kworker/3:1]input: Logitech USB Receiver as /devices/platform/CIXH2030:07/CIXH2031:07/xhci-hcd.6.auto/usb10/10-1/10-1:1.0/0003:046D:C52B.0001/input/input1
+<6>[    1.334105] [pid:109,cpu3,kworker/3:1]hid-generic 0003:046D:C52B.0001: input,hidraw0: USB HID v1.11 Keyboard [Logitech USB Receiver] on usb-xhci-hcd.6.auto-1/input0
+<6>[    1.337284] [pid:104,cpu10,kworker/u24:4]sky1-pcie CIXH2020:04: Link up
+<6>[    1.337304] [pid:104,cpu10,kworker/u24:4]sky1-pcie CIXH2020:04: ret=0, rc->quirk_retrain_flag = 0 
+<6>[    1.337311] [pid:104,cpu10,kworker/u24:4]sky1-pcie CIXH2020:04: ret=0, rc->quirk_retrain_flag = 0 
+<6>[    1.337492] [pid:104,cpu10,kworker/u24:4]sky1-pcie CIXH2020:04: PCI host bridge to bus 0000:00
+<6>[    1.337501] [pid:104,cpu10,kworker/u24:4]pci_bus 0000:00: root bus resource [io  0x300000-0x3fffff window] (bus address [0x30100000-0x301fffff])
+<6>[    1.337510] [pid:104,cpu10,kworker/u24:4]pci_bus 0000:00: root bus resource [mem 0x30200000-0x37ffffff window]
+<6>[    1.337516] [pid:104,cpu10,kworker/u24:4]pci_bus 0000:00: root bus resource [mem 0x800000000-0xbffffffff window]
+<6>[    1.337522] [pid:104,cpu10,kworker/u24:4]pci_bus 0000:00: root bus resource [bus 00-2f]
+<6>[    1.337552] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0: [1f6c:0001] type 01 class 0x060400
+<6>[    1.337571] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0: reg 0x38: [mem 0x00000000-0x000fffff pref]
+<6>[    1.337666] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0: supports D1
+<6>[    1.337671] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0: PME# supported from D0 D1 D3hot
+<6>[    1.337939] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: [10ec:8127] type 00 class 0x020000
+<6>[    1.337958] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: reg 0x10: [io  0x0000-0x00ff]
+<6>[    1.337979] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: reg 0x18: [mem 0x00000000-0x0003ffff 64bit]
+<6>[    1.337995] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: reg 0x20: [mem 0x00000000-0x00003fff 64bit]
+<6>[    1.338013] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: Max Payload Size set to 512 (was 128, max 512)
+<6>[    1.338109] [pid:109,cpu3,kworker/3:1]input: Logitech USB Receiver Mouse as /devices/platform/CIXH2030:07/CIXH2031:07/xhci-hcd.6.auto/usb10/10-1/10-1:1.1/0003:046D:C52B.0002/input/input2
+<6>[    1.338126] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: supports D1 D2
+<6>[    1.338130] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: PME# supported from D0 D1 D2 D3hot D3cold
+<6>[    1.338389] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0: BAR 6: assigned [mem 0x30200000-0x302fffff pref]
+<6>[    1.338396] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0: BAR 14: assigned [mem 0x30300000-0x303fffff]
+<6>[    1.338401] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0: BAR 13: assigned [io  0x300000-0x300fff]
+<6>[    1.338408] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: BAR 2: assigned [mem 0x30300000-0x3033ffff 64bit]
+<6>[    1.338422] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: BAR 4: assigned [mem 0x30340000-0x30343fff 64bit]
+<6>[    1.338435] [pid:104,cpu10,kworker/u24:4]pci 0000:01:00.0: BAR 0: assigned [io  0x300000-0x3000ff]
+<6>[    1.338441] [pid:109,cpu3,kworker/3:1]input: Logitech USB Receiver Consumer Control as /devices/platform/CIXH2030:07/CIXH2031:07/xhci-hcd.6.auto/usb10/10-1/10-1:1.1/0003:046D:C52B.0002/input/input3
+<6>[    1.338442] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0: PCI bridge to [bus 01-2f]
+<6>[    1.338449] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0:   bridge window [io  0x300000-0x300fff]
+<6>[    1.338455] [pid:104,cpu10,kworker/u24:4]pci 0000:00:00.0:   bridge window [mem 0x30300000-0x303fffff]
+<6>[    1.338601] [pid:104,cpu10,kworker/u24:4]pcieport 0000:00:00.0: enabling device (0000 -> 0003)
+<6>[    1.339879] [pid:104,cpu10,kworker/u24:4]pcieport 0000:00:00.0: PME: Signaling with IRQ 143
+<6>[    1.340335] [pid:104,cpu10,kworker/u24:4]pcieport 0000:00:00.0: AER: enabled with IRQ 143
+<6>[    1.340456] [pid:104,cpu10,kworker/u24:4]sky1-pcie CIXH2020:04: sky1_pcie_really_probe end!
+<6>[    1.341652] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:03: waiting PHY is ready! retries = 1
+<6>[    1.343888] [pid:103,cpu1,kworker/u24:3]Freeing initrd memory: 171476K
+<6>[    1.344101] [pid:1,cpu0,swapper/0]sbsa-uart ARMH0011:02: no DMA platform data
+<6>[    1.344532] [pid:1,cpu0,swapper/0]Freeing unused kernel memory: 5568K
+<6>[    1.377299] [pid:1,cpu0,swapper/0]Run /init as init process
+<7>[    1.377310] [pid:1,cpu0,swapper/0]  with arguments:
+<7>[    1.377312] [pid:1,cpu0,swapper/0]    /init
+<7>[    1.377315] [pid:1,cpu0,swapper/0]    splash
+<7>[    1.377316] [pid:1,cpu0,swapper/0]  with environment:
+<7>[    1.377318] [pid:1,cpu0,swapper/0]    HOME=/
+<7>[    1.377320] [pid:1,cpu0,swapper/0]    TERM=linux
+<7>[    1.377321] [pid:1,cpu0,swapper/0]    BOOT_IMAGE=/Image
+<6>[    1.397637] [pid:109,cpu3,kworker/3:1]input: Logitech USB Receiver System Control as /devices/platform/CIXH2030:07/CIXH2031:07/xhci-hcd.6.auto/usb10/10-1/10-1:1.1/0003:046D:C52B.0002/input/input4
+<6>[    1.397985] [pid:109,cpu3,kworker/3:1]hid-generic 0003:046D:C52B.0002: input,hiddev96,hidraw1: USB HID v1.11 Mouse [Logitech USB Receiver] on usb-xhci-hcd.6.auto-1/input1
+<6>[    1.401293] [pid:109,cpu3,kworker/3:1]hid-generic 0003:046D:C52B.0003: hiddev97,hidraw2: USB HID v1.11 Device [Logitech USB Receiver] on usb-xhci-hcd.6.auto-1/input2
+<6>[    1.476544] [pid:218,cpu8,mount]EXT4-fs (nvme0n1p2): 1 orphan inode deleted
+<6>[    1.476552] [pid:218,cpu8,mount]EXT4-fs (nvme0n1p2): recovery complete
+<6>[    1.479019] [pid:218,cpu8,mount]EXT4-fs (nvme0n1p2): mounted filesystem 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a r/w with ordered data mode. Quota mode: none.
+<6>[    1.489124] [pid:228,cpu7,umount]EXT4-fs (nvme0n1p2): unmounting filesystem 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a.
+<4>[    1.538454] [pid:255,cpu6,partprobe]GPT:partition_entry_array_crc32 values don't match: 0xd7cb6317 != 0xab54d286
+<4>[    1.538464] [pid:255,cpu6,partprobe]GPT: Use GNU Parted to correct GPT errors.
+<6>[    1.538472] [pid:255,cpu6,partprobe] nvme0n1: p1 p2
+<6>[    1.657463] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:03: Link up
+<6>[    1.657479] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:03: ret=0, rc->quirk_retrain_flag = 0 
+<6>[    1.657486] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:03: ret=0, rc->quirk_retrain_flag = 0 
+<6>[    1.657647] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:03: PCI host bridge to bus 0000:30
+<6>[    1.657655] [pid:77,cpu9,kworker/u24:1]pci_bus 0000:30: root bus resource [io  0x200000-0x2fffff window] (bus address [0x38100000-0x381fffff])
+<6>[    1.657664] [pid:77,cpu9,kworker/u24:1]pci_bus 0000:30: root bus resource [mem 0x38200000-0x3fffffff window]
+<6>[    1.657670] [pid:77,cpu9,kworker/u24:1]pci_bus 0000:30: root bus resource [mem 0xc00000000-0xfffffffff window]
+<6>[    1.657676] [pid:77,cpu9,kworker/u24:1]pci_bus 0000:30: root bus resource [bus 30-5f]
+<6>[    1.657707] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0: [1f6c:0001] type 01 class 0x060400
+<6>[    1.657726] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0: reg 0x38: [mem 0x00000000-0x000fffff pref]
+<6>[    1.657824] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0: supports D1
+<6>[    1.657830] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0: PME# supported from D0 D1 D3hot
+<6>[    1.658099] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: [10ec:8127] type 00 class 0x020000
+<6>[    1.658117] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: reg 0x10: [io  0x0000-0x00ff]
+<6>[    1.658139] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: reg 0x18: [mem 0x00000000-0x0003ffff 64bit]
+<6>[    1.658154] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: reg 0x20: [mem 0x00000000-0x00003fff 64bit]
+<6>[    1.658172] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: Max Payload Size set to 512 (was 128, max 512)
+<6>[    1.658287] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: supports D1 D2
+<6>[    1.658291] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: PME# supported from D0 D1 D2 D3hot D3cold
+<6>[    1.658530] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0: BAR 6: assigned [mem 0x38200000-0x382fffff pref]
+<6>[    1.658536] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0: BAR 14: assigned [mem 0x38300000-0x383fffff]
+<6>[    1.658542] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0: BAR 13: assigned [io  0x200000-0x200fff]
+<6>[    1.658549] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: BAR 2: assigned [mem 0x38300000-0x3833ffff 64bit]
+<6>[    1.658562] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: BAR 4: assigned [mem 0x38340000-0x38343fff 64bit]
+<6>[    1.658575] [pid:77,cpu9,kworker/u24:1]pci 0000:31:00.0: BAR 0: assigned [io  0x200000-0x2000ff]
+<6>[    1.658582] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0: PCI bridge to [bus 31-5f]
+<6>[    1.658588] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0:   bridge window [io  0x200000-0x200fff]
+<6>[    1.658594] [pid:77,cpu9,kworker/u24:1]pci 0000:30:00.0:   bridge window [mem 0x38300000-0x383fffff]
+<6>[    1.658762] [pid:77,cpu9,kworker/u24:1]pcieport 0000:30:00.0: enabling device (0000 -> 0003)
+<6>[    1.660040] [pid:77,cpu9,kworker/u24:1]pcieport 0000:30:00.0: PME: Signaling with IRQ 145
+<6>[    1.660416] [pid:77,cpu9,kworker/u24:1]pcieport 0000:30:00.0: AER: enabled with IRQ 145
+<6>[    1.660554] [pid:77,cpu9,kworker/u24:1]sky1-pcie CIXH2020:03: sky1_pcie_really_probe end!
+<6>[    1.784270] [pid:259,cpu2,mount]loop0: detected capacity change from 0 to 1024000
+<4>[    1.800802] [pid:259,cpu2,mount]FAT-fs (loop0): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
+<6>[    2.489784] [2026:12:20 00:41:47][pid:294,cpu9,(udev-worker)]linlondp_platform_probe enter. dev.name=CIXH5010:00
+<6>[    2.489795] [pid:294,cpu9,(udev-worker)]linlondp enable fb is 0
+<6>[    2.489797] [pid:294,cpu9,(udev-worker)]linlondp_platform_probe via acpi.
+<6>[    2.489804] [pid:294,cpu9,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.489824] [pid:294,cpu9,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:00
+<6>[    2.489829] [pid:294,cpu9,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.489859] [pid:294,cpu9,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:00
+<6>[    2.489862] [pid:294,cpu9,(udev-worker)]linlondp_platform_probe end. match=000000006a063ab4
+<6>[    2.490033] [pid:294,cpu9,(udev-worker)][drm] Found ARMCHINA Linlon-D60 version r0p0
+<6>[    2.490120] [pid:294,cpu9,(udev-worker)]linlondp_parse_acpi node.name=pipeline@0
+<6>[    2.490123] [pid:294,cpu9,(udev-worker)]linlondp_parse_acpi pipeId=0, n_pipelines=2
+<6>[    2.490125] [pid:294,cpu9,(udev-worker)]linlondp_parse_acpi node.name=pipeline@1
+<6>[    2.490126] [pid:294,cpu9,(udev-worker)]linlondp_parse_acpi pipeId=1, n_pipelines=2
+<6>[    2.490187] [pid:294,cpu9,(udev-worker)][drm] Pipeline-0: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.490189] [pid:294,cpu9,(udev-worker)][drm]     pipe->fwnode: pipeline@0.
+<6>[    2.490191] [pid:294,cpu9,(udev-worker)][drm]     pipe->fwnode_output_port: port@0.
+<6>[    2.490192] [pid:294,cpu9,(udev-worker)][drm]     output_link[0]: DP00.
+<6>[    2.490195] [pid:294,cpu9,(udev-worker)][drm] Pipeline-1: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.490197] [pid:294,cpu9,(udev-worker)][drm]     pipe->fwnode: pipeline@1.
+<6>[    2.490198] [pid:294,cpu9,(udev-worker)][drm]     pipe->fwnode_output_port: port@1.
+<6>[    2.490200] [pid:294,cpu9,(udev-worker)][drm]     output_link[0]: DP00.
+<6>[    2.490207] [pid:294,cpu9,(udev-worker)][drm] continue without IOMMU support!
+<6>[    2.490284] [pid:294,cpu9,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+<6>[    2.490287] [pid:294,cpu9,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+<6>[    2.490772] [pid:294,cpu9,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+<6>[    2.490815] [pid:294,cpu9,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+<6>[    2.490937] [pid:294,cpu9,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_probe][info]end
+<6>[    2.490942] [pid:294,cpu9,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_drm_init][info]begin
+<6>[    2.491839] [pid:104,cpu4,kworker/u24:4]cix-edp-panel CIXH5040:00: cix_edp_panel_probe, begin
+<4>[    2.491866] [pid:104,cpu4,kworker/u24:4]cix-edp-panel CIXH5040:00: supply power not found, using dummy regulator
+<4>[    2.492165] [pid:104,cpu10,kworker/u24:4]cix-edp-panel CIXH5040:00: Specify missing bus_format
+<4>[    2.492169] [pid:104,cpu10,kworker/u24:4]cix-edp-panel CIXH5040:00: Expected bpc in {6,8} but got: 0
+<6>[    2.492188] [pid:104,cpu10,kworker/u24:4]cix-edp-panel CIXH5040:00: cix_edp_panel_probe, end
+<6>[    2.493039] [pid:294,cpu3,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_edp_phy_register][info]end
+<6>[    2.493323] [pid:306,cpu7,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk0: set rate = 294912000, get rate = 294911999
+<6>[    2.493455] [pid:294,cpu3,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.493527] [pid:306,cpu7,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk1: set rate = 344064000, get rate = 344063999
+<6>[    2.493573] [pid:294,cpu3,(udev-worker)]trilin-dptx-cix CIXH502F:00: succeed register hdcp misc device.
+<6>[    2.493603] [pid:306,cpu7,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk2: set rate = 270950400, get rate = 270950399
+<6>[    2.493672] [pid:306,cpu7,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk3: set rate = 316108800, get rate = 316108799
+<6>[    2.493782] [pid:294,cpu3,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_init_config][info]init hpd high is 0
+<6>[    2.493828] [pid:306,cpu8,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk4: set rate = 800000000, get rate = 800000000
+<6>[    2.493883] [pid:294,cpu3,(udev-worker)]linlondp CIXH5010:00: bound CIXH502F:00 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.493922] [pid:306,cpu10,(udev-worker)]sky1-audss-clk CIXH6061:00: audio_clk5: set rate = 48000000, get rate = 48000000
+<6>[    2.494792] [pid:294,cpu3,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:00 on minor 0
+<6>[    2.497706] [pid:294,cpu2,(udev-worker)]linlondp_platform_probe enter. dev.name=CIXH5010:01
+<6>[    2.497716] [pid:294,cpu2,(udev-worker)]linlondp enable fb is 0
+<6>[    2.497721] [pid:294,cpu2,(udev-worker)]linlondp_platform_probe via acpi.
+<6>[    2.497728] [pid:294,cpu2,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.497808] [pid:294,cpu2,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:01
+<6>[    2.497825] [pid:294,cpu2,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.497942] [pid:294,cpu2,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:01
+<6>[    2.497955] [pid:294,cpu2,(udev-worker)]linlondp_platform_probe end. match=00000000fd99a196
+<6>[    2.498117] [pid:294,cpu2,(udev-worker)][drm] Found ARMCHINA Linlon-D60 version r0p0
+<6>[    2.498228] [pid:294,cpu2,(udev-worker)]linlondp_parse_acpi node.name=pipeline@0
+<6>[    2.498237] [pid:294,cpu2,(udev-worker)]linlondp_parse_acpi pipeId=0, n_pipelines=2
+<6>[    2.498243] [pid:294,cpu2,(udev-worker)]linlondp_parse_acpi node.name=pipeline@1
+<6>[    2.498248] [pid:294,cpu2,(udev-worker)]linlondp_parse_acpi pipeId=1, n_pipelines=2
+<6>[    2.498614] [pid:294,cpu2,(udev-worker)][drm] Pipeline-0: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.498627] [pid:294,cpu2,(udev-worker)][drm]     pipe->fwnode: pipeline@0.
+<6>[    2.498631] [pid:294,cpu2,(udev-worker)][drm]     pipe->fwnode_output_port: port@0.
+<6>[    2.498636] [pid:294,cpu2,(udev-worker)][drm]     output_link[0]: DP01.
+<6>[    2.498643] [pid:294,cpu2,(udev-worker)][drm] Pipeline-1: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.498650] [pid:294,cpu2,(udev-worker)][drm]     pipe->fwnode: pipeline@1.
+<6>[    2.498655] [pid:294,cpu2,(udev-worker)][drm]     pipe->fwnode_output_port: port@1.
+<6>[    2.498659] [pid:294,cpu2,(udev-worker)][drm]     output_link[0]: DP01.
+<6>[    2.498675] [pid:294,cpu2,(udev-worker)][drm] continue without IOMMU support!
+<6>[    2.498775] [pid:294,cpu2,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+<6>[    2.498785] [pid:294,cpu2,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+<6>[    2.499661] [pid:294,cpu4,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+<6>[    2.499712] [pid:294,cpu4,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+<6>[    2.499958] [pid:294,cpu4,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_probe][info]end
+<6>[    2.499969] [pid:294,cpu4,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_drm_init][info]begin
+<6>[    2.502381] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_edp_phy_register][info]end
+<6>[    2.502503] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.502581] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:01: succeed register hdcp misc device.
+<6>[    2.502735] [pid:294,cpu4,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_init_config][info]init hpd high is 0
+<6>[    2.502814] [pid:294,cpu4,(udev-worker)]linlondp CIXH5010:01: bound CIXH502F:01 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.503686] [pid:294,cpu4,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:01 on minor 1
+<6>[    2.506859] [pid:294,cpu4,(udev-worker)]linlondp_platform_probe enter. dev.name=CIXH5010:02
+<6>[    2.506869] [pid:294,cpu4,(udev-worker)]linlondp enable fb is 0
+<6>[    2.506873] [pid:294,cpu4,(udev-worker)]linlondp_platform_probe via acpi.
+<6>[    2.506880] [pid:294,cpu4,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.506893] [pid:294,cpu4,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:02
+<6>[    2.506905] [pid:294,cpu4,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.506917] [pid:294,cpu4,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:02
+<6>[    2.506926] [pid:294,cpu4,(udev-worker)]linlondp_platform_probe end. match=00000000f306544d
+<6>[    2.507079] [pid:294,cpu4,(udev-worker)][drm] Found ARMCHINA Linlon-D60 version r0p0
+<6>[    2.507191] [pid:294,cpu4,(udev-worker)]linlondp_parse_acpi node.name=pipeline@0
+<6>[    2.507199] [pid:294,cpu4,(udev-worker)]linlondp_parse_acpi pipeId=0, n_pipelines=2
+<6>[    2.507205] [pid:294,cpu4,(udev-worker)]linlondp_parse_acpi node.name=pipeline@1
+<6>[    2.507210] [pid:294,cpu4,(udev-worker)]linlondp_parse_acpi pipeId=1, n_pipelines=2
+<6>[    2.507362] [pid:294,cpu4,(udev-worker)][drm] Pipeline-0: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.507373] [pid:294,cpu4,(udev-worker)][drm]     pipe->fwnode: pipeline@0.
+<6>[    2.507379] [pid:294,cpu4,(udev-worker)][drm]     pipe->fwnode_output_port: port@0.
+<6>[    2.507384] [pid:294,cpu4,(udev-worker)][drm]     output_link[0]: DP02.
+<6>[    2.507391] [pid:294,cpu4,(udev-worker)][drm] Pipeline-1: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.507398] [pid:294,cpu4,(udev-worker)][drm]     pipe->fwnode: pipeline@1.
+<6>[    2.507402] [pid:294,cpu4,(udev-worker)][drm]     pipe->fwnode_output_port: port@1.
+<6>[    2.507407] [pid:294,cpu4,(udev-worker)][drm]     output_link[0]: DP02.
+<6>[    2.507421] [pid:294,cpu4,(udev-worker)][drm] continue without IOMMU support!
+<6>[    2.507692] [pid:294,cpu4,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+<6>[    2.507702] [pid:294,cpu4,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+<6>[    2.508540] [pid:294,cpu4,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+<6>[    2.508554] [pid:294,cpu4,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+<6>[    2.508565] [pid:294,cpu4,(udev-worker)]trilin-dptx-cix CIXH502F:02: trilin_dp_probe, edp-panel CIXH5040:00 is found
+<6>[    2.508780] [pid:294,cpu4,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_probe][info]end
+<6>[    2.508790] [pid:294,cpu4,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_drm_init][info]begin
+<4>[    2.511813] [pid:294,cpu3,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_register_phy][warn]no dp_phy
+<6>[    2.511825] [pid:294,cpu3,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_edp_phy_register][info]end
+<6>[    2.511943] [pid:294,cpu3,(udev-worker)]cix-edp-panel CIXH5040:00: cix_edp_panel_prepare, begin
+<6>[    2.514311] [pid:281,cpu11,(udev-worker)]r8127 Ethernet controller driver 11.015.00-NAPI loaded
+<6>[    2.514350] [pid:281,cpu11,(udev-worker)]r8127 0000:01:00.0: enabling device (0000 -> 0003)
+<6>[    2.528530] [pid:281,cpu11,(udev-worker)]r8127: This product is covered by one or more of the following patents: US6,570,884, US6,115,776, and US6,327,625.
+<4>[    2.528605] [pid:281,cpu11,(udev-worker)]r8127  Copyright (C) 2025 Realtek NIC software team <nicfae@realtek.com> 
+<4>[    2.528605]  This program comes with ABSOLUTELY NO WARRANTY; for details, please see <http://www.gnu.org/licenses/>. 
+<4>[    2.528605]  This is free software, and you are welcome to redistribute it under certain conditions; see <http://www.gnu.org/licenses/>. 
+<6>[    2.528968] [pid:281,cpu1,(udev-worker)]r8127 Ethernet controller driver 11.015.00-NAPI loaded
+<6>[    2.529004] [pid:281,cpu1,(udev-worker)]r8127 0000:31:00.0: enabling device (0000 -> 0003)
+<6>[    2.541368] [pid:281,cpu1,(udev-worker)]r8127: This product is covered by one or more of the following patents: US6,570,884, US6,115,776, and US6,327,625.
+<4>[    2.541409] [pid:281,cpu1,(udev-worker)]r8127  Copyright (C) 2025 Realtek NIC software team <nicfae@realtek.com> 
+<4>[    2.541409]  This program comes with ABSOLUTELY NO WARRANTY; for details, please see <http://www.gnu.org/licenses/>. 
+<4>[    2.541409]  This is free software, and you are welcome to redistribute it under certain conditions; see <http://www.gnu.org/licenses/>. 
+<6>[    2.637324] [pid:294,cpu11,(udev-worker)]cix-edp-panel CIXH5040:00: cix_edp_panel_prepare, end
+<6>[    2.697316] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.697735] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:02: succeed register hdcp misc device.
+<6>[    2.699227] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_init_config][info]init hpd high is 0
+<6>[    2.699277] [pid:294,cpu11,(udev-worker)]linlondp CIXH5010:02: bound CIXH502F:02 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.699892] [pid:294,cpu11,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:02 on minor 2
+<6>[    2.700096] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe enter. dev.name=CIXH5010:03
+<6>[    2.700101] [pid:294,cpu11,(udev-worker)]linlondp enable fb is 0
+<6>[    2.700105] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe via acpi.
+<6>[    2.700112] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.700127] [pid:294,cpu11,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:03
+<6>[    2.700134] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.700141] [pid:294,cpu11,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:03
+<6>[    2.700145] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe end. match=00000000bf327f81
+<6>[    2.700309] [pid:294,cpu11,(udev-worker)][drm] Found ARMCHINA Linlon-D60 version r0p0
+<6>[    2.700418] [pid:294,cpu11,(udev-worker)]linlondp_parse_acpi node.name=pipeline@0
+<6>[    2.700423] [pid:294,cpu11,(udev-worker)]linlondp_parse_acpi pipeId=0, n_pipelines=2
+<6>[    2.700427] [pid:294,cpu11,(udev-worker)]linlondp_parse_acpi node.name=pipeline@1
+<6>[    2.700431] [pid:294,cpu11,(udev-worker)]linlondp_parse_acpi pipeId=1, n_pipelines=2
+<6>[    2.700455] [pid:294,cpu11,(udev-worker)][drm] Pipeline-0: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.700461] [pid:294,cpu11,(udev-worker)][drm]     pipe->fwnode: pipeline@0.
+<6>[    2.700464] [pid:294,cpu11,(udev-worker)][drm]     pipe->fwnode_output_port: port@0.
+<6>[    2.700468] [pid:294,cpu11,(udev-worker)][drm]     output_link[0]: DP03.
+<6>[    2.700474] [pid:294,cpu11,(udev-worker)][drm] Pipeline-1: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.700478] [pid:294,cpu11,(udev-worker)][drm]     pipe->fwnode: pipeline@1.
+<6>[    2.700481] [pid:294,cpu11,(udev-worker)][drm]     pipe->fwnode_output_port: port@1.
+<6>[    2.700484] [pid:294,cpu11,(udev-worker)][drm]     output_link[0]: DP03.
+<6>[    2.700500] [pid:294,cpu11,(udev-worker)][drm] continue without IOMMU support!
+<6>[    2.700568] [pid:294,cpu11,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+<6>[    2.700573] [pid:294,cpu11,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+<6>[    2.701532] [pid:294,cpu11,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+<6>[    2.701539] [pid:294,cpu11,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+<6>[    2.701794] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_probe][info]end
+<6>[    2.701801] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_drm_init][info]begin
+<6>[    2.702646] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_edp_phy_register][info]end
+<6>[    2.702784] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.702941] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:03: succeed register hdcp misc device.
+<6>[    2.703370] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_init_config][info]init hpd high is 1
+<6>[    2.703401] [pid:294,cpu11,(udev-worker)]linlondp CIXH5010:03: bound CIXH502F:03 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.703949] [pid:294,cpu11,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:03 on minor 3
+<6>[    2.704251] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe enter. dev.name=CIXH5010:04
+<6>[    2.704257] [pid:294,cpu11,(udev-worker)]linlondp enable fb is 0
+<6>[    2.704260] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe via acpi.
+<6>[    2.704265] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.704276] [pid:294,cpu11,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:04
+<6>[    2.704282] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe enter to add connector.
+<6>[    2.704288] [pid:294,cpu11,(udev-worker)]linlondp_add_acpi_slave. remote.name=CIXH502F:04
+<6>[    2.704292] [pid:294,cpu11,(udev-worker)]linlondp_platform_probe end. match=000000000e64b15b
+<6>[    2.704428] [pid:294,cpu11,(udev-worker)][drm] Found ARMCHINA Linlon-D60 version r0p0
+<6>[    2.704531] [pid:294,cpu11,(udev-worker)]linlondp_parse_acpi node.name=pipeline@0
+<6>[    2.704536] [pid:294,cpu11,(udev-worker)]linlondp_parse_acpi pipeId=0, n_pipelines=2
+<6>[    2.704540] [pid:294,cpu11,(udev-worker)]linlondp_parse_acpi node.name=pipeline@1
+<6>[    2.704543] [pid:294,cpu11,(udev-worker)]linlondp_parse_acpi pipeId=1, n_pipelines=2
+<6>[    2.704562] [pid:294,cpu11,(udev-worker)][drm] Pipeline-0: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.704566] [pid:294,cpu11,(udev-worker)][drm]     pipe->fwnode: pipeline@0.
+<6>[    2.704569] [pid:294,cpu11,(udev-worker)][drm]     pipe->fwnode_output_port: port@0.
+<6>[    2.704572] [pid:294,cpu11,(udev-worker)][drm]     output_link[0]: DP04.
+<6>[    2.704577] [pid:294,cpu11,(udev-worker)][drm] Pipeline-1: n_layers: 4, n_scalers: 2, output: single-link  1 PPC
+<6>[    2.704581] [pid:294,cpu11,(udev-worker)][drm]     pipe->fwnode: pipeline@1.
+<6>[    2.704583] [pid:294,cpu11,(udev-worker)][drm]     pipe->fwnode_output_port: port@1.
+<6>[    2.704586] [pid:294,cpu11,(udev-worker)][drm]     output_link[0]: DP04.
+<6>[    2.704598] [pid:294,cpu11,(udev-worker)][drm] continue without IOMMU support!
+<6>[    2.704654] [pid:294,cpu11,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+<6>[    2.704658] [pid:294,cpu11,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+<6>[    2.706033] [pid:294,cpu11,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+<6>[    2.706045] [pid:294,cpu11,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+<6>[    2.706256] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_probe][info]end
+<6>[    2.706265] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_drm_init][info]begin
+<6>[    2.707200] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_edp_phy_register][info]end
+<6>[    2.707311] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_host_init][info][OK.]
+<6>[    2.707540] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:04: succeed register hdcp misc device.
+<6>[    2.707990] [pid:294,cpu11,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_init_config][info]init hpd high is 0
+<6>[    2.708030] [pid:294,cpu11,(udev-worker)]linlondp CIXH5010:04: bound CIXH502F:04 (ops trilin_dptx_cix_ops [trilin_dpsub])
+<6>[    2.708807] [pid:294,cpu11,(udev-worker)][drm] Initialized linlondp 0.0.0 20230426 for CIXH5010:04 on minor 4
+<6>[    2.708947] [pid:294,cpu11,(udev-worker)]<dst::do_boottime_initcall:99> initcall linlondp_platform_driver_init+0x0/0x1000 [linlon_dp] returned 0 after 221703 usecs
+<6>[    2.713052] [pid:138,cpu0,kworker/0:2]trilin-dptx-cix CIXH502F:03: [drm:trinlin_dp_panel_read_sink_caps][info]vsc=1, vscext=0, vscext_chaining=0 vs=0
+<6>[    2.717507] [pid:138,cpu0,kworker/0:2]trilin-dptx-cix CIXH502F:03: [drm:trinlin_dp_panel_read_sink_caps][info]mst cap 0 rlen=4 max_lanes=4 max_rate=540000 sink_count=1 tps3_supported=1, tps4_supported=1 vrr=1 arr=1
+<6>[    2.717519] [pid:138,cpu0,kworker/0:2]trilin-dptx-cix CIXH502F:03: [MST:trilin_dp_display_mst_init][info]sink doesn't support mst
+<6>[    2.717531] [pid:138,cpu0,kworker/0:2]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+<6>[    2.717571] [pid:138,cpu0,kworker/0:2]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 1
+<6>[    3.040314] [pid:348,cpu0,plymouthd]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_encoder_atomic_mode_set][info]set mode: 2560x1440 241500
+<6>[    3.040333] [pid:348,cpu0,plymouthd]linlondp CIXH5010:03: linlondp_crtc_atomic_enable enter
+<6>[    3.040343] [pid:348,cpu0,plymouthd]linlondp CIXH5010:03: linlondp_crtc_atomic_enable, succeed to enable aclk.
+<6>[    3.040631] [pid:348,cpu0,plymouthd]linlondp CIXH5010:03: linlondp_dev_resume
+<6>[    3.041682] [pid:348,cpu0,plymouthd]linlondp CIXH5010:03: linlondp_crtc_atomic_enable exit
+<6>[    3.041695] [pid:348,cpu0,plymouthd]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_encoder_enable][info]enter
+<6>[    3.043935] [pid:348,cpu0,plymouthd]cix-usbdp-phy CIXH2033:02: sky1_udphy_init: typec dir= 0x0
+<6>[    3.044012] [pid:348,cpu0,plymouthd]cix-usbdp-phy CIXH2033:02: sky1_udphy_init: sky1_udphy_dp_conf
+<6>[    3.044299] [pid:348,cpu0,plymouthd]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_core_on][info]Successly initialize DP phy
+<6>[    3.088590] [pid:348,cpu0,plymouthd]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:2
+<6>[    3.088602] [pid:348,cpu0,plymouthd]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_core_on][info]Trilinear DPTX a0509 with 4 lanes, platform id 0
+<6>[    3.088710] [pid:348,cpu0,plymouthd]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_ctrl_stream_on][info]trilin_dp_encoder_enable stream_id=0, active_stream_cnt:1
+<6>[    3.162804] [pid:364,cpu11,mount]EXT4-fs (nvme0n1p2): mounted filesystem 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a r/w with ordered data mode. Quota mode: none.
+<30>[    3.351482] [pid:1,cpu0,systemd]systemd[1]: RTC configured in localtime, applying delta of 480 minutes to system time.
+<6>[    3.358554] [pid:1,cpu0,systemd]<dst::logmem_add:95> add dmesg log ok, orign size: 195752, cp_size: 195752
+<6>[    3.358581] [pid:1,cpu0,systemd]<dst::logmem_add:95> add console log ok, orign size: 52848, cp_size: 52848
+<6>[    3.375284] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_bootcheck_thread_body:130> ============wait for fs ready start =============
+<6>[    3.375298] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_bootcheck_thread_body:133> ============wait for fs ready e n d =============
+<6>[    3.375302] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_reboot_type:81> 1,type = 0x61
+<6>[    3.375305] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_check_exceptionboot:48> reboot_type = 0x61
+<6>[    3.375307] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_exec_subtype_value:91> 1,type = 0x0
+<3>[    3.375311] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_check_exceptionboot:72 error> ap error:start[0],save done[0]
+<30>[    3.385607] [pid:1,cpu0,systemd]systemd[1]: systemd 252.39-1~deb12u2 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified)
+<30>[    3.385630] [pid:1,cpu0,systemd]systemd[1]: Detected architecture arm64.
+<30>[    3.386659] [pid:1,cpu0,systemd]systemd[1]: Hostname set to <R1>.
+<6>[    3.387325] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_bootcheck_thread_body:143> ap has reboot 1 times
+<6>[    3.387336] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_logpath_init:383> will use last exception datetime:[20261219164128-56692762]
+<6>[    3.387977] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_bootcheck_notify_dump:91> create dump file path:[/var/log/cix/bbox/20261219164128-56692762/]
+<6>[    3.387988] [pid:162,cpu7,bbox_bootcheck]<dst::process_module_dump:284> dump module [AP] start
+<6>[    3.387993] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_ap_dump:135> begin
+<6>[    3.387997] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_ap_dump:136> modid[8100fffe], etype[61], coreid[1], log_path[/var/log/cix/bbox/20261219164128-56692762/]
+<6>[    3.388004] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_ap_dump:147> RDR_MODID_AP_ABNORMAL_REBOOT
+<6>[    3.388041] [pid:162,cpu7,bbox_bootcheck]<dst::pstore_dump_mount:40> pstore mount success!
+<6>[    3.388046] [pid:162,cpu7,bbox_bootcheck]<dst::process_module_dump:287> dump module [AP] end
+<6>[    3.388051] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_bootcheck_notify_dump:99> rdr: notify [0x1] core dump data done
+<4>[    3.427417] [pid:1,cpu0,systemd]systemd[1]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set
+<6>[    3.470987] [pid:162,cpu7,bbox_bootcheck]<dst::bbox_save_cleartext:386> call pfn_cleartext_ops rdr_ap_cleartext_print+0x0/0x2f4
+<6>[    3.491919] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_reboot_type:81> 1,type = 0x61
+<6>[    3.491931] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_exec_subtype_value:91> 1,type = 0x0
+<6>[    3.491939] [pid:162,cpu7,bbox_bootcheck]<dst::bbox_save_cleartext:386> call pfn_cleartext_ops se_cleartext+0x0/0x248
+<6>[    3.491977] [pid:162,cpu7,bbox_bootcheck]<dst::bbox_save_cleartext:386> call pfn_cleartext_ops rdr_exception_trace_cleartext_print+0x0/0x1d4
+<6>[    3.492091] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_exception_type_name:33> exce_type = 0x61
+<6>[    3.492096] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_exception_subtype_name:56> exce_type = 0x61, subtype = 0x0
+<6>[    3.493328] [2026:12:19 16:41:48][pid:162,cpu7,bbox_bootcheck]<dst::bbox_save_cleartext:386> call pfn_cleartext_ops bbox_head_cleartext_print+0x0/0x364
+<6>[    3.495946] [pid:162,cpu7,bbox_bootcheck]<dst::bbox_save_done:547> logpath is [/var/log/cix/bbox/20261219164128-56692762/], step is [256]
+<6>[    3.495976] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_reboot_type:81> 1,type = 0x61
+<6>[    3.495979] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_exec_subtype_value:91> 1,type = 0x0
+<6>[    3.495981] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_exception_subtype_name:56> exce_type = 0x61, subtype = 0x0
+<6>[    3.495983] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_get_exception_type_name:33> exce_type = 0x61
+<6>[    3.498582] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_bootcheck_thread_body:175> saving data done
+<6>[    3.499608] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_logdir_show:197> dir:/var/log/cix/bbox/, size: 3577788
+<6>[    3.499614] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_logdir_show:199> 	-->dir:20261219164128-56692762, size: 581900
+<6>[    3.499616] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_logdir_show:199> 	-->dir:20261219163856-21860090, size: 586302
+<6>[    3.499619] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_logdir_show:199> 	-->dir:20261219163808-94150992, size: 592751
+<6>[    3.499621] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_logdir_show:199> 	-->dir:20261219163647-12220961, size: 588708
+<6>[    3.499623] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_logdir_show:199> 	-->dir:20261219163602-25283660, size: 601541
+<6>[    3.499625] [pid:162,cpu7,bbox_bootcheck]<dst::rdr_logdir_show:199> 	-->dir:20261219163511-63399440, size: 622490
+<28>[    3.530901] [pid:1,cpu0,systemd]systemd[1]: Configuration file /lib/systemd/system/cix-audio-switch.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<27>[    3.531179] [pid:1,cpu0,systemd]systemd[1]: cix-audio-switch.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.
+<28>[    3.544368] [pid:1,cpu0,systemd]systemd[1]: Configuration file /etc/systemd/system/S30tee-supplicant.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<28>[    3.570349] [pid:1,cpu0,systemd]systemd[1]: Configuration file /etc/systemd/system/load-modules.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<28>[    3.572142] [pid:1,cpu0,systemd]systemd[1]: Configuration file /lib/systemd/system/cix_resume_prepare.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<28>[    3.572370] [pid:1,cpu0,systemd]systemd[1]: Configuration file /lib/systemd/system/cix_resume.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+<28>[    3.581487] [pid:1,cpu0,systemd]systemd[1]: cix-audio-switch.service: Cannot add dependency job, ignoring: Unit cix-audio-switch.service has a bad unit file setting.
+<30>[    3.581981] [pid:1,cpu0,systemd]systemd[1]: Queued start job for default target multi-user.target.
+<30>[    3.598043] [pid:1,cpu0,systemd]systemd[1]: Created slice system-getty.slice - Slice /system/getty.
+<30>[    3.598504] [pid:1,cpu0,systemd]systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+<30>[    3.598854] [pid:1,cpu0,systemd]systemd[1]: Created slice system-serial\x2dgetty.slice - Slice /system/serial-getty.
+<30>[    3.599200] [pid:1,cpu0,systemd]systemd[1]: Created slice system-systemd\x2dfsck.slice - Slice /system/systemd-fsck.
+<30>[    3.599517] [pid:1,cpu0,systemd]systemd[1]: Created slice user.slice - User and Session Slice.
+<30>[    3.599641] [pid:1,cpu0,systemd]systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+<30>[    3.599874] [pid:1,cpu0,systemd]systemd[1]: Set up automount proc-sys-fs-binfmt_misc.automount - Arbitrary Executable File Formats File System Automount Point.
+<30>[    3.599940] [pid:1,cpu0,systemd]systemd[1]: Expecting device dev-disk-by\x2duuid-4CD8\x2d2DA5.device - /dev/disk/by-uuid/4CD8-2DA5...
+<30>[    3.599975] [pid:1,cpu0,systemd]systemd[1]: Expecting device dev-disk-by\x2duuid-7899b61b\x2d0aa9\x2d451e\x2d9f27\x2dd7ae244944de.device - /dev/disk/by-uuid/7899b61b-0aa9-451e-9f27-d7ae244944de...
+<30>[    3.600007] [pid:1,cpu0,systemd]systemd[1]: Expecting device dev-ttyAMA0.device - /dev/ttyAMA0...
+<30>[    3.600054] [pid:1,cpu0,systemd]systemd[1]: Reached target integritysetup.target - Local Integrity Protected Volumes.
+<30>[    3.600136] [pid:1,cpu0,systemd]systemd[1]: Reached target slices.target - Slice Units.
+<30>[    3.600181] [pid:1,cpu0,systemd]systemd[1]: Reached target swap.target - Swaps.
+<30>[    3.600221] [pid:1,cpu0,systemd]systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+<30>[    3.600340] [pid:1,cpu0,systemd]systemd[1]: Listening on dm-event.socket - Device-mapper event daemon FIFOs.
+<30>[    3.600507] [pid:1,cpu0,systemd]systemd[1]: Listening on lvm2-lvmpolld.socket - LVM2 poll daemon socket.
+<30>[    3.609581] [pid:1,cpu0,systemd]systemd[1]: Listening on rpcbind.socket - RPCbind Server Activation Socket.
+<30>[    3.610092] [pid:1,cpu0,systemd]systemd[1]: Listening on systemd-fsckd.socket - fsck to fsckd communication Socket.
+<30>[    3.610250] [pid:1,cpu0,systemd]systemd[1]: Listening on systemd-initctl.socket - initctl Compatibility Named Pipe.
+<30>[    3.611031] [pid:1,cpu0,systemd]systemd[1]: Listening on systemd-journald-audit.socket - Journal Audit Socket.
+<30>[    3.611245] [pid:1,cpu0,systemd]systemd[1]: Listening on systemd-journald-dev-log.socket - Journal Socket (/dev/log).
+<30>[    3.611470] [pid:1,cpu0,systemd]systemd[1]: Listening on systemd-journald.socket - Journal Socket.
+<30>[    3.611908] [pid:1,cpu0,systemd]systemd[1]: Listening on systemd-networkd.socket - Network Service Netlink Socket.
+<30>[    3.612346] [pid:1,cpu0,systemd]systemd[1]: Listening on systemd-udevd-control.socket - udev Control Socket.
+<30>[    3.612544] [pid:1,cpu0,systemd]systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+<30>[    3.613695] [pid:1,cpu0,systemd]systemd[1]: Mounting dev-hugepages.mount - Huge Pages File System...
+<30>[    3.614802] [pid:1,cpu0,systemd]systemd[1]: Mounting dev-mqueue.mount - POSIX Message Queue File System...
+<30>[    3.615967] [pid:1,cpu0,systemd]systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+<30>[    3.617162] [pid:1,cpu0,systemd]systemd[1]: Mounting sys-kernel-tracing.mount - Kernel Trace File System...
+<30>[    3.617359] [pid:1,cpu0,systemd]systemd[1]: auth-rpcgss-module.service - Kernel Module supporting RPCSEC_GSS was skipped because of an unmet condition check (ConditionPathExists=/etc/krb5.keytab).
+<30>[    3.617488] [pid:1,cpu0,systemd]systemd[1]: Finished blk-availability.service - Availability of block devices.
+<30>[    3.618926] [pid:1,cpu0,systemd]systemd[1]: Starting cix_resume_prepare.service - mount rootfs rw if no swsuspend...
+<30>[    3.620214] [pid:1,cpu0,systemd]systemd[1]: Starting ifupdown-wait-online.service - Wait for network to be configured by ifupdown...
+<30>[    3.621583] [pid:1,cpu0,systemd]systemd[1]: Starting kmod-static-nodes.service - Create List of Static Device Nodes...
+<30>[    3.622692] [pid:1,cpu0,systemd]systemd[1]: Starting lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+<30>[    3.623808] [pid:1,cpu0,systemd]systemd[1]: Starting modprobe@configfs.service - Load Kernel Module configfs...
+<30>[    3.624981] [pid:1,cpu0,systemd]systemd[1]: Starting modprobe@dm_mod.service - Load Kernel Module dm_mod...
+<30>[    3.626117] [pid:1,cpu0,systemd]systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+<30>[    3.627213] [pid:1,cpu0,systemd]systemd[1]: Starting modprobe@efi_pstore.service - Load Kernel Module efi_pstore...
+<30>[    3.628366] [pid:1,cpu0,systemd]systemd[1]: Starting modprobe@fuse.service - Load Kernel Module fuse...
+<30>[    3.629525] [pid:1,cpu0,systemd]systemd[1]: Starting modprobe@loop.service - Load Kernel Module loop...
+<30>[    3.629774] [pid:1,cpu0,systemd]systemd[1]: systemd-fsck-root.service - File System Check on Root Device was skipped because of an unmet condition check (ConditionPathExists=!/run/initramfs/fsck-root).
+<30>[    3.631606] [pid:1,cpu0,systemd]systemd[1]: Starting systemd-journald.service - Journal Service...
+<30>[    3.633515] [pid:1,cpu0,systemd]systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+<30>[    3.634654] [pid:1,cpu0,systemd]systemd[1]: Starting systemd-network-generator.service - Generate network units from Kernel command line...
+<30>[    3.635751] [pid:1,cpu0,systemd]systemd[1]: Starting systemd-remount-fs.service - Remount Root and Kernel File Systems...
+<30>[    3.636894] [pid:1,cpu0,systemd]systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+<30>[    3.638628] [pid:1,cpu0,systemd]systemd[1]: Mounted dev-hugepages.mount - Huge Pages File System.
+<30>[    3.638969] [pid:1,cpu0,systemd]systemd[1]: Mounted dev-mqueue.mount - POSIX Message Queue File System.
+<30>[    3.639245] [pid:1,cpu0,systemd]systemd[1]: Mounted sys-kernel-debug.mount - Kernel Debug File System.
+<30>[    3.639500] [pid:1,cpu0,systemd]systemd[1]: Mounted sys-kernel-tracing.mount - Kernel Trace File System.
+<30>[    3.639906] [pid:1,cpu0,systemd]systemd[1]: Finished kmod-static-nodes.service - Create List of Static Device Nodes.
+<30>[    3.640421] [pid:1,cpu0,systemd]systemd[1]: modprobe@configfs.service: Deactivated successfully.
+<30>[    3.640592] [pid:1,cpu0,systemd]systemd[1]: Finished modprobe@configfs.service - Load Kernel Module configfs.
+<30>[    3.640952] [pid:1,cpu0,systemd]systemd[1]: modprobe@dm_mod.service: Deactivated successfully.
+<30>[    3.641133] [pid:1,cpu0,systemd]systemd[1]: Finished modprobe@dm_mod.service - Load Kernel Module dm_mod.
+<30>[    3.641526] [pid:1,cpu0,systemd]systemd[1]: modprobe@drm.service: Deactivated successfully.
+<30>[    3.641696] [pid:1,cpu0,systemd]systemd[1]: Finished modprobe@drm.service - Load Kernel Module drm.
+<30>[    3.642037] [pid:1,cpu0,systemd]systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+<30>[    3.642193] [pid:1,cpu0,systemd]systemd[1]: Finished modprobe@efi_pstore.service - Load Kernel Module efi_pstore.
+<30>[    3.642527] [pid:1,cpu0,systemd]systemd[1]: modprobe@fuse.service: Deactivated successfully.
+<30>[    3.642682] [pid:1,cpu0,systemd]systemd[1]: Finished modprobe@fuse.service - Load Kernel Module fuse.
+<30>[    3.643009] [pid:1,cpu0,systemd]systemd[1]: modprobe@loop.service: Deactivated successfully.
+<30>[    3.643166] [pid:1,cpu0,systemd]systemd[1]: Finished modprobe@loop.service - Load Kernel Module loop.
+<30>[    3.643596] [pid:1,cpu0,systemd]systemd[1]: Finished ifupdown-wait-online.service - Wait for network to be configured by ifupdown.
+<30>[    3.644046] [pid:1,cpu0,systemd]systemd[1]: Finished systemd-modules-load.service - Load Kernel Modules.
+<30>[    3.644472] [pid:1,cpu0,systemd]systemd[1]: Finished systemd-network-generator.service - Generate network units from Kernel command line.
+<30>[    3.645939] [pid:1,cpu0,systemd]systemd[1]: Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+<30>[    3.647021] [pid:1,cpu0,systemd]systemd[1]: Mounting sys-kernel-config.mount - Kernel Configuration File System...
+<30>[    3.647226] [pid:1,cpu0,systemd]systemd[1]: systemd-repart.service - Repartition Root Disk was skipped because no trigger condition checks were met.
+<30>[    3.648347] [pid:1,cpu0,systemd]systemd[1]: Starting systemd-sysctl.service - Apply Kernel Variables...
+<30>[    3.653078] [pid:1,cpu0,systemd]systemd[1]: Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+<30>[    3.654126] [pid:1,cpu0,systemd]systemd[1]: Mounted sys-kernel-config.mount - Kernel Configuration File System.
+<30>[    3.657500] [pid:1,cpu0,systemd]systemd[1]: Finished systemd-sysctl.service - Apply Kernel Variables.
+<6>[    3.693544] [pid:433,cpu7,mount]EXT4-fs (nvme0n1p2): re-mounted 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a r/w. Quota mode: none.
+<30>[    3.695523] [pid:1,cpu1,systemd]systemd[1]: Finished systemd-remount-fs.service - Remount Root and Kernel File Systems.
+<30>[    3.695842] [pid:1,cpu1,systemd]systemd[1]: systemd-firstboot.service - First Boot Wizard was skipped because of an unmet condition check (ConditionFirstBoot=yes).
+<30>[    3.721694] [pid:1,cpu7,systemd]systemd[1]: Starting systemd-pstore.service - Platform Persistent Storage Archival...
+<30>[    3.723167] [pid:1,cpu7,systemd]systemd[1]: Starting systemd-random-seed.service - Load/Save Random Seed...
+<30>[    3.724446] [pid:1,cpu7,systemd]systemd[1]: Starting systemd-sysusers.service - Create System Users...
+<30>[    3.724835] [pid:1,cpu7,systemd]systemd[1]: Started systemd-journald.service - Journal Service.
+<46>[    3.750709] [pid:416,cpu1,systemd-journal]systemd-journald[416]: Received client request to flush runtime journal.
+<6>[    3.777714] [pid:444,cpu4,mount]EXT4-fs (nvme0n1p2): re-mounted 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a r/w. Quota mode: none.
+<6>[    3.913465] [pid:484,cpu6,(udev-worker)]r8127 0000:31:00.0 enp49s0: renamed from eth1
+<6>[    3.952823] [pid:482,cpu1,(udev-worker)]arm-dma350 CIXHA014:00: initialized
+<6>[    3.981296] [pid:470,cpu1,(udev-worker)]r8127 0000:01:00.0 enp1s0: renamed from eth0
+<4>[    3.985568] [pid:104,cpu0,kworker/u24:4]rt5682s i2c-RTL5682:00: Using default DAI clk names: rt5682-dai-wclk, rt5682-dai-bclk
+<4>[    3.985652] [pid:104,cpu0,kworker/u24:4]rt5682s i2c-RTL5682:00: supply AVDD not found, using dummy regulator
+<4>[    3.985695] [pid:104,cpu0,kworker/u24:4]rt5682s i2c-RTL5682:00: supply MICVDD not found, using dummy regulator
+<4>[    3.985708] [pid:104,cpu0,kworker/u24:4]rt5682s i2c-RTL5682:00: supply DBVDD not found, using dummy regulator
+<4>[    3.985720] [pid:104,cpu0,kworker/u24:4]rt5682s i2c-RTL5682:00: supply LDO1-IN not found, using dummy regulator
+<4>[    3.994748] [pid:455,cpu8,(udev-worker)]memory_group_manager: loading out-of-tree module taints kernel.
+<6>[    3.995533] [pid:455,cpu11,(udev-worker)]physical-memory-group-manager CIXHA013:00: Memory group manager probed successfully
+<6>[    4.017250] [pid:482,cpu5,(udev-worker)]arm-dma350 CIXH1006:00: initialized
+<3>[    4.023758] [pid:472,cpu6,(udev-worker)]sky1-pinctrl CIXHA016:00: does not have pin group pinctrl_substrate_i2s5_dbg
+<6>[    4.029234] [pid:466,cpu9,(udev-worker)]cix-dsp-rproc CIXH6000:00: wdg irq registered
+<6>[    4.029392] [pid:482,cpu2,(udev-worker)]<dst::do_boottime_initcall:99> initcall arm_dma350_driver_init+0x0/0x1000 [arm_dma350] returned 0 after 89069 usecs
+<6>[    4.034559] [pid:466,cpu11,(udev-worker)]remoteproc remoteproc0: cix-dsp-rproc is available
+<3>[    4.034909] [pid:472,cpu6,(udev-worker)]sky1-pinctrl CIXHA016:00: Pin group cannot be found
+<6>[    4.038064] [pid:465,cpu4,(udev-worker)]armchina CIXH4000:00: sky1_npu_probe: NPU core num is 3
+<6>[    4.038361] [pid:483,cpu11,(udev-worker)]sky1-asoc-card CIXH6070:00: dp[0]:cpu[CIXH6011:02][i2s-mc-aif1] codec[hdmi-audio-codec.9.auto][i2s-hifi] platform[CIXH6011:02]
+<6>[    4.039895] [pid:483,cpu11,(udev-worker)]sky1-asoc-card CIXH6070:00: dp[1]:cpu[CIXH6011:03][i2s-mc-aif1] codec[hdmi-audio-codec.10.auto][i2s-hifi] platform[CIXH6011:03]
+<3>[    4.041308] [pid:104,cpu9,kworker/u24:4]rt5682s i2c-RTL5682:00: Device with ID register 0 is not rt5682s
+<6>[    4.042829] [pid:483,cpu2,(udev-worker)]sky1-asoc-card CIXH6070:00: dp[3]:cpu[CIXH6011:05][i2s-mc-aif1] codec[hdmi-audio-codec.12.auto][i2s-hifi] platform[CIXH6011:05]
+<6>[    4.043183] [pid:476,cpu2,(udev-worker)]simple_protected_memory_allocator CIXHA012:00: Protected memory allocator probed successfully
+<6>[    4.043193] [pid:476,cpu2,(udev-worker)]simple_protected_memory_allocator CIXHA012:00: Protected memory region: base=000000008c1eb643 num pages=4096
+<6>[    4.043828] [pid:472,cpu6,(udev-worker)]cdns-i2s-mc CIXH6011:02: I2S-MC driver probed
+<6>[    4.056453] [pid:465,cpu5,(udev-worker)]armchina CIXH4000:00: AIPU KMD (v5.10.0) probe start...
+<6>[    4.056817] [pid:465,cpu5,(udev-worker)]armchina CIXH4000:00: GM policy is shared
+<6>[    4.056830] [pid:465,cpu5,(udev-worker)]armchina CIXH4000:00: AIPU is not behind an IOMMU
+<6>[    4.056838] [pid:465,cpu5,(udev-worker)]armchina CIXH4000:00: driver mem management is disabled
+<6>[    4.056934] [pid:465,cpu5,(udev-worker)]armchina CIXH4000:00: AIPU detected: zhouyi-v3
+<6>[    4.057186] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: ############# ZHOUYI V3 AIPU #############
+<6>[    4.057191] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: # Maximum Partition Count: 1
+<6>[    4.057194] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: # Maximum Command Pool Count: 1
+<6>[    4.057196] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: # Enabled Partition Count: 1
+<6>[    4.057199] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: # Enabled Cluster Count: 1
+<6>[    4.057201] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: #
+<6>[    4.057202] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: # -- Partition #0
+<6>[    4.057204] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: # Cluster Count: 1
+<6>[    4.057206] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: # Core Count per Cluster: 3
+<6>[    4.057208] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: # TEC Count per Core: 4
+<6>[    4.057209] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: ##########################################
+<3>[    4.057213] [pid:465,cpu6,(udev-worker)]armchina CIXH4000:00: sky1_npu_probe: armchina_aipu_probe done
+<6>[    4.062842] [pid:103,cpu8,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[0]:cpu[CIXH6011:02][i2s-mc-aif1] codec[hdmi-audio-codec.9.auto][i2s-hifi] platform[CIXH6011:02]
+<6>[    4.066545] [pid:47,cpu6,kworker/6:0]armchina CIXH4000:00: configure cluster #0 done: en_core_cnt 0 (0x1014)
+<6>[    4.067508] [pid:103,cpu7,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[1]:cpu[CIXH6011:03][i2s-mc-aif1] codec[hdmi-audio-codec.10.auto][i2s-hifi] platform[CIXH6011:03]
+<6>[    4.068008] [pid:103,cpu4,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[3]:cpu[CIXH6011:05][i2s-mc-aif1] codec[hdmi-audio-codec.12.auto][i2s-hifi] platform[CIXH6011:05]
+<3>[    4.069651] [pid:472,cpu11,(udev-worker)]sky1-pinctrl CIXHA016:00: does not have pin group pinctrl_substrate_i2s6_dbg
+<6>[    4.074260] [pid:465,cpu6,(udev-worker)]<dst::do_boottime_initcall:99> initcall aipu_platform_driver_init+0x0/0x1000 [aipu] returned 0 after 76229 usecs
+<3>[    4.080323] [pid:472,cpu11,(udev-worker)]sky1-pinctrl CIXHA016:00: Pin group cannot be found
+<6>[    4.089485] [pid:472,cpu6,(udev-worker)]cdns-i2s-mc CIXH6011:03: I2S-MC driver probed
+<6>[    4.090537] [pid:103,cpu6,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[0]:cpu[CIXH6011:02][i2s-mc-aif1] codec[hdmi-audio-codec.9.auto][i2s-hifi] platform[CIXH6011:02]
+<6>[    4.091538] [pid:103,cpu6,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[1]:cpu[CIXH6011:03][i2s-mc-aif1] codec[hdmi-audio-codec.10.auto][i2s-hifi] platform[CIXH6011:03]
+<6>[    4.092352] [pid:103,cpu0,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[3]:cpu[CIXH6011:05][i2s-mc-aif1] codec[hdmi-audio-codec.12.auto][i2s-hifi] platform[CIXH6011:05]
+<3>[    4.098729] [pid:472,cpu7,(udev-worker)]sky1-pinctrl CIXHA016:00: does not have pin group pinctrl_substrate_i2s8_dbg
+<6>[    4.104435] [pid:103,cpu10,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[0]:cpu[CIXH6011:02][i2s-mc-aif1] codec[hdmi-audio-codec.9.auto][i2s-hifi] platform[CIXH6011:02]
+<3>[    4.109508] [pid:472,cpu7,(udev-worker)]sky1-pinctrl CIXHA016:00: Pin group cannot be found
+<6>[    4.110383] [pid:103,cpu11,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[1]:cpu[CIXH6011:03][i2s-mc-aif1] codec[hdmi-audio-codec.10.auto][i2s-hifi] platform[CIXH6011:03]
+<6>[    4.118261] [pid:472,cpu9,(udev-worker)]cdns-i2s-mc CIXH6011:05: I2S-MC driver probed
+<6>[    4.120770] [pid:103,cpu5,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[3]:cpu[CIXH6011:05][i2s-mc-aif1] codec[hdmi-audio-codec.12.auto][i2s-hifi] platform[CIXH6011:05]
+<6>[    4.121282] [pid:138,cpu0,kworker/0:2]cix-ipbloq-hda CIXH6020:00: chipset global capabilities = 0x4403
+<5>[    4.123656] [pid:483,cpu8,(udev-worker)]cfg80211: Loading compiled-in X.509 certificates for regulatory database
+<6>[    4.124839] [pid:138,cpu0,kworker/0:2]cix-ipbloq-hda CIXH6020:00: codec detection mask = 0x1
+<5>[    4.127997] [pid:483,cpu10,(udev-worker)]Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+<5>[    4.128148] [pid:483,cpu10,(udev-worker)]Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+<6>[    4.130134] [pid:472,cpu10,(udev-worker)]<dst::do_boottime_initcall:99> initcall cdns_i2s_mc_driver_init+0x0/0x1000 [snd_soc_cdns_i2s_mc] returned 0 after 112436 usecs
+<6>[    4.130380] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: Kernel DDK version r53p0-00eac0
+<6>[    4.130460] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: GPU metrics tracepoint support enabled
+<6>[    4.130662] [pid:67,cpu10,kworker/10:0]cfg80211: loaded regulatory.db is malformed or signature is missing/invalid
+<6>[    4.131595] [pid:104,cpu3,kworker/u24:4]mali CIXH5000:00: sky1_gpu_attach_pd
+<6>[    4.134653] [pid:103,cpu7,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[0]:cpu[CIXH6011:02][i2s-mc-aif1] codec[hdmi-audio-codec.9.auto][i2s-hifi] platform[CIXH6011:02]
+<6>[    4.134856] [pid:103,cpu6,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[1]:cpu[CIXH6011:03][i2s-mc-aif1] codec[hdmi-audio-codec.10.auto][i2s-hifi] platform[CIXH6011:03]
+<6>[    4.134872] [pid:103,cpu6,kworker/u24:3]sky1-asoc-card CIXH6070:00: dp[3]:cpu[CIXH6011:05][i2s-mc-aif1] codec[hdmi-audio-codec.12.auto][i2s-hifi] platform[CIXH6011:05]
+<6>[    4.143663] [pid:104,cpu10,kworker/u24:4]mali CIXH5000:00: core mask after harvesting 0x550555
+<6>[    4.143809] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: Register LUT 000c0000 initialized for GPU arch 0x000c0807
+<5>[    4.143829] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: r0p0 status 8 not found in HW issues table;
+<5>[    4.143832] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: falling back to closest match: r0p0 status 0
+<5>[    4.143834] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: Execution proceeding normally with fallback match
+<6>[    4.143836] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: GPU identified as 0x0 arch 12.8.7 r0p0 status 0
+<4>[    4.143978] [pid:103,cpu2,kworker/u24:3]hdmi-audio-codec hdmi-audio-codec.10.auto: ASoC: sink widget TX overwritten
+<4>[    4.143997] [pid:103,cpu2,kworker/u24:3]hdmi-audio-codec hdmi-audio-codec.10.auto: ASoC: source widget RX overwritten
+<4>[    4.144011] [pid:103,cpu2,kworker/u24:3]hdmi-audio-codec hdmi-audio-codec.12.auto: ASoC: sink widget TX overwritten
+<4>[    4.144019] [pid:103,cpu2,kworker/u24:3]hdmi-audio-codec hdmi-audio-codec.12.auto: ASoC: source widget I2S Playback overwritten
+<4>[    4.144026] [pid:103,cpu2,kworker/u24:3]hdmi-audio-codec hdmi-audio-codec.12.auto: ASoC: sink widget TX overwritten
+<4>[    4.144033] [pid:103,cpu2,kworker/u24:3]hdmi-audio-codec hdmi-audio-codec.12.auto: ASoC: source widget RX overwritten
+<4>[    4.144040] [pid:103,cpu2,kworker/u24:3]hdmi-audio-codec hdmi-audio-codec.12.auto: ASoC: sink widget Capture overwritten
+<4>[    4.144046] [pid:103,cpu2,kworker/u24:3]hdmi-audio-codec hdmi-audio-codec.12.auto: ASoC: source widget RX overwritten
+<6>[    4.144087] [pid:103,cpu2,kworker/u24:3]sky1-asoc-card CIXH6070:00: codec component hdmi-audio-codec.9.auto
+<4>[    4.144786] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: CSF_FIRMWARE_TIMEOUT is capped from 6000ms to 4500ms
+<4>[    4.144792] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: CSF_PM_TIMEOUT is capped from 5000ms to 4500ms
+<4>[    4.144794] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: CSF_GPU_RESET_TIMEOUT is capped from 62000ms to 4500ms
+<4>[    4.144796] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: CSF_GPU_SUSPEND_TIMEOUT is capped from 31000ms to 4500ms
+<4>[    4.144799] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: CSF_FIRMWARE_PING_TIMEOUT is capped from 6000ms to 4500ms
+<4>[    4.144802] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: KCPU_FENCE_SIGNAL_TIMEOUT is capped from 10000ms to 4500ms
+<4>[    4.144804] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: KBASE_PRFCNT_ACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+<4>[    4.144806] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: KBASE_AS_INACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+<4>[    4.144808] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: IPA_INACTIVE_TIMEOUT is capped from 10000ms to 4500ms
+<4>[    4.144810] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: CSF_FIRMWARE_STOP_TIMEOUT is capped from 120000ms to 4500ms
+<6>[    4.145933] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x2 r0x3 w0x2
+<6>[    4.145938] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x4 r0x3 w0x2
+<6>[    4.145940] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x10 r0x2 w0x2
+<6>[    4.145942] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x11 r0x2 w0x3
+<6>[    4.145944] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x12 r0x2 w0x5
+<6>[    4.145946] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x15 r0x2 w0x3
+<6>[    4.145948] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x16 r0x2 w0x5
+<6>[    4.145949] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x18 r0x2 w0x2
+<6>[    4.145951] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: pbha.int_id_override 0x1c r0x2 w0x3
+<6>[    4.145955] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: No priority control manager is configured
+<6>[    4.145958] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: Large page allocation set to false after hardware feature check
+<6>[    4.148192] [pid:104,cpu11,kworker/u24:4]mali CIXH5000:00: Memory group manager successfully loaded
+<6>[    4.149017] [pid:104,cpu10,kworker/u24:4]mali CIXH5000:00: Protected memory allocator successfully loaded
+<6>[    4.150316] [pid:103,cpu10,kworker/u24:3]sky1-asoc-card CIXH6070:00: codec component hdmi-audio-codec.10.auto
+<6>[    4.152862] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: init perf opp[0] freq = 72000000 real_freq =350000000 core_mask = 0x110000
+<6>[    4.152888] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: init perf opp[1] freq = 216000000 real_freq =350000000 core_mask = 0x555
+<6>[    4.152907] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: init perf opp[2] freq = 350000000 real_freq =350000000 core_mask = 0x550555
+<6>[    4.152927] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: init perf opp[3] freq = 600000000 real_freq =600000000 core_mask = 0x550555
+<6>[    4.152949] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: init perf opp[4] freq = 800000000 real_freq =800000000 core_mask = 0x550555
+<6>[    4.152969] [pid:104,cpu0,kworker/u24:4]mali CIXH5000:00: init perf opp[5] freq = 1000000000 real_freq =1000000000 core_mask = 0x550555
+<4>[    4.153067] [pid:104,cpu9,kworker/u24:4]Error -19 getting thermal zone 'tzgt', not yet ready?
+<3>[    4.153073] [pid:104,cpu9,kworker/u24:4]mali CIXH5000:00: recalculation of power model mali-simple-power-model returned error -517
+<3>[    4.165062] [pid:104,cpu9,kworker/u24:4]mali CIXH5000:00: IPA initialization failed
+<6>[    4.165338] [pid:103,cpu11,kworker/u24:3]sky1-asoc-card CIXH6070:00: codec component hdmi-audio-codec.12.auto
+<3>[    4.172903] [pid:104,cpu9,kworker/u24:4]mali CIXH5000:00: Continuing without devfreq
+<6>[    4.199942] [pid:103,cpu6,kworker/u24:3]input: cix,sky1 HDMI/DP,pcm=0 as /devices/platform/CIXH6070:00/sound/card1/input6
+<6>[    4.209983] [pid:104,cpu8,kworker/u24:4]mali CIXH5000:00: * MALI kbase_mmap_min_addr compiled to CONFIG_LSM_MMAP_MIN_ADDR, no runtime update possible! *
+<6>[    4.209990] [pid:104,cpu8,kworker/u24:4]mali CIXH5000:00: Probed as mali0
+<6>[    4.211941] [pid:103,cpu11,kworker/u24:3]input: cix,sky1 HDMI/DP,pcm=1 as /devices/platform/CIXH6070:00/sound/card1/input7
+<6>[    4.212101] [pid:103,cpu0,kworker/u24:3]input: cix,sky1 HDMI/DP,pcm=2 as /devices/platform/CIXH6070:00/sound/card1/input8
+<1>[    4.217188] [pid:562,cpu9,kworker/u25:1]Unable to handle kernel NULL pointer dereference at virtual address 0000000000000010
+<1>[    4.228425] [pid:562,cpu9,kworker/u25:1]Mem abort info:
+<1>[    4.228426] [pid:562,cpu9,kworker/u25:1]  ESR = 0x0000000096000004
+<1>[    4.228428] [pid:562,cpu9,kworker/u25:1]  EC = 0x25: DABT (current EL), IL = 32 bits
+<1>[    4.228430] [pid:562,cpu9,kworker/u25:1]  SET = 0, FnV = 0
+<1>[    4.228431] [pid:562,cpu9,kworker/u25:1]  EA = 0, S1PTW = 0
+<1>[    4.228432] [pid:562,cpu9,kworker/u25:1]  FSC = 0x04: level 0 translation fault
+<1>[    4.228434] [pid:562,cpu9,kworker/u25:1]Data abort info:
+<1>[    4.228435] [pid:562,cpu9,kworker/u25:1]  ISV = 0, ISS = 0x00000004, ISS2 = 0x00000000
+<6>[    4.248551] [pid:540,cpu8,modprobe]snd_hda_codec_realtek hdaudioC0D0: autoconfig for ALC269VC: line_outs=1 (0x15/0x0/0x0/0x0/0x0) type:hp
+<1>[    4.253200] [pid:562,cpu9,kworker/u25:1]  CM = 0, WnR = 0, TnD = 0, TagAccess = 0
+<6>[    4.258801] [pid:540,cpu8,modprobe]snd_hda_codec_realtek hdaudioC0D0:    speaker_outs=0 (0x0/0x0/0x0/0x0/0x0)
+<1>[    4.265939] [pid:562,cpu9,kworker/u25:1]  GCS = 0, Overlay = 0, DirtyBit = 0, Xs = 0
+<1>[    4.265941] [pid:562,cpu9,kworker/u25:1]user pgtable: 4k pages, 48-bit VAs, pgdp=00000007e9dce000
+<1>[    4.265943] [pid:562,cpu9,kworker/u25:1][0000000000000010] pgd=0000000000000000
+<6>[    4.271246] [pid:540,cpu8,modprobe]snd_hda_codec_realtek hdaudioC0D0:    hp_outs=0 (0x0/0x0/0x0/0x0/0x0)
+<6>[    4.271249] [pid:540,cpu8,modprobe]snd_hda_codec_realtek hdaudioC0D0:    mono: mono_out=0x0
+<4>[    4.279155] [pid:562,cpu9,kworker/u25:1], p4d=0000000000000000
+<0>[    4.279160] [pid:562,cpu9,kworker/u25:1]Internal error: Oops: 0000000096000004 [#1] PREEMPT SMP
+<4>[    4.279163] [pid:562,cpu9,kworker/u25:1]Modules linked in:
+<6>[    4.291496] [pid:540,cpu8,modprobe]snd_hda_codec_realtek hdaudioC0D0:    inputs:
+<4>[    4.298960] [pid:562,cpu9,kworker/u25:1] snd_hda_codec_realtek(+) snd_hda_codec_generic ledtrig_audio snd_soc_hdmi_codec cfg80211 mali_kbase(O)
+<6>[    4.308869] [pid:540,cpu8,modprobe]snd_hda_codec_realtek hdaudioC0D0:      Mic=0x18
+<4>[    4.316591] [pid:562,cpu9,kworker/u25:1] snd_hda_cix_ipbloq snd_hda_codec protected_memory_allocator(O) snd_hda_core cix_dsp_rproc snd_soc_sky1_sound_card
+<6>[    4.329948] [pid:540,cpu8,modprobe]<dst::do_boottime_initcall:99> initcall realtek_driver_init+0x0/0x1000 [snd_hda_codec_realtek] returned 0 after 81910 usecs
+<4>[    4.332747] [pid:562,cpu9,kworker/u25:1] snd_soc_cdns_i2s_mc aipu(O) memory_group_manager(O) snd_soc_rt5682s arm_dma350
+<6>[    4.343057] [pid:138,cpu0,kworker/0:2]input: cix-ipbloq-hda Mic as /devices/platform/CIXH6020:00/sound/card0/input9
+<4>[    4.350551] [pid:562,cpu9,kworker/u25:1] r8127 reset_sky1_audss clk_sky1_audss trilin_dpsub pwm_bl drm_display_helper linlon_dp
+<4>[    4.350560] [pid:562,cpu9,kworker/u25:1]CPU: 9 PID: 562 Comm: kworker/u25:1 Tainted: G S         O       6.6.10-cix-build-generic #2
+<6>[    4.356431] [pid:138,cpu0,kworker/0:2]input: cix-ipbloq-hda Headphone as /devices/platform/CIXH6020:00/sound/card0/input10
+<4>[    4.365061] [pid:562,cpu9,kworker/u25:1]Hardware name: Micro Computer (HK) Tech Limited MS-R1/P1WSB, BIOS 1.0 11/17/2026
+<4>[    4.365064] [pid:562,cpu9,kworker/u25:1]Workqueue: sky1_power_wq sky1_power_model_work_handler [mali_kbase]
+<6>[    4.370601] [pid:138,cpu0,kworker/0:2]cix-ipbloq-hda CIXH6020:00: cix ipbloq hda probed
+<4>[    4.377922] [pid:562,cpu9,kworker/u25:1]
+<4>[    4.377923] [pid:562,cpu9,kworker/u25:1]pstate: 03400009 (nzcv daif +PAN -UAO +TCO +DIT -SSBS BTYPE=--)
+<4>[    4.377926] [pid:562,cpu9,kworker/u25:1]pc : kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]
+<4>[    4.532615] [2026:12:19 16:41:49][pid:562,cpu9,kworker/u25:1]lr : kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]
+<4>[    4.532654] [pid:562,cpu9,kworker/u25:1]sp : ffff800081053ce0
+<4>[    4.532655] [pid:562,cpu9,kworker/u25:1]x29: ffff800081053ce0 x28: 0000000000000000 x27: 0000000000000000
+<4>[    4.532659] [pid:562,cpu9,kworker/u25:1]x26: 0000000000000000 x25: ffff51ecf46901c0 x24: ffff51ecc21ec205
+<4>[    4.532662] [pid:562,cpu9,kworker/u25:1]x23: ffff800081003ab8 x22: 0000000000000000 x21: 000000003b9aca00
+<4>[    4.532664] [pid:562,cpu9,kworker/u25:1]x20: ffff800081053da4 x19: ffff800081001000 x18: 0000000000000000
+<4>[    4.532667] [pid:562,cpu9,kworker/u25:1]x17: ffff848aee783000 x16: ffffcde908f0a200 x15: 0000000000000000
+<4>[    4.532670] [pid:562,cpu9,kworker/u25:1]x14: 0000000000005b62 x13: 0000000000000031 x12: 3a3532752f72656b
+<4>[    4.532673] [pid:562,cpu9,kworker/u25:1]x11: 726f776b00000232 x10: d85691ba4be1d01d x9 : 848c2080fc1bf42f
+<4>[    4.606314] [pid:562,cpu9,kworker/u25:1]x8 : ffff51ed19aa8ea8 x7 : ffff51ecf4690200 x6 : 0000000000000018
+<4>[    4.606317] [pid:562,cpu9,kworker/u25:1]x5 : 00000071775f7265 x4 : 20c49ba5e353f7cf x3 : ffff51ed19aa8000
+<4>[    4.606320] [pid:562,cpu9,kworker/u25:1]x2 : ffff800081003000 x1 : ffff51ed19aa8000 x0 : 0000000100000000
+<4>[    4.606323] [pid:562,cpu9,kworker/u25:1]
+<4>[    4.606323] PC: 0xffffcde8d1ec2138:
+<4>[    4.606324] [pid:562,cpu9,kworker/u25:1]20b8  97fe93bf 72001c1f 540001a1 52800000 d5384101 f94047e3 f9423c22 eb020063
+<4>[    4.606330] [pid:562,cpu9,kworker/u25:1]20d8  d2800002 54001701 a94153f3 a9425bf5 a8c97bfd d50323bf d65f03c0 d2855700
+<4>[    4.606336] [pid:562,cpu9,kworker/u25:1]20f8  f9001bf7 8b000277 aa1703e0 9400072d 91400a62 aa0003e1 3960c040 35000060
+<4>[    4.606342] [pid:562,cpu9,kworker/u25:1]2118  3961d040 34001280 f9543276 396a2040 35000040 3920c05f aa1703e0 940008ad
+<4>[    4.606347] [pid:562,cpu9,kworker/u25:1]2138  f9400ac2 910133e1 aa1603e0 f9401042 d63f0040 34000160 f9543262 eb16005f
+<4>[    4.606353] [pid:562,cpu9,kworker/u25:1]2158  54001260 d503201f f9400843 aa0203e0 910133e1 f9401062 d63f0040 35001180
+<4>[    4.606358] [pid:562,cpu9,kworker/u25:1]2178  9101c3e4 aa1503e1 910163e3 910103e2 aa1303e0 f90023ff 97fed1b4 b941ba64
+<4>[    4.606364] [pid:562,cpu9,kworker/u25:1]2198  340010c4 d29ef9e1 9101c3e3 f2bc6a61 8b244c60 f2d374a1 f2e41881 d503201f
+<4>[    4.606369] [pid:562,cpu9,kworker/u25:1]
+<4>[    4.606369] LR: 0xffffcde8d1ec2138:
+<4>[    4.606370] [pid:562,cpu9,kworker/u25:1]20b8  97fe93bf 72001c1f 540001a1 52800000 d5384101 f94047e3 f9423c22 eb020063
+<4>[    4.606376] [pid:562,cpu9,kworker/u25:1]20d8  d2800002 54001701 a94153f3 a9425bf5 a8c97bfd d50323bf d65f03c0 d2855700
+<4>[    4.606381] [pid:562,cpu9,kworker/u25:1]20f8  f9001bf7 8b000277 aa1703e0 9400072d 91400a62 aa0003e1 3960c040 35000060
+<4>[    4.606386] [pid:562,cpu9,kworker/u25:1]2118  3961d040 34001280 f9543276 396a2040 35000040 3920c05f aa1703e0 940008ad
+<4>[    4.606392] [pid:562,cpu9,kworker/u25:1]2138  f9400ac2 910133e1 aa1603e0 f9401042 d63f0040 34000160 f9543262 eb16005f
+<4>[    4.606398] [pid:562,cpu9,kworker/u25:1]2158  54001260 d503201f f9400843 aa0203e0 910133e1 f9401062 d63f0040 35001180
+<4>[    4.606404] [pid:562,cpu9,kworker/u25:1]2178  9101c3e4 aa1503e1 910163e3 910103e2 aa1303e0 f90023ff 97fed1b4 b941ba64
+<4>[    4.807684] [pid:562,cpu9,kworker/u25:1]2198  340010c4 d29ef9e1 9101c3e3 f2bc6a61 8b244c60 f2d374a1 f2e41881 d503201f
+<4>[    4.807689] [pid:562,cpu9,kworker/u25:1]
+<4>[    4.807689] SP: 0xffff800081053ce0:
+<4>[    4.807690] [pid:562,cpu9,kworker/u25:1]3c60  00000000 00000000 00000000 00000000 00000000 00000000 81053ce0 ffff8000
+<4>[    4.807695] [pid:562,cpu9,kworker/u25:1]3c80  d1ec2138 ffffcde8 81053ce0 ffff8000 d1ec2138 ffffcde8 03400009 00000000
+<4>[    4.807701] [pid:562,cpu9,kworker/u25:1]3ca0  19aa8000 ffff51ed cd8c2d00 ffff51ec 19aa8000 ffff51ed 09820008 ffffcde9
+<4>[    4.807706] [pid:562,cpu9,kworker/u25:1]3cc0  81053ce0 ffff8000 d1ec2138 ffffcde8 81001000 ffff8000 00000000 00000000
+<4>[    4.807712] [pid:562,cpu9,kworker/u25:1]3ce0  81053d70 ffff8000 d1e948c4 acaacde8 81001000 ffff8000 00000059 00000000
+<4>[    4.807717] [pid:562,cpu9,kworker/u25:1]3d00  81003838 ffff8000 19ba0000 ffff51ed 81001128 ffff8000 cd8c2d00 ffff51ec
+<4>[    4.807723] [pid:562,cpu9,kworker/u25:1]3d20  19aa8000 ffff51ed 09820008 00000000 00000000 00000000 00000000 00000000
+<4>[    4.807729] [pid:562,cpu9,kworker/u25:1]3d40  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    4.910456] [pid:562,cpu9,kworker/u25:1]
+<4>[    4.910456] X1: 0xffff51ed19aa8000:
+<4>[    4.910457] [pid:562,cpu9,kworker/u25:1]7f80  00011372 00136303 523b0300 04000000 00011362 01138216 13630300 04000000
+<4>[    4.910463] [pid:562,cpu9,kworker/u25:1]7fa0  00011377 0fd30820 0113a902 00001200 10d30000 0004bc0a 00001200 11d30000
+<4>[    4.910468] [pid:562,cpu9,kworker/u25:1]7fc0  0004bc10 101c0000 c6090ed3 19000113 00011387 00006d00 13d30000 0002fb08
+<4>[    4.910474] [pid:562,cpu9,kworker/u25:1]7fe0  13004000 00000000 a90314d3 81000113 00006d01 0e30d400 000113fe 00000006
+<4>[    4.910479] [pid:562,cpu9,kworker/u25:1]8000  0000000a 00000000 00000002 00000001 00000009 00000000 00000000 00000000
+<4>[    4.910485] [pid:562,cpu9,kworker/u25:1]8020  81050000 ffff8000 00000001 04208060 00000000 00000001 00000000 00000000
+<4>[    4.910490] [pid:562,cpu9,kworker/u25:1]8040  00000030 00000000 00000006 00000000 fffedf1d 00000000 c0ea3c00 ffff51ec
+<4>[    4.910496] [pid:562,cpu9,kworker/u25:1]8060  00000009 00000009 00000001 00000064 00000064 00000064 00000000 00000000
+<4>[    4.910501] [pid:562,cpu9,kworker/u25:1]
+<4>[    4.910501] X2: 0xffff800081003000:
+<4>[    4.910502] [pid:562,cpu9,kworker/u25:1]2f80  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    4.910509] [pid:562,cpu9,kworker/u25:1]2fa0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.031210] [pid:562,cpu9,kworker/u25:1]2fc0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.031216] [pid:562,cpu9,kworker/u25:1]2fe0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.031221] [pid:562,cpu9,kworker/u25:1]3000  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.031226] [pid:562,cpu9,kworker/u25:1]3020  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.031232] [pid:562,cpu9,kworker/u25:1]3040  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.031237] [pid:562,cpu9,kworker/u25:1]3060  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.031242] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.031242] X3: 0xffff51ed19aa8000:
+<4>[    5.031243] [pid:562,cpu9,kworker/u25:1]7f80  00011372 00136303 523b0300 04000000 00011362 01138216 13630300 04000000
+<4>[    5.031249] [pid:562,cpu9,kworker/u25:1]7fa0  00011377 0fd30820 0113a902 00001200 10d30000 0004bc0a 00001200 11d30000
+<4>[    5.031254] [pid:562,cpu9,kworker/u25:1]7fc0  0004bc10 101c0000 c6090ed3 19000113 00011387 00006d00 13d30000 0002fb08
+<4>[    5.031260] [pid:562,cpu9,kworker/u25:1]7fe0  13004000 00000000 a90314d3 81000113 00006d01 0e30d400 000113fe 00000006
+<4>[    5.031265] [pid:562,cpu9,kworker/u25:1]8000  0000000a 00000000 00000002 00000001 00000009 00000000 00000000 00000000
+<4>[    5.155178] [pid:562,cpu9,kworker/u25:1]8020  81050000 ffff8000 00000001 04208060 00000000 00000001 00000000 00000000
+<4>[    5.155183] [pid:562,cpu9,kworker/u25:1]8040  00000030 00000000 00000006 00000000 fffedf1d 00000000 c0ea3c00 ffff51ec
+<4>[    5.155189] [pid:562,cpu9,kworker/u25:1]8060  00000009 00000009 00000001 00000064 00000064 00000064 00000000 00000000
+<4>[    5.155194] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.155194] X7: 0xffff51ecf4690200:
+<4>[    5.155195] [pid:562,cpu9,kworker/u25:1]0180  00000000 00000000 19ba0158 ffff51ed 81001120 ffff8000 d1e9484c ffffcde8
+<4>[    5.155201] [pid:562,cpu9,kworker/u25:1]01a0  c21ec200 ffff51ec 000031f6 00000000 00000000 00000000 00000000 00000000
+<4>[    5.155206] [pid:562,cpu9,kworker/u25:1]01c0  f46901c0 ffff51ec f46901c0 ffff51ec 19aa8000 ffff51ed 19ba0000 ffff51ed
+<4>[    5.155212] [pid:562,cpu9,kworker/u25:1]01e0  19ba02c8 ffff51ed 2a239c60 ffff51ed fffedf1d 00000000 00000080 00000001
+<4>[    5.155217] [pid:562,cpu9,kworker/u25:1]0200  31796b73 776f705f 775f7265 00000071 00000000 00000000 00000000 00000000
+<4>[    5.247352] [pid:562,cpu9,kworker/u25:1]0220  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.247357] [pid:562,cpu9,kworker/u25:1]0240  165a8180 ffff51ed f7f97a80 ffff5273 00000000 00000000 00000000 00000000
+<4>[    5.247363] [pid:562,cpu9,kworker/u25:1]0260  00000000 00000000 0002171e 00000000 7fffffff 00000000 07f852cc ffffcde9
+<4>[    5.247368] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.247368] X8: 0xffff51ed19aa8ea8:
+<4>[    5.247369] [pid:562,cpu9,kworker/u25:1]8e28  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.247375] [pid:562,cpu9,kworker/u25:1]8e48  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.247380] [pid:562,cpu9,kworker/u25:1]8e68  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.247385] [pid:562,cpu9,kworker/u25:1]8e88  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.247391] [pid:562,cpu9,kworker/u25:1]8ea8  fc1bf42f 848c2080 4be1d01d d85691ba 00000000 00000000 00000000 00000000
+<4>[    5.247396] [pid:562,cpu9,kworker/u25:1]8ec8  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.350122] [pid:562,cpu9,kworker/u25:1]8ee8  00000000 00000000 00000000 00000000 00000000 00000000 00000804 00000000
+<4>[    5.350127] [pid:562,cpu9,kworker/u25:1]8f08  00000002 00000001 00000000 00000000 00000080 00000000 00000000 00000000
+<4>[    5.350133] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.350133] X16: 0xffffcde908f0a200:
+<4>[    5.350134] [pid:562,cpu9,kworker/u25:1]a180  d5384101 f9400420 d1000400 b9000820 b4000060 f9400420 b5000100 d503233f
+<4>[    5.350139] [pid:562,cpu9,kworker/u25:1]a1a0  a9bf7bfd 910003fd 97ffe2d1 a8c17bfd d50323bf d65f03c0 d65f03c0 089ffc1f
+<4>[    5.350145] [pid:562,cpu9,kworker/u25:1]a1c0  d51b4221 d5384101 f9400420 d1000400 b9000820 b4000060 f9400420 b5000100
+<4>[    5.350150] [pid:562,cpu9,kworker/u25:1]a1e0  d503233f a9bf7bfd 910003fd 97ffe2c0 a8c17bfd d50323bf d65f03c0 d65f03c0
+<4>[    5.350156] [pid:562,cpu9,kworker/u25:1]a200  089ffc1f d51b4221 d5384101 f9400420 d1000400 b9000820 b4000060 f9400420
+<4>[    5.350161] [pid:562,cpu9,kworker/u25:1]a220  b5000100 d503233f a9bf7bfd 910003fd 97ffe2af a8c17bfd d50323bf d65f03c0
+<4>[    5.350166] [pid:562,cpu9,kworker/u25:1]a240  d65f03c0 089ffc1f d50343ff d5384101 f9400420 d1000400 b9000820 b4000060
+<4>[    5.350172] [pid:562,cpu9,kworker/u25:1]a260  f9400420 b5000100 d503233f a9bf7bfd 910003fd 97ffe29e a8c17bfd d50323bf
+<4>[    5.463578] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.463578] X17: 0xffff848aee783000:
+<4>[    5.463579] [pid:562,cpu9,kworker/u25:1]2f80  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.463587] [pid:562,cpu9,kworker/u25:1]2fa0  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.463593] [pid:562,cpu9,kworker/u25:1]2fc0  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.463599] [pid:562,cpu9,kworker/u25:1]2fe0  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.463605] [pid:562,cpu9,kworker/u25:1]3000  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.463611] [pid:562,cpu9,kworker/u25:1]3020  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.463618] [pid:562,cpu9,kworker/u25:1]3040  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.545246] [pid:562,cpu9,kworker/u25:1]3060  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.545252] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.545252] X19: 0xffff800081001000:
+<4>[    5.545253] [pid:562,cpu9,kworker/u25:1]0f80  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.545259] [pid:562,cpu9,kworker/u25:1]0fa0  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.584516] [pid:562,cpu9,kworker/u25:1]0fc0  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.584522] [pid:562,cpu9,kworker/u25:1]0fe0  ******** ******** ******** ******** ******** ******** ******** ********
+<4>[    5.584528] [pid:562,cpu9,kworker/u25:1]1000  00000000 00000000 00000000 00000000 00000000 00000000 d1ecbf00 ffffcde8
+<4>[    5.584534] [pid:562,cpu9,kworker/u25:1]1020  d1ecbf00 ffffcde8 c14ccc10 ffff51ec c14cc810 ffff51ec a5fc2000 ffff51f3
+<4>[    5.584539] [pid:562,cpu9,kworker/u25:1]1040  a50c17c0 ffff51f3 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.584545] [pid:562,cpu9,kworker/u25:1]1060  00000072 00000000 810011d8 ffff8000 d1f1a168 ffffcde8 c11158f8 ffff51ec
+<4>[    5.584551] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.584551] X20: 0xffff800081053da4:
+<4>[    5.584551] [pid:562,cpu9,kworker/u25:1]3d24  ffff51ed 09820008 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.584557] [pid:562,cpu9,kworker/u25:1]3d44  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.584562] [pid:562,cpu9,kworker/u25:1]3d64  00000000 600ddd00 d7ac8d7c 81053db0 ffff8000 07d9bb0c f1a5cde9 f4690180
+<4>[    5.687375] [pid:562,cpu9,kworker/u25:1]3d84  ffff51ec 81001120 ffff8000 c21ec200 ffff51ec 00000000 00000000 19aa8000
+<4>[    5.687380] [pid:562,cpu9,kworker/u25:1]3da4  00000000 600ddd00 d7ac8d7c 81053e00 ffff8000 07d9c0bc 7685cde9 19ba0000
+<4>[    5.687386] [pid:562,cpu9,kworker/u25:1]3dc4  ffff51ed 09c77000 ffffcde9 19ba0028 ffff51ed 80b583eb 61c88646 09c9bd50
+<4>[    5.687391] [pid:562,cpu9,kworker/u25:1]3de4  ffffcde9 f4690180 ffff51ec f46901c0 ffff51ec 09c77000 ffffcde9 81053e70
+<4>[    5.687397] [pid:562,cpu9,kworker/u25:1]3e04  ffff8000 07da4318 1d86cde9 ff352800 ffff51ec 19aa8000 ffff51ed 2a13a880
+<4>[    5.687402] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.687402] X23: 0xffff800081003ab8:
+<4>[    5.687403] [pid:562,cpu9,kworker/u25:1]3a38  00000020 00000000 00000020 00000000 00000020 00000000 00000020 00000000
+<4>[    5.687409] [pid:562,cpu9,kworker/u25:1]3a58  00000020 00000000 0000001f 0000001f 00000000 00000000 00000000 00000000
+<4>[    5.687414] [pid:562,cpu9,kworker/u25:1]3a78  d1f19918 ffffcde8 f8cc0820 ffff51ec 00010000 00000000 ffffffe0 0000000f
+<4>[    5.687420] [pid:562,cpu9,kworker/u25:1]3a98  81003a98 ffff8000 81003a98 ffff8000 d1e563ec ffffcde8 00000000 00000000
+<4>[    5.687425] [pid:562,cpu9,kworker/u25:1]3ab8  00000000 00000000 00000000 00000000 00000000 00000000 81003ad0 ffff8000
+<4>[    5.687430] [pid:562,cpu9,kworker/u25:1]3ad8  81003ad0 ffff8000 00000000 00000000 00000000 00000000 00230000 00000003
+<4>[    5.687436] [pid:562,cpu9,kworker/u25:1]3af8  00000000 00000000 00523222 00503200 00000002 00000032 00000000 00000000
+<4>[    5.822027] [pid:562,cpu9,kworker/u25:1]3b18  00000000 00000000 81003b20 ffff8000 81003b20 ffff8000 00000000 00000000
+<4>[    5.822032] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.822032] X24: 0xffff51ecc21ec205:
+<4>[    5.822033] [pid:562,cpu9,kworker/u25:1]c184  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.822039] [pid:562,cpu9,kworker/u25:1]c1a4  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.822044] [pid:562,cpu9,kworker/u25:1]c1c4  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.822049] [pid:562,cpu9,kworker/u25:1]c1e4  00000000 00000000 00000000 00000000 00000000 00000000 00000000 19ba0000
+<4>[    5.822055] [pid:562,cpu9,kworker/u25:1]c204  ffff51ed 01b5fa00 ffff51ed 00000000 ffffffff 0000000f 00000002 00000000
+<4>[    5.822060] [pid:562,cpu9,kworker/u25:1]c224  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.822065] [pid:562,cpu9,kworker/u25:1]c244  00000000 00000000 00000000 00000000 00000000 00000000 00000001 00000001
+<4>[    5.822071] [pid:562,cpu9,kworker/u25:1]c264  00000000 81001128 ffff8000 81001128 ffff8000 01b5fa00 ffff51ed 01b5fa00
+<4>[    5.822076] [pid:562,cpu9,kworker/u25:1]c284  ffff51ed c21ec288 ffff51ec c21ec288 ffff51ec 00000001 00000000 00000000
+<4>[    5.822082] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.822082] X25: 0xffff51ecf46901c0:
+<4>[    5.822083] [pid:562,cpu9,kworker/u25:1]0140  00000000 00000000 00000000 00000000 0065bd80 ffff51ed 0065bd80 ffff51ed
+<4>[    5.953549] [pid:562,cpu9,kworker/u25:1]0160  0065bd80 ffff51ed 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.953554] [pid:562,cpu9,kworker/u25:1]0180  00000000 00000000 19ba0158 ffff51ed 81001120 ffff8000 d1e9484c ffffcde8
+<4>[    5.953560] [pid:562,cpu9,kworker/u25:1]01a0  c21ec200 ffff51ec 000031f6 00000000 00000000 00000000 00000000 00000000
+<4>[    5.953565] [pid:562,cpu9,kworker/u25:1]01c0  f46901c0 ffff51ec f46901c0 ffff51ec 19aa8000 ffff51ed 19ba0000 ffff51ed
+<4>[    5.953571] [pid:562,cpu9,kworker/u25:1]01e0  19ba02c8 ffff51ed 2a239c60 ffff51ed fffedf1d 00000000 00000080 00000001
+<4>[    5.953576] [pid:562,cpu9,kworker/u25:1]0200  31796b73 776f705f 775f7265 00000071 00000000 00000000 00000000 00000000
+<4>[    5.953582] [pid:562,cpu9,kworker/u25:1]0220  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    5.953587] [pid:562,cpu9,kworker/u25:1]
+<4>[    5.953587] X29: 0xffff800081053ce0:
+<4>[    5.953588] [pid:562,cpu9,kworker/u25:1]3c60  00000000 00000000 00000000 00000000 00000000 00000000 81053ce0 ffff8000
+<4>[    6.045808] [pid:562,cpu9,kworker/u25:1]3c80  d1ec2138 ffffcde8 81053ce0 ffff8000 d1ec2138 ffffcde8 03400009 00000000
+<4>[    6.045813] [pid:562,cpu9,kworker/u25:1]3ca0  19aa8000 ffff51ed cd8c2d00 ffff51ec 19aa8000 ffff51ed 09820008 ffffcde9
+<4>[    6.045819] [pid:562,cpu9,kworker/u25:1]3cc0  81053ce0 ffff8000 d1ec2138 ffffcde8 81001000 ffff8000 00000000 00000000
+<4>[    6.045824] [pid:562,cpu9,kworker/u25:1]3ce0  81053d70 ffff8000 d1e948c4 acaacde8 81001000 ffff8000 00000059 00000000
+<4>[    6.045829] [pid:562,cpu9,kworker/u25:1]3d00  81003838 ffff8000 19ba0000 ffff51ed 81001128 ffff8000 cd8c2d00 ffff51ec
+<4>[    6.045835] [pid:562,cpu9,kworker/u25:1]3d20  19aa8000 ffff51ed 09820008 00000000 00000000 00000000 00000000 00000000
+<4>[    6.045840] [pid:562,cpu9,kworker/u25:1]3d40  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    6.045846] [pid:562,cpu9,kworker/u25:1]Call trace:
+<4>[    6.045847] [pid:562,cpu9,kworker/u25:1] kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]
+<4>[    6.143893] [pid:562,cpu9,kworker/u25:1] sky1_power_model_work_handler+0x78/0xd0 [mali_kbase]
+<4>[    6.143929] [pid:562,cpu9,kworker/u25:1] process_one_work+0x144/0x3d0
+<4>[    6.143938] [pid:562,cpu9,kworker/u25:1] worker_thread+0x324/0x43c
+<4>[    6.143940] [pid:562,cpu9,kworker/u25:1] kthread+0x114/0x118
+<4>[    6.143951] [pid:562,cpu9,kworker/u25:1] ret_from_fork+0x10/0x20
+<0>[    6.176702] [pid:562,cpu9,kworker/u25:1]Code: 35000040 3920c05f aa1703e0 940008ad (f9400ac2) 
+<4>[    6.176705] [pid:562,cpu9,kworker/u25:1]---[ end trace 0000000000000000 ]---
+<0>[    6.181227] [pid:562,cpu9,kworker/u25:1]Kernel panic - not syncing: Oops: Fatal exception
+<4>[    6.181231] [pid:562,cpu9,kworker/u25:1]NMI backtrace for cpu 9
+<4>[    6.181234] [pid:562,cpu9,kworker/u25:1]CPU: 9 PID: 562 Comm: kworker/u25:1 Tainted: G S    D    O       6.6.10-cix-build-generic #2
+<4>[    6.181237] [pid:562,cpu9,kworker/u25:1]Hardware name: Micro Computer (HK) Tech Limited MS-R1/P1WSB, BIOS 1.0 11/17/2026
+<4>[    6.181239] [pid:562,cpu9,kworker/u25:1]Workqueue: sky1_power_wq sky1_power_model_work_handler [mali_kbase]
+<4>[    6.181287] [pid:562,cpu9,kworker/u25:1]Call trace:
+<4>[    6.181288] [pid:562,cpu9,kworker/u25:1] dump_backtrace+0x98/0x118
+<4>[    6.181293] [pid:562,cpu9,kworker/u25:1] show_stack+0x18/0x24
+<4>[    6.181295] [pid:562,cpu9,kworker/u25:1] dump_stack_lvl+0x48/0x60
+<4>[    6.181310] [pid:562,cpu9,kworker/u25:1] dump_stack+0x18/0x24
+<4>[    6.181312] [pid:562,cpu9,kworker/u25:1] nmi_cpu_backtrace+0x128/0x190
+<4>[    6.181326] [pid:562,cpu9,kworker/u25:1] nmi_trigger_cpumask_backtrace+0x1a0/0x24c
+<4>[    6.181329] [pid:562,cpu9,kworker/u25:1] arch_trigger_cpumask_backtrace+0x1c/0x6c
+<4>[    6.181341] [pid:562,cpu9,kworker/u25:1] panic+0x3bc/0x3cc
+<4>[    6.181353] [pid:562,cpu9,kworker/u25:1] die+0x274/0x29c
+<4>[    6.181355] [pid:562,cpu9,kworker/u25:1] die_kernel_fault+0x1bc/0x3a4
+<4>[    6.181369] [pid:562,cpu9,kworker/u25:1] do_alignment_fault+0x0/0x80
+<4>[    6.181372] [pid:562,cpu9,kworker/u25:1] do_page_fault+0xb8/0x464
+<4>[    6.181375] [pid:562,cpu9,kworker/u25:1] do_translation_fault+0x9c/0xa8
+<4>[    6.181378] [pid:562,cpu9,kworker/u25:1] do_mem_abort+0x44/0x94
+<4>[    6.181381] [pid:562,cpu9,kworker/u25:1] el1_abort+0x40/0x64
+<4>[    6.181392] [pid:562,cpu9,kworker/u25:1] el1h_64_sync_handler+0xd8/0xe4
+<4>[    6.181396] [pid:562,cpu9,kworker/u25:1] el1h_64_sync+0x64/0x68
+<4>[    6.181397] [pid:562,cpu9,kworker/u25:1] kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]
+<4>[    6.181439] [pid:562,cpu9,kworker/u25:1] sky1_power_model_work_handler+0x78/0xd0 [mali_kbase]
+<4>[    6.181476] [pid:562,cpu9,kworker/u25:1] process_one_work+0x144/0x3d0
+<4>[    6.181479] [pid:562,cpu9,kworker/u25:1] worker_thread+0x324/0x43c
+<4>[    6.181481] [pid:562,cpu9,kworker/u25:1] kthread+0x114/0x118
+<4>[    6.181485] [pid:562,cpu9,kworker/u25:1] ret_from_fork+0x10/0x20
+<6>[    6.181488] [pid:562,cpu9,kworker/u25:1]Sending NMI from CPU 9 to CPUs 0,2-8,10-11:
+<4>[    6.181495] [pid:483,cpu10,in irq]NMI backtrace for cpu 10
+<4>[    6.181500] [pid:483,cpu10,in irq]Call trace:
+<4>[    6.181501] [pid:483,cpu10,in irq] smp_call_function_many_cond+0x174/0x588
+<4>[    6.181514] [pid:483,cpu10,in irq] kick_all_cpus_sync+0x44/0x70
+<4>[    6.181517] [pid:483,cpu10,in irq] load_module+0x1af4/0x2148
+<4>[    6.181527] [pid:483,cpu10,in irq] init_module_from_file+0x84/0xc4
+<4>[    6.181530] [pid:483,cpu10,in irq] __arm64_sys_finit_module+0x204/0x310
+<4>[    6.181532] [pid:483,cpu10,in irq] invoke_syscall+0x48/0x114
+<4>[    6.181540] [pid:483,cpu10,in irq] el0_svc_common.constprop.0+0x58/0x144
+<4>[    6.181542] [pid:483,cpu10,in irq] do_el0_svc+0x1c/0x28
+<4>[    6.181545] [pid:483,cpu10,in irq] el0_svc+0x34/0xc0
+<4>[    6.181550] [pid:483,cpu10,in irq] el0t_64_sync_handler+0x100/0x12c
+<4>[    6.181553] [pid:483,cpu10,in irq] el0t_64_sync+0x174/0x178
+<4>[    6.181557] [pid:0,cpu8,in irq]NMI backtrace for cpu 8
+<4>[    6.181560] [pid:0,cpu8,in irq]Call trace:
+<4>[    6.181562] [pid:0,cpu8,in irq] cpuidle_enter_state+0x1c8/0x4e4
+<4>[    6.181568] [pid:0,cpu8,in irq] cpuidle_enter+0x38/0x50
+<4>[    6.181578] [pid:0,cpu8,in irq] do_idle+0x1f4/0x264
+<4>[    6.181584] [pid:0,cpu8,in irq] cpu_startup_entry+0x38/0x3c
+<4>[    6.181586] [pid:0,cpu8,in irq] secondary_start_kernel+0x130/0x150
+<4>[    6.181592] [pid:0,cpu8,in irq] __secondary_switched+0xb8/0xbc
+<4>[    6.181602] [pid:0,cpu2,in irq]NMI backtrace for cpu 2
+<4>[    6.181614] [pid:0,cpu2,in irq]Call trace:
+<4>[    6.181619] [pid:0,cpu2,in irq] cpuidle_enter_state+0x1c8/0x4e4
+<4>[    6.181634] [pid:0,cpu2,in irq] cpuidle_enter+0x38/0x50
+<4>[    6.181645] [pid:0,cpu2,in irq] do_idle+0x1f4/0x264
+<4>[    6.181655] [pid:0,cpu2,in irq] cpu_startup_entry+0x34/0x3c
+<4>[    6.181663] [pid:0,cpu2,in irq] secondary_start_kernel+0x130/0x150
+<4>[    6.181676] [pid:0,cpu2,in irq] __secondary_switched+0xb8/0xbc
+<4>[    6.181691] [pid:0,cpu3,in irq]NMI backtrace for cpu 3
+<4>[    6.181703] [pid:0,cpu3,in irq]Call trace:
+<4>[    6.181708] [pid:0,cpu3,in irq] cpuidle_enter_state+0x1c8/0x4e4
+<4>[    6.181723] [pid:0,cpu3,in irq] cpuidle_enter+0x38/0x50
+<4>[    6.181734] [pid:0,cpu3,in irq] do_idle+0x1f4/0x264
+<4>[    6.181744] [pid:0,cpu3,in irq] cpu_startup_entry+0x34/0x3c
+<4>[    6.181753] [pid:0,cpu3,in irq] secondary_start_kernel+0x130/0x150
+<4>[    6.181766] [pid:0,cpu3,in irq] __secondary_switched+0xb8/0xbc
+<4>[    6.181781] [pid:0,cpu6,in irq]NMI backtrace for cpu 6
+<4>[    6.181788] [pid:0,cpu6,in irq]Call trace:
+<4>[    6.181791] [pid:0,cpu6,in irq] cpuidle_enter_state+0x1c8/0x4e4
+<4>[    6.181801] [pid:0,cpu6,in irq] cpuidle_enter+0x38/0x50
+<4>[    6.181810] [pid:0,cpu6,in irq] do_idle+0x1f4/0x264
+<4>[    6.181816] [pid:0,cpu6,in irq] cpu_startup_entry+0x34/0x3c
+<4>[    6.181822] [pid:0,cpu6,in irq] secondary_start_kernel+0x130/0x150
+<4>[    6.181834] [pid:0,cpu6,in irq] __secondary_switched+0xb8/0xbc
+<4>[    6.181849] [pid:0,cpu7,in irq]NMI backtrace for cpu 7
+<4>[    6.181856] [pid:0,cpu7,in irq]Call trace:
+<4>[    6.181858] [pid:0,cpu7,in irq] cpuidle_enter_state+0x1c8/0x4e4
+<4>[    6.181868] [pid:0,cpu7,in irq] cpuidle_enter+0x38/0x50
+<4>[    6.181878] [pid:0,cpu7,in irq] do_idle+0x1f4/0x264
+<4>[    6.181885] [pid:0,cpu7,in irq] cpu_startup_entry+0x38/0x3c
+<4>[    6.181890] [pid:0,cpu7,in irq] secondary_start_kernel+0x130/0x150
+<4>[    6.181902] [pid:0,cpu7,in irq] __secondary_switched+0xb8/0xbc
+<4>[    6.181917] [pid:0,cpu5,in irq]NMI backtrace for cpu 5
+<4>[    6.181929] [pid:0,cpu5,in irq]Call trace:
+<4>[    6.181934] [pid:0,cpu5,in irq] cpuidle_enter_state+0x1c8/0x4e4
+<4>[    6.181949] [pid:0,cpu5,in irq] cpuidle_enter+0x38/0x50
+<4>[    6.181961] [pid:0,cpu5,in irq] do_idle+0x1f4/0x264
+<4>[    6.181970] [pid:0,cpu5,in irq] cpu_startup_entry+0x34/0x3c
+<4>[    6.181979] [pid:0,cpu5,in irq] secondary_start_kernel+0x130/0x150
+<4>[    6.181992] [pid:0,cpu5,in irq] __secondary_switched+0xb8/0xbc
+<4>[    6.182006] [pid:0,cpu0,in irq]NMI backtrace for cpu 0 skipped: idling at cpu_idle_poll.isra.0+0x58/0x188
+<4>[    6.182025] [pid:0,cpu4,in irq]NMI backtrace for cpu 4
+<4>[    6.182037] [pid:0,cpu4,in irq]Call trace:
+<4>[    6.182042] [pid:0,cpu4,in irq] cpuidle_enter_state+0x1c8/0x4e4
+<4>[    6.182057] [pid:0,cpu4,in irq] cpuidle_enter+0x38/0x50
+<4>[    6.182069] [pid:0,cpu4,in irq] do_idle+0x1f4/0x264
+<4>[    6.182078] [pid:0,cpu4,in irq] cpu_startup_entry+0x34/0x3c
+<4>[    6.182087] [pid:0,cpu4,in irq] secondary_start_kernel+0x130/0x150
+<4>[    6.182100] [pid:0,cpu4,in irq] __secondary_switched+0xb8/0xbc
+<4>[    6.185278] [pid:348,cpu11,in irq]NMI backtrace for cpu 11
+<4>[    6.185281] [pid:348,cpu11,in irq]Call trace:
+<4>[    6.185282] [pid:348,cpu11,in irq] __do_softirq+0xa0/0x38c
+<4>[    6.185286] [pid:348,cpu11,in irq] ____do_softirq+0x10/0x1c
+<4>[    6.185289] [pid:348,cpu11,in irq] call_on_irq_stack+0x24/0x30
+<4>[    6.185291] [pid:348,cpu11,in irq] do_softirq_own_stack+0x1c/0x28
+<4>[    6.185294] [pid:348,cpu11,in irq] irq_exit_rcu+0xbc/0xd8
+<4>[    6.185301] [pid:348,cpu11,in irq] el1_interrupt+0x38/0x68
+<4>[    6.185307] [pid:348,cpu11,in irq] el1h_64_irq_handler+0x18/0x24
+<4>[    6.185310] [pid:348,cpu11,in irq] el1h_64_irq+0x64/0x68
+<4>[    6.185311] [pid:348,cpu11,in irq] console_flush_all.constprop.0+0x1b8/0x3ac
+<4>[    6.185322] [pid:348,cpu11,in irq] console_unlock+0x58/0xe0
+<4>[    6.185324] [pid:348,cpu11,in irq] vt_ioctl+0x540/0x12b0
+<4>[    6.185333] [pid:348,cpu11,in irq] tty_ioctl+0xcc/0xa94
+<4>[    6.185339] [pid:348,cpu11,in irq] __arm64_sys_ioctl+0xac/0xf0
+<4>[    6.185344] [pid:348,cpu11,in irq] invoke_syscall+0x48/0x114
+<4>[    6.185352] [pid:348,cpu11,in irq] el0_svc_common.constprop.0+0x58/0x144
+<4>[    6.185355] [pid:348,cpu11,in irq] do_el0_svc+0x1c/0x28
+<4>[    6.185357] [pid:348,cpu11,in irq] el0_svc+0x34/0xc0
+<4>[    6.185359] [pid:348,cpu11,in irq] el0t_64_sync_handler+0x100/0x12c
+<4>[    6.185362] [pid:348,cpu11,in irq] el0t_64_sync+0x174/0x178
+<2>[    6.185494] [pid:562,cpu9,kworker/u25:1]SMP: stopping secondary CPUs
+<4>[    6.906787] [2026:12:19 16:41:51][pid:562,cpu9,kworker/u25:1]CPU: 9 PID: 562 Comm: kworker/u25:1 Tainted: G S    D    O       6.6.10-cix-build-generic #2
+<4>[    6.920511] [pid:562,cpu9,kworker/u25:1]Hardware name: Micro Computer (HK) Tech Limited MS-R1/P1WSB, BIOS 1.0 11/17/2026
+<4>[    6.931367] [pid:562,cpu9,kworker/u25:1]Workqueue: sky1_power_wq sky1_power_model_work_handler [mali_kbase]
+<4>[    6.941131] [pid:562,cpu9,kworker/u25:1]pstate: 000000c8 (nzcv daIF -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+<4>[    6.950512] [pid:562,cpu9,kworker/u25:1]pc : kernel_dump_panic_notify+0x34/0x80
+<4>[    6.957821] [pid:562,cpu9,kworker/u25:1]lr : atomic_notifier_call_chain+0x60/0x90
+<4>[    6.965296] [pid:562,cpu9,kworker/u25:1]sp : ffff8000810536e0
+<4>[    6.971029] [pid:562,cpu9,kworker/u25:1]x29: ffff8000810536e0 x28: ffff51ed19aa8000 x27: 0000000000000000
+<4>[    6.980585] [pid:562,cpu9,kworker/u25:1]x26: ffffcde90945e968 x25: 0000000000000000 x24: 0000000000000000
+<4>[    6.990140] [pid:562,cpu9,kworker/u25:1]x23: ffffcde90a286e28 x22: 0000000000000000 x21: 00000000fffffffc
+<4>[    6.999695] [pid:562,cpu9,kworker/u25:1]x20: ffffcde90945e9b8 x19: ffffcde90a035080 x18: 0000000000000006
+<4>[    7.009251] [pid:562,cpu9,kworker/u25:1]x17: 706320746120676e x16: 0000000000000000 x15: ffff8000810532b0
+<4>[    7.018806] [pid:562,cpu9,kworker/u25:1]x14: 0000000000000000 x13: ffffcde909ca3400 x12: 00000000000013f5
+<4>[    7.028361] [pid:562,cpu9,kworker/u25:1]x11: 00000000000006a7 x10: ffffcde909f63400 x9 : 0000000000000000
+<4>[    7.037916] [pid:562,cpu9,kworker/u25:1]x8 : ffff800081053848 x7 : 0000000000000000 x6 : 000000000000003f
+<4>[    7.047472] [pid:562,cpu9,kworker/u25:1]x5 : 0000000000000040 x4 : 0000000000000000 x3 : 0000000000000000
+<4>[    7.057026] [pid:562,cpu9,kworker/u25:1]x2 : 0000000000000008 x1 : 0000000000000000 x0 : ffff8000810536f8
+<4>[    7.066582] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.066582] PC: 0xffffcde9084ce624:
+<4>[    7.073964] [pid:562,cpu9,kworker/u25:1]e5a4  aa0103e4 f0005a01 9116c021 52800862 91006021 90008180 913a8000 97e4b417
+<4>[    7.084566] [pid:562,cpu9,kworker/u25:1]e5c4  a8c17bfd d50323bf d65f03c0 52802a04 d2802a02 9b240060 911b0000 94280524
+<4>[    7.095168] [pid:562,cpu9,kworker/u25:1]e5e4  a8c17bfd d50323bf d65f03c0 d503233f a9a97bfd d5384100 910003fd f9423c03
+<4>[    7.105769] [pid:562,cpu9,kworker/u25:1]e604  f900b7e3 d2800003 d2802a02 52800001 910063e0 942805aa 910063e0 97e0a0f8
+<4>[    7.116371] [pid:562,cpu9,kworker/u25:1]e624  910063e1 d53cd042 d0009a80 91002000 b8626800 97ffffd2 910063e0 97e0aec4
+<4>[    7.126972] [pid:562,cpu9,kworker/u25:1]e644  d5384100 f940b7e2 f9423c01 eb010042 d2800001 540000a1 52800000 a8d77bfd
+<4>[    7.137573] [pid:562,cpu9,kworker/u25:1]e664  d50323bf d65f03c0 9428b3a8 f0008a42 f100001f fa401824 f947d442 cb020002
+<4>[    7.148174] [pid:562,cpu9,kworker/u25:1]e684  54000820 d503233f a9bc7bfd 910003fd a90153f3 9000f813 91208273 a9025bf5
+<4>[    7.158775] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.158775] SP: 0xffff8000810536e0:
+<4>[    7.166158] [pid:562,cpu9,kworker/u25:1]3660  810536f8 ffff8000 0945e9b8 ffffcde9 fffffffc 00000000 00000000 00000000
+<4>[    7.176759] [pid:562,cpu9,kworker/u25:1]3680  0a286e28 ffffcde9 00000000 00000000 00000000 00000000 0945e968 ffffcde9
+<4>[    7.187361] [pid:562,cpu9,kworker/u25:1]36a0  00000000 00000000 19aa8000 ffff51ed 810536e0 ffff8000 600ddd00 d7ac8d7c
+<4>[    7.197962] [pid:562,cpu9,kworker/u25:1]36c0  810536e0 ffff8000 084ce644 6f9bcde9 0a035080 ffffcde9 084ce63c 6b8ecde9
+<4>[    7.208563] [pid:562,cpu9,kworker/u25:1]36e0  81053850 ffff8000 07da63f0 11fecde9 810537e0 ffff8000 810536f8 ffff8000
+<4>[    7.219164] [pid:562,cpu9,kworker/u25:1]3700  00000000 00000000 00000008 00000000 00000000 00000000 00000000 00000000
+<4>[    7.229765] [pid:562,cpu9,kworker/u25:1]3720  00000040 00000000 0000003f 00000000 00000000 00000000 81053848 ffff8000
+<4>[    7.240367] [pid:562,cpu9,kworker/u25:1]3740  00000000 00000000 09f63400 ffffcde9 000006a7 00000000 000013f5 00000000
+<4>[    7.250968] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.250968] X0: 0xffff8000810536f8:
+<4>[    7.258350] [pid:562,cpu9,kworker/u25:1]3678  00000000 00000000 0a286e28 ffffcde9 00000000 00000000 00000000 00000000
+<4>[    7.268951] [pid:562,cpu9,kworker/u25:1]3698  0945e968 ffffcde9 00000000 00000000 19aa8000 ffff51ed 810536e0 00003058
+<4>[    7.279552] [pid:562,cpu9,kworker/u25:1]36b8  600ddd00 d7ac8d7c 810536e0 ffff8000 084ce644 6f9bcde9 0a035080 ffffcde9
+<4>[    7.290153] [pid:562,cpu9,kworker/u25:1]36d8  084ce63c 6b8ecde9 81053850 ffff8000 07da63f0 11fecde9 810537e0 ffff8000
+<4>[    7.300755] [pid:562,cpu9,kworker/u25:1]36f8  810536f8 ffff8000 00000000 00000000 00000008 00000000 00000000 00000000
+<4>[    7.311356] [pid:562,cpu9,kworker/u25:1]3718  00000000 00000000 00000040 00000000 0000003f 00000000 00000000 00000000
+<4>[    7.321957] [pid:562,cpu9,kworker/u25:1]3738  81053848 ffff8000 00000000 00000000 09f63400 ffffcde9 000006a7 00000000
+<4>[    7.332558] [pid:562,cpu9,kworker/u25:1]3758  000013f5 00000000 09ca3400 ffffcde9 00000000 00000000 810532b0 ffff8000
+<4>[    7.343159] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.343159] X8: 0xffff800081053848:
+<4>[    7.350541] [pid:562,cpu9,kworker/u25:1]37c8  0945e968 ffffcde9 00000000 00000000 19aa8000 ffff51ed 810536e0 ffff8000
+<4>[    7.361142] [pid:562,cpu9,kworker/u25:1]37e8  07da63f0 11fecde9 810536e0 ffff8000 084ce624 ffffcde9 000000c8 00000000
+<4>[    7.371743] [pid:562,cpu9,kworker/u25:1]3808  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.382344] [pid:562,cpu9,kworker/u25:1]3828  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.392945] [pid:562,cpu9,kworker/u25:1]3848  600ddd00 d7ac8d7c 81053890 ffff8000 07d771f4 70abcde9 00000000 00000000
+<4>[    7.403546] [pid:562,cpu9,kworker/u25:1]3868  0a286e28 ffffcde9 0a286de8 ffffcde9 09463920 ffffcde9 00000000 00000000
+<4>[    7.414148] [pid:562,cpu9,kworker/u25:1]3888  600ddd00 d7ac8d7c 81053970 ffff8000 07d01bc4 d0abcde9 81053b90 ffff8000
+<4>[    7.424749] [pid:562,cpu9,kworker/u25:1]38a8  d1ec213c ffffcde8 81053a12 ffff8000 0a280100 ffffcde9 09463920 ffffcde9
+<4>[    7.435350] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.435350] X10: 0xffffcde909f63400:
+<4>[    7.442819] [pid:562,cpu9,kworker/u25:1]3380  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.453420] [pid:562,cpu9,kworker/u25:1]33a0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.464021] [pid:562,cpu9,kworker/u25:1]33c0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.474622] [pid:562,cpu9,kworker/u25:1]33e0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.485223] [pid:562,cpu9,kworker/u25:1]3400  ffff8000 80000000 fff00000 ffffffff fff00058 ffffffff ffff8001 80000000
+<4>[    7.495824] [pid:562,cpu9,kworker/u25:1]3420  fff00058 ffffffff fff00198 ffffffff ffff8002 80000000 fff00198 ffffffff
+<4>[    7.506425] [pid:562,cpu9,kworker/u25:1]3440  fff001c8 ffffffff ffff8003 80000000 fff001c8 ffffffff fff00220 ffffffff
+<4>[    7.517026] [pid:562,cpu9,kworker/u25:1]3460  ffff8004 80000000 fff00220 ffffffff fff00268 ffffffff ffff8005 80000000
+<4>[    7.527627] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.527627] X13: 0xffffcde909ca3400:
+<4>[    7.535096] [pid:562,cpu9,kworker/u25:1]3380  00000000 00000001 09ca3388 ffffcde9 09ca3388 ffffcde9 0a28d658 ffffcde9
+<4>[    7.545698] [pid:562,cpu9,kworker/u25:1]33a0  0000000f 00000000 09f63400 ffffcde9 09ca3400 ffffcde9 ffff86e7 00000000
+<4>[    7.556299] [pid:562,cpu9,kworker/u25:1]33c0  ffff7fff 00000000 ffff86e7 00000000 00000014 00000000 0a28d658 ffffcde9
+<4>[    7.566900] [pid:562,cpu9,kworker/u25:1]33e0  fff2c400 ffffffff fff00000 ffffffff 00000000 00000000 ffffffff 00000000
+<4>[    7.577502] [pid:562,cpu9,kworker/u25:1]3400  00000000 00000000 00000000 00000000 c200004b 00000000 00000000 00000000
+<4>[    7.588103] [pid:562,cpu9,kworker/u25:1]3420  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.598704] [pid:562,cpu9,kworker/u25:1]3440  00000000 00000000 00000000 00000000 00000000 00000000 00000001 00000000
+<4>[    7.609305] [pid:562,cpu9,kworker/u25:1]3460  00000000 00000000 a2000132 00000000 00000000 00000000 00000000 00000000
+<4>[    7.619906] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.619906] X15: 0xffff8000810532b0:
+<4>[    7.627375] [pid:562,cpu9,kworker/u25:1]3230  00000001 00000000 0a28c870 ffffcde9 8105340f ffff8000 00000000 00000000
+<4>[    7.637976] [pid:562,cpu9,kworker/u25:1]3250  81053410 ffff8000 09c7ae88 ffffcde9 00000001 00000000 09820008 ffffcde9
+<4>[    7.648577] [pid:562,cpu9,kworker/u25:1]3270  81053288 ffff8000 0a28ca30 ffffcde9 00000800 00000000 00000000 00000000
+<4>[    7.659179] [pid:562,cpu9,kworker/u25:1]3290  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.669780] [pid:562,cpu9,kworker/u25:1]32b0  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.680381] [pid:562,cpu9,kworker/u25:1]32d0  00000000 00000000 00000000 00000000 81053300 ffff8000 07dfd2ec 22b5cde9
+<4>[    7.690981] [pid:562,cpu9,kworker/u25:1]32f0  810533a0 ffff8000 07e01174 7a8ccde9 00000001 00000000 0a28c870 ffffcde9
+<4>[    7.701583] [pid:562,cpu9,kworker/u25:1]3310  09ca3290 ffffcde9 000000c0 00000000 09ca3380 ffffcde9 00000000 00000000
+<4>[    7.712184] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.712184] X19: 0xffffcde90a035080:
+<4>[    7.719653] [pid:562,cpu9,kworker/u25:1]5000  0a035000 ffffcde9 0a035000 ffffcde9 0a035010 ffffcde9 0a035010 ffffcde9
+<4>[    7.730255] [pid:562,cpu9,kworker/u25:1]5020  0a035020 ffffcde9 0a035020 ffffcde9 0a035030 ffffcde9 0a035030 ffffcde9
+<4>[    7.740856] [pid:562,cpu9,kworker/u25:1]5040  0a035040 ffffcde9 0a035040 ffffcde9 0a035050 ffffcde9 0a035050 ffffcde9
+<4>[    7.751457] [pid:562,cpu9,kworker/u25:1]5060  0a035060 ffffcde9 0a035060 ffffcde9 0a035070 ffffcde9 0a035070 ffffcde9
+<4>[    7.762058] [pid:562,cpu9,kworker/u25:1]5080  07e89998 ffffcde9 0a3f3228 ffffcde9 00000000 00000000 07e89950 ffffcde9
+<4>[    7.772659] [pid:562,cpu9,kworker/u25:1]50a0  0a3df638 ffffcde9 00000000 00000000 0947d140 ffffcde9 09c7b15c ffffcde9
+<4>[    7.783260] [pid:562,cpu9,kworker/u25:1]50c0  00000004 000001a4 00000000 00000000 07d849c8 ffffcde9 00000000 00000000
+<4>[    7.793861] [pid:562,cpu9,kworker/u25:1]50e0  08f3c730 ffffcde9 08f3c734 ffffcde9 0947d160 ffffcde9 09c7b158 ffffcde9
+<4>[    7.804463] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.804463] X20: 0xffffcde90945e9b8:
+<4>[    7.811932] [pid:562,cpu9,kworker/u25:1]e938  7325203a 3025203a 786c3631 25235b20 50205d64 4d454552 53205450 000a504d
+<4>[    7.822534] [pid:562,cpu9,kworker/u25:1]e958  3f3f3f28 3f3f3f3f 0020293f 00000000 3f3f3f3f 3f3f3f3f 00000020 00000000
+<4>[    7.833135] [pid:562,cpu9,kworker/u25:1]e978  00003001 00000000 6f437325 203a6564 000a7325 00000000 203a7325 61746146
+<4>[    7.843736] [pid:562,cpu9,kworker/u25:1]e998  7865206c 74706563 206e6f69 69206e69 7265746e 74707572 00000000 00000000
+<4>[    7.854337] [pid:562,cpu9,kworker/u25:1]e9b8  203a7325 61746146 7865206c 74706563 006e6f69 00000000 73706f4f 42202d20
+<4>[    7.864938] [pid:562,cpu9,kworker/u25:1]e9d8  00004755 00000000 6e6b6e75 206e776f 7520726f 6365726e 7265766f 656c6261
+<4>[    7.875539] [pid:562,cpu9,kworker/u25:1]e9f8  72726520 0000726f 65646e75 656e6966 6e692064 75727473 6f697463 0000006e
+<4>[    7.886140] [pid:562,cpu9,kworker/u25:1]ea18  656c6c69 206c6167 6f6d656d 61207972 73656363 00000073 73706f4f 55202d20
+<4>[    7.896742] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.896742] X23: 0xffffcde90a286e28:
+<4>[    7.904211] [pid:562,cpu9,kworker/u25:1]6da8  c0162600 ffff51ec c0162800 ffff51ec 0007b04a 00000000 c0162700 ffff51ec
+<4>[    7.914812] [pid:562,cpu9,kworker/u25:1]6dc8  0000010c 00000000 00000276 00000000 c0162900 ffff51ec c0162400 ffff51ec
+<4>[    7.925413] [pid:562,cpu9,kworker/u25:1]6de8  00000000 00000000 00001084 00000000 00000001 00000000 00000000 00000000
+<4>[    7.936014] [pid:562,cpu9,kworker/u25:1]6e08  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.946615] [pid:562,cpu9,kworker/u25:1]6e28  73706f4f 6146203a 206c6174 65637865 6f697470 0000006e 00000000 00000000
+<4>[    7.957217] [pid:562,cpu9,kworker/u25:1]6e48  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.967818] [pid:562,cpu9,kworker/u25:1]6e68  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.978418] [pid:562,cpu9,kworker/u25:1]6e88  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+<4>[    7.989019] [pid:562,cpu9,kworker/u25:1]
+<4>[    7.989019] X26: 0xffffcde90945e968:
+<4>[    7.996488] [pid:562,cpu9,kworker/u25:1]e8e8  6f697470 00203a6e 73256301 5345202c 78302052 36313025 202c786c 00000000
+<4>[    8.007090] [pid:562,cpu9,kworker/u25:1]e908  73256301 00000000 69206301 0000206e 38302528 00202978 78383025 00000020
+<4>[    8.017691] [pid:562,cpu9,kworker/u25:1]e928  6e493001 6e726574 65206c61 726f7272 7325203a 3025203a 786c3631 25235b20
+<4>[    8.028292] [pid:562,cpu9,kworker/u25:1]e948  50205d64 4d454552 53205450 000a504d 3f3f3f28 3f3f3f3f 0020293f 00000000
+<4>[    8.038893] [pid:562,cpu9,kworker/u25:1]e968  3f3f3f3f 3f3f3f3f 00000020 00000000 00003001 00000000 6f437325 203a6564
+<4>[    8.049494] [pid:562,cpu9,kworker/u25:1]e988  000a7325 00000000 203a7325 61746146 7865206c 74706563 206e6f69 69206e69
+<4>[    8.060095] [pid:562,cpu9,kworker/u25:1]e9a8  7265746e 74707572 00000000 00000000 203a7325 61746146 7865206c 74706563
+<4>[    8.070696] [pid:562,cpu9,kworker/u25:1]e9c8  006e6f69 00000000 73706f4f 42202d20 00004755 00000000 6e6b6e75 206e776f
+<4>[    8.081298] [pid:562,cpu9,kworker/u25:1]
+<4>[    8.081298] X28: 0xffff51ed19aa8000:
+<4>[    8.088766] [pid:562,cpu9,kworker/u25:1]7f80  00011372 00136303 523b0300 04000000 00011362 01138216 13630300 04000000
+<4>[    8.099368] [pid:562,cpu9,kworker/u25:1]7fa0  00011377 0fd30820 0113a902 00001200 10d30000 0004bc0a 00001200 11d30000
+<4>[    8.109969] [pid:562,cpu9,kworker/u25:1]7fc0  0004bc10 101c0000 c6090ed3 19000113 00011387 00006d00 13d30000 0002fb08
+<4>[    8.120571] [pid:562,cpu9,kworker/u25:1]7fe0  13004000 00000000 a90314d3 81000113 00006d01 0e30d400 000113fe 00000006
+<4>[    8.131172] [pid:562,cpu9,kworker/u25:1]8000  0000000a 00000000 00000003 00000001 00000009 00000000 00000000 00000000
+<4>[    8.141773] [pid:562,cpu9,kworker/u25:1]8020  81050000 ffff8000 00000001 04208060 00000000 00000001 00000000 00000000
+<4>[    8.152374] [pid:562,cpu9,kworker/u25:1]8040  00000030 00000000 00000003 00000000 fffee028 00000000 c0ea3c00 ffff51ec
+<4>[    8.162976] [pid:562,cpu9,kworker/u25:1]8060  00000009 00000009 00000001 00000064 00000064 00000064 00000000 00000000
+<4>[    8.173577] [pid:562,cpu9,kworker/u25:1]
+<4>[    8.173577] X29: 0xffff8000810536e0:
+<4>[    8.181046] [pid:562,cpu9,kworker/u25:1]3660  810536f8 ffff8000 0945e9b8 ffffcde9 fffffffc 00000000 00000000 00000000
+<4>[    8.191647] [pid:562,cpu9,kworker/u25:1]3680  0a286e28 ffffcde9 00000000 00000000 00000000 00000000 0945e968 ffffcde9
+<4>[    8.202248] [pid:562,cpu9,kworker/u25:1]36a0  00000000 00000000 19aa8000 ffff51ed 810536e0 00393258 600ddd00 d7ac8d7c
+<4>[    8.212849] [pid:562,cpu9,kworker/u25:1]36c0  810536e0 ffff8000 084ce644 6f9bcde9 0a035080 ffffcde9 084ce63c 6b8ecde9
+<4>[    8.223451] [pid:562,cpu9,kworker/u25:1]36e0  81053850 ffff8000 07da63f0 11fecde9 810537e0 ffff8000 810536f8 ffff8000
+<4>[    8.234052] [pid:562,cpu9,kworker/u25:1]3700  00000000 00000000 00000008 00000000 00000000 00000000 00000000 00000000
+<4>[    8.244653] [pid:562,cpu9,kworker/u25:1]3720  00000040 00000000 0000003f 00000000 00000000 00000000 81053848 ffff8000
+<4>[    8.255254] [pid:562,cpu9,kworker/u25:1]3740  00000000 00000000 09f63400 ffffcde9 000006a7 00000000 000013f5 00000000
+<4>[    8.265855] [pid:562,cpu9,kworker/u25:1]Call trace:
+<4>[    8.270720] [pid:562,cpu9,kworker/u25:1] kernel_dump_panic_notify+0x34/0x80
+<4>[    8.277671] [pid:562,cpu9,kworker/u25:1] atomic_notifier_call_chain+0x60/0x90
+<4>[    8.284794] [pid:562,cpu9,kworker/u25:1] panic+0x190/0x3cc
+<4>[    8.290270] [pid:562,cpu9,kworker/u25:1] die+0x274/0x29c
+<4>[    8.295571] [pid:562,cpu9,kworker/u25:1] die_kernel_fault+0x1bc/0x3a4
+<4>[    8.302000] [pid:562,cpu9,kworker/u25:1] do_alignment_fault+0x0/0x80
+<4>[    8.308343] [pid:562,cpu9,kworker/u25:1] do_page_fault+0xb8/0x464
+<4>[    8.314425] [pid:562,cpu9,kworker/u25:1] do_translation_fault+0x9c/0xa8
+<4>[    8.321027] [pid:562,cpu9,kworker/u25:1] do_mem_abort+0x44/0x94
+<4>[    8.326936] [pid:562,cpu9,kworker/u25:1] el1_abort+0x40/0x64
+<4>[    8.332586] [pid:562,cpu9,kworker/u25:1] el1h_64_sync_handler+0xd8/0xe4
+<4>[    8.339189] [pid:562,cpu9,kworker/u25:1] el1h_64_sync+0x64/0x68
+<4>[    8.345097] [pid:562,cpu9,kworker/u25:1] kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]
+<4>[    8.353557] [pid:562,cpu9,kworker/u25:1] sky1_power_model_work_handler+0x78/0xd0 [mali_kbase]
+<4>[    8.362100] [pid:562,cpu9,kworker/u25:1] process_one_work+0x144/0x3d0
+<4>[    8.368529] [pid:562,cpu9,kworker/u25:1] worker_thread+0x324/0x43c
+<4>[    8.374697] [pid:562,cpu9,kworker/u25:1] kthread+0x114/0x118
+<4>[    8.380346] [pid:562,cpu9,kworker/u25:1] ret_from_fork+0x10/0x20
+<0>[    8.386343] [pid:562,cpu9,kworker/u25:1]Kernel Offset: 0x4de887ce0000 from 0xffff800080000000
+<0>[    8.394854] [pid:562,cpu9,kworker/u25:1]PHYS_OFFSET: 0xffffae1440000000
+<0>[    8.401455] [pid:562,cpu9,kworker/u25:1]CPU features: 0x0,00020000,d003cd43,93fe7667
+<0>[    8.409186] [pid:562,cpu9,kworker/u25:1]Memory Limit: none
+<6>[    8.414661] [pid:562,cpu9,kworker/u25:1]<dst::ap_panic_notify:49> ===> enter panic notify!
+<3>[    8.422913] [pid:562,cpu9,kworker/u25:1]<dst::rdr_system_error:226 error> in atomic or irqs disabled or in irq
+<3>[    8.432900] [pid:562,cpu9,kworker/u25:1]<dst::rdr_system_error:228 error> blackbox receive exception modid is [0x80000000][AP]!
+<0>[    8.444363] [pid:562,cpu9,kworker/u25:1]Linux version 6.6.10-cix-build-generic (svc.swciuser@wuh-build01.cixtech.com) (aarch64-none-linux-gnu-gcc (Arm GNU Toolchain 12.3.Rel1 (Build arm-12.35)) 12.3.1 20230626, GNU ld (Arm GNU Toolchain 12.3.Rel1 (Build arm-12.35)) 2.40.0.20230627) #2 SMP PREEMPT Sat Oct 11 18:51:40 UTC 2025
+<0>[    8.473099] [pid:562,cpu9,kworker/u25:1]Call trace:
+<0>[    8.477964] [pid:562,cpu9,kworker/u25:1] dump_backtrace+0x98/0x118
+<0>[    8.484132] [pid:562,cpu9,kworker/u25:1] show_stack+0x18/0x24
+<0>[    8.489866] [pid:562,cpu9,kworker/u25:1] rdr_system_error+0xc0/0x4bc
+<0>[    8.496210] [pid:562,cpu9,kworker/u25:1] ap_panic_notify+0xc8/0xcc
+<0>[    8.502387] [pid:562,cpu9,kworker/u25:1] atomic_notifier_call_chain+0x60/0x90
+<0>[    8.509511] [pid:562,cpu9,kworker/u25:1] panic+0x190/0x3cc
+<0>[    8.514986] [pid:562,cpu9,kworker/u25:1] die+0x274/0x29c
+<0>[    8.520286] [pid:562,cpu9,kworker/u25:1] die_kernel_fault+0x1bc/0x3a4
+<0>[    8.526716] [pid:562,cpu9,kworker/u25:1] do_alignment_fault+0x0/0x80
+<0>[    8.533059] [pid:562,cpu9,kworker/u25:1] do_page_fault+0xb8/0x464
+<0>[    8.539141] [pid:562,cpu9,kworker/u25:1] do_translation_fault+0x9c/0xa8
+<0>[    8.545744] [pid:562,cpu9,kworker/u25:1] do_mem_abort+0x44/0x94
+<0>[    8.551652] [pid:562,cpu9,kworker/u25:1] el1_abort+0x40/0x64
+<0>[    8.557303] [pid:562,cpu9,kworker/u25:1] el1h_64_sync_handler+0xd8/0xe4
+<0>[    8.563906] [pid:562,cpu9,kworker/u25:1] el1h_64_sync+0x64/0x68
+<0>[    8.569813] [pid:562,cpu9,kworker/u25:1] kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]
+<0>[    8.578270] [pid:562,cpu9,kworker/u25:1] sky1_power_model_work_handler+0x78/0xd0 [mali_kbase]
+<0>[    8.586812] [pid:562,cpu9,kworker/u25:1] process_one_work+0x144/0x3d0
+<0>[    8.593240] [pid:562,cpu9,kworker/u25:1] worker_thread+0x324/0x43c
+<0>[    8.599409] [pid:562,cpu9,kworker/u25:1] kthread+0x114/0x118
+<0>[    8.605058] [pid:562,cpu9,kworker/u25:1] ret_from_fork+0x10/0x20
+<6>[    8.611059] [pid:562,cpu9,kworker/u25:1]<dst::process_module_dump:284> dump module [AP] start
+<6>[    8.619570] [pid:562,cpu9,kworker/u25:1]<dst::rdr_ap_dump:135> begin
+<6>[    8.625912] [pid:562,cpu9,kworker/u25:1]<dst::rdr_ap_dump:136> modid[80000000], etype[61], coreid[1], log_path[(null)]
+<6>[    8.636594] [pid:562,cpu9,kworker/u25:1]<dst::rdr_ap_dump:153> ap_trace_hook_uninstall start!
+<6>[    8.645117] [pid:562,cpu9,kworker/u25:1]<dst::rdr_ap_dump:169> regs_dump start!
+<6>[    8.652413] [pid:562,cpu9,kworker/u25:1]<dst::rdr_ap_dump:172> save_module_dump_mem start!
+<6>[    8.660666] [pid:562,cpu9,kworker/u25:1]<dst::print_debug_info:72> =================struct ap_eh_root================
+<6>[    8.660667] [pid:562,cpu9,kworker/u25:1]<dst::print_debug_info:73> dump_magic [0x19283746]
+<6>[    8.679511] [pid:562,cpu9,kworker/u25:1]<dst::print_debug_info:74> version []
+<6>[    8.686634] [pid:562,cpu9,kworker/u25:1]<dst::print_debug_info:75> slice [0]
+<6>[    8.693669] [pid:562,cpu9,kworker/u25:1]<dst::print_debug_info:76> enter_times [0x1]
+<6>[    8.701399] [pid:562,cpu9,kworker/u25:1]<dst::regsdump_debug_info:110> num [0x0]
+<6>[    8.708782] [pid:562,cpu9,kworker/u25:1]<dst::rdr_ap_dump:177> exit!
+<6>[    8.715123] [pid:562,cpu9,kworker/u25:1]<dst::process_module_dump:287> dump module [AP] end
+<6>[    8.723460] [pid:562,cpu9,kworker/u25:1]<dst::rdr_notify_module_reset:261> core_id is [0x1]
+<6>[    8.731798] [pid:562,cpu9,kworker/u25:1]<dst::handle_ap_reset:194> reboot priority[Now], need reboot flag[false] syserr list[empty], coreid mask[0x1]
+<3>[    8.745173] [pid:562,cpu9,kworker/u25:1]<dst::set_reboot_reason:51 error> set reboot reason 0x61
+<3>[    8.754029] [pid:562,cpu9,kworker/u25:1]<dst::handle_ap_reset:226 error> reboot now!

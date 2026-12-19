@@ -73,3 +73,10 @@ cites a repo artifact or is marked operator-reported / measured 11:4x ET.
   22 from 10.255.0.0/24 and 192.168.1.0/24); Wi-Fi 192.168.1.209 is the reliable fallback
   (operator-reported, measured 11:4x ET).
 
+
+## RESOLUTION 2026-12-20 01:44 CST — 0429 BIOS flashed, board healthy (lead-driven, surgical)
+- Method: boot vars fixed first (BootOrder 0001 exclusive — shell OUT of order), self-locating startup.nsh (if-exist fs probe; rm-self; FU.efi -s cix_flash_all2_MGP1WSB_20260429.bin 7 — type-7 UEFI region only, NVRAM/memconfig/BL untouched), BootNext=0002 one-shot, reboot. Byte-exact nsh verified across 3 hops (d0549ea1...). First printf-corrupted attempt (cd FI\UPD via pwsh printf escaping) failed harmlessly — no flash, no park, lesson = scp files not printf.
+- Result: BIOS 1.0 / 04/29/2026 live. Mali probe CLEAN (full OPP ladder, 'Probed as mali0', zero -517/IPA-fail/NULL-deref; missing thermal zone degrades benignly 'default 55000' like Dec18 factory). Firmware matrix COMPLETE: Q3-generation = kbase -517 poison (DOA w/ vendor kernel); factory 10/25/2025 = clean; 0429 = clean (probe-level). 0429 is now the working BIOS baseline.
+- postflash-check.sh verdict: POSTFLASH-SUSPECT(micro-boot) was FALSE POSITIVE (boot 0 in-progress lifetime + one genuine Q3-era 1s boot in window); boot 0 stable >=10 min, 0 crash signatures, both faces up, backup.bin 8f5ac387 intact, startup.nsh self-deleted, BootNext absent. Script fixed (idx=0 = RUNNING line). New BootOrder 0001,0000,0003 = firmware re-added defaults post-flash, shell absent.
+- lvm-bigvg-activate.service failed = PRE-EXISTING (failed at 01:41 pre-flash boot on factory fw; second M.2 physically absent — no PCI controller enumerated; fstab nofail = graceful; Dec18 it activated fine = drive removed between Dec18 and Dec20 by operator action, presumably intentional). 'degraded' is cosmetic.
+- pstore bonus captures archived: staging/dp/dmesg-ramoops-dec20.txt (197KB storm-era), dmesg-ramoops-dec18-2024.txt (122KB previously unseen Dec18 event — unanalyzed).

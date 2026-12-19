@@ -9,10 +9,16 @@
 
 **Current failure state:** Linux boot-loops — GRUB (entry 2 = default, correct) loads, Debian splash appears, **immediate reset**; `systemd.unit=multi-user.target` GRUB-edit showed no effect before reset; network never answers. Loop is late-boot/OS-reach or firmware-reset class.
 
-**Suspects (ranked):**
-1. **Boot watchdog active in Q3 FW and unpets by our vendor 6.6.10 kernel path** (community boots = mostly newer Armbian stacks; we're first known vendor-kernel-on-Q3 combo). Fix = setup toggle (operator hunting) or kernel-side.
-2. Q3 PM/VDD/PmConfigVar changes interacting with 6.6.10 driver.
-3. Something in splash/KMS path specific to Q3 GOP.
+**Suspects (post-research — q3-mine full sweep, sources in `C:\Projects\q3-research\`):**
+1. **H1 HIGH — kernel-generation mismatch:** 2026Q3 (release = commit 4b480f2, Nov-16) is boot-validated on **Windows only for MS-R1** (repo docs/validation.md: "Linux not yet"). Q3 enables PCIe SMMU in IORT + new ASPM/boot-perf defaults + PciBusDxe root-bridge-skip fragility (patch 0009). Our 6.6.10-cix predates the 2026Q3 BSP by ~a year (public CIX tree = 6.6.89). SMMU event-storm on this SoC documented broken elsewhere (Neol00 issue #2: C_BAD_STREAMID flood; orangepi-6plus-cix-sky1-smmu-fix: `iommu.passthrough=1` → black screen — GPU also behind SMMU).
+2. Kernel panic→auto-reboot class (would be caught by `panic=-1` — **operator tested: no change**) / PM-firmware 5 s WDT (semantics undocumented, factory had same) — weak.
+3. Global boot WDT: **exonerated** (disarmed at ReadyToBoot = pre-GRUB; patch 0004 20→90 s is anti-false-reset).
+**Operator tests already done (all no-change):** `iommu.passthrough=1` (×2 variants), `nomodeset`, `panic=-1 nomodeset`. Reset unaffected by any cmdline → either edits not reaching kernel (menu identity unconfirmed — asked for photo) or reset source below kernel reach.
+
+**Setup notes:** setup reachable (F2/Del) = `2026Q3-w20261116`; no watchdog item found by eye — the real name from source = **"SOC Watchdog Timer"** (SetupManagerDxe, default ON, feeds PM config; also vendor "Force to recovery" string exists in MGP1WSB menu).
+
+**Decision (recommended to operator):** roll back to factory via `FU.efi -f backup.bin` (documented restore path, FlashUpdate README:33 + tool's own error text; md5 anchors verified morning-of) → restore known-good serving board; **Q3 retry only with a firmware-matched kernel** (see Q3-KERNEL-PATHS.md by q3-kernel agent) **and serial console attached**; first card-in V100 test per V100-Q3-PLAYBOOK.md. Post-rollback: memconfig re-apply = `FU.efi -mem mem6400.bin` deadman flow (MEM-6400.md:46), ~90 s.
+
 
 **Recovery ladder:**
 - Setup toggle watchdog off → boot → DONE.

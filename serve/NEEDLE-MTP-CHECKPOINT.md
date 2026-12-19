@@ -42,22 +42,26 @@ until RESUMED message. This file is the resume state.
   the codeword simply did not fit in 48 tokens. Judge must not call this
   MTP corruption; it is a probe-budget artifact on the PLAIN arm.
 
-## Judge semantics (v1.4, 6a45b6b — IMPLEMENTED + unit-tested locally)
+## Judge semantics (v1.5 — IMPLEMENTED + unit-tested locally, committed)
+v1.4/v1.5 code state: committed & pushed; the dflash-contingency edits landed
+inside lead commit 412aab2 (their git add swept my uncommitted serve/
+needle-mtp.sh changes) — worktree == HEAD == tested state (diff 0 lines).
 - Lead rule implemented: identical truncation pattern in BOTH arms at a depth
   (both stop_type=limit, answers byte-identical, recall failed both) ⇒
-  TRUNCATED_DEPTHS warning with truncated:true, never CORRUPT.
-- NEEDLE_CORRUPT only when mtp recall fails WITHOUT that explanation
-  (genuine recall failure, identical or divergent answers).
-- Supplementary depth-75 n_predict 96 probe added to `arm` (4th request on
-  the warm instance, outputs a-suppl-*/m-suppl-*; failure does not fail rc).
-  Judge prints SUPPLEMENTARY section + headroom-confirmed line when both
-  arms recall at 96.
+  TRUNCATED_DEPTHS warning with truncated:true, never CORRUPT. plain-arm
+  recall WARNING suppressed for those depths (explained by truncation).
+- NEEDLE_CORRUPT only when mtp recall fails WITHOUT that explanation.
+- Supplementary depth-75 n_predict 96 probe per arm (4th warm-instance
+  request, a-suppl-*/m-suppl-*; failure does not fail rc).
+- DFLASH-N3 section (rule-2 contingency): per-depth dflash-vs-plain match +
+  recall + suppl-75; CERTIFIED: yes/no (+notes). Reported alongside, NEVER
+  changes the MTP verdict. Arm type: dflash (port 8092, -md dflash2-f16).
 - TIMING block per arm: prompt_n/cache_n/prompt_ms per probe — documents the
   cache-reuse finding (d25=6603/0/224822ms; d50/d75=516/6134/~18000ms).
-- Unit-tested 3 scenarios (trunc-both⇒OK+warning RC0; genuine-fail⇒CORRUPT
-  RC1; diverge⇒DIVERGE+FIRST_DIVERGENCE RC1). All pass.
-- NOT yet deployed to board (board down per lead; deploy = scp needle-mtp.sh
-  + sed 's/\r$//' after RESUMED).
+- Test suite (5 scenarios + 3-arm render check): trunc-both⇒OK+warning RC0;
+  genuine-fail⇒CORRUPT RC1; diverge⇒DIVERGE+FIRST_DIVERGENCE RC1;
+  dflash==plain⇒CERTIFIED yes (verdict unaffected); dflash differs⇒CERTIFIED
+  no. All green. NOT yet deployed to board (deploy = scp + sed after BOARD-BACK).
 
 ## Resume plan (after BOARD-BACK — board was manually flashed by operator, NOT a crash)
 Context: 14:36 UTC board went dark mid plain-arm re-run (bq 20261219T143034Z-
@@ -79,6 +83,14 @@ verification results + resume order.
    old bq stdout.log: mtp depths 25/50 byte-identical to plain; depth 75
    DIFFERS in wording (both arms truncated mid-codeword at 48 tokens) — expect
    NEEDLE_DIVERGE @ 75 unless the re-run shows otherwise.
+4b. RULE-2 BRANCH (lead pre-registered decision): if MTP fails depth-75
+   CONTENT with adequate budget (suppl probe) while plain retrieves → verdict
+   NEEDLE_DIVERGE → MTP NO-GO for serving identity → run the dflash-n3
+   contingency arm through the identical harness:
+   nohup /root/b60/bq run needle-dflash -- bash /root/b60/needle-mtp.sh arm dflash 8092
+   (arm type 'dflash' = -md models/dflash2-f16.gguf --spec-type draft-dflash2
+   --spec-draft-n-max 3; judge then prints DFLASH-N3 CERTIFIED section.)
+   If BOTH arms fail 75 → harness bug: fix ctx construction, re-run once.
 5. bash /root/b60/needle-mtp.sh judge → /root/b60/needle/verdict.txt
 6. Report verdict + all transcripts + cache-reuse finding + wall-time artifact
    note (285s = one-time 6.6K prefill at 29.4 t/s; harness exception to the

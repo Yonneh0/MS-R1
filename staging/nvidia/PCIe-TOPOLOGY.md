@@ -77,3 +77,6 @@ what it skipped. Order of operations lives in boot-survival-kit.md.
 
 Open items: direct read of 0xFFFE0000 region (needs non-strict-devmem path); board schematic for
 connector pinout; UART capture of the original hang; whether a firmware update changes SKU gating.
+---
+## CORRECTION 2026-12-19 (authoritative override)
+The GETV(0x0D)=SKU-gate conclusion in this document is WRONG. Source-verified (see ENABLE-OPTIONS.md): 0xFFFE000D is the RAM-side ARV link-STATUS table rebuilt every boot from firmware config; byte 0x0D = RP_00 LINK-UP status (0 = empty slot = normal). Port0 is enabled-by-default (PcdPcieRootPort0Enable=TRUE, x8) in BOTH retail and HeyMeco trees. There is no SKU byte and no NOR patch target. The real, sole blocker: unexplained PRE-OS hang with a card present. Keep this file for the topology facts (RC mapping, ECAM, windows) - only the gate theory is superseded.

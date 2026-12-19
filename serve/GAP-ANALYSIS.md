@@ -47,3 +47,9 @@ second, zero-DRAM-cost drafter on top of the resident weights.
 ## Standing correction to row 14
 Desk projection (12–19 t/s) holds for the PLAIN path (11.34 = low end). The serving plan's
 target should be stated as **30+ t/s via spec-decode** — the hardware is ready; only the binary was old.
+
+## UPDATE 2026-12-19 (engram + serving kit audit)
+- Engram table audited via gguf-dtype-probe.py: shard2 = single tensor per_layer_token_embd.weight [128,160003584] = 20.48G elements at **IQ3_XS** (10.73 GB). Operator's X1 kit has the **Q8_0 engram** (20.27 GB, exact 8-bit twin) + standalone **mtp-Q8_0.gguf (1.87 GB)** + DFlash2 dir + mmproj-BF16 + IQ3/Q4_K_M variants. Local: D:\models\Qwen4-35B-A3B.
+- Engram Q3->Q8 = free-accuracy lever (operator domain knowledge): +9.5 GB resident -> ~41.5 GB on 62 GB board, fits. A/B as an arm under bq; measure tg delta (engram gather may cost bytes).
+- MTP arm simplified: standalone mtp-Q8_0 drafter removes any 'quantized heads inside UD' concern (Unsloth: 'we embed MTP in all quants' AND 'official Qwen MTP = 15-20% faster').
+- Unsloth quants are UD-dynamic blends (probe: experts=IQ4_NL x80, output=Q4_K, token_embd=Q3_K, 302x Q8_1, 40x Q2_K) - 'IQ4_XS' in filename is the expert-quant family name, not whole-model.

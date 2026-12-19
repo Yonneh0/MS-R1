@@ -14,3 +14,5 @@ firmware/r1-uefi-factory-entry.bin
 # Scratch
 *.tmp
 *.log
+
+staging/nvidia/_research/

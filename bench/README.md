@@ -74,3 +74,36 @@ nothing else running, `bq precheck` first is still mandatory discipline.
 
 ## BENCH BAN (active, 2026-12-19, operator order stated four times)
 NO Qwen4/llama.cpp benchmarks, model loads, or on-board builds on R1 until the operator explicitly releases the ban. All queue assets below stay PRE-BUILT AND UNRUN. halt-benches.sh = parent-first killdown for a running queue; finreg pattern = invalidate dangling runs with honest reason. Agents carry hard-stop ACKs; reactivation requires the operator's stated release.
+
+## postflash-check.sh — read-only post-BIOS-flash verification (added 2026-12-19)
+
+Strictly READ-ONLY companion to the surgical type-7 UEFI flash (`FU.efi -s` → 0429
+build). Run on the board after the flash and first boot(s). Every section is
+independent and failure-tolerant (`cmd || echo "SECTION-X-FAIL: reason"`); the
+final line is a runner-readable verdict: `POSTFLASH-OK` or
+`POSTFLASH-SUSPECT <list>`. It performs zero writes, zero `efibootmgr -o/-b/-n`,
+zero reboots, zero flash commands, and touches nothing under `/boot/efi` beyond
+`ls`/`md5sum`. Respects the standing bench ban above — it launches no workload of
+any kind.
+
+Script header (verbatim, 6 lines):
+```sh
+# postflash-check.sh — READ-ONLY post-BIOS-flash verification for MS-R1 (CIX P1).
+# Run after the type-7 UEFI flash to the 0429 build and the first boot(s).
+# STRICTLY read-only: zero writes, zero efibootmgr -o/-b/-n, zero reboot,
+# zero flash commands; nothing under /boot/efi beyond ls/md5sum; no module
+# load/unload; no workload launches. Every section is independent and
+# failure-tolerant; final line is POSTFLASH-OK or POSTFLASH-SUSPECT <list>.
+```
+
+Syntax validation — POSIX sh, checked under bash, sh, and dash (all clean):
+```
+$ bash -n bench/postflash-check.sh    # Git-bash, from repo root; exit=0, no output
+$ sh -n   bench/postflash-check.sh    # exit=0
+$ dash -n bench/postflash-check.sh    # exit=0 (strictest POSIX check)
+```
+
+Deploy + run (one line — scp, strip CR, execute; mirrors the rearm-flash.ps1 pattern):
+```
+scp -i C:\Users\Yonneh\.ssh\id_ai bench/postflash-check.sh root@10.255.0.2:/tmp/ && ssh -i C:\Users\Yonneh\.ssh\id_ai root@10.255.0.2 "tr -d '\r' < /tmp/postflash-check.sh > /tmp/pfc.sh && sh /tmp/pfc.sh"
+```

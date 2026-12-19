@@ -11,9 +11,9 @@ echo "master: ${BEFORE:-none} -> $AFTER"
 CUR=$(git rev-parse --abbrev-ref HEAD)
 echo "current-branch=$CUR head=$(git log --oneline -1)"
 git checkout -B r1-master "$AFTER" 2>&1 | tail -1
-git cherry-pick e010ee1 2>&1 | tail -3
+git cherry-pick bfc82f02 2>&1 | tail -3
 if [ -n "$(git status --porcelain)" ]; then
-  echo "CONFLICT-HALT: cherry-pick e010ee1 onto $AFTER conflicted — resolve manually or drop obsolete fix; NOT building."
+  echo "CONFLICT-HALT: cherry-pick bfc82f02 onto $AFTER conflicted — resolve manually or drop obsolete fix; NOT building."
   git status --porcelain | head -8
   exit 77
 fi

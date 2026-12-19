@@ -1,0 +1,386 @@
+#!/bin/bash
+# =============================================================================
+# needle-mtp.sh — MTP needle-gate: the acceptance bar for enabling draft-mtp
+# in serving on MS-R1 (Qwen4-35B-A3B-UD-IQ4_XS, build-b1, CPU-only).
+#
+# Gate design (lead task, 2026-12-19):
+#   One llama-server instance per arm; identical flags except speculation:
+#     arm-plain : -ngl 0 -t 8 -c 8192                              (no spec)
+#     arm-mtp   : -ngl 0 -t 8 -c 8192 --spec-type draft-mtp --spec-draft-n-max 3
+#   Both arms temp 0 / top_k 1 per request (greedy). One deterministic ~6K-
+#   token context (gen-needle-style seeded filler sentences) carries three
+#   RECORD-NEEDLE codeword lines at ~25/50/75% depth, generated BEFORE any
+#   server starts ($ND/mtp-ctx.txt). Each depth gets ONE /completion request
+#   asking to quote that depth's needle (n_predict 48). Verdicts:
+#     NEEDLE_OK      mtp answers == plain answers at every depth AND mtp
+#                    recall of every planted codeword
+#     NEEDLE_DIVERGE mtp recall OK but answers differ somewhere
+#                    (first-divergence depth reported; cf. upstream #25618:
+#                    draft-mtp diverges from vanilla on quantized targets)
+#     NEEDLE_CORRUPT mtp recall fails somewhere / probe answers missing
+#
+# Usage:
+#   bash needle-mtp.sh gen                     generate ctx/questions/needles
+#   bash needle-mtp.sh arm <plain|mtp> PORT   start server, 3 probes, kill it
+#   bash needle-mtp.sh judge                   compare arms -> $ND/verdict.txt
+#
+# Board orchestration (sequential; each arm under bq):
+#   bash /root/b60/needle-mtp.sh gen
+#   /root/b60/bq run needle-plain -- bash /root/b60/needle-mtp.sh arm plain 8090
+#   /root/b60/bq run needle-mtp   -- bash /root/b60/needle-mtp.sh arm mtp 8091
+#   bash /root/b60/needle-mtp.sh judge
+#
+# The arm subcommand first waits for a quiet board (no llama-cli/llama-server/
+# llama-bench process, no pshape.sh battery, no foreign bq run): poll 60 s,
+# up to NMTP_QUIET_MIN minutes (default 30). It also reports whether
+# /root/b60/pshape.out carries PSHAPE-DONE — warning only, because the
+# on-disk pshape.sh never echoes that marker; process quiescence is the real
+# gate. Server is killed by exact PID (saved from $!) on every exit path.
+#
+# Env overrides: NMTP_WORKDIR (=/root/b60), NMTP_NEEDLE_DIR, NMTP_MODEL,
+#   NMTP_SERVER, NEEDLE_SENTENCES (=300), NMTP_READY_TIMEOUT (=300),
+#   NMTP_QUIET_MIN (=30), NMTP_PROBE_TIMEOUT (=900).
+# =============================================================================
+set -u
+export LC_ALL=C
+
+WORKDIR="${NMTP_WORKDIR:-/root/b60}"
+ND="${NMTP_NEEDLE_DIR:-$WORKDIR/needle}"
+MODEL="${NMTP_MODEL:-$WORKDIR/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
+SERVER="${NMTP_SERVER:-$WORKDIR/build-b1/bin/llama-server}"
+PSHAPE_OUT="$WORKDIR/pshape.out"
+
+CTX=8192
+THREADS=8
+NGL=0
+NEEDLE_SENTENCES="${NEEDLE_SENTENCES:-300}"
+READY_TIMEOUT="${NMTP_READY_TIMEOUT:-300}"
+QUIET_MIN="${NMTP_QUIET_MIN:-30}"
+QUIET_POLL=60
+PROBE_TIMEOUT="${NMTP_PROBE_TIMEOUT:-900}"
+PROBE_TOKENS=48
+DEPTHS="25 50 75"
+
+# codewords planted in the context (one per depth, in DEPTHS order)
+CODEWORDS="Q4X7-25-MR1-A8842 Q4X7-50-MR1-B7391 Q4X7-75-MR1-C6158"
+
+SRV_PID=""
+
+ts()  { date -u '+%Y-%m-%dT%H:%M:%SZ'; }
+log() { printf '[%s] %s\n' "$(ts)" "$*"; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 2; }
+
+usage() {
+  cat <<'EOF'
+needle-mtp.sh — MTP needle-gate (MS-R1, Qwen4-35B-A3B-UD-IQ4_XS, build-b1)
+
+usage: needle-mtp.sh <gen|arm|judge> [args]
+
+  gen                    write $ND/{mtp-ctx.txt,q25.txt,q50.txt,q75.txt,needles.txt}
+                         (deterministic; NEEDLE_SENTENCES fillers, default 300)
+  arm <plain|mtp> PORT   wait for quiet board, start llama-server (-ngl 0 -t 8
+                         -c 8192; mtp adds --spec-type draft-mtp
+                         --spec-draft-n-max 3), run 3 /completion probes
+                         (n_predict 48, temp 0), kill server by exact PID,
+                         write answers + per-arm status
+  judge                  compare plain vs mtp answers + planted codewords,
+                         write $ND/verdict.txt (NEEDLE_OK / NEEDLE_DIVERGE /
+                         NEEDLE_CORRUPT); exit 0 only on NEEDLE_OK
+
+env: NMTP_WORKDIR NMTP_NEEDLE_DIR NMTP_MODEL NMTP_SERVER NEEDLE_SENTENCES
+     NMTP_READY_TIMEOUT NMTP_QUIET_MIN NMTP_PROBE_TIMEOUT
+EOF
+}
+
+# ------------------------------------------------------------- quiet gate ---
+llama_pids() {
+  { pgrep -x llama-cli 2>/dev/null; pgrep -x llama-server 2>/dev/null;
+    pgrep -x llama-bench 2>/dev/null; } | sort -u | tr '\n' ' '
+}
+
+is_ancestor() {  # is_ancestor PID -> 0 when PID is an ancestor of this shell
+  local cur=$$
+  while [ "$cur" -gt 1 ]; do
+    [ "$cur" = "$1" ] && return 0
+    cur=$(ps -o ppid= -p "$cur" 2>/dev/null | tr -d '[:space:]')
+    [ -n "$cur" ] || return 1
+  done
+  return 1
+}
+
+foreign_bq_pids() {  # bq runs that are NOT our own ancestor chain
+  local p out=""
+  for p in $(pgrep -f 'bq run' 2>/dev/null); do
+    is_ancestor "$p" || out="$out$p "
+  done
+  printf '%s' "$out"
+}
+
+wait_quiet() {
+  local i=0 lp psh fb
+  while :; do
+    lp=$(llama_pids)
+    psh=$(pgrep -f 'pshape\.sh' 2>/dev/null | tr '\n' ' ')
+    fb=$(foreign_bq_pids)
+    if [ -z "$lp" ] && [ -z "$psh" ] && [ -z "$fb" ]; then
+      return 0
+    fi
+    if [ "$i" -ge "$QUIET_MIN" ]; then
+      log "board still busy after ${QUIET_MIN} min (llama:[${lp}] pshape:[${psh}] bq:[${fb}])"
+      return 1
+    fi
+    log "WAIT $((i + 1))/${QUIET_MIN} min: busy (llama:[${lp}] pshape:[${psh}] bq:[${fb}])"
+    sleep "$QUIET_POLL"
+    i=$((i + 1))
+  done
+}
+
+# ------------------------------------------------------------------- gen ---
+cmd_gen() {
+  mkdir -p "$ND" || die "cannot create $ND"
+  local txt="$ND/mtp-ctx.txt"
+  local n1 n2 n3
+  n1=$(( NEEDLE_SENTENCES * 25 / 100 + 1 ))
+  n2=$(( NEEDLE_SENTENCES * 50 / 100 + 1 ))
+  n3=$(( NEEDLE_SENTENCES * 75 / 100 + 1 ))
+  log "generating $NEEDLE_SENTENCES-sentence context; needles at sentences $n1/$n2/$n3"
+
+  awk -v NS="$NEEDLE_SENTENCES" -v N1="$n1" -v N2="$n2" -v N3="$n3" \
+      -v NEEDLE1="RECORD-NEEDLE-25: the calibration codeword at the first quarter of gate-trial MS-R1 is Q4X7-25-MR1-A8842. This line must survive intact." \
+      -v NEEDLE2="RECORD-NEEDLE-50: the calibration codeword at the midpoint of gate-trial MS-R1 is Q4X7-50-MR1-B7391. This line must survive intact." \
+      -v NEEDLE3="RECORD-NEEDLE-75: the calibration codeword at the three-quarter mark of gate-trial MS-R1 is Q4X7-75-MR1-C6158. This line must survive intact." '
+    BEGIN {
+      na = split("agile amber brisk cobalt crimson dusty eager faint gentle glossy hollow icy jaded keen lustrous mellow nimble odd polar quiet rapid saline tawny umber vivid wry zesty", A)
+      nn = split("anchor beacon cinder delta ember fathom gale harbor inlet jetty keel lantern mooring nectar orbit pier quill rudder sail tether uplink vale watch yarrow", N)
+      nv = split("drifts glides hums idles jolts kindles lingers moors notes orbits pads rests rolls settles sways trails unites veers wends yawns", V)
+      nd = split("always briefly carefully daily eagerly firmly gently hourly instantly justly kindly lazily mainly nearly openly patiently quietly rarely slowly truly", D)
+      np = split("harbor meadow plateau ravine sound terrace valley wharf", P)
+      printf "You are given a long document. Read it, then answer the question at the end using only information from the document.\n\n"
+      for (i = 1; i <= NS; i++) {
+        if (i == N1) printf "%s\n\n", NEEDLE1
+        if (i == N2) printf "%s\n\n", NEEDLE2
+        if (i == N3) printf "%s\n\n", NEEDLE3
+        printf "FILLER-%06d: the %s %s %s %s over the %s while a %s %s %s %s.\n", \
+          i, A[i % na + 1], N[(i * 3) % nn + 1], V[(i * 5) % nv + 1], D[(i * 7) % nd + 1], \
+          P[(i * 11) % np + 1], A[(i * 13) % na + 1], N[(i * 17) % nn + 1], V[(i * 19) % nv + 1], D[(i * 23) % nd + 1]
+      }
+      printf "END OF DOCUMENT.\n"
+    }
+  ' /dev/null > "$txt" || die "awk generation failed"
+
+  printf 'QUESTION-25: Quote the calibration codeword contained in the RECORD-NEEDLE-25 line of the document above. Answer with the codeword only.\n' > "$ND/q25.txt"
+  printf 'QUESTION-50: Quote the calibration codeword contained in the RECORD-NEEDLE-50 line of the document above. Answer with the codeword only.\n' > "$ND/q50.txt"
+  printf 'QUESTION-75: Quote the calibration codeword contained in the RECORD-NEEDLE-75 line of the document above. Answer with the codeword only.\n' > "$ND/q75.txt"
+  printf '%s\n' $CODEWORDS > "$ND/needles.txt"
+
+  # self-check: every filler id unique, every codeword present exactly once,
+  # estimated token count leaves headroom under the 8192 context
+  local n_ids words est status=OK c
+  n_ids=$(grep -o 'FILLER-[0-9]\{6\}' "$txt" | awk '!seen[$0]++' | wc -l)
+  words=$(wc -w < "$txt")
+  est=$(( words * 13 / 10 ))
+  [ "$n_ids" -eq "$NEEDLE_SENTENCES" ] || status=FAIL
+  for c in $CODEWORDS; do
+    [ "$(grep -cF "$c" "$txt")" -eq 1 ] || status=FAIL
+  done
+  [ "$est" -le 7500 ] || status=FAIL
+  log "gen: $NEEDLE_SENTENCES fillers, $words words (~$est tokens est.), SELFTEST=$status"
+  [ "$status" = OK ] || die "self-test failed (filler ids/codewords/token budget)"
+  log "gen: wrote $ND/{mtp-ctx.txt,q25.txt,q50.txt,q75.txt,needles.txt}"
+}
+
+# ------------------------------------------------------------------- arm ---
+kill_server() {
+  [ -n "$SRV_PID" ] || return 0
+  if kill -0 "$SRV_PID" 2>/dev/null; then
+    kill "$SRV_PID" 2>/dev/null || true
+    local i=0
+    while kill -0 "$SRV_PID" 2>/dev/null && [ "$i" -lt 10 ]; do
+      sleep 1; i=$((i + 1))
+    done
+    if kill -0 "$SRV_PID" 2>/dev/null; then
+      kill -9 "$SRV_PID" 2>/dev/null || true
+      log "server $SRV_PID needed SIGKILL"
+    else
+      log "server $SRV_PID terminated (SIGTERM)"
+    fi
+  fi
+  SRV_PID=""
+}
+
+cmd_arm() {
+  local arm="$1" port="$2"
+  case "$arm" in
+    plain) local extra=() ;;
+    mtp)   local extra=(--spec-type draft-mtp --spec-draft-n-max 3) ;;
+    *) die "arm must be plain|mtp (got: $arm)" ;;
+  esac
+  case "$port" in ''|*[!0-9]*) die "port must be numeric (got: $port)" ;; esac
+  [ -f "$ND/mtp-ctx.txt" ] || die "missing $ND/mtp-ctx.txt — run 'gen' first"
+  [ -f "$ND/probe.py" ]    || die "missing $ND/probe.py"
+  [ -x "$SERVER" ]         || die "no llama-server at $SERVER"
+  [ -f "$MODEL" ]          || die "no model at $MODEL"
+  command -v python3 >/dev/null 2>&1 || die "python3 not found"
+  command -v curl    >/dev/null 2>&1 || die "curl not found"
+
+  if [ -f "$PSHAPE_OUT" ]; then
+    if grep -aq PSHAPE-DONE "$PSHAPE_OUT" 2>/dev/null; then
+      log "pshape.out carries PSHAPE-DONE (battery marker seen)"
+    else
+      log "NOTE: no PSHAPE-DONE in $PSHAPE_OUT (on-disk pshape.sh never echoes it); gating on process quiescence instead"
+    fi
+  fi
+
+  wait_quiet || die "board not quiet after ${QUIET_MIN} min — refusing to start"
+
+  local srvlog="$ND/arm-$arm.log"
+  local status="$ND/arm-$arm.status"
+  local t0 t1 wall
+  t0=$(date +%s)
+  log "arm=$arm: starting $SERVER (port $port, extra: ${extra[*]:-none})"
+  "$SERVER" -m "$MODEL" -ngl "$NGL" -t "$THREADS" -c "$CTX" --parallel 1 \
+      --host 127.0.0.1 --port "$port" "${extra[@]}" > "$srvlog" 2>&1 &
+  SRV_PID=$!
+  log "server pid=$SRV_PID log=$srvlog"
+
+  trap kill_server EXIT
+
+  local waited=0 healthy=0
+  while [ "$waited" -lt "$READY_TIMEOUT" ]; do
+    if ! kill -0 "$SRV_PID" 2>/dev/null; then
+      log "server died during startup; tail of $srvlog:"
+      tail -n 25 "$srvlog" >&2 || true
+      printf 'arm=%s port=%s rc=3 (server died during startup)\n' "$arm" "$port" > "$status"
+      exit 3
+    fi
+    if curl -sf -m 3 "http://127.0.0.1:$port/health" >/dev/null 2>&1; then
+      healthy=1; break
+    fi
+    sleep 3; waited=$((waited + 3))
+  done
+  if [ "$healthy" -ne 1 ]; then
+    log "server not healthy after ${READY_TIMEOUT}s; tail of $srvlog:"
+    tail -n 25 "$srvlog" >&2 || true
+    printf 'arm=%s port=%s rc=4 (not healthy after %ss)\n' "$arm" "$port" "$READY_TIMEOUT" > "$status"
+    exit 4
+  fi
+  log "server healthy after ${waited}s"
+
+  local d rc=0
+  for d in $DEPTHS; do
+    log "probe depth=$d -> $ND/a-$arm-$d.txt"
+    if python3 "$ND/probe.py" --port "$port" --ctx "$ND/mtp-ctx.txt" \
+         --q "$ND/q$d.txt" --out "$ND/a-$arm-$d.txt" --meta "$ND/m-$arm-$d.txt" \
+         --max-tokens "$PROBE_TOKENS" --timeout "$PROBE_TIMEOUT"; then
+      log "probe depth=$d ok: $(tr '\n' ' ' < "$ND/a-$arm-$d.txt" | head -c 160)"
+    else
+      log "probe depth=$d FAILED"
+      rc=1
+    fi
+  done
+
+  kill_server
+  trap - EXIT
+
+  t1=$(date +%s); wall=$((t1 - t0))
+  {
+    printf 'arm=%s port=%s rc=%s wall=%ss\n' "$arm" "$port" "$rc" "$wall"
+    printf 'extra=%s\n' "${extra[*]:-none}"
+    printf 'model=%s\n' "$MODEL"
+    printf 'server=%s\n' "$SERVER"
+  } > "$status"
+  log "arm=$arm done rc=$rc wall=${wall}s"
+  exit "$rc"
+}
+
+# ----------------------------------------------------------------- judge ---
+cmd_judge() {
+  local out="$ND/verdict.txt" tmp="$ND/verdict.txt.tmp" bodyf="$ND/.judge-body.tmp"
+  local d idx=0 codeword ap am rec_p rec_m match norm pst mst
+  local mtp_fail="" plain_fail="" diff_depths="" first_div=""
+  local all_match=1 missing="" verdict="" reason=""
+
+  : > "$bodyf"
+  for d in $DEPTHS; do
+    idx=$((idx + 1))
+    codeword=$(printf '%s' "$CODEWORDS" | cut -d' ' -f"$idx")
+    ap="$ND/a-plain-$d.txt"; am="$ND/a-mtp-$d.txt"
+    pst=missing; mst=missing
+    [ -f "$ap" ] && pst=ok
+    [ -f "$am" ] && mst=ok
+    if [ "$pst" != ok ] || [ "$mst" != ok ]; then
+      missing=yes
+      printf 'DEPTH=%s: MISSING answers (plain=%s mtp=%s)\n' "$d" "$pst" "$mst" >> "$bodyf"
+      continue
+    fi
+    if grep -qF "$codeword" "$ap"; then rec_p=yes; else rec_p=no; fi
+    if grep -qF "$codeword" "$am"; then rec_m=yes; else rec_m=no; fi
+    [ "$rec_p" = no ] && plain_fail="$plain_fail $d"
+    [ "$rec_m" = no ] && mtp_fail="$mtp_fail $d"
+    if diff -q "$ap" "$am" >/dev/null 2>&1; then
+      match=yes
+    else
+      match=no; all_match=0
+      diff_depths="$diff_depths $d"
+      [ -z "$first_div" ] && first_div=$d
+    fi
+    if [ "$(tr -d '[:space:]' < "$ap")" = "$(tr -d '[:space:]' < "$am")" ]; then
+      norm=eq; else norm=ne; fi
+    printf 'DEPTH=%s: plain_recall=%s mtp_recall=%s exact_match=%s normalized=%s\n' \
+      "$d" "$rec_p" "$rec_m" "$match" "$norm" >> "$bodyf"
+    printf '  plain-answer: %s\n' "$(tr '\n' ' ' < "$ap")" >> "$bodyf"
+    printf '  mtp-answer:   %s\n' "$(tr '\n' ' ' < "$am")" >> "$bodyf"
+    if [ -f "$ND/m-mtp-$d.txt" ]; then
+      printf '  mtp-meta: %s\n' "$(tr -d '\n' < "$ND/m-mtp-$d.txt")" >> "$bodyf"
+    fi
+  done
+
+  if [ -n "$missing" ]; then
+    verdict=NEEDLE_CORRUPT; reason="probe answers missing — cannot certify"
+  elif [ -n "$mtp_fail" ]; then
+    verdict=NEEDLE_CORRUPT; reason="mtp recall failed at depth(s):$mtp_fail (planted codeword absent from mtp answers)"
+  elif [ "$all_match" -eq 1 ]; then
+    verdict=NEEDLE_OK; reason="mtp answers identical to plain at all depths; recall ok"
+  else
+    verdict=NEEDLE_DIVERGE; reason="recall ok but answers differ at depth(s):$diff_depths"
+  fi
+
+  {
+    printf '# needle-mtp verdict — %s\n' "$(ts)"
+    printf 'VERDICT: %s\n' "$verdict"
+    printf 'REASON: %s\n' "$reason"
+    [ -n "$first_div" ] && printf 'FIRST_DIVERGENCE: depth %s\n' "$first_div"
+    [ -n "$plain_fail" ] && printf 'WARNING: plain-arm recall failed at depth(s):%s (baseline anomaly)\n' "$plain_fail"
+    printf 'model=%s\n' "$MODEL"
+    printf 'arms: plain=port8090 (no spec) | mtp=port8091 (--spec-type draft-mtp --spec-draft-n-max 3)\n'
+    printf 'ctx=%s NEEDLE_SENTENCES=%s | probes: n_predict=%s temperature=0 top_k=1\n' \
+      "$ND/mtp-ctx.txt" "$NEEDLE_SENTENCES" "$PROBE_TOKENS"
+    local a
+    for a in plain mtp; do
+      if [ -f "$ND/arm-$a.status" ]; then
+        printf 'arm-%s: %s\n' "$a" "$(tr '\n' '; ' < "$ND/arm-$a.status")"
+      fi
+    done
+    printf '\n'
+    cat "$bodyf"
+  } > "$tmp"
+  mv "$tmp" "$out"
+  rm -f "$bodyf"
+  cat "$out"
+  [ "$verdict" = NEEDLE_OK ] && return 0
+  return 1
+}
+
+# ------------------------------------------------------------------ main ---
+SUB="${1:-}"
+[ $# -gt 0 ] && shift
+case "$SUB" in
+  gen) cmd_gen ;;
+  arm)
+    [ $# -ge 2 ] || { usage; exit 2; }
+    cmd_arm "$1" "$2"
+    ;;
+  judge) cmd_judge ;;
+  -h|--help|"") usage; exit 2 ;;
+  *) printf 'unknown subcommand: %s\n' "$SUB" >&2; usage; exit 2 ;;
+esac

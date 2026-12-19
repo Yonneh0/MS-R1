@@ -64,3 +64,10 @@ nothing else running, `bq precheck` first is still mandatory discipline.
 - Lesson baked into tooling: exit-awareness (`failed`) exists because rc was swallowed twice
   (hollow captures + a `llama-cli` args-usage death with rc=0 via pipe â€” check the `.err`, not
   just the summary line).
+
+## Boot-entry trap doctrine (learned 2026-12-19, FOUR recoveries)
+- BootNext pointing at an INACTIVE entry is ignored by this firmware (attempt v1 no-op).
+- Activating an entry that already sits in BootOrder AHEAD of the OS entry creates a park-at-shell (or worse, re-run) loop. ALWAYS read BootOrder first: `efibootmgr | grep -E 'BootOrder|Boot000'`; if the shell entry is in the order, REMOVE it from the order before activating it for BootNext use: `efibootmgr -o 0001,0004`.
+- Deadman `rm startup.nsh` must be line 1 (it was, but the entry ordering made it moot after the reset).
+- Vendor ssh PATH lacks /usr/sbin but efibootmgr lives at /usr/bin/efibootmgr; a login shell (`sh -lc`) is needed. CR gotcha: sed 's/\r\$//' fails on CRLF from pwsh here — use `tr -d '\r'`.
+- After any deadman cycle: verify nsh GONE + BootOrder sane + BootNext absent, and state it from measured output only.

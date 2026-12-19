@@ -1,0 +1,28 @@
+#!/bin/bash
+# r1-build.sh — gated build of r1-master into build-b5. Waits for QUIET board (battery + needle verdict done, no llama procs, load1<3), then builds -j6. b1/b2 untouched.
+set -u
+exec >> /root/b60/build-b5.log 2>&1
+echo "BUILD5 gate-wait start $(date -u)"
+i=0
+while [ $i -lt 240 ]; do
+  p=$(pgrep -c -x llama-cli; pgrep -c -x llama-server) ; tot=$(( ${p//[!0-9]/} + 0 ))
+  p1=$(pgrep -c llama-cli || true); p2=$(pgrep -c llama-server || true); p3=$(pgrep -c llama-bench || true)
+  l=$(awk '{print int($1)}' /proc/loadavg)
+  if [ "${p1:-0}" -eq 0 ] && [ "${p2:-0}" -eq 0 ] && [ "${p3:-0}" -eq 0 ] && [ "$l" -lt 3 ] \
+     && grep -aq PSHAPE-DONE /root/b60/pshape.out 2>/dev/null \
+     && [ -s /root/b60/needle/verdict.txt ]; then break; fi
+  sleep 30; i=$((i+1))
+done
+echo "BUILD5 gate passed polls=$i $(date -u)"
+cd /root/b60/llama.cpp
+git rev-parse --abbrev-ref HEAD | grep -qx r1-master || { echo "HALT: not on r1-master"; exit 88; }
+cmake -B /root/b60/build-b5 -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ 2>&1 | tail -3
+cmake --build /root/b60/build-b5 -j 6 --target llama-cli llama-server 2>&1 | tail -5
+rc=$?
+echo "BUILD5 cmake-exit=$rc $(date -u)"
+[ $rc -eq 0 ] && ls -la /root/b60/build-b5/bin/ && echo BUILD5-SMOKING
+if [ $rc -eq 0 ]; then
+  timeout 120 /root/b60/build-b5/bin/llama-cli -m /root/b60/models/MiniCPM5-1B-Q4_K_M.gguf -p hello -n 8 -ngl 0 -t 4 </dev/null >/root/b60/build-b5-smoke.txt 2>&1
+  echo "BUILD5 smoke-exit=$?"
+fi
+echo "BUILD5-DONE $(date -u)"

@@ -82,7 +82,35 @@ proved its worth: it exposed the fallback mechanics and the layer-tap facts in 4
 | issue #30944 | engram+prompt-cache reuse → single-token subs (branch-only) | keep cache_prompt off for engram arm regardless |
 
 ## Action queue (v7 — every step canary ≤ 2 min, all under bq)
+## COMMUNITY HARVEST (forum-mine agent, ARM sweep 2026-12-19 — ranked; full source list in agent report)
+**Sibling-board reframe (Radxa Orion O6 = same CIX P1 silicon):** our **pp512 37.23 is HEALTHY** (O6: 23–28 on a smaller model); **decode is the gap** — O6 does 15–16 t/s on 3.3B-active vs our 11.3 on 3B-active → ≈18 GB/s effective ≈ 30–45% of the 40–50 GB/s practical on this silicon. Kernel/flag/placement problem, not DRAM.
+| # | lever | class | arm (≤2 min each) |
+|---|---|---|---|
+| F1 | **IQ4_XS gets NO ARM SVE/repack matmul kernels** (grep-verified: zero iq4/iq3 in arch/arm/quants.c vs full SVE coverage for K-quants/Q8_0) → generic-path decode | HIGH | UD-Q4_K_M shard1 is on X1 (23.7 GB; shard2 PLE already on board — shared) → transfer, same-model tg A/B |
+| F2 | big.LITTLE collapse precedents #21763 + O6 forum "**7 threads sweet spot**"; our taskset 0,1,6-11 already matches the split-big-core map | HIGH | t7 vs t8 with `--cpu-strict 1` (runtime, free) |
+| F3 | gcc-12 + GGML_NATIVE silent ISA-kernel loss (#34700 1.65×, #26630 4.57× zero-kernels); Radxa CIX recipe pins `-DGGML_NATIVE=off -DGGML_CPU_ARM_ARCH=armv9-a+sve2+dotprod+i8mm+fp16` | HIGH | FREE check: readelf -A libggml + CMakeCache + startup feature line on b1 → decide b5 flags |
+| F4 | 128-bit SVE2 prefill regression #34219 (SVE 2.6–3.4× slower than NEON+i8mm on Q8_0; A720 = 128-bit VL) | MED | `-DGGML_SVE=OFF` canary build if F3/F1 leave pp unexplained |
+| F5 | **KleidiAI CLOSED**: regresses on RK3588 (#20386) AND O6; SVE kernels gated to 256-bit VL (excludes A720); matrix already showed ≤1% = consistent with zero kernels compiled | CLOSED | — |
+| — | **New dead ends**: SME2 (no silicon), CIX iGPU Vulkan (freezes), CIX NPU (no llama.cpp path), `--threads auto`, naive armv9.2-a, llama-batched-bench+mask (#28650), `--moe-cache-cpu-share`+`--prio` hang (#35016) | | |
+
+## Action queue (v7.1 — reordered by harvest; every step canary ≤ 2 min, all under bq)
+## STRATA HARVEST (strata-mine agent — github.com/Niko1221/Strata @ C:\Projects\Strata-ref: active MIT engine, Qwen4-35B-A3B first-class, last commit 2026-12-19)
+Separate engine (NOT a llama.cpp fork; own clean-room GGUF quant layer, ggml vendored only as test oracle). MIT ↔ llama.cpp MIT = port-compatible (keep copyright headers; avoid `terminal/ref/tqp/` which is verbatim fork code). Ideas ranked for OUR board (benefits Strata-measured on x86/GPU = INFERRED transfer; file:line anchors verified in-tree):
+| # | idea | Strata anchor | llama.cpp gap |
+|---|---|---|---|
+| R1 | **big.LITTLE worker policy**: P−1 + E/2 workers, affinity modes, timed auto-measure | pool_plan.hpp:103, generate.cpp:3304 (+27% i7-13700K) | none — `-t` has no P/E notion |
+| R2 | **MoE-aware spec cost model** (expert-miss term; picks none/lookup/MTP per step, min-gain 5%) | spec/controller.cpp 73 lines | fixed draft length; no cost model |
+| R6 | **host-thread pinning**: unpinned spinning host stole 1.35× pool bandwidth | pool.hpp:150-176 | main loop unpinned |
+| R7 | pool sized from **sched_getaffinity, not hardware_concurrency** | nc_cpu_mfp4.cpp:557 | -t defaults over-report under cpusets |
+| R4 | expert-cache **budget + post-layout re-validation + learned routing profile** | DETAILS.md:452-471 | --n-cpu-moe has no budget/recheck (we'd OOM-kill, no swap) |
+| R5 | KV ladder w/ measured KL: int8-K + rotated-Q4-V hybrid exact-scores | kv_q4.hpp/layer.cpp:211 | no rotation/E4M3/k8v4 |
+| R8 | `--spec-min-p 0.5` confidence gate (+7%, verify-only, output exact) | QWEN4_35B.md:244 | no min-p gate |
+**Strata-measured bugs in OUR class**: (1) IQ models' CPU 1-token vs multi-token expert-group rounding → T=0 output depends on drafting path (`STRATA_IQ_MT_MIN=1` analog) = prime suspect for our MTP 1681 B identity diff class; (2) oversized caches silently page instead of failing; (3) spinning workers > physical cores collapse; (4) stale cost tables never re-probed.
+Queue: R1/R6/R7 are CONFIG-LEVEL canaries (taskset/pin/mask — no port needed to TEST the hypothesis); actual ports = upstream-PR material later.
+
+0. **[F3-free] b1 ISA-flag forensics** + startup feature line; **[F2-free] t7 + `--cpu-strict 1` sweep** vs canonical t8.
 1. **MTP needle gate** (gen-needle.sh/gate-qwen4.sh against the MTP config) → PASS ⇒ serving config `--spec-type draft-mtp --spec-draft-n-max 3`.
+1b. **[F1] UD-Q4_K_M same-model A/B** (transfer shard1 from X1 kit outside bench windows — biggest decode lever per kernel-coverage evidence; note kit also holds standalone mtp-Q8_0 drafter for a later -md arm).
 2. **engram-Q8 arm** (21.76 GB on-board, md5-verified): `--lazy-mode on/off` A/B first (decides whether Q8 PLE streams from disk or pays RAM; `--ple-*` flags do not exist in b1) → then serve/engram-swap.py single-file variant; tg + quality.
 3. **q8 KV** `-ctk q8_0 -ctv q8_0`, needle-gated (long-ctx claim +15–20% unverified).
 4. Video bounce: `grub-reboot 2` (vendor GRUB.CFG entry 2 = `linlon_dp.enable_fb=1`; see staging/dp/VIDEO-STACK-AUDIT.md — initramfs plan RETRACTED).

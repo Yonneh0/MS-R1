@@ -50,7 +50,11 @@ fi
 
 # ---- 3. kernel-exposed SVE VL probe ----
 say "-- kernel SVE-VL probe (/proc/sys/abi) --"
-if command -v python3 >/dev/null 2>&1; then
+HAVE_PY=0
+if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then
+  HAVE_PY=1   # real interpreter (a Store-stub 'python3' fails the import probe)
+fi
+if [ "$HAVE_PY" -eq 1 ]; then
   python3 - <<'PY' || true
 import glob
 found = False

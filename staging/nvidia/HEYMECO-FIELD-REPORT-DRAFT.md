@@ -84,9 +84,9 @@ Source-level exclusions (inspection of your repo, not testing):
   `SetupManagerVfr.Vfr`), which matches "no watchdog item found by eye".
 
 ## UPDATE — root cause found in our journals (attach `CRASH-FORENSICS-2026-12-19.md`)
-Every crash-era micro-boot (20+, each 2–4 s of journal lifetime) contains a kernel Oops: **NULL pointer dereference at 0x10 in a display-init workqueue**, immediately preceded by `Error -19 getting thermal zone 'tzgt'` from Mali kbase (CIXH5000) and IPA power-model init failures. Factory-boot journals: zero occurrences. We read this as: the 2026Q3 ACPI tables on MS-R1 do not provide the thermal zone Mali kbase (vendor 6.6.10 build) expects; its init path proceeds after the -19 and later NULL-derefs, panicking ~2–4 s into userspace — exactly the "reset at Debian splash" symptom, and why neither nomodeset nor either SMMU state changed anything (Mali is a platform device; the SMMU table is orthogonal). Third-party Armbian boots are documented on HeyMeco UEFI (issue #4, cix-acpi 7.3.4); tolerance of the Q3 tables specifically is inferred from those reports, not measured here — confirm in the patched-kernel retest. **Question to maintainers: is a thermal-zone (tzgt) consumer mismatch in Mali kbase a known Q3-on-older-kernel breakage, and should the MS-R1 Q3 release document a kernel floor for Linux?** (We restored factory firmware meanwhile; happy to re-test Q3 with a patched kernel + serial console on request.) Addendum (2026-12-19 evening, full instruction-level decode in `staging/nvidia/OOPS-DECODE-DEC20.md`): a second crash storm (16:38-16:41 UTC = 00:38-00:41 board-local) came from a Q3-generation **re-flash** (console banner: `BIOS 1.0 11/17/2026`), and its full pstore console shows the **same single fault class** as the afternoon loop — not a separate one: `-517` power-model recalc → `IPA init failed` → `Continuing without devfreq` → ~8 ms later `sky1_power_wq` runs `sky1_power_model_work_handler → kbase_get_real_power_locked+0xc8 [mali_kbase]`, faulting instruction `f9400ac2` = `LDR x2,[x22,#0x10]` with x22=0 (register dump) → VA 0x10 → Oops → panic → firmware blackbox reset (`reboot reason 0x61`); total ~4.5 s. The `console_flush_all/vt_ioctl` tail visible in journal tails is an NMI-backtrace bystander. Factory firmware (10/25/2025) shows no occurrence across 2026-12-18→19 (~2 h 20 m+ uptimes; hard-lockup detector -19, so any panic is instant-reset). Ask refined: (1) add the missing NULL guard in `kbase_get_real_power_locked` (the `-517` continue-path is dereferenced ~8 ms later); (2) explain what the newer BIOS builds change that makes the `-517` path reachable (Q3 and an 11/17/2026 build crash; the 10/25/2025 build never hits it); (3) confirm whether `tzgt` is expected in MS-R1 tables at all — its consumer `CIXH5000_EN_G3` is declared in the 10/25/2025 DTS. Capture: `staging/dp/console-ramoops-dec20-microboot.txt`.
+Every crash-era micro-boot (20+, each 2–4 s of journal lifetime) contains a kernel Oops: **NULL pointer dereference at 0x10 in the vendor power-model workqueue (`sky1_power_wq`)**, immediately preceded by `Error -19 getting thermal zone 'tzgt'` from Mali kbase (CIXH5000) and IPA power-model init failures. Factory-boot journals: zero occurrences. We read this as: the 2026Q3 ACPI tables on MS-R1 do not provide the thermal zone Mali kbase (vendor 6.6.10 build) expects; its init path proceeds after the -19 and later NULL-derefs, panicking ~2–4 s into userspace — exactly the "reset at Debian splash" symptom, and why neither nomodeset nor either SMMU state changed anything (Mali is a platform device; the SMMU table is orthogonal). Third-party Armbian boots are documented on HeyMeco UEFI (issue #4, cix-acpi 7.3.4); tolerance of the Q3 tables specifically is inferred from those reports, not measured here — confirm in the patched-kernel retest. **Question to maintainers: is a thermal-zone (tzgt) consumer mismatch in Mali kbase a known Q3-on-older-kernel breakage, and should the MS-R1 Q3 release document a kernel floor for Linux?** (We restored factory firmware meanwhile; happy to re-test Q3 with a patched kernel + serial console on request.) Addendum (2026-12-19 evening, full instruction-level decode in `staging/nvidia/OOPS-DECODE-DEC20.md`): a second crash storm (2026-12-19 16:38-16:41 UTC = 2026-12-20 00:38-00:41 board-local CST, UTC+8) came from a Q3-generation **re-flash** (console banner: `BIOS 1.0 11/17/2026`), and its full pstore console shows the **same single fault class** as the afternoon loop — not a separate one: `-517` power-model recalc → `IPA init failed` → `Continuing without devfreq` → ~8 ms later `sky1_power_wq` runs `sky1_power_model_work_handler → kbase_get_real_power_locked+0xc8 [mali_kbase]`, faulting instruction `f9400ac2` = `LDR x2,[x22,#0x10]` with x22=0 (register dump) → VA 0x10 → Oops → panic → firmware blackbox reset (`reboot reason 0x61`); total ~4.5 s. The `console_flush_all/vt_ioctl` tail visible in journal tails is an NMI-backtrace bystander. Factory firmware (10/25/2025) shows no occurrence across 2026-12-18→19 (~2 h 20 m+ uptimes; hard-lockup detector -19, so any panic is instant-reset). Firmware matrix (all captures): factory `10/25/2025` = **no crash** (stable, 2 h 20 m+ uptime); intermediate `0429` (April 2026 build) = **untested, unknown**; Q3-generation (`2026Q3` image, UEFI banner `11/17/2026`) = **crash loop**. Ask refined: (1) add the missing NULL guard in `kbase_get_real_power_locked` (the `-517` continue-path is dereferenced ~8 ms later); (2) explain what the newer BIOS builds change that makes the `-517` path reachable (see the firmware matrix above); (3) confirm whether `tzgt` is expected in MS-R1 tables at all — its consumer `CIXH5000_EN_G3` is declared in the 10/25/2025 DTS. Capture: `staging/dp/console-ramoops-dec20-microboot.txt`.
 
-## Original hypothesis (retained for provenance — superseded by UPDATE above) (what we are testing at time of writing)
+## Original hypothesis (retained for provenance — superseded by UPDATE above)
 
 Primary hypothesis: the 2026Q3 image's IORT now places an SMMUv3 in front of PCIe, and our vendor
 kernel does not match it. Supporting points, with their evidence grades:
@@ -115,8 +115,8 @@ Discriminating tests queued, in order:
 
 1. Boot a Q3-matched kernel (e.g. the Armbian cix-acpi family) on the Q3 image — if it boots,
    kernel-generation mismatch is confirmed.
-2. Vendor kernel with `SMMU Enable = Disabled` in setup — if it boots, the IORT-SMMU path is the
-   trigger.
+2. Vendor kernel with `SMMU Enable = Disabled` in setup — already run, no change (see negative
+   results above); the IORT-SMMU path is not the trigger.
 3. Serial/UART capture from power-on on the next attempt, to see the last words before reset.
 
 ## Artifacts available on request
@@ -124,11 +124,11 @@ Discriminating tests queued, in order:
 - Full SPI dump taken immediately before the flash (`preflash.bin`, via the flash tool's `-dump`).
 - The flashed image `ms-r1_2026Q3.bin` with its recorded sha256.
 - An earlier SPI backup with recorded checksums.
-- UEFI setup photos (requested from the operator; may exist).
-- Nothing else yet: no serial capture, no dmesg, no pstore (the board never reaches a shell).
+- UEFI setup photos (we have requested them; they may exist).
+- The two pstore console captures attached with this report (`console-ramoops-dec20-microboot.txt`, `pstore-oops-dec18.txt`). Still no serial capture and no `dmesg` — the crashing boot never reaches a shell; the pstore captures were copied from the board after the factory restore, when it does boot.
 
-We hold a complete pre-flash backup, so rolling back to the factory firmware is straightforward;
-our plan is to roll back, then retest Q3 with a matched kernel and a serial console attached.
+We hold a complete pre-flash backup and have already restored the factory firmware;
+our plan is to retest Q3 with a matched kernel and a serial console attached.
 Happy to provide any of the above — tell us what would help.
 
 ## Questions
@@ -140,8 +140,8 @@ Happy to provide any of the above — tell us what would help.
    firmware line; has anyone booted Linux on MS-R1 with Q3 specifically, and with what?
 2. **SMMU toggle.** Is setting Soc Configuration → "SMMU Enable" = Disabled the sanctioned
    workaround for kernels whose arm-smmu-v3 support does not match the Q3 IORT? (The menu help
-   reads "When disabled, IORT without SMMU is exposed to OS.") We have not toggled it yet; if you
-   confirm it is supported, our next test is the vendor kernel with it disabled.
+   reads "When disabled, IORT without SMMU is exposed to OS.") We have already toggled it both ways — no change (see negative results above) — so we are asking
+   whether it is nonetheless a supported setting.
 3. **Watchdogs.** Does the "SOC Watchdog Timer" — or any firmware/PM watchdog — interact with
    early-OS resets? On MS-R1 we could not find any watchdog item in setup (the Platform
    Configuration menu containing it appears hidden). Is there a supported way to reach it, and can

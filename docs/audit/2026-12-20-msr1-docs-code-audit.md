@@ -229,6 +229,8 @@ The honest frontier — claims the audit could not settle from artifacts in hand
 
 **Retraction of record.** Single canonical entry: `FACTS.md` §8 (RETRACTION 2026-12-20). All other sites point there; none re-assert the premise.
 
+**Recurrence of the same named failure mode — on a version identifier (2026-12-20).** A commit hash that resolves in no repository we hold entered the upstream-issue prose once and was copied onward — into the upstream-issue drafts, a bringup doc, and a commit message — without ever being re-checked against `git cat-file`. It survived by the same circular anchor: each copy appeared to confirm the hash by repeating it, with no external check, until a closing audit re-ran `git cat-file` on every hash-like token. Recorded because the failure mode is not confined to hardware symptoms: it lands on numbers and hashes just as easily, and a version identifier nobody can resolve is as unverifiable as a fabricated symptom.
+
 ## Standing process rules (lead-authored policy, adopted 2026-12-20)
 
 These are policy the lead adopted; they are not operator requests and must never be written as such.

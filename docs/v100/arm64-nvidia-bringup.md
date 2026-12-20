@@ -17,7 +17,7 @@ Related: [driver-adapt.md](driver-adapt.md) (board artifact index) ·
 | Host | CIX CP8180 "sky1", aarch64, Debian 12, `6.6.10-cix-build-generic`, ACPI + IORT, `arm-smmu-v3` | `[MEASURED]` |
 | GPU | `10de:1df0` Tesla PG500-216 (V100S PCIe 32 GB), PCI rev a1 | `[MEASURED]` |
 | Silicon stepping | A1.0 — `PMC_BOOT_0 = 0x140000a1`, `PMC_BOOT_42 = 0x140a1000` | `[MEASURED]` |
-| Driver | `nvidia_rs` (Rust out-of-tree), fork branch `msr1-acr-optional` off `e4159100` | `[SOURCE]` |
+| Driver | `nvidia_rs` (Rust out-of-tree), fork branch `msr1-acr-optional` (base commit not recorded in anything we hold) | `[SOURCE]` |
 | Link | Gen3 ×4 — **expected, not a symptom.** The Minisforum OCuLink dock/slot wires ×4; measured baseline ≈ 3.9 GB/s (Gen3 ×4). The card's `LnkCap` is ×16, but that is the *card's* capability, not the slot's wiring, so `LnkSta` negotiating ×4 (a "downgrade" from ×16) is normal on this dock. Do not re-raise a ×4 `LnkSta`. | `[MEASURED]` |
 | BAR1 | 32 GiB at `0x18_0000_0000`, firmware-assigned at cold boot | `[MEASURED]` |
 | Expansion ROM | No ROM BAR exposed → VBIOS not ROM-readable on this platform | `[MEASURED]` |

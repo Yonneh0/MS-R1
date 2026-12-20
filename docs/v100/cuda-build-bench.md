@@ -24,7 +24,7 @@ Companion docs: `volta-capability.md` (capability inventory), `docs/llama-cpp/ga
 | toolkit | CUDA 12.9.2 (V12.9.86) at `/usr/local/cuda`, **non-standard layout**: flat `lib/` (no `lib64/`, no `targets/`) | measured |
 | host tools | cmake 3.25.1, make (no ninja), gcc 12.2.0, ccache present | measured |
 | driver | **absent at build time** (no `/dev/nvidia*`, no `libcuda.so.1`) — Lane A installing 580.159.03 | measured |
-| model | `/root/b60/models/MiniCPM5-1B-Q4_K_M.gguf` (688 MB) | measured |
+| model | `/root/b60/models/MiniCPM5-1B-Q4_K_M.gguf` — sha256 `01048702…3500d1535`, 688,067,168 B, **1.08 B params / 651.29 MiB** as loaded. NOTE: differs from the UM780 manifest copy (`81b64d05…`, 688,065,920 B) — different conversion vintage; both are "MiniCPM5-1B Q4_K_M" but not byte-identical. | measured |
 
 ## 2. Build
 
@@ -171,10 +171,25 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
 
 ### 6.0 Pre-run ceilings (computed BEFORE measurement, from UM780 card record)
 
-`C:\Projects\docs\hardware\UM780.md` documents the **same GPU** (GV100GL / Tesla PG500-216,
-`10de:1df0`, sm_70, 32 768 MiB HBM2) on a working driver: **max SM clock 1380 MHz, max mem clock
-1107 MHz, ECC off, power limit 250 W = default = maximum** (300 W rejected), passive board with
-no fan telemetry. GV100 memory bus = 4096-bit (4× HBM2 stacks).
+**Methodology (lead directive 2026-12-20): three separate figures, never conflated.**
+Reference seed: `C:\Projects\docs\hardware\UM780.md` documents the **same GPU** (GV100GL /
+Tesla PG500-216, sm_70, 32 768 MiB HBM2, max SM 1380 MHz / max mem 1107 MHz, ECC off,
+250 W cap = default = max, passive cooling) — useful as a plausibility seed only; every
+number below gets recomputed from THIS card's live readings. GV100 bus = 4096-bit.
+1. **Theoretical** — spec arithmetic from the card's OWN reported clocks: `nvidia-smi -q -d CLOCK`
+   + deviceQuery `memoryClockRate` × `memoryBusWidth` (printed by `/root/b60/devicequery`),
+   bandwidth = clock × 2 (DDR) × bus/8. The UM780 record (max SM 1380 MHz, max mem 1107 MHz,
+   250 W cap) seeds expectations but is NOT the basis — this GPU's live values are.
+2. **Measured D2D** — `/root/b60/bandwidth` (compiled, sm_70): cudaMemcpyAsync D2D (copy-engine
+   path, bandwidthTest-equivalent) AND an SM streaming kernel (the path llama.cpp matmuls use),
+   1 GiB × 20 iters, reports one-way and RW GB/s + % of theoretical. This is the realistic HBM
+   ceiling; "at X% of hardware limits" is only defensible against THIS number.
+3. **Achieved-by-llama.cpp** — back-computed from bench t/s: achieved GB/s = t/s × bytes/token
+   (≈0.69 GB for this model); report as % of (2) and of (1).
+
+Also per lead: `Clocks Event Reasons` (`nvidia-smi -q -d PERFORMANCE`) captured **during** runs
+(the smi CSV loop brackets every arm), not just at idle — on a passive 250 W-capped dock,
+`SwPowerCap`/`HwSlowdown`/thermal is the difference between "far from limit" and "limit is thermal".
 
 **Memory-bandwidth ceiling** (bytes/s = mem_clock × 2 (DDR) × 4096 / 8):
 

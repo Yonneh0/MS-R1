@@ -1210,6 +1210,19 @@ Our board (r1): `uname -m` = **aarch64**; kernel `6.6.10-cix-build-generic` (CIX
 active (cmdline already carries `arm-smmu-v3.disable_bypass=0`). PMC_BOOT_0/42 + stepping
 **match the healthy trace exactly**.
 
+**2026-12-20 verification of the `088000: 1db510de` line (lead request):** it is a **genuine
+read, not a mis-transcription**. The report itself carries `inventory 088000 1db510de` (four
+occurrences), and its PCI enumeration names `0000:b3:00.0` **"Tesla V100-SXM2-32GB"** (the
+`device.name` field, twice) — independent confirmation that the healthy machine's card really
+reports device `1db5`. `0x88000` is the GPU's PCI config-space mirror (`PCFG_BASE`,
+`src/nvidia/src/gpu/registers.rs:5`; `NV_PBUS_PCI_NV_0` in `ga10x_gsp.rs`), and the value decodes
+little-endian to vendor `0x10de` / device `0x1db5`. Our board's identical inventory path reads
+`088000 1df010de` (2026-12-20, matching its lspci), and `088008 030200a1` is identical on both
+machines. So: the two machines carry physically different cards — V100-SXM2-32GB (SXM2) vs V100S
+PCIe 32 GB — on the same die and stepping; "1DB5 = Tesla V100" above should read V100-SXM2. The
+section's conclusion ("1DB5 vs 1DF0 is not the lever") is unchanged. `[MEASURED]` + report quote
+`[SOURCE]`
+
 **Isolation of the axis (keep close to verbatim):** *identical `PMC_BOOT_0` and `PMC_BOOT_42`,
 identical A1.0 stepping, same driver version — and the working run is x86_64 on an Ubuntu PC
 while ours is aarch64 behind `arm-smmu-v3` with an IORT.* The SKU-variant question is
@@ -1261,3 +1274,72 @@ repeated. Board clean after (unbind + rmmod, no dev nodes, no stuck refcount).
 `0x871c4` command stream vs stock (164 words, 36 trailing zeros; `0x87180=0x100fe00`,
 `0x87188=0xfd`); (b) ACR/WPR cold-boot read (needs physical power cycle); (c) something outside
 the reset beat entirely.
+
+### 3.33 Start-write instrumentation — the write lands; the falcon leaves halt and never runs
+
+**Task (lead; bring-up §4 open item 1):** does `CPUCTL_STARTCPU` reach the SEC2 block, or does the
+block swallow it? The failure note (`41430023 = 0`) and the vendor's long poll of the same register
+look incompatible unless the write never lands, the note samples a different offset, or the block
+clears the bit for an upstream reason.
+
+**Patch.** `acr_load.rs` `launch()` keeps the pre-write `CPUCTL` value and the selected offset and,
+immediately after the write (post-`mmio_barrier`), emits nvrs-diag `1A30..1A39`: pre-write CPUCTL,
+absolute offset written, value written, read-backs of `0x87100` and `0x87130`, `0x87000` (SLCG),
+`0x87040`, `0x87048`, `0x87004`, and a flag for "written offset reads 0". The core crate is
+`#![forbid(unsafe_code)]`, so the note crosses the crate boundary as a defaulted `diag_note` hook on
+`flcn::Io` / `acr_load_bar2::Io`, implemented in the kernel crate by `nv_rs_diag_note` (the same
+FFI as `1A20..1A2F`). The capture side of `1A24..1A2F` (`Sec2State.c8`, `.bind_trace`) had been
+lost from the tree — it did not compile; rebuilt in the same patch (`slot_c8` read-backs,
+`bind_wait` first-iteration/timeout capture).
+
+**Build/run.** `make modules KERNEL_SOURCES=/root/nvdriver/kbuild` → `.ko` md5
+`4979ab651cd62b9da882f951d27205d0` (conformance: only the pre-existing memcpy/memmove/memset
+failure, unchanged from §3.32). One run, 2026-12-20, 85-record pack in use; marker
+`MARKER-STARTWRITE-1`; open → EIO after ~4 s; unbind + rmmod clean.
+
+**Measurements.**
+- `1A20/1A22` = `0x1fecdff1` / bit 14 set — PMC gate does not skip (unchanged).
+- `1A30` = `0x10`: pre-write `CPUCTL` = halted; `CPUCTL_ALIAS_EN` (bit 6) clear → the direct
+  `0x87100` path, alias not selected.
+- `1A31` = `0x87100`, `1A32` = `0x2`: `2` written to `0x87100`.
+- `1A33` = `0x0`, `1A34` = `0x0`: immediate read-backs of `0x87100` and `0x87130` = 0.
+- `1A35..1A38` = `0x0`, `0xfe`, `0x5`, `0x0`: SLCG `0x87000` = 0; `0x87040` (MAILBOX0) = `0xfe`
+  (our write, intact); `0x87048` (ITFEN) = 5 (bind's bit 0 intact); `0x87004` = 0.
+- `1A39` = `1`: the written offset reads 0 — see the trace comparison; this is the running state,
+  not a swallowed write.
+- `1A2A..1A2F`: first IRQSTAT = 0, REG_DC = `0x008ed03d` (dc_field **5**), timeout 0/0/0. REG_DC
+  is a live status and varies between runs (previous run: `0x008e003f`, field 0); dc_field 5
+  satisfies one of the two bind-completion conditions while IRQSTAT bit 3 stayed 0. `bind_wait`
+  returned quickly (the start-write notes land ~100 ms after load entry — the bind wait did not
+  consume the 4 s); the 4 s is `wait_halt_for`.
+- 4143 tail byte-identical to every prior run: `41430030=0x65`, `41430023=0`, `41430020=0xfe`,
+  `41430034=0x1fec9ff1`, `41430033=0x7`, `41430001=ffff0004`, elapsed `0x1005`.
+
+**Vendor-trace comparison** (`reports/original-mmiotrace-b3-first/b3-bar0.txt`): lines
+141315–141317 are `R 087100 0x10` / `W 087100 0x2` / `R 087100 0x0` — the same triplet as
+`1A30` / `1A31+1A32` / `1A33`. The working board then reads `0x87100` as `0x0` for ~17 ms (the
+trace holds 5,926 reads of that offset), re-reads `0x10` (halted, ACR image complete), writes
+`0x87004 = 0`, and moves on to PMU completion. `0x0` is the falcon's normal value *while
+running*. The trace never touches `0x87000` — 0 hits in 185,956 lines — so SLCG = 0 here is the
+block default, not a divergence, and #1803 stays in the later (LS) stage.
+
+**Verdict.**
+- "The write never reaches the block": **eliminated**. The HALTED bit transitions `0x10 → 0x0`
+  across the write; the identical post-write read-back appears in the known-good trace;
+  neighbouring writes in the same window (MAILBOX0, ITFEN) read back intact.
+- "The note samples a different offset than the write targets": **eliminated**. Write offset =
+  note offset = `0x87100`; ALIAS_EN clear; the alias window reads 0 and was never selected.
+- "The block resets the bit because something upstream prevents the CPU from running":
+  **survives, refined**. The bit is not swallowed — the falcon leaves halt exactly as on the
+  working board — but it never re-halts: `CPUCTL` stays `0x0` for 4 s+ (working board: `0x10`
+  after ~17 ms), `REG_DC` never advances, `IRQSTAT` stays 0. The start handshake works; execution
+  does not.
+
+**Where this leaves the investigation.** The question is no longer "what image did we hand it" vs
+"did the write land" — the write lands, and the read-back-0 note is explained. The divergence is
+downstream of the start write: between "STARTCPU latched, HALTED cleared" and "the CPU fetches and
+executes". Not yet separated by a run: SEC2 clock after the start latch, an internal held reset, a
+secure/non-secure state gate, or a CPU that starts and spins on the fetch path (a spinning CPU is
+indistinguishable from a non-fetching one by `CPUCTL` alone; a fetch-path failure with a good
+image would look identical — the pack-*content* hypothesis stays closed per §3.29–3.30 and the
+bring-up doc §3). Board clean after the run (unbind + rmmod, no dev nodes, no stuck refcount).

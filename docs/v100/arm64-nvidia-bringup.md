@@ -39,7 +39,7 @@ on the SEC2 falcon). `[MEASURED]`
 |---|---|---|
 | `41430030` | `0x65` | `NV_ERR_TIMEOUT` on the ACR load |
 | `414300f0` | `0x1000`–`0x1008` | Elapsed ≈ 4.1 s (fork instrumentation) |
-| `41430023` | `0x00000000` | SEC2 `CPUCTL`; working trace expects `0x10` |
+| `41430023` | `0x00000000` | SEC2 `CPUCTL`; the working board re-reads `0x10` ~17 ms after its start write, but `0x0` is also the register's normal value while the falcon runs — this `0` means "never re-halted", not "start write swallowed" (§4 item 1) |
 | `41430033/34` | `0x7` / `0x1fec9ff1` | Failure-only notes; `34` is `PMC_ENABLE` **after** the post-failure SEC2 stop |
 | `41430001` | `ffff0004` | Stage failed (terminal) |
 | `504d0001` | `STAGE_NOT_RUN` | PMU bring-up refuses; PMU requires completed ACR |
@@ -76,13 +76,16 @@ failed bring-up: the next person should not spend a day on any of them.
 | Falcon is never told to start | Closed | `acr_load.rs:1124-1127` writes `CPUCTL_STARTCPU` (=2) to `CPUCTL` or `CPUCTL_ALIAS` per `CPUCTL_ALIAS_EN`, ahead of the timing-out wait `[SOURCE]` |
 | Image reaches the engine by a different transport than the vendor's | Closed | Image path writes IMEMC/IMEMT/IMEMD at `0x87180/0x87188/0x87184` and descriptor DMEMC/DMEMD at `0x871c0/0x871c4` — the same falcon register interface the stock trace shows `[SOURCE]` `[TRACED]` |
 | Firmware pack content (this board runs a container no known-good run ever used) | Closed as a cause | The historically-validated container was regenerated — `tools/extract_gv100_firmware.py` at `4526e6a8`, input verified against `source_sha256 5269a23f…`, output byte-equal to `ff0f4eaa…` (81 records, 408,304 B) — and run as the single variable against the same `.ko`. **Byte-identical failure**: `41430030=0x65`, `41430023=0`, `1a2a…1a2f=0` (`1a2b=008e003f`), same terminal `41430034/41430001`, and no record-lookup error on the 4-record-smaller container. A container with a passing history on another host fails identically here `[MEASURED]` |
+| The start write never reaches the block, or the failure note samples a different offset than the write targets | Closed | The write point itself is instrumented (nvrs-diag `1A30..1A39`, `.ko` md5 `4979ab65…`): pre-write `CPUCTL` read `0x10` (halted; `CPUCTL_ALIAS_EN` clear, so the direct `0x87100` path), `0x2` written to `0x87100`, immediate read-back `0x0` — the same three-beat signature the stock trace shows at `b3-bar0.txt` lines 141315–141317 (`R 087100 0x10` / `W 087100 0x2` / `R 087100 0x0`), where `0x0` is the falcon's normal value **while running**. The note and the write target the same offset (`0x87100`; the alias window `0x87130` reads `0` and was never selected). The HALTED bit demonstrably transitions `0x10 → 0x0` across the write, and neighbouring writes in the same window read back intact (`0x87040` MAILBOX0 = `0xfe`, `0x87048` ITFEN = `5`). The start write lands `[MEASURED]` |
 
 ## 4. What is still open
 
-**The falcon is alive and never starts.** With the engine powered, reset acknowledged and scrub
-complete, the progress indicator the driver waits on never moves: `REG_DC` field (bits 12–14) reads
-0 at first poll iteration and at timeout, `IRQSTAT` reads 0 throughout, `CPUCTL` reads 0 where the
-working trace expects `0x10`. `[MEASURED]`
+**The falcon is told to start, leaves halt, and never runs.** The engine is powered, the reset is
+acknowledged, the scrub completes, and the start write demonstrably lands (§3, last row). But the
+progress indicator the driver waits on never moves: `IRQSTAT` reads 0 throughout, the `REG_DC` state
+field reads 0 at timeout (at the first poll iteration it read 0 in earlier runs and 5 in the
+2026-12-20 run — a live status, not a fixed value), and `CPUCTL` reads `0x0` for the whole 4 s wait
+where the working board re-reads `0x10` ~17 ms after its start write. `[MEASURED]`
 
 Stock sequence for the same stage, from the trace, in order (`[TRACED]`,
 `reports/original-mmiotrace-b3-first/b3-bar0.txt`, segments 61–62):
@@ -99,16 +102,31 @@ Stock sequence for the same stage, from the trace, in order (`[TRACED]`,
 
 Open items, in priority order:
 
-1. **Does the start write land, or does the falcon block swallow it?** The code writes
-   `CPUCTL (0x87100) = 2` before the timing-out wait, and the stock trace's segment 62 is a long poll
-   on that same register — yet our failure note reads `CPUCTL = 0`. Those are not compatible unless
-   either the write never reaches the block, or the note samples a different offset than the write
-   targets (real aliasing hazard here: `CPUCTL` vs `CPUCTL_ALIAS` at `0x87130`, selected by
-   `CPUCTL_ALIAS_EN`). Printing the offset written, the value written, and an immediate read-back of
-   **both** offsets at that one instrumentation point costs one run and settles which of the three it
-   is. If reads of the block return 0 where writes were just made, "the engine was told to start" is
-   false regardless of what the source line says, and the investigation moves to why that block
-   swallows writes rather than what image we handed it.
+1. **RESOLVED (2026-12-20): the start write lands — the falcon leaves halt and never runs.**
+   Instrumented at the write point itself (nvrs-diag `1A30..1A39`): pre-write `CPUCTL` = `0x10`
+   (halted; `CPUCTL_ALIAS_EN` clear, so the direct `0x87100` path, not the `0x87130` alias),
+   `0x2` written to `0x87100`, immediate read-backs of both offsets = `0x0`. That read-back is
+   **not** a swallowed write: the stock trace shows the identical `R 0x10 / W 0x2 / R 0x0`
+   triplet (`reports/original-mmiotrace-b3-first/b3-bar0.txt` lines 141315–141317), and `0x0` is
+   the falcon's normal value *while running* — the working board polls `0x87100` for ~17 ms, then
+   re-reads `0x10` when the ACR image completes (the trace then writes `0x87004 = 0` and moves
+   on). The note's offset and the write's offset are the same (`0x87100`), and the HALTED bit
+   transitions `0x10 → 0x0` across the write, so all three branches of the original question
+   collapse: the write reaches the block. `SLCG (0x87000)` reads `0x0`, but the stock trace never
+   touches `0x87000` at all (0 hits in 185,956 lines) — block default, not a divergence; #1803
+   stays downstream. What remains open is the divergence itself: on this board the started falcon
+   never re-halts (`CPUCTL` stays `0x0` for 4 s+, `REG_DC` never advances, `IRQSTAT` stays 0)
+   where the working board completes in ~17 ms. Not yet separated by a run: SEC2 clock after the
+   start latch, an internal held reset, a secure/non-secure state gate, or a CPU that starts and
+   spins on the fetch path (a spinning CPU is indistinguishable from a non-fetching one by
+   `CPUCTL` alone; a fetch-path failure with a good image would look identical, while the
+   pack-*content* hypothesis stays closed per §3). Full log: [driver-adapt.md](driver-adapt.md)
+   §3.33. `[MEASURED]` `[TRACED]`
+
+   With item 1 resolved, the remaining items are the live list: item 3 (transport — how the image
+   reaches the CPU's fetch path) is the leading structural suspect for "started but never runs",
+   item 2 (write-order diff) verifies the sequence around it, item 4 (pre-driver state) needs a
+   cold boot.
 2. Does our driver issue the command sequence and the image stream in the traced order? (Answered by
    a write-order log of the `0x87000–0x87fff` window diffed against the list above, not by inspection
    of values alone. The beats themselves are answered — see §3.)

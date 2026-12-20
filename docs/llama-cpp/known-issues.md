@@ -35,11 +35,14 @@ edits. Board is off for a cold-boot measurement as of this writing.
 
 ## 2. Board-side bench assets (no repo copy exists to fix)
 
-- `/root/b60/gpu-sampler.sh` implements the retracted "NVML-or-nothing" temperature view.
-  The driverless BAR0 path is real and measured: BAR0 `+0x020460` (nouveau `gp100_temp_get`,
-  covers Volta), 52–53 °C read during bring-up — FACTS.md V100 chapter +
-  `docs/v100/arm64-nvidia-bringup.md` §3. Follow-up: add the BAR0 read to the sampler or
-  record the decision in its header — do not deploy anything without lead approval.
+- `/root/b60/gpu-sampler.sh` (board copy) still implements the retracted "NVML-or-nothing"
+  temperature view. The driverless BAR0 path is real and measured: BAR0 `+0x020460`
+  (nouveau `gp100_temp_get`, covers Volta), 52–53 °C read during bring-up — FACTS.md V100
+  chapter + `docs/v100/arm64-nvidia-bringup.md` §3. **Repo-side fix landed 2026-12-20:**
+  `bench/gpu-sampler.sh` — register path primary (BAR0 `+0x020460`, decode per FACTS.md:
+  valid bit `0x20000000`, temp °C = `(raw & 0x0001fff8) >> 8`), nvidia-smi when a driver is
+  up, failure-marker rows (audit S3-G). Not yet run on hardware; the board copy stays stale
+  until this is deployed, and deployment is a board operation requiring lead approval.
 - `bench/r1-build.sh` + `bench/r1-sync.sh` were fixed in-repo 2026-12-20 (pipefail rc
   capture; gate-timeout now fails loudly instead of printing "gate passed"; fetch/checkout
   failures halt instead of proceeding on a stale ref). Board copies are stale until the next

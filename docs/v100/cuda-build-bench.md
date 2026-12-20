@@ -120,7 +120,7 @@ Build: `LIBRARY_PATH=/usr/local/cuda/lib make -j10` (no ninja on box; -j10 to le
 
 ## 4. Bench ladder (ready-to-run)
 
-**Correctness gate (lead directive 2026-12-20 — fires before any benchmark, every session):**
+**Correctness gate (fires before any benchmark, every session; adopted 2026-12-20):**
 `/root/b60/v100-correctness-gate.sh` → runs `/root/b60/correctness_gate` (compiled sm_70) plus
 pre/post NVML captures. Checks, named on failure, non-zero exit:
 - **CHECK-1/3**: seeded 64 MiB byte pattern (xorshift64* + deterministic edge fill),
@@ -150,16 +150,17 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
   devices were used via the smi CSV + log header).
 - Arms: main ladder at `-ngl 99` (full offload) × {pp 512,2048} × {tg 32,128}, `-r 3` reps,
   `-t 8`: `fa default` → `fa on` → `fa off` → `-b 512 -ub 256` → `-b 2048 -ub 512` →
-  **`-ngl 12` partial-offload cliff arm** (lead: where does tg fall when layers spill over
+  **`-ngl 12` partial-offload cliff arm** (question: where does tg fall when layers spill over
   Gen3 x4?) → **`cpu-ctrl-newbuild` (`-ngl 0` on the SAME binary** — the honest A/B: identical
   build, only offload differs).
-- Pre-ladder captures (lead-mandated): `devicequery` (cc/SMs/clocks/bus-width → theoretical BW
+- Pre-ladder captures (standard): `devicequery` (cc/SMs/clocks/bus-width → theoretical BW
   arithmetic), ECC state, `Clocks Event Reasons` snapshot, and `/root/b60/bandwidth 512 20`
   (D2D + SM-stream + H2D/D2H pinned/pageable) — so theoretical / measured-D2D / llama-achieved
   are all in one log. Post-run: second `Clocks Event Reasons` + temp/power/clocks snapshot.
 - `--cpu` mode runs the identical matrix on the build-b1 CPU binary (`-ngl 0`) for continuity
   with the established ladder (m1-plain 59.2 t/s reference point, gap-analysis §canary).
-- Telemetry — **continuous, source-abstracted sampler** (`/root/b60/gpu-sampler.sh`, 1 Hz):
+- Telemetry — **continuous, source-abstracted sampler** (`/root/b60/gpu-sampler.sh` on the board;
+  repo-side implementation `bench/gpu-sampler.sh` — board deploy pending lead approval; 1 Hz):
   `epoch,clocks_sm,clocks_mem,temp_c,power_w,util_pct,mem_used,reasons` for the whole session
   (incl. pre-ladder captures), with `clocks_event_reasons.active` when the driver build exposes
   it (fallback: without). Source is pluggable: NVML when a driver is up, or driverless BAR0
@@ -173,7 +174,7 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
   Note: with NVML down, the temperature path is driverless BAR0 reads — the same path bring-up
   used to measure 52–53 °C idle (arm64-nvidia-bringup.md §3). Board ambient sensors (~40 °C)
   are unrelated to the card.
-- **Link-health logger** (lead task 2): `lspci -vvv` LnkCap/LnkSta/DevSta + AER counters for the
+- **Link-health logger**: `lspci -vvv` LnkCap/LnkSta/DevSta + AER counters for the
   endpoint (`c1:00.0`) and root port (`c0:00.0`) + sysfs `current_link_speed/width`, sampled
   **before and after every arm** under the same run ID. Read-only config-space/sysfs sources
   only — no GPU ioctls. Baseline at staging time: `LnkSta: Speed 8GT/s, Width x4 (downgraded)`,
@@ -216,10 +217,10 @@ write logic was trusted (enc 1 ↔ 256 B ↔ DevCap max; enc 4 ↔ 2048 B).
   `mps128-control` (NEGATIVE control: both ends → 128 B, sweep, restore — quantifies the
   payload-size effect even though we're already at max), `streams` (2/4-stream arms), `full`.
   Every arm: `dump_state` → AER+LnkSta pre → sweep → AER+LnkSta post → **gate-fail on any
-  change** (AER counter movement or link retrain voids the arm, per lead item 5). State-changing
+  change** (AER counter movement or link retrain voids the arm — rule R4). State-changing
   arms log the exact `setpci` command (read-modify-write, both ends together, restore-after).
   Preflight refuses to run without a working GPU.
-- **RO arm (lead item 3):** `enable_pcie_relaxed_ordering=0/1/2` is a module parameter →
+- **RO arm:** `enable_pcie_relaxed_ordering=0/1/2` is a module parameter →
   requires a module reload = **Lane A's operation**, not mine (hard rule: no module loads).
   The script logs the arm spec; Lane A applies the reload; I sweep before/after. Note config
   space already shows RO enabled on both ends — arm `=0` is the real delta; `=1/2` may be
@@ -433,7 +434,7 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
   pp2048 **77.17 ± 0.09**, tg32 **62.17 ± 0.13**, tg128 **61.76 ± 0.05** — all within noise of the
   pre-reboot table (pp2048's pre-reboot ±4.31 was measurement scatter; post-reboot is the tighter
   value). CPU truth confirmed unchanged across the reboot.
-- **Memory-speed discrepancy — OPEN, recorded not resolved** (lead directive: read-only
+- **Memory-speed discrepancy — OPEN, recorded not resolved** (read-only
   investigation only; no flash tooling, no memconfig dump, no reboot to chase it; resolution is
   the operator's/lead's call at the next boot opportunity):
   - `dmidecode -t 17`, full picture: **every bank reports `Speed: 6400 MT/s` AND
@@ -444,7 +445,7 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
   - Boot dmesg: **no DDR/training-rate line exists** to consult.
   - Measurement cannot arbitrate: STREAM is fabric-wall-bound (~44 GB/s at both rates, FACTS §4).
   - Reading A: SE writes both fields from the CDCB memconfig → 6400 is still applied → **FACTS
-    §4 is stale** (per the lead's decision framework, all-banks Max+Configured 6400 is meaningful
+    §4 is stale** (per the decision framework, all-banks Max+Configured 6400 is meaningful
     evidence for this reading). Reading B: SE writes design/derated values regardless of the
     trained rate → board runs 5500 stock and SMBIOS simply never reflects training (supported by
     the type-16 ECC boilerplate). **Undecidable from inside the OS** — the authoritative object
@@ -467,7 +468,7 @@ measured: **2.52 B params, 1.45 GiB** (Q4_K - Medium).
 | tg32   | **26.28 ± 0.08** |
 | tg128  | **26.07 ± 0.01** |
 
-**Retro-validation, stated explicitly (lead directive):** the §4.7 table contained exactly one
+**Retro-validation, stated explicitly:** the §4.7 table contained exactly one
 unmeasured estimate — 2B CPU tg ≈ 27.5 t/s, DRAM-scaled from the 1B control (62.5 × 0.688/1.561).
 Measurement landed at **26.1–26.3 — within 5% of the estimate, made before the measurement
 existed.** That is the credibility anchor for the whole prediction table: the same scaling
@@ -487,7 +488,7 @@ Cross-validation against the 1B control (§5.1) and the §4.7 prediction:
 
 ### 5.2 CUDA cuda:0 results — TABLE SKELETON + INTERPRETATION RULES (fill on run)
 
-Every published row MUST carry all of these columns (lead directive 2026-12-20 — a row that
+Every published row MUST carry all of these columns (adopted 2026-12-20 — a row that
 cannot fill a column is not publishable):
 
 | # | arm (config) | test | t/s (r=3) | clocks: sm min/max/mean + mem max | temp max °C (curve) | event reasons (during) | DERATE | driver stack@commit | engines | LnkSta pre→post | rated→D2D→achieved | verdict |
@@ -562,7 +563,7 @@ Column semantics:
 
 ### 6.0 Pre-run ceilings (computed BEFORE measurement, from UM780 card record)
 
-**Methodology (lead directive 2026-12-20): three separate figures, never conflated.**
+**Methodology (adopted 2026-12-20): three separate figures, never conflated.**
 Reference seed: `C:\Projects\docs\hardware\UM780.md` documents the **same GPU** (GV100GL /
 Tesla PG500-216, sm_70, 32 768 MiB HBM2, max SM 1380 MHz / max mem 1107 MHz, ECC off,
 250 W cap = default = max, passive cooling) — useful as a plausibility seed only; every
@@ -578,7 +579,7 @@ number below gets recomputed from THIS card's live readings. GV100 bus = 4096-bi
 3. **Achieved-by-llama.cpp** — back-computed from bench t/s: achieved GB/s = t/s × bytes/token
    (≈0.69 GB for this model); report as % of (2) and of (1).
 
-Also per lead: `Clocks Event Reasons` (`nvidia-smi -q -d PERFORMANCE`) captured **during** runs
+Also captured: `Clocks Event Reasons` (`nvidia-smi -q -d PERFORMANCE`) captured **during** runs
 (the smi CSV loop brackets every arm), not just at idle — on a passive 250 W-capped dock,
 `SwPowerCap`/`HwSlowdown`/thermal is the difference between "far from limit" and "limit is thermal".
 

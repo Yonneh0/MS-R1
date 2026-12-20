@@ -109,6 +109,14 @@ Build: `LIBRARY_PATH=/usr/local/cuda/lib make -j10` (no ninja on box; -j10 to le
     DP4A branches) → Q4_K_M MMVQ kernels have a Volta route; no int8-TC dependency.
 - Model load-time instrumentation: `src/llama-context.cpp:5572` logs `load time = X ms`
   (`LLAMA_LOG_INFO`) → the bench script's load-probe greps it; wall time measured around it.
+- **Silent-fallback hazard found + guarded:** with the driver mismatched, the CUDA-enabled binary
+  prints `ggml_cuda_init: failed to initialize CUDA: unknown error` and `-ngl 0` runs fine on CPU
+  (sanity run: pp512 175.29 / tg32 62.28 — matches build-b1's 174.92 / 62.51 within noise, so the
+  new binary's CPU path is sound). But `-ngl 99` under a broken driver could silently degrade —
+  the script now has a **preflight**: `llama-bench --list-devices` must show a CUDA device or it
+  aborts (exit 3) rather than reporting CPU numbers under a "cuda" label.
+- `/root/b60/v100-healthcheck.sh` staged: one-shot read-only readiness probe (nodes, versions,
+  ECC mode, persistence, clocks, Clocks Event Reasons, devicequery smoke, list-devices).
 
 ## 4. Bench ladder (ready-to-run)
 

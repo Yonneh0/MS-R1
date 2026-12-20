@@ -902,3 +902,76 @@ establish FW requested direct mapping` (t=2.6 s, second SMMU controller),
 and the GPU sits in iommu group 1, type **DMA** (translated). A fetch/
 doorbell delivery failure is exactly the shape "never started" produces —
 the passthrough retest targets this class.
+
+### 3.24 Experiments 1 & 2 — IOMMU identity domain + relaxed ordering (both NEGATIVE)
+
+**Experiment 1a — boot-parameter route (iommu.passthrough=1): not executed,
+route abandoned by lead.** `startup.nsh` was composed on-board (LF-only,
+md5 `5404fa1e…`, 0 CRs, EDK2 dialect per the proven E12 pattern: `fs0:` →
+self-`rm` → `Image initrd=… <full working cmdline> + iommu.passthrough=1`).
+`msr1-esp-stage` **refused it** ("refusing to place unknown boot file
+'startup.nsh' (unversioned names are how the stock file gets clobbered)") —
+the manifest layer working as designed. Staged instead via the sanctioned
+`msr1-esp-rw`/`-ro` tools (runbook-sanctioned; E12 precedent), hash-verified;
+`msr1-esp-check` flagged it as unmanifested. Lead then pivoted to option (e)
+(runtime switch) and ruled **no boot-variable changes**; `startup.nsh` was
+**removed from the ESP** (verified gone; `msr1-esp-check` OK again). Boot
+vars untouched throughout. **Finding for the operator (per lead, not fixed
+by us):** `BootOrder: 0000,0003,0001` — a UEFI Shell entry (Boot0003, no
+active marker) sits in the order ahead of NVMe; drift since the E12 flash
+(post-flash order was 0001,0000,0003). This breaks the claimed one-shot
+safety of the BootNext path; goes to the operator as a finding.
+
+**Experiment 1b — runtime identity-domain switch (option (e)): executed,
+NEGATIVE (weaker-negative label applies).**
+- Group 1 contents (enumerated before switching): **TWO devices** —
+  `0000:c1:00.0` (GPU, unbound) AND `0000:c0:00.0` (CIX P1 CD8180 PCIe
+  **root port**, class 0x060400, **bound to `pcieport`**). The lead's premise
+  "no driver bound to any device in the group" was wrong for this group; per
+  instruction the root port was NOT unbound (it is the GPU's PCIe path).
+- `echo identity > /sys/kernel/iommu_groups/1/type` → **WRITE-RC=0,
+  read-back = `identity`** (the kernel accepted it despite the bound root
+  port). No SMMU transition messages in dmesg (quiet transition, or logged
+  elsewhere).
+- Temp immediately before attempt: **53 °C** (valid=1, not shadowed).
+- **Stage 8 under identity domain: IDENTICAL FAILURE** — open errno 5 (EIO);
+  terminal sequence byte-identical to the DMA-domain runs (41430034
+  `1fec9ff1`, 41430033 `00000007`, 41430032 `00000000`, 41430072
+  `00000007`, 4143000d `00100402`, 41430073 `00000000`, 41430001 `ffff0004`,
+  41430076 `00000000`). Trace:
+  `/root/nvdriver/dl/stage8-identity-domain.txt`. refcnt stuck at 1 →
+  BDF-unbind → rmmod OK.
+- **Restore (mandatory, done):** `echo DMA > …/type` → read-back **DMA**;
+  board back to documented state (0 modules, device unbound).
+- **Honest label (per lead's caveat):** this is a **weaker negative** than a
+  boot-parameter run. The runtime write changes the default domain for
+  devices attached after it; the boot parameter would also affect early boot,
+  other consumers, and possibly the MSI path. "Translated DMA delivery
+  prevents SEC2 start" is **weakened but not formally dead**. The stronger
+  boot-parameter test is currently unreachable (boot-var state unsafe + no
+  NVRAM changes + GRUB route dropped). If a stronger negative is ever wanted:
+  USB-boot experiment (runbook Rung 0b alternative) or operator resolution of
+  the boot-var drift.
+
+**Experiment 2 — `enable_pcie_relaxed_ordering=1` (conservative value per
+lead; normal DMA baseline, one variable at a time): NEGATIVE.** Parameter
+accepted (insmod OK); stage 8 → open errno 5; **41430030 `00000065` captured
+directly this run** + same terminal sequence (41430034 `1fec9ff1`, 41430033
+`00000007`, 41430001 `ffff0004`). Trace:
+`/root/nvdriver/dl/stage8-relaxed-ordering.txt`. Cleanup: unbind → rmmod OK.
+(Negative results recorded per lead: no nosnoop knob exists; `force_pcie_gen`
+available for later as a delivery-noise test, not queued.)
+
+**Synthesis:** the stage-8 failure is now robust against: parameter set
+(defaults vs #160 pair), thermal state (cold boot + restored fan), IOMMU
+translation (identity domain — weaker negative), and PCIe relaxed ordering.
+Remaining explanation candidates: ACR image content vs A1.0 stepping;
+bootstrap-mode/gating differences (1db5 vs our platform); board/dock path;
+host-side delivery outside these knobs. **Issue B's questions (stepping
+sensitivity, 1db5's PMC_BOOT_42, bootstrap gates) are now the primary line**;
+the um780 host-vs-card differential (Experiment 3) remains the decisive test
+and stays the operator's call.
+
+**Board state after experiments:** clean — 0 nvidia modules, device unbound,
+IOMMU group 1 = DMA (restored + read back), ESP clean (startup.nsh removed,
+check OK), GRUB.CFG untouched, boot vars untouched, no BootNext armed.

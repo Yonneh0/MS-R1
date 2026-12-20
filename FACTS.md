@@ -282,6 +282,16 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
 - eGPU alternatives: **dead** — board has no USB4/TB (DSDT: DWC3 10 Gbps Type-C + TCPC only);
   TB-chip chains 2.2–2.8 GB/s fail the ≥3.5 GB/s bar; M.2/PRC1 riser marginal-pass (weights
   resident only). `docs/v100/usb4-egpu.md`.
+- **Card stepping + BAR1 (measured 2026-12-20, `nvidia_rs` bring-up).** `10de:1df0` reports
+  **PCI rev `a1`**; nvdriver's GV100 identification constant is `PMC_BOOT_0 = 0x140000a1` (which
+  itself encodes `a1`), and their ACR path (`acr_load.rs` / `acr_image.rs` / `falcon_ls_start.rs`)
+  shows **no `chip_id`/`chip_rev`/boot_0 branching** — so any revision sensitivity lives in
+  *firmware content*, not in image selection. Our actual `PMC_BOOT_0` has never been logged; capture
+  it on the next `bringup=0` load. **`enable_resizable_bar=0` costs nothing on this card:** BAR1
+  stayed **32 G @ `0x18_0000_0000`** identical before and after the rebar=0 run, so the
+  second-V100 window arithmetic is unaffected by the #160 parameter pair. Open caveat: cannot yet
+  distinguish "32 G is native" from "an earlier rebar=1 probe set it and it persists" — settle with
+  one cold `rebar=0` probe after a power cycle.
 
 ## 9. The B60 chapter (Intel Arc Pro B60 24 G ×2 on R9, llama.cpp SYCL)
 

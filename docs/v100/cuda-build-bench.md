@@ -68,7 +68,13 @@ Build: `LIBRARY_PATH=/usr/local/cuda/lib make -j10` (no ninja on box; -j10 to le
 - `-- Using CMAKE_CUDA_ARCHITECTURES=70` — **real sm_70 only** (nvcc command line confirmed:
   `--generate-code=arch=compute_70,code=[compute_70,sm_70]`; no PTX-JIT-only entries, no 90/100/120).
 - `-- Including CUDA backend` — backend NOT silently skipped.
-- NCCL absent (single GPU; irrelevant). OpenSSL 3.0.22 found.
+- NCCL absent (single GPU; irrelevant). OpenSSL 3.0.22 found. ccache active. ggml 1.3.0 @ bfc82f02.
+- CPU side (from the same configure): the tree's native-march derivation fix (bfc82f02) kicks in —
+  `-mcpu=native` "yields no SVE2 here" on gcc 12.2, so it falls back to explicit
+  `-march=armv8.4-a+i8mm+dotprod+fp16fml+bf16+sve2 -mtune=neoverse-n2`. This is the F3-class
+  fix (gap-analysis) already applied upstream of our build; CPU kernels get the full ISA.
+- FlashAttention KV-type combos compiled: `f16-f16; q4_0-q4_0; q8_0-q8_0; bf16-bf16; f8_e4m3-f8_e4m3`
+  (the bf16/f8 combos are inert on Volta — no HW support — but harmless).
 - Compile flags observed on the nvcc line: `-O3 -DNDEBUG -use_fast_math -extended-lambda
   -compress-mode=size`, `GGML_CUDA_USE_GRAPHS` defined (graphs ON), ccache active.
 - Defaults kept: `GGML_NATIVE=ON` (matches build-b1/b2 baseline — CPU path comparable),
@@ -76,8 +82,12 @@ Build: `LIBRARY_PATH=/usr/local/cuda/lib make -j10` (no ninja on box; -j10 to le
 
 ### 2.5 Build status
 
-- `make -j10` started 17:55 board time; log `/tmp/build-v100.log`. Long pole = ggml-cuda
-  mmq template instances. **RESULT: (pending — fill on completion)**
+- **COMPLETE.** `make -j10` finished; all targets linked (`llama-cli`, `llama-bench`, … in
+  `/root/b60/build-cuda-v100/bin/`). Verification: `libggml-cuda.so.1` present and linked into
+  `llama-bench`; `ldd` resolves `libcudart.so.12`, `libcublas.so.12`, `libcublasLt.so.12` via the
+  baked rpath (`/usr/local/cuda/lib`), and `libcuda.so.1 => /lib/aarch64-linux-gnu/libcuda.so.1`
+  (Lane A's 580.178.04 userspace lib — present even before the kernel module loads).
+  No "not found" entries. Device-side verification (`devicequery`, real `cuda:0`) pending driver.
 
 ## 3. Pre-driver verification
 
@@ -89,6 +99,16 @@ Build: `LIBRARY_PATH=/usr/local/cuda/lib make -j10` (no ninja on box; -j10 to le
 - CPU-side control: `lad-arm.sh` parity confirmed — established protocol is `llama-cli -m MODEL
   -ngl 0 -t 8 -c 4096 --temp 0 --no-warmup -p <fixed prompt> -n 128`, wrapped in `bq`.
   Our ladder uses `llama-bench` for the pp/tg matrix (same model/prompt discipline, `-t 8 -c 4096`).
+- **Volta code paths verified present in THIS tree** (b13514-4 base), not just assumed:
+  - `fattn.cu`: explicit `cc == GGML_CUDA_CC_VOLTA` branches + `volta_mma_available()` gating;
+    `fattn-mma-f16.cuh` ships the Volta MMA config. Caveat found in-tree: `fattn.cu:1107`
+    special-cases head dims 40/72 on Volta — MiniCPM5-1B's head dim could not be read from the
+    GGUF with the tools at hand (this build suppresses model-info logs; GGUF v3 alignment broke
+    the quick parser) → the `-fa on/off` arms are the empirical answer.
+  - `mmvq.cu`: dedicated pre-Ampere quant matmul paths (`__CUDA_ARCH__` VOLTA..AMPERE and
+    DP4A branches) → Q4_K_M MMVQ kernels have a Volta route; no int8-TC dependency.
+- Model load-time instrumentation: `src/llama-context.cpp:5572` logs `load time = X ms`
+  (`LLAMA_LOG_INFO`) → the bench script's load-probe greps it; wall time measured around it.
 
 ## 4. Bench ladder (ready-to-run)
 
@@ -97,19 +117,43 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 - `--dev <idx>` → `CUDA_VISIBLE_DEVICES` for device selection; `--t-split "<ts>"` → `--tensor-split`
   (future 2nd V100 on the splitter's dead port is a drop-in: `--t-split "1,1"`; script records which
   devices were used via the smi CSV + log header).
-- Arms: `fa auto/on/off` × {pp 512,2048} × {tg 32,128} at `-ngl 99` (full offload), plus ubatch
-  variants `-b 512 -ub 256` and `-b 2048 -ub 512`; `-r 3` reps; `-t 8 -c 4096`.
-- `--cpu` mode runs the identical matrix on the build-b1 CPU binary (`-ngl 0`) for the honest A/B.
+- Arms: main ladder at `-ngl 99` (full offload) × {pp 512,2048} × {tg 32,128}, `-r 3` reps,
+  `-t 8 -c 4096`: `fa default` → `fa on` → `fa off` → `-b 512 -ub 256` → `-b 2048 -ub 512` →
+  **`cpu-ctrl-newbuild` (`-ngl 0` on the SAME binary** — the honest A/B: identical build, only
+  offload differs).
+- `--cpu` mode runs the identical matrix on the build-b1 CPU binary (`-ngl 0`) for continuity
+  with the established ladder (m1-plain 59.2 t/s reference point, gap-analysis §canary).
 - Telemetry: `nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,clocks.sm,clocks.mem,
   power.draw,temperature.gpu --format=csv -l 1` captured to CSV alongside every GPU run.
+- Flag audit done against THIS tree's `llama-bench --help`: `-r/-p/-n/-b/-ub/-t/-ngl/-fa` all
+  present; **llama-bench has no `-c`** — `n_ctx` is derived as `prompt+gen+depth`
+  (`llama-bench.cpp:1279`), so ctx rides along with `-p 2048 -n 128` (≥2176 tokens, enough for
+  the 4096-class protocol). Script corrected accordingly; `llama-cli` (load probe) does take `-c`.
 - Model load time: measured separately (see §6) — on Gen3 x4 (~3.4 GB/s effective) a 688 MB model is
   ~0.2 s; becomes material with 2B+ models or partial offload.
 
 ## 5. Results
 
-### 5.1 CPU control (MiniCPM5-1B-Q4_K_M, build-b1, -ngl 0, -t 8, -c 4096)
+### 5.1 CPU control (MiniCPM5-1B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T101103Z-v100-cpu-ctrl2`, status=valid
 
-**PENDING** — run gated on build completion + idle board (bq discipline).
+Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
+
+| test | t/s (mean ± sd, r=3) |
+|---|---|
+| pp512  | **174.92 ± 0.19** |
+| pp2048 | **74.55 ± 4.31** |
+| tg32   | **62.51 ± 0.23** |
+| tg128  | **61.88 ± 0.11** |
+
+- tg ≈ 62 t/s cross-validates the established ladder (gap-analysis m1-plain = 59.2 t/s, same
+  order, different build/protocol). NOTE: the "12–19 t/s CPU baseline" quoted in the task brief /
+  volta-capability.md does NOT match this model — those figures belong to the 35B-class workload
+  (FACTS §5: Qwen4-35B tg128 = 11.31). For MiniCPM5-1B the honest CPU anchors are the table above.
+- pp2048 < pp512/2.35× → superlinear decay (quadratic attention term + the ±4.31 spread says the
+  2048-prompt arm is less stable on CPU). Expect the GPU arms to compress this ratio.
+- Load probe (CPU, mmap): wall 1.15 s incl. 1 token; the `load time =` log line did not surface at
+  default verbosity in this build — GPU-side load probe will grep the same pattern; if silent,
+  fall back to wall-time deltas.
 
 ### 5.2 CUDA cuda:0 (build-cuda-v100, -ngl 99)
 
@@ -117,18 +161,59 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 
 ## 6. Analysis
 
-**PENDING numbers.** Framework to fill:
+### 6.0 Pre-run ceilings (computed BEFORE measurement, from UM780 card record)
 
-- Decode (tg) with full offload is **HBM-bandwidth-bound** (~900 GB/s peak HBM2; realistic 55–70%
-  on this kernel class), NOT PCIe-bound. The Gen3 x4 link (~3.9 GB/s raw / ~3.4 GB/s effective)
-  affects only: model load time, partial-offload spills, KV/host traffic. Keep these distinct.
-- Prefill (pp) is compute-bound: V100 FP16-TC ~112–125 TF dense vs CPU ~0.05–0.15 TF effective
-  (volta-capability.md §2) → expect order-of-magnitude pp uplift; measure, don't assume.
-- Q4_K_M on Volta: no int8 tensor cores (sm_75+), but DP4A exists → MMVQ/MMQ quant paths run on
-  CUDA cores; FP16 TC available for dequant+matmul paths where the backend uses them.
-- `-ngl` cliff: with 32 GB HBM and a 688 MB model, full offload is trivially resident; the
-  link-width-specific cliff appears only if someone under-offloads (`-ngl` low) — document where
-  tg falls off as layers spill to CPU over x4.
+`C:\Projects\docs\hardware\UM780.md` documents the **same GPU** (GV100GL / Tesla PG500-216,
+`10de:1df0`, sm_70, 32 768 MiB HBM2) on a working driver: **max SM clock 1380 MHz, max mem clock
+1107 MHz, ECC off, power limit 250 W = default = maximum** (300 W rejected), passive board with
+no fan telemetry. GV100 memory bus = 4096-bit (4× HBM2 stacks).
+
+**Memory-bandwidth ceiling** (bytes/s = mem_clock × 2 (DDR) × 4096 / 8):
+
+| mem clock | bandwidth |
+|---|---|
+| 877 MHz (V100 SXM2 default) | 877×2×512 = **898 GB/s** (~900, the official number) |
+| 1107 MHz (UM780-recorded max) | 1107×2×512 = **1134 GB/s** |
+
+We will read the ACTUAL running `clocks.mem` from the smi CSV and recompute per-run; assume 877
+unless the card boosts. ECC state recorded per run (UM780 = off; V100 default = on, which costs a
+few % bandwidth + capacity — our board's state is a measurement, not an assumption).
+
+**Decode-bound estimate, MiniCPM5-1B Q4_K_M** (688 MB file; batch-1 reads all weights per token;
+KV ≤2K ctx adds only a few MB):
+
+- bytes/token ≈ 0.69 GB → at 898 GB/s & 100% efficiency: **~1300 t/s** (unreachable ideal);
+- at realistic 65% BW efficiency (~584 GB/s): **~850 t/s**;
+- at 50%: ~650 t/s.
+- **Overhead reality check:** 24 layers × ~10 kernels ≈ 240+ launches/token; CUDA graphs are ON
+  in this build (`GGML_CUDA_USE_GRAPHS`), but replay still costs ~1–2 µs/kernel on this class →
+  ~0.3–0.5 ms/token of pure overhead vs ~0.77 ms of ideal BW time. Honest expectation band for
+  batch-1 decode: **~300–600 t/s**, i.e. 25–65% BW efficiency. Back-computation per run:
+  achieved GB/s = t/s × 0.69; report % of 898.
+
+**Prefill ceiling:** pp512 ≈ 2 × ~1.15 B params × 512 ≈ 1.18 TFLOP. FP16-TC dense peak
+~112–125 TF → **~10 ms → ~50k t/s theoretical**. But UM780's settled finding applies: Q4/Q8
+dequant is ALU work behind DP4A on CUDA cores (no int8 TC on sm_70), FA runs SIMT tile/vec
+kernels → realistic band **~5–15k t/s** (10–25% of TC peak). CPU anchor: FACTS §5 pp 40–60 t/s →
+expect **100–300×** pp uplift. UM780 caveat recorded: "smaller is not faster at prompt on this
+card" (dequant ALU-bound) — quant choice may not move pp much.
+
+**Link (Gen3 x4, ~3.9 GB/s raw / ~3.4 effective — EXPECTED, splitter topology, not a fault):**
+688 MB load ≈ 0.20 s + init. Only matters for load time / partial-offload spill / KV streaming.
+Decode and full-offload prefill never cross it. `-ngl` cliff test: document where tg collapses
+when layers spill (expected: near-instant fall to CPU-bound ~10–60 t/s range at any spill ≥1 layer
+on a model this small — the x4 link makes hybrid configs pointless here; UM780 constraint §"−ngl
+99 is not a preference").
+
+**Power/thermal:** 250 W cap is also the max (UM780). 1B decode should sit far below; prefill
+bursts may approach it. Watch `Clocks Event Reasons` (`nvidia-smi -q -d PERFORMANCE`) — on a
+passive dock, `SwPowerCap`/`HwSlowdown`/thermal reasons are the difference between "far from
+limit" and "limit is thermal". No fan telemetry exists; temperature is the only direct signal.
+
+### 6.1 CPU control results
+
+Numbers in §5.1 (bq-valid). Decode ~62 t/s at batch 1 = memory-latency/compute-bound on 12-core
+big.LITTLE; the GPU comparison target is therefore ~5–10× on tg and ~30–100× on pp (§6.0 bands).
 
 ## 7. Ranked optimizations (status)
 
@@ -142,9 +227,13 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 
 ## 8. Remaining work
 
-- [ ] finish build, verify ldd + devicequery once driver lands
-- [ ] CPU control matrix (build-b1) — can run before driver
-- [ ] CUDA ladder once `/dev/nvidia0` + `nvidia-smi` work
-- [ ] model load-time measurement
+- [x] build complete + ldd verification (rpath resolves toolkit libs)
+- [x] CPU control matrix (bq-valid, §5.1)
+- [x] bench ladder scripted + validated (`/root/b60/bench-cuda-v100.sh`)
+- [ ] driver: Lane A's insmod **failed probe** (error -1 + NVRM BIOS hints) — reported to lead;
+      re-run ladder when `/dev/nvidia0` + working `nvidia-smi` exist
+- [ ] devicequery runtime smoke (alloc/launch/readback) once driver loads
+- [ ] ECC state + `Clocks Event Reasons` capture (§6.0 requirement)
+- [ ] model load-time measurement on cuda:0
 - [ ] 2-GPU drop-in validation (if/when second card appears)
 - [ ] final numbers + bottleneck analysis into this file, commit

@@ -54,7 +54,7 @@ Independent audit. Findings are stated as current conditions with `file:line`; f
 **STRIKE — fixed in `0c3e7d6` (A6); line-checked: gap-analysis both lines rewritten (6400 achieved 2026-12-19, rolled back same day, 5500 stock, re-apply pending); the related missing DRAM-rate caveat added to the FACTS §5 baseline, gap-analysis, and cuda-build-bench §5.1/§5.1b.**
 **S2-K. `docs/llama-cpp/gap-analysis.md:15,40` — "our board: 6400 @ 49 °C peak … 6400@49°C remains the right configuration" is stale** vs `FACTS.md` §4 / `firmware/MEM-6400.md` (5500 stock; 6400 rolled back same day; re-apply pending operator go). Relatedly, the canonical CPU baselines (37.2/33.7/11.31; 62.5/61.9; 76.13/26.28) never record WHICH DRAM rate they were measured at, with 5500-vs-6400 deliberately unresolved. `cuda-build-bench.md` §5.1's standing caveat covers its own table; FACTS §5's canonical numbers should carry the same caveat or a per-run rate record.
 
-**STRIKE PENDING — the intended fix (removing the dangling `hardware/UM780.md` pointer from the issue-#76 sentence, letting the claim stand on their issue #76 alone) was drafted but NOT applied: the patch carrying it was rejected before landing, and FACTS:360 still carries the pointer as of this commit. Strike to be confirmed once the pointer is actually removed.**
+**STRIKE — CLOSED (verified 2026-12-20): the dangling pointer is gone from the issue-#76 sentence (FACTS now ends it at "above spec.)", the claim standing on their issue #76 alone); the lead added a resolvable pointer for the related 1380 MHz claim at FACTS:383-385 → `../docs/hardware/UM780.md` (fleet-docs repo, local-only). Checked: `C:\Projects\docs\hardware\UM780.md` exists and carries "max SM 1380 MHz" (:39); the cited patch `patches/msr1/0010-docs-UM780-backport-proof-record-environment-method-.patch` exists with that exact filename. S2-L resolved.**
 **S2-L. `FACTS.md:351` — pointer "see `hardware/UM780.md`" (issue-#76 / non-S-V100-PCIE-32GB context) does not resolve.** No `hardware/` dir in this repo; the fleet doc at `C:\Projects\docs\hardware\UM780.md` does not contain the claimed content. Either cite the real source or drop the pointer.
 
 **PARTIAL STRIKE (doc side) — fixed in `0c3e7d6` (A5); line-checked: §5.1 now "7 commits", §5.2 rewritten as five distinct cpu_capacity values / 8-core big band (four frequency points) + 4-core little tier. The fork-side `common.cpp:231-233` comment fix is claimed in the commit message (`249fd1f82`) but is NOT verifiable from this repo — that sub-item stays open until checked at the line in the fork.**
@@ -214,6 +214,28 @@ The honest frontier — claims the audit could not settle from artifacts in hand
 - `docs/b60/audit/*` was not trusted (per instruction) and its files were not defect-audited; their consolidation dispositions are provisional.
 
 ---
+
+## Fabrication record (2026-12-20): the "pre-existing blocker"
+
+**What was claimed.** A pre-existing, operator-reported "months-long pre-OS hang with card present", plus an "M.2 disappears when the V100 is present" symptom — framed as conditions the operator brought with the hardware, predating this work.
+
+**What the commit record shows.** "pre-OS hang" first appears 2026-12-19 06:23 (`88f8e12`) — inside the repo's first hour, in the same commit as the "PRC0 is SKU-gated via GETV(0x0D)" theory later proved false and bannered WRONG (`pcie-topology.md:82`/`:88`). "M.2 disappears" first appears 12-19 13:48 (`2363bf7`, the firmware menu-diff) and 14:23 (`24a5690`, "V100 blockers mine: pre-OS GPU hang root-cause classes"). "Months-long" was inserted by our own consolidation commit `8b5e1fb` at 2026-12-20 03:31 — ~21 h after the story existed. A claim that appears at hour one predates any history we could have observed.
+
+**The operator's statement.** The operator reports no such pre-existing blocker and never reported either symptom. (Recorded here as the operator's statement on 2026-12-20.)
+
+**Actual cause.** Our own PCIe bifurcation / lane-training misconfiguration during 2026-12-19 experiments: the board failed to boot, and over the following day the analysis hardened that into a pre-existing condition; the next morning a consolidation pass added a duration we never had.
+
+**Mechanism that let it survive — named failure mode: circular anchoring.** An audit row (this report's S3-O strike, 2026-12-20) certified a span of the repo by re-anchoring to `FACTS.md:256` — a line that had itself absorbed the unsourced "months" claim. Certifying a claim by citing a document that already contains the claim produces false confidence with no external check. This is a named failure mode, not a confession: it recurs wherever a finding's evidence is another internal document rather than an artifact outside our writing. Guard: process rule 1 below (no artifact, no claim) and the S2-I rule above (our own documents are evidence of what we believed, not of what happened).
+
+**Retraction of record.** Single canonical entry: `FACTS.md` §8 (RETRACTION 2026-12-20). All other sites point there; none re-assert the premise.
+
+## Standing process rules (lead-authored policy, adopted 2026-12-20)
+
+These are policy the lead adopted; they are not operator requests and must never be written as such.
+
+1. **Any claim about the past needs a dated artifact** — a commit, a log line, a captured file. No artifact, no claim; label it explicitly as our speculation.
+2. **Anything attributed to the operator** — a directive, a symptom, a history, an intent — **needs a dated record of them actually saying it.** Absent that, it is our inference about their hardware and must read that way. (Two same-day failures motivated this: a fabricated operator *directive* — the bench ban, S2-I — and a fabricated operator *symptom*, the record above.)
+3. **Every `file:line` a lane cites is a hypothesis until the receiving lane opens the file.** Citing our own summary is not verification.
 
 ## Board-side follow-ups (named list)
 

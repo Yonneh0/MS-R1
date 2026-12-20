@@ -67,7 +67,7 @@ Two vendor-tree quirks the run exposed (both handled in the shim):
 - `thermal_tripless_zone_device_register` oopses on this tree (write through a
   read-only caller pointer inside `thermal_zone_device_register_with_trips+0x43c`,
   ESR 0x9600004f; trace in
-  `evidence/mali/task4-run2-console-oops-20261220.log`) — register via
+  `evidence/mali/task4-run2-console-oops-20261220.txt`) — register via
   `thermal_zone_device_register_with_trips` directly with an explicit, writable
   trips array.
 

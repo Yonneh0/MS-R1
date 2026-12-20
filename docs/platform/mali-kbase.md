@@ -281,7 +281,7 @@ deci-Kelvin → m°C conversion; sensor-failure returns rejected). Registered vi
 `thermal_tripless_zone_device_register` wrapper oopsed on this tree (2026-12-20: a write
 through a read-only caller pointer inside `thermal_zone_device_register_with_trips+0x43c`,
 ESR 0x9600004f; trace `tzgt_shim_init → tripless+0x34 → register_with_trips`; captured in
-`evidence/mali/task4-run2-console-oops-20261220.log`). `tzp` carries `no_hwmon=true`, so
+`evidence/mali/task4-run2-console-oops-20261220.txt`). `tzp` carries `no_hwmon=true`, so
 no governor and no hwmon entry are added.
 
 Two vendor-tree quirks found by measurement and handled in the shim:
@@ -347,9 +347,9 @@ evidence/field-report material, not competing reports.
 - `bench/mali-tzgt-shim/` — the name-gap shim (task-4): source, Makefile, run recipe.
 - `evidence/mali/task4-run-record-20261220.txt` — the measured run record (pre-state,
   timeline, verbatim criteria lines, unload, witness mechanisms, build-env repairs).
-- `evidence/mali/task4-run3-console-20261220.log` + `task4-run3-dmesg-full-20261220.txt`
+- `evidence/mali/task4-run3-console-20261220.txt` + `task4-run3-dmesg-full-20261220.txt`
   — the successful run's console capture and full dmesg.
-- `evidence/mali/task4-run2-console-oops-20261220.log` — the tripless-wrapper oops
+- `evidence/mali/task4-run2-console-oops-20261220.txt` — the tripless-wrapper oops
   (run 2), captured by the per-line-synced console witness.
 - `evidence/usbdp/rts5453h-genirq-20261220.txt` — task-5 grab: RTS5453H IRQ-141
   contention + role-switch errors (lead's known-issues item).

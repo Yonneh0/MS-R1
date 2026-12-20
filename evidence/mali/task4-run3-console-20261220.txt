@@ -1,0 +1,86 @@
+[  615.373717] [2026:12:20 17:05:44][pid:2895,cpu6,insmod]tzgt_shim: zone 'tzgt' up via \_SB_.TZGT: _TMP reads 40050 mdegC; thermal_zone_get_zone_by_name("tzgt") resolves
+[  615.583090] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: Kernel DDK version r53p0-00eac0
+[  615.583159] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: GPU metrics tracepoint support enabled
+[  615.583711] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: sky1_gpu_attach_pd
+[  615.583841] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: core mask after harvesting 0x550555
+[  615.583898] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: Register LUT 000c0000 initialized for GPU arch 0x000c0807
+[  615.583913] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: r0p0 status 8 not found in HW issues table;
+[  615.583915] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: falling back to closest match: r0p0 status 0
+[  615.583917] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: Execution proceeding normally with fallback match
+[  615.583919] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: GPU identified as 0x0 arch 12.8.7 r0p0 status 0
+[  615.584890] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: CSF_FIRMWARE_TIMEOUT is capped from 6000ms to 4500ms
+[  615.584893] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: CSF_PM_TIMEOUT is capped from 5000ms to 4500ms
+[  615.584895] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: CSF_GPU_RESET_TIMEOUT is capped from 62000ms to 4500ms
+[  615.584897] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: CSF_GPU_SUSPEND_TIMEOUT is capped from 31000ms to 4500ms
+[  615.584900] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: CSF_FIRMWARE_PING_TIMEOUT is capped from 6000ms to 4500ms
+[  615.584902] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: KCPU_FENCE_SIGNAL_TIMEOUT is capped from 10000ms to 4500ms
+[  615.584904] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: KBASE_PRFCNT_ACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+[  615.584906] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: KBASE_AS_INACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+[  615.584907] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: IPA_INACTIVE_TIMEOUT is capped from 10000ms to 4500ms
+[  615.584909] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: CSF_FIRMWARE_STOP_TIMEOUT is capped from 120000ms to 4500ms
+[  615.585386] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x2 r0x3 w0x2
+[  615.585388] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x4 r0x3 w0x2
+[  615.585391] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x10 r0x2 w0x2
+[  615.585392] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x11 r0x2 w0x3
+[  615.585394] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x12 r0x2 w0x5
+[  615.585395] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x15 r0x2 w0x3
+[  615.585397] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x16 r0x2 w0x5
+[  615.585398] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x18 r0x2 w0x2
+[  615.585400] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x1c r0x2 w0x3
+[  615.585403] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: No priority control manager is configured
+[  615.585404] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: Large page allocation set to false after hardware feature check
+[  615.585541] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: Memory group manager successfully loaded
+[  615.585550] [pid:11,cpu10,kworker/u24:0]mali CIXH5000:00: Protected memory allocator successfully loaded
+[  615.588256] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: init perf opp[0] freq = 72000000 real_freq =350000000 core_mask = 0x110000
+[  615.588333] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: init perf opp[1] freq = 216000000 real_freq =350000000 core_mask = 0x555
+[  615.588415] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: init perf opp[2] freq = 350000000 real_freq =350000000 core_mask = 0x550555
+[  615.588490] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: init perf opp[3] freq = 600000000 real_freq =600000000 core_mask = 0x550555
+[  615.588568] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: init perf opp[4] freq = 800000000 real_freq =800000000 core_mask = 0x550555
+[  615.588651] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: init perf opp[5] freq = 1000000000 real_freq =1000000000 core_mask = 0x550555
+[  615.588807] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: Using configured power model mali-ttix-power-model, and fallback mali-simple-power-model
+[  615.589750] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: * MALI kbase_mmap_min_addr compiled to CONFIG_LSM_MMAP_MIN_ADDR, no runtime update possible! *
+[  615.589762] [pid:11,cpu3,kworker/u24:0]mali CIXH5000:00: Probed as mali0
+[  647.836864] [2026:12:20 17:06:17][pid:3077,cpu5,rmmod]mali CIXH5000:00: sky1_gpu_detach_pd
+[  727.761621] [2026:12:20 17:07:37][pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[  727.761636] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[  727.761639] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[  727.761641] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[  727.761644] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[  727.761648] [pid:166,cpu0,irq/141-i2c-CIX]cdns-usbssp CIXH2031:01: cur role:0, new role: 1
+[  727.761655] [pid:166,cpu0,irq/141-i2c-CIX]cdns-usbssp CIXH2031:01: usb set role end
+[  727.761688] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:USB) 
+                oritation(oritation normal)
+                power role(power source), usb_data_role(usb host)
+[  727.761692] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): register partner
+[  727.761749] [pid:10,cpu0,kworker/0:1]cdns-usbssp CIXH2031:01: usb role switch work queue start
+[  727.761759] [pid:10,cpu0,kworker/0:1]cdnsp-sky1 CIXH2030:01: ---------sky1_usb_clk_disable_all----------
+[  727.762539] [pid:10,cpu0,kworker/0:1]cdnsp-sky1 CIXH2030:01: ---------sky1_usb_clk_enable_all----------
+[  727.763181] [pid:10,cpu0,kworker/0:1]cix-usbdp-phy CIXH2033:01: sky1_udphy_init: typec dir= 0x0
+[  727.763229] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[  727.763234] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[  727.763236] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[  727.763486] [pid:10,cpu0,kworker/0:1]xhci-hcd xhci-hcd.16.auto: xHCI Host Controller
+[  727.763494] [pid:10,cpu0,kworker/0:1]xhci-hcd xhci-hcd.16.auto: new USB bus registered, assigned bus number 13
+[  727.763540] [pid:10,cpu0,kworker/0:1]xhci-hcd xhci-hcd.16.auto: hcc params 0x08007f0d hci version 0x110 quirks 0x0001002020000010
+[  727.763551] [pid:10,cpu0,kworker/0:1]xhci-hcd xhci-hcd.16.auto: irq 113, io mem 0x09088000
+[  727.763625] [pid:10,cpu0,kworker/0:1]xhci-hcd xhci-hcd.16.auto: xHCI Host Controller
+[  727.763629] [pid:10,cpu0,kworker/0:1]xhci-hcd xhci-hcd.16.auto: new USB bus registered, assigned bus number 14
+[  727.763631] [pid:10,cpu0,kworker/0:1]xhci-hcd xhci-hcd.16.auto: Host supports USB 3.1 Enhanced SuperSpeed
+[  727.764026] [pid:10,cpu0,kworker/0:1]hub 13-0:1.0: USB hub found
+[  727.764036] [pid:10,cpu0,kworker/0:1]hub 13-0:1.0: 1 port detected
+[  727.764112] [pid:10,cpu0,kworker/0:1]usb usb14: We don't know the algorithms for LPM for this host, disabling LPM.
+[  727.764339] [pid:10,cpu0,kworker/0:1]hub 14-0:1.0: USB hub found
+[  727.764363] [pid:10,cpu0,kworker/0:1]hub 14-0:1.0: 1 port detected
+[  727.764426] [pid:10,cpu0,kworker/0:1]cdns-usbssp CIXH2031:01: usb role switch work queue end
+[  727.764667] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[  727.764670] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[  727.764672] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[  727.764674] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[  727.764676] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[  727.766048] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[  727.766051] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[  727.766053] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[  733.726334] [2026:12:20 17:07:43][pid:10,cpu0,kworker/0:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+[  737.806153] [2026:12:20 17:07:47][pid:10,cpu0,kworker/0:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+[  741.889960] [2026:12:20 17:07:51][pid:10,cpu0,kworker/0:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?
+[  745.969747] [2026:12:20 17:07:55][pid:10,cpu0,kworker/0:1]usb usb14-port1: Cannot enable. Maybe the USB cable is bad?

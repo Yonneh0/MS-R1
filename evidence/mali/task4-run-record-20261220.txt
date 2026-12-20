@@ -13,8 +13,9 @@ Witness mechanism (verified, not assumed — per lead instruction)
 - Console capture (USED): `dmesg --follow-new` piped through a per-line-sync
   writer (conscap.sh) -> /root/mali-mod/console-<ts>.log. Survived the 16:55
   panic intact (full oops captured). Captures archived:
-    console-20261220T163916Z.log -> evidence/mali/task4-run2-console-oops-20261220.log
-    console-20261220T170544Z.log -> evidence/mali/task4-run3-console-20261220.log
+    console-20261220T163916Z.log -> evidence/mali/task4-run2-console-oops-20261220.txt
+    console-20261220T170544Z.log -> evidence/mali/task4-run3-console-20261220.txt
+  (board-side captures are .log; archived as .txt — the repo gitignores *.log)
 - Journal: `journalctl -b -1` supplied the clean-form oops (ESR, PC/LR, regs).
 - Boot-class method: `uptime -s` + journalctl; the box recovered on its own via
   dst reset (reboot type 0x61) after the 16:55 oops->panic; current boot
@@ -112,7 +113,7 @@ Acceptance vs. criteria
 
 Artifacts
 --------------------------------------------------------------------------------
-- evidence/mali/task4-run3-console-20261220.log   (success-run console capture)
+- evidence/mali/task4-run3-console-20261220.txt   (success-run console capture)
 - evidence/mali/task4-run3-dmesg-full-20261220.txt (full dmesg of the run boot)
-- evidence/mali/task4-run2-console-oops-20261220.log (run-2 wrapper oops)
+- evidence/mali/task4-run2-console-oops-20261220.txt (run-2 wrapper oops)
 - bench/mali-tzgt-shim/ (shim source as run, probe, Makefile, README)

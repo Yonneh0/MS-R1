@@ -394,9 +394,11 @@ ladder (sampler + WINDOW markers + link_health/temp_probe per arm). Preflight ab
 missing shards, MemAvailable < 36 GiB (CPU-resident experts need ~30 GiB; box has 61 GiB today).
 **Scope flag → lead ruling (2026-12-20):** the all-clear, when it comes, covers gate + 1B/2B
 ladder + PCIe sweep + load probe only. The 35B ramp is **deferred, runs last** (if at all) —
-after the headline numbers are banked — because every arm is a heat load on a card whose sole
-failure mode is a 9× collapse at 84 °C, and a design-rule experiment does not need to be first
-to be useful. **Operator confirmation required; default is "not yet."** If cleared, family C
+after the headline numbers are banked. The grounds are the ones we hold: an x4 Gen3 link and
+32 GB mean every arm is already constrained, and this card has **never run under load with any
+driver at all** — so its thermal behaviour under sustained load is **unknown**, which is a stronger
+reason for care than any assumed ceiling, not a weaker one. A design-rule experiment does not need
+to be first to be useful. **Operator confirmation required; default is "not yet."** If cleared, family C
 (KV-pressure probes) is prioritized over the full ngl sweep — that is where the constrained link
 and the small HBM actually bite, the regime the 2.2K protocol cannot show at all.
 

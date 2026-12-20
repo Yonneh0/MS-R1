@@ -98,6 +98,39 @@ Verdict: **keep — these ARE the retraction.** The canonical entry is `FACTS.md
 
 ---
 
+## Sub-result: figure-sweep for the retracted thermal number (D1 follow-up)
+
+A distinct failure mode from misattribution: **a wrong number with no name attached still gates
+decisions.** The attribution-word census cannot catch a figure stated as bare fact, so the repo was
+swept for the *figure family* itself — `84 °C`, `150 MHz`, `9×`/`9x collapse`, `>80 °C`, `~150` —
+plus every `throttl*`/`collapse` mention, and each hit classified:
+
+- **(a) inside an explicitly-unverified or retracted statement — not a defect:** `FACTS.md:455`
+  (the demoted UNVERIFIED-ASSUMPTION bullet); `cuda-build-bench.md:518` (the demoted R0
+  precaution); `audit:187` (the frontier item and its RESOLVED note); this census's own D1 rows
+  (meta-record of the retraction).
+- **(b) open investigative question — stays:** `cuda-build-bench.md:528-529` — "does 84 °C trip
+  `Sw Thermal Scaling` / `HW Thermal Slowdown`, is the 150 MHz floor a hardware protection state or
+  a software governor." Legitimate questions, not assertions.
+- **(c) asserted as known behaviour — DEFECT (1 found):** `cuda-build-bench.md:398` — "every arm is
+  a heat load on a card whose **sole failure mode is a 9× collapse at 84 °C**," used as the stated
+  reason the 35B ramp is deferred. **Fixed 2026-12-20:** reworded to the defensible grounds (x4
+  Gen3 link, 32 GB, and a card that has never run under load with any driver — thermal behaviour
+  under sustained load is *unknown*, a stronger reason for care than an invented ceiling).
+- **not-a-defect exclusions:** `cuda-build-bench.md:172` (synthetic 150 MHz throttle episode in a
+  unit-test fixture — an honest named fixture, not this card's behaviour);
+  `community-intel-2026-12-19.md:38` (80–84 °C is an OPi6 **SSD** fan figure — different hardware);
+  `arm64-nvidia-bringup.md:70` (52–53 °C is a *measured* idle temp, not the throttle claim);
+  `cuda-build-bench.md:554` ("a row throttled at 85+ °C" — generic detection guidance, not an
+  assertion of this card's ceiling); and the many CPU/decode "collapse" and A720/Mali "throttle"
+  hits, which are different phenomena. Hash/ID false positives (srcversion strings containing
+  "84C", GPU device IDs "180C", "~150K" KV-context) were excluded.
+
+**Counts:** V100-thermal figure hits reviewed — (a) 4 sites, (b) 1 site, **(c) 1 defect**
+(`cuda-build-bench.md:398`, now fixed), plus the exclusion classes above. **Lesson recorded:** the
+attribution census catches a wrong number *with* a name; it does not catch a wrong number *without*
+one. A figure stated as bare fact still gates decisions, so the number itself needed its own sweep.
+
 ## Section A — MS-R1 doctrine & status files
 
 | claim | file:line | earliest | evidence | verdict |

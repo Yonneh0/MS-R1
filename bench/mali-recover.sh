@@ -4,6 +4,16 @@
 # cannot fire, in every place a loader could find it. Survives modprobe-config
 # rollback because the .ko file itself is removed from every candidate rootfs.
 #
+# Layers this applies per rootfs: ko out of the tree, blacklist + install override,
+# modules-load.d purge, /etc/modules comment-out, package hold + dpkg-divert, and on
+# the ESP a kernel-cmdline module_blacklist (the only layer that outlives a rootfs
+# re-image). Verify afterwards with bench/mali-audit.sh (read-only).
+#
+# WHY the .ko removal is load-bearing: /usr/share/cix/bin/gpu/check_gpu_driver.sh
+# does `insmod $(find /lib/modules -name mali_kbase.ko)` — insmod ignores both
+# `blacklist` and `install`, so an out-of-tree copy found by that find = dead box.
+# Diverting to `...kbase.ko.disabled-by-operator` defeats that find as well.
+#
 # Drop this single file on a FAT/exFAT stick (or scp onto a booted live system)
 # and run:  sh mali-recover.sh
 # Read-only until you answer yes.
@@ -126,23 +136,95 @@ done
 if [ "$1" != "--no-esp" ]; then
   ESP=$(blkid -o device -t FTYPE=vfat | head -1)
   if [ -n "$ESP" ]; then
-    mkdir -p /mnt/esp && mount "$ESP" /mnt/esp 2>/dev/null
+    # The ESP is already mounted read-only at /boot/efi on the live system. A second
+    # mount of the same block device shares the first mount's superblock, so writing
+    # through it silently fails with EROFS — patch in place with an explicit rw window
+    # instead (this was a second silent-failure mode of the original script).
+    ESPM=/mnt/esp
+    ESP_PRE_MOUNTED=0
+    if grep -q ' /boot/efi ' /proc/mounts 2>/dev/null; then
+      ESPM=/boot/efi; ESP_PRE_MOUNTED=1
+      mount -o remount,rw /boot/efi 2>/dev/null || log "WARNING: could not remount /boot/efi rw"
+    else
+      mkdir -p /mnt/esp && mount "$ESP" /mnt/esp 2>/dev/null
+    fi
     patched=0
-    for cfg in $(grep -rliE '^[[:space:]]*linux[e1]?' /mnt/esp/GRUB /mnt/esp/EFI 2>/dev/null); do
+    for cfg in $(grep -rliE '^[[:space:]]*linux[e1]?' $ESPM/GRUB $ESPM/EFI 2>/dev/null); do
       if grep -q 'module_blacklist=mali_kbase' "$cfg"; then log "cmdline already present: $cfg"; patched=1; continue; fi
-      cp "$cfg" "$cfg.bak-pre-mali-recover" && \
-      sed -i -E '/^[[:space:]]*linux[e1]?[[:space:]]/ { /\\$/! s/$/ module_blacklist=mali_kbase/ }' "$cfg" && \
-      { log "CMDLINE PATCHED: $cfg  (backup: $cfg.bak-pre-mali-recover)"; patched=1; }
+      cp "$cfg" "$cfg.bak-pre-mali-recover" || { log "FAIL: no backup of $cfg - leaving it untouched"; continue; }
+      # Append to the TERMINAL line of each `linux` command. The original `sed` was a
+      # silent no-op: GRUB.CFG writes every command as a backslash-continued block and
+      # the /\\$/! guard skipped exactly those lines, yet sed exited 0 so the script
+      # logged "CMDLINE PATCHED" for an unchanged file. Verified after, never assumed.
+      awk 'BEGIN{inl=0}
+           { line=$0
+             if (line ~ /^[ \t]*linux[e1]?[ \t]/) inl=1
+             if (inl) {
+               if (line ~ /\\[ \t]*$/) { print line; next }
+               if (line !~ /module_blacklist=/) line = line " module_blacklist=mali_kbase"
+               print line; inl=0; next
+             }
+             print line }' "$cfg.bak-pre-mali-recover" > "$cfg.new" \
+        || { log "FAIL: rewrite error on $cfg"; rm -f "$cfg.new"; continue; }
+      if grep -q 'module_blacklist=mali_kbase' "$cfg.new"; then
+        if cat "$cfg.new" > "$cfg" 2>/dev/null; then
+          log "CMDLINE PATCHED: $cfg  (backup: $cfg.bak-pre-mali-recover)"
+          patched=1
+          # keep our own ESP integrity manifest in step, else msr1-esp-check cries drift
+          MAN=/var/lib/msr1-esp/manifest.sha256
+          if [ -w "$MAN" ]; then
+            rel=$(echo "$cfg" | sed 's|.*/boot/efi/||; s|^.*/esp/||')
+            new=$(sha256sum "$cfg" | cut -d' ' -f1)
+            if grep -q "[[:space:]]${rel}\$" "$MAN" 2>/dev/null; then
+              sed -i "s|[0-9a-f]\{64\}[[:space:]]${rel}\$|${new}  ${rel}|" "$MAN" \
+                && log "manifest updated for $rel"
+            fi
+          fi
+        else
+          log "FAIL: write refused on $cfg (read-only?) - NOT patched; mount rw and retry"
+        fi
+      else
+        log "FAIL: rewrite produced no module_blacklist line in $cfg - file UNCHANGED, patch manually"
+      fi
+      rm -f "$cfg.new"
     done
     [ "$patched" = 1 ] || log "WARNING: no grub-style cfg found on $ESP - add module_blacklist=mali_kbase to the boot entry manually"
-    sync; umount /mnt/esp 2>/dev/null
+    sync
+    if [ "$ESP_PRE_MOUNTED" = 1 ]; then
+      mount -o remount,ro /boot/efi 2>/dev/null || log "NOTE: left /boot/efi rw - restore with msr1-esp-ro"
+    else
+      umount /mnt/esp 2>/dev/null
+    fi
   else
     log "WARNING: no FAT/ESP found for the cmdline patch"
   fi
 fi
 
+# ---------- package-proof the live root (a BSP reinstall restores the .ko) ----------
+# dpkg-divert parks any restored copy at a name `find -name mali_kbase.ko` does not
+# match, so neither modprobe's resolution nor the vendor insmod-by-find sees it.
+if [ -w /var/lib/dpkg ] && command -v dpkg-divert >/dev/null 2>&1; then
+  KRL=$(uname -r)
+  KOP="/lib/modules/$KRL/extra/mali_kbase.ko"
+  PKG=$(dpkg -S "$KOP" 2>/dev/null | cut -d: -f1)
+  if [ -n "$PKG" ]; then
+    apt-mark hold "$PKG" >/dev/null 2>&1 && log "apt-mark hold $PKG"
+    if grep -q "$KOP" /var/lib/dpkg/diversions 2>/dev/null; then
+      log "diversion already present for $KOP"
+    else
+      dpkg-divert --add --no-rename --divert "$KOP.disabled-by-operator" "$KOP" >/dev/null 2>&1 \
+        && log "dpkg-divert $KOP -> $KOP.disabled-by-operator" \
+        || log "WARNING: dpkg-divert failed for $KOP"
+    fi
+  else
+    log "note: no dpkg owner for $KOP on this kernel ($(uname -r)) - nothing to hold/divert here"
+  fi
+fi
+
 log ""
 log "=== RECOVER COMPLETE. Power-cycle the board. Verify with: ==="
+log "    sh mali-audit.sh          (layer-by-layer verdict; read-only)"
 log "    lsmod | grep mali_kbase   (expect empty)"
 log "    cat /root/MALI-RECOVERED.txt"
+log "    grep module_blacklist /proc/cmdline   (expect the parameter present)"
 log "log file: $LOG (copy it off the stick!) ==="

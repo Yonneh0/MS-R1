@@ -129,22 +129,42 @@ contention); canary ladder first; ≤2-min arms.
 
 ## 6. The kbase crash class (Q3-generation poison) — one bug, many faces
 
-Q3 ACPI lacks/mismatches the 'tzgt' thermal zone → mali power-model recalc returns −517 →
+Q3 hands the GPU a thermal-zone binding this kernel can never satisfy (`"thermal-zone", "tzgt"` string
++ `"tzgt" → ThermalZone(TZGT)` reference in the GPU `_DSD`; Linux registers every AML zone as type
+`acpitz`, so the by-name lookup is −ENODEV) → mali power-model recalc returns −517 →
 IPA init fails → ~8 ms later `sky1_power_model_work_handler` → `kbase_get_real_power_locked+0xc8`
 executes `LDR x2,[x22,#0x10]` with x22=0 → NULL-deref Oops → panic → `dst` forced reboot (0x61)
 → 2–4 s micro-boot loop, journal/pstore-only witness. ONE bug class (the earlier
 "console-deadlock" reading was corrected: NMI bystander — oops-decode §6). The Dec-19
 micro-boot storm on factory firmware was a SEPARATE class (console-deadlock in `vt_ioctl`
-in-irq) — don't merge them.
-- **Fix = blacklist `mali_kbase`:** ko-rename on all rootfs + `modules-load.d` purge + ESP
-  `module_blacklist` cmdline; rollback-proof script `mali-recover.sh` (commit 56a16f6). With
-  the blacklist, Q3 boots fine and the V100 works (the Mali GPU is the only casualty — unused
-  headless anyway).
+in-irq) — don't merge them. Pre-Q3 firmware binds the GPU with `"thermal-zone", ""`, so kbase takes the
+benign "default 55000" branch — that is why factory/0429 probe the module clean. Live decode with DSDT
+line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
+- **Fix = keep `mali_kbase` out.** Verified state (2026-12-20; `bench/mali-audit.sh` prints this layer
+  table read-only): `blacklist` **and** `install mali_kbase /bin/false` in
+  `/etc/modprobe.d/blacklist-mali-v100.conf`, the `.ko` absent from the tree, `modules.alias` carries no
+  `CIXH5000` autoload target, no `modules-load.d` entry, and `cix-gpu-driver` is `apt-mark hold` +
+  `dpkg-divert`-ed so a BSP reinstall cannot restore the path. `dpkg -V` reporting it *missing* is
+  expected — do **not** "repair" it. Q3 boots fine and the V100 works (Mali is the only casualty —
+  unused headless anyway).
+- **`blacklist` alone is not enough, and no layer covers `insmod`.** `blacklist` does not stop an
+  explicit `modprobe` — the `install` rule does. The vendor
+  `/usr/share/cix/bin/gpu/check_gpu_driver.sh` does `insmod $(find /lib/modules -name mali_kbase.ko)`,
+  which bypasses modprobe config entirely: the **file's absence** is the only defense there (it is
+  unscheduled — no unit/timer/cron). Treat any `mali_kbase.ko` reappearing on R1 as a board-kill event.
+- **The ESP `module_blacklist` cmdline layer does NOT exist on this box** (0 occurrences in `GRUB.CFG`
+  and `/proc/cmdline`): `mali-recover.sh`'s `sed` skipped backslash-continued `linux` lines yet logged
+  success, and a second mount of the already-`ro` ESP cannot write. Both bugs fixed in `mali-recover.sh`
+  (awk rewrite + verify-after + explicit rw window + hold/divert). The kernel build supports the
+  parameter, so apply it at the next planned boot-file touch — it is the only layer that outlives a
+  rootfs re-image.
 - Hard lockup detector is dead on this kernel (−19) — the watchdog is never the actor;
   pstore/ramoops is the only capture (`evidence/pstore/`).
 - Docs: `docs/platform/forensics/crash-2026-12-19.md`, `oops-decode-dec20.md`,
-  `dec18-ramoops.md`; maintainer-ready package `docs/v100/maintainer-package/` (+
-  `heymeco-field-report-draft.md`).
+  `dec18-ramoops.md`, **`mali-kbase-blacklist-audit-2026-12-20.md`** (live layer audit + root cause);
+  tooling `bench/mali-audit.sh` (read-only verify), `bench/blacklist-mali.sh` (apply the two rules),
+  `bench/mali-recover.sh` (rescue from a live stick); maintainer-ready package
+  `docs/v100/maintainer-package/` (+ `heymeco-field-report-draft.md`).
 
 ## 7. Video / display (mostly: don't)
 

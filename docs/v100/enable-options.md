@@ -66,7 +66,10 @@ vs PERST behaviour **under load**. UART remains the only evidence channel for an
 (b) whether the SHIPPED image's setup menu has the PCIe form (option 2 answers);
 (c) whether the closed retail trainer honors PcieRpEnable[0] identically to Q3 source;
 (d) whether Gen3 x8 link actually trains with V100 (strap-failure family); (e) V100 aux-power
-path used by the owner.
+path used by the owner. Narrowed by the vendor I/O tables (`docs/platform/connectors.md`): the board
+exposes a **"U.2 power" 12 V** connector beside the internal x8 socket and is fed by a **19 V
+5.5×2.5 mm** barrel, so the open question is specifically which plug the dock expects and how many
+amps - not whether a 12 V source exists.
 
 ## Cheapest experiment (zero card, zero risk) — converts biggest unknowns
 1. Owner: retail setup screenshot (option 2) → converts (b).

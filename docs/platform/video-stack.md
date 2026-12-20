@@ -226,6 +226,8 @@ HDMI is **not** driven by `linlon_dp`. Three held-source facts: (1) the linlon s
 
 **[UNSETTLED] which silicon physically drives the HDMI socket** (Mali iGPU display engine vs a controller not exposed in this DSDT) and the socket-to-connector wiring. The sources we hold **cannot** answer that; it needs the operator's eyes (which socket; does BIOS/POST paint it — the §6-R1 test), a board schematic, or CIX GPU/display vendor docs. **The actionable consequence is firm regardless: do not point `linlon_dp` experiments at an HDMI monitor.**
 
+Read against the vendor board docs, this stands, and one detail is firmer now: the socket is **HDMI 2.0**, and every `linlon_dp` DPTX instance in the held DSDT carries `"enabled_by_gop" = Zero` (plus its own NVRAM gate `GETV(0x23…0x27)`), so **none of the five is the output the BIOS paints** — the HDMI console is off the linlon stack, as claimed above. The vendor block diagram does route HDMI through an on-SoC "DP to HDMI" converter, which keeps the "which DP-TX" reading alive as a hypothesis. Line numbers and the gate table: `connectors.md` §4b/§5.
+
 ### 9.4 Hotplug detect — source per link, and the real discriminator
 
 `init hpd high is N` is emitted by `trilin_dp_init_config` per `CIXH502F:0N`. Captured values **[MEASURED]**:

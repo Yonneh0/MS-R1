@@ -22,7 +22,8 @@ MS-R1/
 ├── FACTS.md                       ★ consolidated factbook (logs/diaries → organized facts)
 ├── LICENSE
 ├── docs/
-│   ├── platform/                  recovery-runbook · known-issues · video-stack ·
+│   ├── platform/                  recovery-runbook · known-issues · video-stack · **connectors** (every
+│   │                              socket: shape, rating, which root complex it reaches) ·
 │   │   └── forensics/             crash-2026-12-19 · oops-decode-dec20 · dec18-ramoops (kbase/crash dossiers)
 │   ├── firmware/                  flash-event-2026-12-19 (raw log) · firmware-menu-diff (setup surface ×3 BIOSes)
 │   ├── pcie/                      bifurcation.md (5 RCs, widths latched from platform data, DLUC, slot reality) · **bifurcation-impl.md (2nd-V100 plan)**
@@ -30,7 +31,8 @@ MS-R1/
 │   │                              q3-playbook · q3-kernel-paths · driver-plan · abi-guard-6610(pointer, see migration) ·
 │   │                              volta-capability · blockers-mine · boot-survival-kit (retraction banner) ·
 │   │                              armbian-session-pack · usb4-egpu · heymeco-field-report-draft ·
-│   │                              package-ready-checklist · maintainer-package/ (HeyMeco submission) · _ref/
+│   │                              package-ready-checklist · **vendor-nvidia-playbook** (Minisforum's own dGPU
+│   │                              install procedure + what it proves/doesn't) · maintainer-package/ (HeyMeco submission) · _ref/
 │   ├── llama-cpp/                 gap-analysis (master perf ledger) · corrections-2026-12-19 · spec-decode-reference ·
 │   │                              upstream-delta-2026-12 · strata-portability · qwen4-gate · needle-mtp-checkpoint
 │   ├── b60/                       Intel Arc Pro B60×2 (host R9) campaign: REPORT (master) · CAPSTONE-RUNBOOK ·
@@ -92,7 +94,9 @@ MS-R1/
 
 ## Community & vendor sources
 
-`minisforum-docs/MS-R1-Docs` (playbooks; issues #11 flash howto, #14, #31 corruption) ·
+`minisforum-docs/MS-R1-Docs` (playbooks; issues #11 flash howto, #14, #31 corruption) — **cloned locally
+at `C:\Projects\minisforum-docs\MS-R1-Docs`** (Base Guide I/O tables, `Datasheet/` block diagram + 40-pin
+GPIO pinout, NVIDIA-driver playbook); our distilled socket map is `docs/platform/connectors.md` ·
 `cixtech/bios` (2026Q3 RC2.3; issues #1/#3/#5/#7/#81) · **`HeyMeco/edk2-cix-sky1`** (open Sky1 firmware:
 FlashUpdate source/spec, MGP1WSB mem_config headers = *our format bible*, CI-built tool) · Armbian MS-R1 board page ·
 `cixtech/tools__cix_binary` · community: R1.md lineage + forum harvests (URL-cited inside the digests).

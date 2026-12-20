@@ -162,7 +162,10 @@ probe, and that platform data is source we hold or can fetch)*:
    ECAM 0x2C000000 live in `/proc/iomem`). `0x0D` is the **RP0 link-status** byte, not a SKU byte
    (`docs/v100/enable-options.md`; `docs/v100/pcie-topology.md:81-82`). What survives of this
    item: **CIX's own EVB never splits the x8, and no x8→x4x4 mode exists** in the PHY driver or
-   the strap encoding.
+   the strap encoding — and the vendor board doc agrees in four words: the internal "PCIe port" is
+   **PCIe 4.0 x8 (does not support bifurcation)**
+   (`C:\Projects\minisforum-docs\MS-R1-Docs\PlayBook\MS-R1-BaseGuide.md:87`, summarised in
+   `docs/platform/connectors.md`).
    Measured on the live link (2026-12-20): root port `0000:c0:00.0` reports `LnkCap Speed 16GT/s,
    **Width x4**` and trains `8GT/s x4`, i.e. the port presents as **x4, not x8** — see the open
    question in §4a below.

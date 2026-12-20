@@ -206,6 +206,13 @@ leaves only what the read-backs of the DMEM/IMEM windows show.
 
 ## 8. Run history, build identity, and the contamination window
 
+> **Authoritative verdict (read this, not any older commit message):** Run 1 was
+> a **VALID** E3 test. The pushed descriptor was the correct new/closed layout
+> (table below). The `+4` descriptor layout is **RULED OUT** as the stage-8
+> cause. An earlier analysis pass — and commit `309a91b`'s message — described
+> run 1 as "invalid / half-shifted descriptor"; that was a one-word transcription
+> error, **retracted**. Nothing below is superseded by that older text.
+
 **Build identity (record per-run from now on).** `.ko` md5
 `8f6d06572c37944947b9e74f82987904`, Rust blob (`nv-rust.o_binary`) md5
 `78cb6c1e3bae038f117de500e0177360`, `modinfo -F srcversion`

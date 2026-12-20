@@ -331,3 +331,46 @@ just nvdriver.
 - Gates: `check_kernel_module.py` runs as part of `make modules` (must pass before
   load). `tools/validate_all.sh` (36-step unit/oracle/QEMU suite) SKIPPED per lead
   — not blocking bring-up.
+
+### 3.10 nvidia_rs.ko BUILD RESULT (2026-12-20 ~18:55 board time)
+
+**Built:** `/root/nvdriver/checkout/kernel-open/nvidia_rs.ko` — 18.7 MB, from
+`e4159100d7148f62c53b6d48fc6e8174446b7f57` (master), vermagic EXACT
+(`6.6.10-cix-build-generic SMP preempt mod_unload modversions aarch64`),
+MODPOST clean. Also built: `nvidia_rs_modeset.ko`, `nvidia_rs_peermem.ko`
+(not loaded at bring-up). Compiler note: kernel was built with Arm GNU
+Toolchain 12.3.1; we build with Debian gcc 12.2.0 — kbuild warns, ABI-compatible.
+
+**Reproduce:**
+```sh
+cd /root/nvdriver/checkout
+RUSTUP_HOME=/root/nvdriver/.rustup CARGO_HOME=/root/nvdriver/.cargo \
+PATH=/root/nvdriver/.cargo/bin:$PATH \
+ARCH=arm64 KERNEL_OUTPUT=/root/nvdriver/kbuild make modules
+```
+
+**Local deviations (both recorded in-tree):**
+1. `/root/nvdriver/kbuild/include/linux/pci.h`: transplanted the
+   `pci_dev_is_disconnected()` inline from the CIX csrc tree (pci.h:2475) — the
+   headers-package snapshot lacks it; `sriov_reveal.c` needs it. (Build-tree fix,
+   same class as the autoconf.h transplant.)
+2. `checkout/kernel-open/Kbuild`: excluded `nvidia_rs_drm.o` — the RUNNING kernel
+   does not export `drm_gem_prime_handle_to_fd`/`drm_gem_prime_fd_to_handle`
+   (verified absent in `/proc/kallsyms`; the csrc source drop HAS them — another
+   csrc≠running-kernel divergence). NVIDIA-GPU DRM/KMS is not needed for headless
+   compute; board display is driven by CIX linlondp. Comment in Kbuild explains.
+
+**Hygiene gate (`check_kernel_module.py`): 17/18 pass, 1 FAIL — pending lead ruling.**
+- FAIL: `no_Rust_object_calls_to_memcpy_memset_memmove` — on aarch64 without NEON
+  (their kernel-mode flags `-C target-feature=-neon,-fp-armv8`), LLVM emits
+  external calls to `memcpy`/`memmove`/`memset`; x86_64 inlines them (hence every
+  x86 field report shows 0). The references resolve at load to the KERNEL's own
+  exported `memcpy`/`memmove`/`memset` (MODPOST passed; nothing custom, nothing
+  libc). CLAUDE.md/AGENTS.md state the rule absolutely; no ARM64 carve-out exists
+  in the code. Assessed as an upstream gap for ARM64 builds, not a defect in the
+  module. Recommendation sent to lead: proceed + record deviation.
+- PASS (notable): `largest_stack` 880 (≤1024), no NEON/FP registers, no x18
+  clobber under SCS, no unsupported GOT relocations, protocol exports present,
+  no unresolved private/Rust-runtime symbols. IBT gate n/a (kernel lacks BTI;
+  `functions_without_endbr`/`data_relocation_targets_without_endbr` informational).
+- `tools/validate_all.sh` (36-step) skipped per lead.

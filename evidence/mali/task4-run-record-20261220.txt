@@ -1,0 +1,118 @@
+Task-4 measured run record — tzgt shim + mali_kbase default parameters
+================================================================================
+Date: 2026-12-20, all times UTC. Board: MS-R1 @ 192.168.1.209, kernel
+6.6.10-cix-build-generic #2 SMP PREEMPT (Sat Oct 11 18:51:40 UTC 2025).
+Window: lead-posted ("board is idle, Mali unloaded, nothing else touching it").
+
+Witness mechanism (verified, not assumed — per lead instruction)
+--------------------------------------------------------------------------------
+- pstore/ramoops: registered and mounted ("pstore: Registered ramoops as
+  persistent store backend", ramoops 0xa0000@0x83d00000; /sys/fs/pstore mounted,
+  empty at start). NOT RELIABLE on this box: empty after BOTH panic events
+  observed on 2026-12-20 (2/2). Not used as the witness.
+- Console capture (USED): `dmesg --follow-new` piped through a per-line-sync
+  writer (conscap.sh) -> /root/mali-mod/console-<ts>.log. Survived the 16:55
+  panic intact (full oops captured). Captures archived:
+    console-20261220T163916Z.log -> evidence/mali/task4-run2-console-oops-20261220.log
+    console-20261220T170544Z.log -> evidence/mali/task4-run3-console-20261220.log
+- Journal: `journalctl -b -1` supplied the clean-form oops (ESR, PC/LR, regs).
+- Boot-class method: `uptime -s` + journalctl; the box recovered on its own via
+  dst reset (reboot type 0x61) after the 16:55 oops->panic; current boot
+  started 16:55:29.
+
+Pre-state (16:39:15Z, rechecked 16:50:36Z)
+--------------------------------------------------------------------------------
+- lsmod: no mali/tzgt modules. /dev/mali0 absent.
+- 5 thermal zones, all type=acpitz: \_SB_.TZB0/TZB1/TZM0/TZM1/TZGT,
+  40000-41000 mdegC (TZGT 40000-41000).
+- Build environment repaired (see below); module tree untouched; mitigation
+  layers L1-L7 in force throughout.
+
+Build-environment repairs (board-side, additive only)
+--------------------------------------------------------------------------------
+1. /usr/src/linux-headers-6.6.10-cix-build-generic as shipped could not run
+   `make`: scripts/kconfig/conf is an x86-64 binary (cannot execute on aarch64)
+   and include/generated/autoconf.h is absent (vendor stripped Kconfig too).
+   Repaired by rebuilding kconfig natively from the shipped sources (vendor
+   flags; 9 objects + link; original binary kept as conf.x86-64.bak) and
+   generating autoconf.h mechanically from the shipped .config — 3629 defines
+   == 3629 CONFIG_ entries; .config md5 e19f4012ccaa0934322f131400d54bf4,
+   identical to /boot/config-6.6.10-cix-build-generic. auto.conf/auto.conf.cmd
+   touched so the external-module path (which only checks file existence)
+   proceeds. No kernel, module, or user-config change.
+2. tzgt_shim.ko + tzgt_probe.ko built in /root/mali-mod/tzgt-shim/;
+   vermagic matches the factory module:
+   6.6.10-cix-build-generic SMP preempt mod_unload modversions aarch64.
+
+Run timeline
+--------------------------------------------------------------------------------
+16:39:15Z  Pre-flight + pre-state snapshot; console capture started.
+16:50:56Z  RUN 1 — shim insmod FAILED (rc=1): "a zone named 'tzgt' already
+           exists - refusing to double-register". Cause: the shim's pre-check
+           used a truthy test on thermal_zone_get_zone_by_name(); the vendor
+           kernel's copy returns ERR_PTR (never NULL) — see probe below. The
+           safety property fired on a false positive; mali NOT loaded. Fixed
+           the pre-check to be IS_ERR-aware.
+16:54:05Z  PROBE (tzgt_probe.ko, read-only, auto-unloading) — lookup semantics:
+           "tzgt"/"TZGT"/"thermal_zone4"/"nope123"/"" -> ERR_PTR(-19) = -ENODEV
+           "acpitz" -> ERR_PTR(-17) = -EEXIST (five zones share type acpitz)
+           => vendor thermal_zone_get_zone_by_name matches tzd->type exactly
+           (case-sensitive), returns ERR_PTR(-ENODEV) when absent and
+           ERR_PTR(-EEXIST) on multiple matches. This is why mali logs
+           "Error -19 getting thermal zone 'tzgt'" (PTR_ERR surfacing).
+16:55:07Z  RUN 2 — fixed shim insmod OOPSED:
+           pc thermal_zone_device_register_with_trips+0x43c/0x5f4,
+           lr +0x158; trace: tzgt_shim_init+0x154 ->
+           thermal_tripless_zone_device_register+0x34/0x44 ->
+           thermal_zone_device_register_with_trips.
+           ESR 0x9600004f (data abort, write). The faulting instruction
+           STR x0,[x21,#0x58] with x21 pointing into the module's own .rodata
+           (format-string bytes): the vendor tripless wrapper passes arguments
+           that make the core write through a read-only caller pointer.
+           Oops -> "Kernel panic - not syncing: Oops: Fatal exception" ->
+           dst reset (reboot type 0x61) -> clean boot 16:55:29. pstore empty
+           after the panic (2nd instance). Console capture preserved the full
+           oops. Fix: register via thermal_zone_device_register_with_trips()
+           directly with an explicit writable trips array (critical 98000 /
+           passive 85000 mdegC, mirroring firmware _CRT/_PSV) and non-const
+           ops/tzp.
+17:05:44Z  RUN 3 — SUCCESS.
+  [A] insmod tzgt_shim.ko -> rc=0:
+      "tzgt_shim: zone 'tzgt' up via \_SB_.TZGT: _TMP reads 40050 mdegC;
+       thermal_zone_get_zone_by_name("tzgt") resolves"
+      thermal_zone5: type=tzgt temp=40050 (adjacent acpitz TZGT zone reads
+      40000 — physically consistent; both self-tests passed).
+  [B] insmod /root/mali-mod/mali_kbase.ko (DEFAULT PARAMS, no crutch) -> rc=0:
+      "mali CIXH5000:00: Kernel DDK version r53p0-00eac0"
+      "mali CIXH5000:00: GPU identified as 0x0 arch 12.8.7 r0p0 status 0"
+      "mali CIXH5000:00: Using configured power model mali-ttix-power-model,
+       and fallback mali-simple-power-model"
+      "mali CIXH5000:00: Probed as mali0"
+      /dev/mali0 present: crw-rw-rw- 1 root root 10, 114
+  Acceptance absences (all verified): NO "Error -19 getting thermal zone
+  'tzgt'", NO "-517" recalculation error, NO "IPA initialization failed", NO
+  "Continuing without devfreq", no oops/panic in the window.
+  lsmod: mali_kbase 1146880 0; tzgt_shim 12288 0; deps (memory_group_manager,
+  protected_memory_allocator) refcount 1.
+17:06:17Z  UNLOAD (documented order): rmmod mali_kbase rc=0 (log:
+      "sky1_gpu_detach_pd"); rmmod tzgt_shim rc=0. Post-state: no mali/tzgt
+      modules, /dev/mali* absent, 5 acpitz zones only. Board returned to
+      pre-run state; mitigations intact. Capture pipeline stopped.
+
+Acceptance vs. criteria
+--------------------------------------------------------------------------------
+- IPA initialised on the real sensor: probe completed with the power model ON
+  (default); no -19/-517/IPA-fail lines; power model configured
+  (mali-ttix-power-model + fallback). [MEASURED]
+- enable_sky1_power_model=0 crutch NOT needed: default parameters, clean.
+  [MEASURED]
+- Documented-order unload clean; neutral state restored. [MEASURED]
+- Sustained-load thermal behaviour remains uncharacterised (probe-only run);
+  the compute-window gate (log thermal_zone4, abort at 85 C) stands.
+
+Artifacts
+--------------------------------------------------------------------------------
+- evidence/mali/task4-run3-console-20261220.log   (success-run console capture)
+- evidence/mali/task4-run3-dmesg-full-20261220.txt (full dmesg of the run boot)
+- evidence/mali/task4-run2-console-oops-20261220.log (run-2 wrapper oops)
+- bench/mali-tzgt-shim/ (shim source as run, probe, Makefile, README)

@@ -14,10 +14,18 @@
  * kbase_get_real_power_locked → panic → dst forced reboot.
  *
  * This module registers one additional thermal zone whose type is exactly
- * "tzgt" and whose get_temp evaluates _TMP on \_SB_.TZGT, so the vendor's
- * existing lookup succeeds unmodified. No trips, no governor, no hwmon entry,
- * no polling: mali pulls the temperature on demand, exactly as it would with
- * a correctly-named vendor zone.
+ * "tzgt", whose trips mirror the firmware zone's (_CRT 98 C / _PSV 85 C), and
+ * whose get_temp evaluates _TMP on \_SB_.TZGT, so the vendor's existing lookup
+ * succeeds unmodified. No governor, no hwmon entry, no polling: mali pulls the
+ * temperature on demand, exactly as it would with a correctly-named vendor zone.
+ *
+ * Registration calls thermal_zone_device_register_with_trips() directly. The
+ * tripless wrapper (thermal_tripless_zone_device_register) oopsed on this tree:
+ * 2026-12-20 measured run, insmod faulted inside
+ * thermal_zone_device_register_with_trips+0x43c writing through a pointer into
+ * this module's read-only .rodata (ESR 0x9600004f, write abort; console capture
+ * evidence/mali/task4-run2-console-oops-20261220.log). Direct registration with
+ * an explicit, writable trips array avoids that path entirely.
  *
  * Safety property: init REFUSES to keep the zone registered unless a full
  * end-to-end read succeeds (lookup + _TMP evaluation + sanity bounds). A zone
@@ -89,8 +97,17 @@ static int tzgt_get_temp(struct thermal_zone_device *tz, int *temp)
 	return 0;
 }
 
-static const struct thermal_zone_device_ops tzgt_ops = {
+static struct thermal_zone_device_ops tzgt_ops = {
 	.get_temp = tzgt_get_temp,
+};
+
+/* Trips mirror the firmware's TZGT zone as measured 2026-12-20
+ * (evidence/mali/thermal-zone-map-20261220.txt): trip0 critical 98000 mdegC
+ * (_CRT), trip1 passive 85000 mdegC (_PSV). Writable, non-const: registration
+ * paths on this tree must not be handed read-only memory. */
+static struct thermal_trip tzgt_trips[] = {
+	{ .temperature = 98000, .type = THERMAL_TRIP_CRITICAL },
+	{ .temperature = 85000, .type = THERMAL_TRIP_PASSIVE },
 };
 
 static void tzgt_shim_teardown(void)
@@ -125,25 +142,45 @@ static int __init tzgt_shim_init(void)
 	}
 	tzgt_handle_ok = true;
 
-	if (thermal_zone_get_zone_by_name("tzgt")) {
-		pr_err("a zone named 'tzgt' already exists - refusing to double-register\n");
-		tzgt_handle_ok = false;
-		return -EEXIST;
+	/*
+	 * "Not found" may be reported as NULL or as ERR_PTR(-ENODEV) depending
+	 * on the kernel build (this vendor tree's mali_kbase prints
+	 * "Error -19 getting thermal zone 'tzgt'", i.e. PTR_ERR of an ERR_PTR).
+	 * Only a real, non-error zone pointer means a genuine conflict.
+	 */
+	{
+		struct thermal_zone_device *existing = thermal_zone_get_zone_by_name("tzgt");
+
+		if (existing && !IS_ERR(existing)) {
+			pr_err("a real zone for 'tzgt' already exists (%px) - refusing to double-register\n",
+			       existing);
+			tzgt_handle_ok = false;
+			return -EEXIST;
+		}
 	}
 
-	tzgt_zone = thermal_tripless_zone_device_register("tzgt", NULL, &tzgt_ops,
-							  &tzgt_tzp);
+	tzgt_zone = thermal_zone_device_register_with_trips("tzgt", tzgt_trips,
+							    ARRAY_SIZE(tzgt_trips),
+							    0,   /* mask */
+							    NULL,  /* devdata */
+							    &tzgt_ops, &tzgt_tzp,
+							    0, 0);
 	if (IS_ERR(tzgt_zone)) {
-		pr_err("thermal_tripless_zone_device_register failed: %pe\n", tzgt_zone);
+		pr_err("thermal_zone_device_register_with_trips failed: %pe\n", tzgt_zone);
 		tzgt_handle_ok = false;
 		return PTR_ERR(tzgt_zone);
 	}
 
-	/* Self-test 1: the vendor's own lookup must now resolve. */
-	if (!thermal_zone_get_zone_by_name("tzgt")) {
-		pr_err("registered but 'tzgt' lookup still fails - unregistering\n");
-		tzgt_shim_teardown();
-		return -EINVAL;
+	/* Self-test 1: the vendor's own lookup must now resolve to this zone. */
+	{
+		struct thermal_zone_device *lookup = thermal_zone_get_zone_by_name("tzgt");
+
+		if (!lookup || IS_ERR(lookup) || lookup != tzgt_zone) {
+			pr_err("registered but 'tzgt' lookup still fails (lookup=%px) - unregistering\n",
+			       lookup);
+			tzgt_shim_teardown();
+			return -EINVAL;
+		}
 	}
 
 	/* Self-test 2: the full path (AML _TMP → deci-K → m°C) must read once.

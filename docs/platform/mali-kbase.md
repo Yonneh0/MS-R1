@@ -132,9 +132,12 @@ Two consequences, stated precisely:
   model on, the driver faults; with it off, nothing consumes the GPU temperature. The gap
   is closable without a vendor fix — `bench/mali-tzgt-shim` (§8) registers a zone named
   exactly `tzgt` backed by the same `_TMP`, so the vendor lookup succeeds unmodified.
-  Until a verified IPA run, compute windows stay gated, and while gated: **`thermal_zone4`
-  is the GPU — log it, abort at 85 °C (the passive trip).** Whether firmware/SCP throttles
-  the GPU independently of the OS remains unobservable from Linux; not assumed either way.
+  **Verified 2026-12-20:** shim + default parameters (power model on) → clean probe,
+  `Probed as mali0` (§3, §8). The driver's power model now consumes the sensor — but
+  sustained-load thermal behaviour is still uncharacterised (§6), so compute windows keep
+  the rule: **`thermal_zone4` is the GPU — log it, abort at 85 °C (the passive trip).**
+  Whether firmware/SCP throttles the GPU independently of the OS remains unobservable
+  from Linux; not assumed either way.
 
 ## 3. Current state (2026-12-20)
 
@@ -148,13 +151,18 @@ Two consequences, stated precisely:
   unchanged: the DSDT is still broken; the parameter only stops the fault. The stack was
   then unloaded; the board sits in the neutralized state. `[MEASURED]` —
   `evidence/mali/param-off-state-20261220.txt`, `reports/mali-clinfo-param-off.txt`.
-- The param-on side was **not** re-run: the historical decoded Oops *is* the param-on case
-  (§6). "No panic seen on 2026-12-20" does not mean "panic disproven".
+- The param-on side **without the shim** was not re-run: the historical decoded Oops *is*
+  that case (§6), and there is no reason to re-crash the board for evidence already held.
+  The param-on side **with the shim** was measured 2026-12-20 (next bullet).
 - Q3 boots fine and the V100 works with all of this in force; the Mali iGPU is the only
   casualty (unused headless). `[MEASURED]`
-- **Task-4 in progress (2026-12-20):** the name gap is closable — shim source committed
-  at `bench/mali-tzgt-shim/` (§8); the measured load run waits for a lead-posted board
-  window. No module loads outside a posted window (nvdriver2 owns the box during E3).
+- **Task-4 measured run PASSED (2026-12-20, lead-posted window):** shim loaded (self-test:
+  `_TMP` 40050 mdegC via `\_SB_.TZGT`, lookup resolves), then `mali_kbase` with **default
+  parameters** (power model on, no crutch): no −19/−517/IPA-fail/devfreq lines,
+  `Probed as mali0`, `/dev/mali0` present; unloaded in the documented order, `rmmod`
+  clean; board returned to neutral state. `[MEASURED]` — run record
+  `evidence/mali/task4-run-record-20261220.txt`; §8. No module loads outside a posted
+  window.
 
 ## 4. The mitigation, layer by layer — and why each exists
 
@@ -222,20 +230,29 @@ the `.ko` out of the module tree, load explicitly by path with the parameter, an
   `\_SB_.TZGT`, 39–40 °C idle, 85/98 °C trips); what fails is only the by-name lookup
   (`type=acpitz` vs the requested `"tzgt"`). `[TRACED]` + `[MEASURED]` — §2.3,
   `evidence/mali/thermal-zone-map-20261220.txt`.
+- Shim run (2026-12-20): with a `tzgt`-typed zone present, `mali_kbase` probes with
+  default parameters (power model on): no −19/−517/IPA-fail lines, `Probed as mali0`,
+  `/dev/mali0`, power model configured (`mali-ttix-power-model` + fallback), clean
+  documented-order unload. `[MEASURED]` — `evidence/mali/task4-run-record-20261220.txt`.
+- Vendor `thermal_zone_get_zone_by_name` semantics (probe module, 2026-12-20): matches
+  `tzd->type` exactly (case-sensitive); returns `ERR_PTR(-ENODEV)` when absent and
+  `ERR_PTR(-EEXIST)` on multiple matches — never NULL. Mali's `Error -19 … 'tzgt'`
+  line is this `PTR_ERR` surfacing. `[MEASURED]`.
 
 **Unproven / open:**
 
 - That the parameter gates the faulting work handler *and nothing else* — i.e. whether any
   other path dereferences the un-instantiated power model. The param-off run exercised
   probe + one `clinfo` session, not sustained load. `[INFERRED]`
-- The param-on side was not re-run on 2026-12-20 (deliberate: re-proving it risks the
-  micro-boot storm for evidence the historical Oops already provides). The historical decoded
-  Oops **is** the param-on case. `[OPERATOR]`
+- The param-on side **without the shim** was not re-run on 2026-12-20 (deliberate:
+  re-proving it risks the micro-boot storm for evidence the historical Oops already
+  provides). The param-on side **with the shim** was run and passed (proven above).
+  `[OPERATOR]`
 - Whether firmware/SCP throttles the GPU independently of Linux — not visible from the DSDT,
   not observable from the OS. Unknown, do not assume.
-- Sustained-load behaviour with the model off: uncharacterised — nothing consumes the GPU
-  temperature in that configuration (§2.3). Gate any compute window; log `thermal_zone4`,
-  abort at 85 °C.
+- Sustained-load behaviour: uncharacterised in every configuration — model off (nothing
+  consumes the GPU temperature, §2.3) and model on with the shim (the verified runs are
+  probe-only). Gate any compute window; log `thermal_zone4`, abort at 85 °C.
 - The DDK source is not on the box; the missing-guard reading is inference from the decode
   plus the param-off A/B. `[INFERRED]`
 
@@ -253,18 +270,30 @@ The exact factory module, recovered and hash-matched:
 - Dependencies `memory_group_manager.ko` / `protected_memory_allocator.ko` ship in the same
   `extra/` directory and are already present on the board (not blacklisted).
 
-## 8. Closing the name gap — the tzgt shim (task-4, pending board window)
+## 8. Closing the name gap — the tzgt shim (task-4, verified run 2026-12-20)
 
-`bench/mali-tzgt-shim/` — a ~100-line out-of-tree module (`tzgt_shim.c`, GPL, built
+`bench/mali-tzgt-shim/` — a ~110-line out-of-tree module (`tzgt_shim.c`, GPL, built
 against `/lib/modules/6.6.10-cix-build-generic/build`) that registers a thermal zone whose
-type is exactly `"tzgt"`, backed by `acpi_evaluate_integer` on `_TMP` of `\_SB_.TZGT`
-(handle resolved at init; deci-Kelvin → m°C conversion; sensor-failure returns rejected).
-API surface verified against the board's `Module.symvers`/headers 2026-12-20:
-`thermal_tripless_zone_device_register`, `thermal_zone_device_unregister`,
-`thermal_zone_get_zone_by_name`, `thermal_zone_get_temp` — all `EXPORT_SYMBOL_GPL`. The
-vendor kernel's register signature carries `tzp`/`passive_delay`/`polling_delay` (no
-parent-device arg) — the shim passes a zeroed `tzp` with `no_hwmon=true`, so it adds no
-governor and no hwmon entry.
+type is exactly `"tzgt"` (trips mirroring firmware: critical 98000 / passive 85000 mdegC),
+backed by `acpi_evaluate_integer` on `_TMP` of `\_SB_.TZGT` (handle resolved at init;
+deci-Kelvin → m°C conversion; sensor-failure returns rejected). Registered via
+`thermal_zone_device_register_with_trips` **directly** — the vendor
+`thermal_tripless_zone_device_register` wrapper oopsed on this tree (2026-12-20: a write
+through a read-only caller pointer inside `thermal_zone_device_register_with_trips+0x43c`,
+ESR 0x9600004f; trace `tzgt_shim_init → tripless+0x34 → register_with_trips`; captured in
+`evidence/mali/task4-run2-console-oops-20261220.log`). `tzp` carries `no_hwmon=true`, so
+no governor and no hwmon entry are added.
+
+Two vendor-tree quirks found by measurement and handled in the shim:
+
+1. `thermal_zone_get_zone_by_name` returns `ERR_PTR(-ENODEV)` when the name is absent —
+   never NULL — and `ERR_PTR(-EEXIST)` when several zones match (probe module,
+   2026-12-20). The first shim revision's truthy pre-check misread the error pointer as
+   "zone already exists" and refused to load — the safety property firing on a false
+   positive; fixed to IS_ERR-aware checks. Mali's `Error -19 getting thermal zone 'tzgt'`
+   line is this `PTR_ERR` surfacing.
+2. The tripless-wrapper oops above — direct registration with an explicit, writable trips
+   array avoids that path entirely.
 
 Design safety property: **init refuses to keep the zone unless a full end-to-end read
 succeeds** (lookup + `_TMP` + sanity bounds). A zone that exists but reads −EIO would fail
@@ -275,8 +304,11 @@ Run procedure, success criteria, and unload order (`rmmod mali_kbase` **before**
 `rmmod tzgt_shim` — mali holds the zone pointer): `bench/mali-tzgt-shim/README.md`.
 Success = with default parameters (`enable_sky1_power_model` ships on): no `−19 tzgt`, no
 `−517`, no `IPA initialization failed`; `Probed as mali0` present; `/dev/mali0` exists.
-The measured run needs a lead-posted board window (pstore armed; must not overlap V100
-work). Status: **source committed; run pending.**
+**Status: verified 2026-12-20 in a lead-posted window** — all criteria met, clean
+documented-order unload, board returned to neutral state. Witness note: pstore/ramoops
+proved unreliable on this box (empty after both panics observed, 2/2); the run used a
+per-line-synced console capture plus journal. Full record:
+`evidence/mali/task4-run-record-20261220.txt`.
 
 ## 9. Recovery path
 
@@ -313,6 +345,14 @@ evidence/field-report material, not competing reports.
 - `evidence/mali/thermal-zone-map-20261220.txt` — all five zones' `device/path`, type,
   temp, trips; the kbase param list (17); build-tree API verification (2026-12-20).
 - `bench/mali-tzgt-shim/` — the name-gap shim (task-4): source, Makefile, run recipe.
+- `evidence/mali/task4-run-record-20261220.txt` — the measured run record (pre-state,
+  timeline, verbatim criteria lines, unload, witness mechanisms, build-env repairs).
+- `evidence/mali/task4-run3-console-20261220.log` + `task4-run3-dmesg-full-20261220.txt`
+  — the successful run's console capture and full dmesg.
+- `evidence/mali/task4-run2-console-oops-20261220.log` — the tripless-wrapper oops
+  (run 2), captured by the per-line-synced console witness.
+- `evidence/usbdp/rts5453h-genirq-20261220.txt` — task-5 grab: RTS5453H IRQ-141
+  contention + role-switch errors (lead's known-issues item).
 - `docs/platform/forensics/oops-decode-dec20.md` — line-cited crash decode (the param-on
   case).
 - `docs/platform/forensics/dec18-ramoops.md` — factory-firmware control (benign branch).

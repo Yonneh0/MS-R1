@@ -1,0 +1,55 @@
+# genirq/rts5453h error-level grab for task-5 (PD controller IRQ contention)
+# captured 2026-12-20T17:08:00Z UTC, boot: 2026-12-20 16:55:29
+
+[    0.607690] [pid:1,cpu1,swapper/0]rts5453h i2c-CIXH200D:00: USB role switch handle is error.
+[    0.616143] [pid:1,cpu1,swapper/0]rts5453h i2c-CIXH200D:00: No switch control for port 
+[    0.624355] [pid:1,cpu1,swapper/0]rts5453h i2c-CIXH200D:01: USB role switch handle is error.
+[    0.632789] [pid:1,cpu1,swapper/0]rts5453h i2c-CIXH200D:01: No switch control for port 
+[    0.835999] [pid:32,cpu3,kworker/3:0]genirq: Flags mismatch irq 141. 00002008 (i2c-CIXH200D:00) vs. 00002008 (i2c-CIXH200D:01)
+
+# --- context: all rts5453h/Type-C role-switch mentions, any level ---
+[    0.607690] [pid:1,cpu1,swapper/0]rts5453h i2c-CIXH200D:00: USB role switch handle is error.
+[    0.616143] [pid:1,cpu1,swapper/0]rts5453h i2c-CIXH200D:00: No switch control for port 
+[    0.624138] [pid:1,cpu1,swapper/0]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[    0.624140] [pid:1,cpu1,swapper/0]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[    0.624355] [pid:1,cpu1,swapper/0]rts5453h i2c-CIXH200D:01: USB role switch handle is error.
+[    0.632789] [pid:1,cpu1,swapper/0]rts5453h i2c-CIXH200D:01: No switch control for port 
+[    0.632792] [pid:1,cpu1,swapper/0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[    0.640785] [pid:1,cpu1,swapper/0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[    0.807945] [pid:104,cpu3,kworker/u24:3]cix-usbdp-phy CIXH2033:03: sky1_udphy_init: typec dir= 0x0
+[    0.825431] [pid:104,cpu3,kworker/u24:3]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[    0.825447] [pid:104,cpu3,kworker/u24:3]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[    0.825452] [pid:104,cpu3,kworker/u24:3]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[    0.826782] [pid:104,cpu3,kworker/u24:3]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[    0.826796] [pid:104,cpu3,kworker/u24:3]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[    0.826802] [pid:104,cpu3,kworker/u24:3]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[    0.847629] [pid:32,cpu3,kworker/3:0]rts5453h i2c-CIXH200D:00: irq 141 already registerd
+[    2.822502] [pid:10,cpu0,kworker/0:1]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+[    2.822522] [pid:10,cpu0,kworker/0:1]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 1
+[    3.110124] [pid:353,cpu0,plymouthd]cix-usbdp-phy CIXH2033:02: sky1_udphy_init: typec dir= 0x0
+[  727.761621] [2026:12:20 17:07:37][pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[  727.761636] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[  727.761639] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[  727.761641] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[  727.761644] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[  727.761688] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:USB) 
+[  727.761692] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): register partner
+[  727.761749] [pid:10,cpu0,kworker/0:1]cdns-usbssp CIXH2031:01: usb role switch work queue start
+[  727.763181] [pid:10,cpu0,kworker/0:1]cix-usbdp-phy CIXH2033:01: sky1_udphy_init: typec dir= 0x0
+[  727.763229] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[  727.763234] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[  727.763236] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[  727.764426] [pid:10,cpu0,kworker/0:1]cdns-usbssp CIXH2031:01: usb role switch work queue end
+[  727.764667] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[  727.764670] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[  727.764672] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[  727.764674] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[  727.764676] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[  727.766048] [pid:166,cpu0,irq/141-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[  727.766051] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+[  727.766053] [pid:166,cpu0,irq/141-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 0
+
+# --- stop console capture pipeline (run is complete) ---
+conscap killed
+dmesg-follow killed
+no wrapper process

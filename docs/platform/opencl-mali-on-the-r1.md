@@ -54,14 +54,13 @@ Permanent options, in order of preference:
    default parameters that restores the crash class that cost this board its stability
    (`docs/platform/mali-kbase.md` §2). The tools' crash is a vendor userspace defect, not a reason to
    reload the module.
-4. If Mali compute is actually wanted, the only demonstrated safe path is the guarded one: factory
-   `.ko` kept out of the module tree, loaded explicitly by path with `enable_sky1_power_model=0`
-   (`docs/platform/mali-kbase.md` §3–§5). **Gate:** the GPU temperature is readable
-   (`thermal_zone4` = `\_SB_.TZGT`), but with the power model off nothing consumes it, and
-   sustained load is uncharacterised. Any compute window must log `thermal_zone4` and abort at
-   85 °C (the passive trip). Task-4's shim (`bench/mali-tzgt-shim`) closes the zone-name gap so
-   the vendor power model — and its thermal management — initialises; until that measured run is
-   verified, treat the gate as binding.
+4. If Mali compute is actually wanted, the demonstrated safe paths are: factory
+   `.ko` kept out of the module tree, loaded explicitly by path with
+   `enable_sky1_power_model=0` (`docs/platform/mali-kbase.md` §3–§5), **or** with the
+   tzgt shim loaded (`bench/mali-tzgt-shim`) at default parameters — the shim's measured
+   run (2026-12-20) probed clean with the power model on (`Probed as mali0`).
+   **Gate (both paths):** sustained load is uncharacterised; any compute window must log
+   `thermal_zone4` and abort at 85 °C (the passive trip).
 
 `OCL_ICD_VENDORS` pointing at an empty directory does **not** help: the fault is inside `libmali`
 itself, which is loaded as the loader, not as an enumerated ICD. `[MEASURED]`
@@ -70,7 +69,7 @@ itself, which is loaded as the loader, not as an enumerated ICD. `[MEASURED]`
 
 | Provider | State |
 |---|---|
-| Mali (iGPU) | **Not loaded** (standing state — blacklisted as a mitigation for an unfixed defect; `docs/platform/mali-kbase.md`). A guarded load path is demonstrated (`enable_sky1_power_model=0`, explicit by-path `insmod`): 1 platform, Mali-G720-Immortalis, 10 CUs, exit 0 — but with **no thermal oversight of the GPU** (sustained compute unthermally characterised; gate any compute window). Firmware blob present (`/lib/firmware/mali_csffw.bin`). `[MEASURED]` |
+| Mali (iGPU) | **Not loaded** (standing state — blacklisted as a mitigation for an unfixed defect; `docs/platform/mali-kbase.md`). Two demonstrated load paths: (a) `enable_sky1_power_model=0`, explicit by-path `insmod` — 1 platform, Mali-G720-Immortalis, 10 CUs, exit 0, but **no thermal oversight of the GPU**; (b) tzgt shim + default params — clean probe with the power model on, measured 2026-12-20 (`docs/platform/mali-kbase.md` §8). Sustained compute unthermally characterised in both; gate any compute window. Firmware blob present (`/lib/firmware/mali_csffw.bin`). `[MEASURED]` |
 | NVIDIA V100 | Userspace installed (`libnvidia-opencl.so.580.178.04` + `/etc/OpenCL/vendors/nvidia.icd`); `nvidia_rs` is loaded and creates `/dev/nvidia-rs-*` nodes, but as of 2026-12-20 `clinfo` enumerates no NVIDIA platform (measured with `nvidia_rs` loaded: 1 platform total, ARM/Mali). The V100's OpenCL device rides on the bring-up in `docs/v100/arm64-nvidia-bringup.md`. `[MEASURED]` |
 | CPU (POCL etc.) | Not installed. `[MEASURED]` |
 

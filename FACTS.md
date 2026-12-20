@@ -208,12 +208,14 @@ contention); canary ladder first; ≤2-min arms.
   `thermal_zone4` = `\_SB_.TZGT`, 39–40 °C idle, 85 °C passive / 98 °C critical trips —
   but every AML zone registers as `type=acpitz` while kbase looks up `"tzgt"` by name:
   only the name is missing, and the IPA power model that would consume the sensor dies
-  with it. Task-4 shim (`bench/mali-tzgt-shim`) closes the gap; until a verified IPA run,
-  any compute window logs `thermal_zone4` and aborts at 85 °C.
-- **Demonstrated safe path (2026-12-20):** explicit by-path load of the factory `.ko` with
-  `enable_sky1_power_model=0` probes clean (`Probed as mali0`), OpenCL enumerates; the DSDT
-  is still broken — the parameter only stops the fault. Not autoload; doctrine in the
-  canonical doc §4–5.
+  with it. Task-4 shim (`bench/mali-tzgt-shim`) closes the gap — **verified run
+  2026-12-20**: shim + default params (power model on) → clean probe; compute windows
+  still log `thermal_zone4` and abort at 85 °C (sustained load uncharacterised).
+- **Demonstrated safe paths (2026-12-20):** (a) explicit by-path load of the factory `.ko`
+  with `enable_sky1_power_model=0` probes clean (`Probed as mali0`), OpenCL enumerates —
+  the DSDT is still broken, the parameter only stops the fault; (b) with the tzgt shim
+  loaded, default parameters probe clean too (power model initialises). Neither is
+  autoload; doctrine in the canonical doc §4–5.
 - Cause, layers, switch + default, proven/unproven, recreation (archive → loop-mount, md5
   `55d5669e3bfc29dc0d378c42ed8bd7e4`), recovery (`bench/mali-audit.sh`,
   `bench/blacklist-mali.sh`, `bench/mali-recover.sh`): **`docs/platform/mali-kbase.md`**.

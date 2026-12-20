@@ -176,6 +176,59 @@ doc explicitly rates **PCIe** / TypeC PHY / DPU / CDNSP as "large" → not clean
 resets live in SE firmware (`:132`). What is open and ours to edit: the ASL, `AcpiSocDxe.c` (the
 GPNV→`_DSD` publisher), the setup menu, the PCDs, and the patch queue.
 
+### How big is that closed code, really? (measured 2026-12-20)
+
+The "not clean-roomable" rating is **their** constraint — this project redistributes images, so
+provenance binds. For one-off local use the only currencies are effort and bricking risk, and the
+target turns out to be small. Measured from `edk2-non-osi` @ `e725a1d3` (1,172 files; 18.7 MB across
+285 modules):
+
+| module | size | note |
+|---|---:|---|
+| `Silicon/CIX/Sky1/Drivers/PcieInitDxe/PcieInitDxe.efi` | **53,248 B** | the whole PCIe init we would be up against |
+| `Silicon/CIX/Sky1/Library/PlatformPcieLib/PlatformPcieLib.lib` | 7,722 B | its helper lib |
+| `Silicon/CIX/Sky1/Drivers/DpuDxe/DpuDxe.efi` | 57,344 B | for scale |
+| `Silicon/CIX/Sky1/Drivers/TypecPhyDxe/TypecPhyDxe.efi` | 196,608 B | "large" is relative |
+| `Silicon/CIX/Sky1/Drivers/CdnspDxe/CdnspDxe.efi` | 262,144 B | |
+
+The `.efi` still carries its build paths and debug strings, which map the whole flow without any
+disassembly: authored source is a **single file** (`Silicon/CIX/Sky1/Drivers/PcieInitDxe/PcieInitLib.c`
++ `AutoGen.c` + open EDK2 libs — PrintLib, IoLibNoIo, String, Unaligned, `PciSegmentLib`; built
+`RELEASE_GCC5 AARCH64` for Merak from a `cix_p1_K6.6_2025Q3_dev` Jenkins workspace). The strings name
+exactly three PHY paths — **`PCIE X8 PHY Config`, `PCIE X4 PHY Config`, `PCIE X211 PHY Config`** —
+bracketed by `Program PCIe PHY register Start`/`End`, plus `PCIe PHY base address %X`,
+`Program RCSU register to release phy_p**_rst_n and phy_rst_n`,
+`Program RCSU register to strap link_training_enable`, `%a LTSSM Timer Control`,
+`%a Set Preset start/end cfg Address`, and `Pcie Get Link Training State Failed`. It locates
+`gResetProtocolGuid` / `gClockProtocolGuid` / `gPowerProtocolGuid` and the **CIX Config Params Manage
+Protocol** — i.e. it consumes the same `ConfigData->Pcie.PcieWidth[]` bytes we already know how to
+change from the setup menu.
+
+**The decisive corroboration is open.** `drivers/phy/cix/phy-cix-pcie.c` in `armbian/linux-cix`
+branch `cix-6.6` (GPL-2.0, CIX-authored — same company, same hardware) publishes those sequences as
+literal `struct reg_sequence` tables: `pcie_x8[]`, `pcie_x4[]`, `pcie_x211[]`, with
+`#define MAX_LANES 8`, `X8 8`, `X4 4`, a `nsubnodes` child-node count, and per-child `reg` (lane
+offset) + `num-lanes`. Three observations from reading the tables:
+
+1. **`pcie_x8[]` and `pcie_x4[]` are the same writes.** So link *width* is not what those tables
+   select — consistent with width being latched by the RCSU strap (`sky1_pcie_set_strap_pin0`, also
+   open), not by the PHY common init.
+2. **`pcie_x211[]` is that same block repeated at ~`0x200` stride** (`0x60xx`–`0x61xx`, then
+   `0x62xx`–`0x63xx`, then `0x64xx`–`0x65xx`) plus a few extra writes (`0xC00E:0x0012`,
+   `0x0098:0x2100`, `0x00E2:0x1912`, `0x603B:0x0050`). That is the multi-port idiom: **one
+   register block per lane group, and a handful of registers encoding how many links exist.**
+3. Therefore a `4+4` split is plausibly *authorable as data* — program two blocks, set the split
+   encoding — rather than something requiring recovery of an algorithm. The kernel lacks only the
+   dispatch case (it checks `num_lanes == X8` first, so 8 lanes with 2 subnodes still gets
+   `pcie_x8`).
+
+**Decision rule this gives us:** recovering *algorithms* (link training, equalization search, preset
+heuristics) is too big and we would not attempt it; recovering *register values and sequencing* is
+cheap, and PCIe init here is overwhelmingly the latter. The irreducible unknown is not code at all:
+whether the uPHY's 8 lanes can be routed to **two** controllers' DBI/APB at all — an interconnect
+fact no register table answers. That is why the zero-flash `num-lanes=8` experiment (§4 step D) still
+runs first, and why path A still leads: it needs none of this.
+
 ---
 
 ## 3b. What upstream has already accomplished (survey of the 2026Q3 tree + HeyMeco, 2026-12-20)

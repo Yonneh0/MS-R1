@@ -1,0 +1,1109 @@
+[ 4103.433835] [2026:12:20 20:54:56][pid:11607,cpu3,bash]MMIOTRACE4-START
+[ 4103.459174] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 000000 140000a1
+[ 4103.459183] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 000004 00000000
+[ 4103.459186] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 000a00 140a1000
+[ 4103.459189] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 000100 00000000
+[ 4103.459192] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 000104 00000000
+[ 4103.459195] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 000140 00000000
+[ 4103.459198] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 000144 00000000
+[ 4103.459201] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 000200 40000020
+[ 4103.459203] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 001100 00000000
+[ 4103.459206] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 001140 00000000
+[ 4103.459208] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 009080 80000100
+[ 4103.459210] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 009400 904bfc60
+[ 4103.459213] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 009410 00000374
+[ 4103.459216] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 088000 1df010de
+[ 4103.459218] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 088004 00100402
+[ 4103.459221] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 088008 030200a1
+[ 4103.459224] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 08800c 00000000
+[ 4103.459226] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 002004 bad0da00
+[ 4103.459229] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 002390 bad0da00
+[ 4103.459231] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 002394 bad0da00
+[ 4103.459233] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 002398 bad0da00
+[ 4103.459235] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 00239c bad0da00
+[ 4103.459238] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023a0 bad0da00
+[ 4103.459240] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023a4 bad0da00
+[ 4103.459242] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023a8 bad0da00
+[ 4103.459245] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023ac bad0da00
+[ 4103.459247] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023b0 bad0da00
+[ 4103.459249] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023b4 bad0da00
+[ 4103.459252] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023b8 bad0da00
+[ 4103.459254] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023bc bad0da00
+[ 4103.459256] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023c0 bad0da00
+[ 4103.459258] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023c4 bad0da00
+[ 4103.459261] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023c8 bad0da00
+[ 4103.459263] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0023cc bad0da00
+[ 4103.459266] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022700 8006183e
+[ 4103.459268] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022704 80000003
+[ 4103.459271] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022708 00400205
+[ 4103.459273] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02270c b4028c3e
+[ 4103.459276] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022710 8000004f
+[ 4103.459278] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022714 0010407d
+[ 4103.459281] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022718 b8030e3e
+[ 4103.459283] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02271c 8000004f
+[ 4103.459286] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022720 04104085
+[ 4103.459288] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022724 98c3aa3e
+[ 4103.459291] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022728 8000004f
+[ 4103.459293] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02272c 0810408d
+[ 4103.459296] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022730 84289e3e
+[ 4103.459298] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022734 80000043
+[ 4103.459301] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022738 00084055
+[ 4103.459303] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02273c 00000000
+[ 4103.459306] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022740 00000000
+[ 4103.459308] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022744 00000000
+[ 4103.459311] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022748 8c679c3e
+[ 4103.459313] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02274c 80000037
+[ 4103.459316] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022750 00087075
+[ 4103.459318] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022754 8848243e
+[ 4103.459321] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022758 8000003b
+[ 4103.459323] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02275c 001c805d
+[ 4103.459326] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022760 9080a63e
+[ 4103.459328] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022764 8000003b
+[ 4103.459331] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022768 041cc065
+[ 4103.459333] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02276c 9ce52c3e
+[ 4103.459335] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022770 8000004f
+[ 4103.459338] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022774 0c104095
+[ 4103.459340] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022778 a105ae3e
+[ 4103.459343] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02277c 8000004f
+[ 4103.459345] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022780 1010409d
+[ 4103.459348] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022784 a521303e
+[ 4103.459350] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022788 8000004f
+[ 4103.459353] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02278c 141040a5
+[ 4103.459355] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022790 94a2083e
+[ 4103.459358] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022794 8000003b
+[ 4103.459360] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 022798 081d006d
+[ 4103.459363] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 02279c 800b320e
+[ 4103.459365] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227a0 8000004b
+[ 4103.459368] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227a4 00a00001
+[ 4103.459370] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227a8 a947123e
+[ 4103.459373] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227ac 8000004f
+[ 4103.459375] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227b0 181040ad
+[ 4103.459378] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227b4 ad60143e
+[ 4103.459380] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227b8 8000004f
+[ 4103.459383] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227bc 1c1040b5
+[ 4103.459385] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227c0 b181963e
+[ 4103.459387] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227c4 8000004f
+[ 4103.459390] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227c8 201040bd
+[ 4103.459392] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227cc 800d800a
+[ 4103.459395] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227d0 80000053
+[ 4103.459397] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227d4 00110015
+[ 4103.459400] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227d8 00000000
+[ 4103.459402] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227dc 00000000
+[ 4103.459405] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227e0 00000000
+[ 4103.459407] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227e4 00000000
+[ 4103.459410] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227e8 00000000
+[ 4103.459412] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227ec 00000000
+[ 4103.459415] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227f0 00000000
+[ 4103.459417] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227f4 00000000
+[ 4103.459420] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227f8 00000000
+[ 4103.459422] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 0227fc 00000000
+[ 4103.459425] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 100ce0 00000000
+[ 4103.459427] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 10a100 00000020
+[ 4103.459430] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 10a240 00003002
+[ 4103.459434] [pid:11609,cpu6,python3]nvrs-mmio: dump first-poll seen=0 polls=1 w2=0 r2=0 w0=0 r0=113
+[ 4103.459436] [pid:11609,cpu6,python3]nvrs-mmio: halted at poll 1 value 00000010
+[ 4103.459437] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 087100 00000010
+[ 4103.459441] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 087240 00003000
+[ 4103.459444] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 409100 badf1201
+[ 4103.459446] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 409240 badf1201
+[ 4103.459448] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 41a100 badf3000
+[ 4103.459450] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory 41a240 badf3000
+[ 4103.463580] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: inventory firmware container: 85 records, 472613 bytes
+[ 4103.463991] [pid:11609,cpu6,python3]nvidia_rs 0000:c1:00.0: bringup note 44490001 00000001
+[ 4103.594846] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 44490001 00000002
+[ 4103.594891] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: DMA ownership pins nvidia_rs; unbind this GPU before unloading
+[ 4103.612611] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 44490004 00000000
+[ 4103.612613] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 44490002 00000002
+[ 4103.612616] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 44490003 0000020a
+[ 4103.612659] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4d430003 00000000
+[ 4103.612660] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4d430004 1fecdff1
+[ 4103.612670] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4d430001 00000000
+[ 4103.612674] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 544d0001 00000000
+[ 4103.612678] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320018 030200a1
+[ 4103.612693] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320010 0000020a
+[ 4103.612695] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320011 00001000
+[ 4103.612696] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320012 40002061
+[ 4103.612698] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320013 40001800
+[ 4103.612699] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320014 00001000
+[ 4103.612701] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320015 000001ff
+[ 4103.612702] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320016 401c0002
+[ 4103.612704] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320017 00000010
+[ 4103.612709] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320020 0a090fff
+[ 4103.612710] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320021 007fffa0
+[ 4103.612712] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320022 00060000
+[ 4103.612713] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320023 007fdfa0
+[ 4103.612715] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320024 007fdf90
+[ 4103.612716] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320025 007fdf80
+[ 4103.612718] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320026 007fdf7f
+[ 4103.612720] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320027 007fdf7e
+[ 4103.612721] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320028 007fde80
+[ 4103.612722] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320029 007f99a0
+[ 4103.612735] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320001 00010000
+[ 4103.621928] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320001 00020000
+[ 4103.621972] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320001 00030000
+[ 4103.621974] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320002 c07fffa1
+[ 4103.621977] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320003 d503201f
+[ 4103.621979] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320003 d503201f
+[ 4103.621983] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320004 7fffa302
+[ 4103.621985] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320004 00000000
+[ 4103.622005] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320005 50000056
+[ 4103.622008] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e44000f 1fecdff1
+[ 4103.622019] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e44000e 140000a1
+[ 4103.622120] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440003 00000041
+[ 4103.622122] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440004 0000000f
+[ 4103.622145] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440040 00000000
+[ 4103.622146] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440041 00000400
+[ 4103.622147] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440042 00000000
+[ 4103.622149] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440043 00000001
+[ 4103.622150] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440044 00000002
+[ 4103.622158] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440010 1ffff000
+[ 4103.622160] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440011 00000001
+[ 4103.622161] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440012 0000002a
+[ 4103.622162] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440005 00000001
+[ 4103.622477] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440006 01146eb0
+[ 4103.622482] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440007 000e2318
+[ 4103.622484] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440008 00000000
+[ 4103.622485] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440014 1ffff000
+[ 4103.622487] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440015 00000001
+[ 4103.622488] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440016 0000002a
+[ 4103.622490] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440100 208fffff
+[ 4103.622492] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440101 00000000
+[ 4103.622493] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440102 00000001
+[ 4103.622494] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440103 00000000
+[ 4103.622496] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440104 00000004
+[ 4103.622498] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440105 996b1136
+[ 4103.622500] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440106 00000007
+[ 4103.622501] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440107 00000110
+[ 4103.622503] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440108 1fecdff1
+[ 4103.622504] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440180 00000001
+[ 4103.622506] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440181 00000009
+[ 4103.622507] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440009 00000010
+[ 4103.622508] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e44000a 00000010
+[ 4103.622510] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e44000b 0000003c
+[ 4103.622512] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e44000c 00000042
+[ 4103.622513] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e44000d 00010360
+[ 4103.622540] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440020 00000000
+[ 4103.622543] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440021 00000001
+[ 4103.622545] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440022 1fecdff1
+[ 4103.622547] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4e440001 00050000
+[ 4103.622552] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430007 007fde80
+[ 4103.622554] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430008 007fdda0
+[ 4103.622556] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430026 007fdf7e
+[ 4103.622557] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430009 007fdb98
+[ 4103.622560] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490003 1fecdff1
+[ 4103.622565] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490004 00000000
+[ 4103.622649] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490006 00001000
+[ 4103.622651] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490100 007fdb70
+[ 4103.622652] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490106 007fdb30
+[ 4103.622653] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490101 007fdaf0
+[ 4103.622655] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490103 007fdab0
+[ 4103.622657] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490102 007fda70
+[ 4103.622658] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490104 007fda30
+[ 4103.622659] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490107 007fd9f0
+[ 4103.622661] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490108 007fd9b0
+[ 4103.622662] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490109 007fd970
+[ 4103.622664] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490105 007fd930
+[ 4103.622665] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649010a 007fd8f0
+[ 4103.622666] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649010b 007fd8b0
+[ 4103.622668] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649010c 007fd870
+[ 4103.622669] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490005 000f0d0e
+[ 4103.622670] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490007 803fffff
+[ 4103.622672] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490008 003d0900
+[ 4103.622673] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490009 00000000
+[ 4103.622793] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649000a 00000000
+[ 4103.622794] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649000f 00000076
+[ 4103.622796] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649000b 7fffffff
+[ 4103.622797] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649000c 0000000f
+[ 4103.622799] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490200 00100406
+[ 4103.622800] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490201 1fecdff1
+[ 4103.622802] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490205 0000000c
+[ 4103.622803] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490206 00000018
+[ 4103.622804] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490207 effffeff
+[ 4103.622806] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490208 00000000
+[ 4103.622807] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490209 80003c00
+[ 4103.622808] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649000d 00000000
+[ 4103.622811] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490300 61810101
+[ 4103.622813] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490301 80000000
+[ 4103.622815] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490302 40000000
+[ 4103.622818] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490303 00000000
+[ 4103.622827] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490304 00000000
+[ 4103.622829] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490305 00001fff
+[ 4103.622832] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490306 800f4240
+[ 4103.622834] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490307 803fffff
+[ 4103.622837] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490308 10000000
+[ 4103.622839] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490309 00000600
+[ 4103.622841] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649030a 00004042
+[ 4103.622843] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649030b 00000000
+[ 4103.622846] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649030c effff6ff
+[ 4103.622848] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649030d 000f4240
+[ 4103.622850] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649030e effff6ff
+[ 4103.622852] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649030f 8000001f
+[ 4103.622854] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490310 000f4240
+[ 4103.622856] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490311 007fd870
+[ 4103.622858] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490312 00c00000
+[ 4103.622861] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490313 1fecdff1
+[ 4103.622866] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4649000e 00000000
+[ 4103.622868] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490010 40000000
+[ 4103.622871] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490400 00000000
+[ 4103.622873] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490401 00000000
+[ 4103.622876] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490402 00000000
+[ 4103.622878] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490403 00000000
+[ 4103.622880] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490404 0000fffe
+[ 4103.622882] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490405 00000000
+[ 4103.622884] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 46490001 00060000
+[ 4103.622906] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430003 00000003
+[ 4103.622916] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430006 00000001
+[ 4103.622917] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430005 0000001c
+[ 4103.623079] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4143000b 00100406
+[ 4103.632671] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4143000c 00100406
+[ 4103.632686] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430070 00000000
+[ 4103.632688] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430071 00fffe70
+[ 4103.632696] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4143000f 00000000
+[ 4103.632699] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430027 00000010
+[ 4103.632701] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430028 00003000
+[ 4103.632704] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430029 0000008c
+[ 4103.632706] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4143002a 7000506d
+[ 4103.632708] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4143002b 2208206d
+[ 4103.632711] [pid:11609,cpu0,python3]nvrs-diag: 000d1a20 1fecdff1
+[ 4103.632712] [pid:11609,cpu0,python3]nvrs-diag: 000d1a22 00000001
+[ 4103.645842] [pid:11609,cpu0,python3]nvrs-mmio: dump head-full seen=496 polls=1 w2=134331 r2=6 w0=85207 r0=72113
+[ 4103.645845] [pid:11609,cpu0,python3]nvrs-mmio: h000 00 00087240 00003000
+[ 4103.645847] [pid:11609,cpu0,python3]nvrs-mmio: h001 00 00087108 20420100
+[ 4103.645848] [pid:11609,cpu0,python3]nvrs-mmio: h002 c0 00087000 00000000
+[ 4103.645849] [pid:11609,cpu0,python3]nvrs-mmio: h003 c0 00087004 00000000
+[ 4103.645851] [pid:11609,cpu0,python3]nvrs-mmio: h004 c0 00087008 00000000
+[ 4103.645852] [pid:11609,cpu0,python3]nvrs-mmio: h005 c0 0008700c 00000000
+[ 4103.645854] [pid:11609,cpu0,python3]nvrs-mmio: h006 c0 00087010 00000000
+[ 4103.645855] [pid:11609,cpu0,python3]nvrs-mmio: h007 c0 00087014 00000000
+[ 4103.645856] [pid:11609,cpu0,python3]nvrs-mmio: h008 c0 00087018 00000000
+[ 4103.645857] [pid:11609,cpu0,python3]nvrs-mmio: h009 c0 0008701c 00000000
+[ 4103.645858] [pid:11609,cpu0,python3]nvrs-mmio: h00a c0 00087020 00000000
+[ 4103.645859] [pid:11609,cpu0,python3]nvrs-mmio: h00b c0 00087024 00000000
+[ 4103.645861] [pid:11609,cpu0,python3]nvrs-mmio: h00c c0 00087028 00000000
+[ 4103.645862] [pid:11609,cpu0,python3]nvrs-mmio: h00d c0 0008702c 00000000
+[ 4103.645863] [pid:11609,cpu0,python3]nvrs-mmio: h00e c0 00087030 00000000
+[ 4103.645864] [pid:11609,cpu0,python3]nvrs-mmio: h00f c0 00087034 00000000
+[ 4103.645866] [pid:11609,cpu0,python3]nvrs-mmio: h010 c0 00087038 00000000
+[ 4103.645867] [pid:11609,cpu0,python3]nvrs-mmio: h011 c0 0008703c 00000000
+[ 4103.645868] [pid:11609,cpu0,python3]nvrs-mmio: h012 c0 00087040 00000000
+[ 4103.645869] [pid:11609,cpu0,python3]nvrs-mmio: h013 c0 00087044 00000000
+[ 4103.645870] [pid:11609,cpu0,python3]nvrs-mmio: h014 c0 00087048 00000000
+[ 4103.645872] [pid:11609,cpu0,python3]nvrs-mmio: h015 c0 0008704c 00000000
+[ 4103.645873] [pid:11609,cpu0,python3]nvrs-mmio: h016 c0 00087050 00000000
+[ 4103.645874] [pid:11609,cpu0,python3]nvrs-mmio: h017 c0 00087054 00000000
+[ 4103.645875] [pid:11609,cpu0,python3]nvrs-mmio: h018 c0 00087058 00000000
+[ 4103.645876] [pid:11609,cpu0,python3]nvrs-mmio: h019 c0 0008705c 00000000
+[ 4103.645877] [pid:11609,cpu0,python3]nvrs-mmio: h01a c0 00087060 00000000
+[ 4103.645878] [pid:11609,cpu0,python3]nvrs-mmio: h01b c0 00087064 00000000
+[ 4103.645880] [pid:11609,cpu0,python3]nvrs-mmio: h01c c0 00087068 00000000
+[ 4103.645881] [pid:11609,cpu0,python3]nvrs-mmio: h01d c0 0008706c 00000000
+[ 4103.645882] [pid:11609,cpu0,python3]nvrs-mmio: h01e c0 00087070 00000000
+[ 4103.645883] [pid:11609,cpu0,python3]nvrs-mmio: h01f c0 00087074 00000000
+[ 4103.645884] [pid:11609,cpu0,python3]nvrs-mmio: h020 c0 00087078 00000000
+[ 4103.645885] [pid:11609,cpu0,python3]nvrs-mmio: h021 c0 0008707c 00000000
+[ 4103.645886] [pid:11609,cpu0,python3]nvrs-mmio: h022 c0 00087080 00000000
+[ 4103.645888] [pid:11609,cpu0,python3]nvrs-mmio: h023 c0 00087084 00000000
+[ 4103.645889] [pid:11609,cpu0,python3]nvrs-mmio: h024 c0 00087088 00000000
+[ 4103.645890] [pid:11609,cpu0,python3]nvrs-mmio: h025 c0 0008708c 00000000
+[ 4103.645891] [pid:11609,cpu0,python3]nvrs-mmio: h026 c0 00087090 00000000
+[ 4103.645892] [pid:11609,cpu0,python3]nvrs-mmio: h027 c0 00087094 00000000
+[ 4103.645893] [pid:11609,cpu0,python3]nvrs-mmio: h028 c0 00087098 00000000
+[ 4103.645894] [pid:11609,cpu0,python3]nvrs-mmio: h029 c0 0008709c 00000000
+[ 4103.645896] [pid:11609,cpu0,python3]nvrs-mmio: h02a c0 000870a0 00000000
+[ 4103.645897] [pid:11609,cpu0,python3]nvrs-mmio: h02b c0 000870a4 00000000
+[ 4103.645898] [pid:11609,cpu0,python3]nvrs-mmio: h02c c0 000870a8 00000000
+[ 4103.645899] [pid:11609,cpu0,python3]nvrs-mmio: h02d c0 000870ac 00000000
+[ 4103.645900] [pid:11609,cpu0,python3]nvrs-mmio: h02e c0 000870b0 00000000
+[ 4103.645901] [pid:11609,cpu0,python3]nvrs-mmio: h02f c0 000870b4 00000000
+[ 4103.645902] [pid:11609,cpu0,python3]nvrs-mmio: h030 c0 000870b8 00000000
+[ 4103.645904] [pid:11609,cpu0,python3]nvrs-mmio: h031 c0 000870bc 00000000
+[ 4103.645905] [pid:11609,cpu0,python3]nvrs-mmio: h032 c0 000870c0 00000000
+[ 4103.645906] [pid:11609,cpu0,python3]nvrs-mmio: h033 c0 000870c4 00000000
+[ 4103.645907] [pid:11609,cpu0,python3]nvrs-mmio: h034 c0 000870c8 00000000
+[ 4103.645908] [pid:11609,cpu0,python3]nvrs-mmio: h035 c0 000870cc 00000000
+[ 4103.645909] [pid:11609,cpu0,python3]nvrs-mmio: h036 c0 000870d0 00000000
+[ 4103.645910] [pid:11609,cpu0,python3]nvrs-mmio: h037 c0 000870d4 00000000
+[ 4103.645912] [pid:11609,cpu0,python3]nvrs-mmio: h038 c0 000870d8 00000000
+[ 4103.645913] [pid:11609,cpu0,python3]nvrs-mmio: h039 c0 000870dc 00000000
+[ 4103.645914] [pid:11609,cpu0,python3]nvrs-mmio: h03a c0 000870e0 00000000
+[ 4103.645915] [pid:11609,cpu0,python3]nvrs-mmio: h03b c0 000870e4 00000000
+[ 4103.645916] [pid:11609,cpu0,python3]nvrs-mmio: h03c c0 000870e8 00000000
+[ 4103.645917] [pid:11609,cpu0,python3]nvrs-mmio: h03d c0 000870ec 00000000
+[ 4103.645918] [pid:11609,cpu0,python3]nvrs-mmio: h03e c0 000870f0 00000000
+[ 4103.645920] [pid:11609,cpu0,python3]nvrs-mmio: h03f c0 000870f4 00000000
+[ 4103.645921] [pid:11609,cpu0,python3]nvrs-mmio: h040 c0 000870f8 00000000
+[ 4103.645922] [pid:11609,cpu0,python3]nvrs-mmio: h041 c0 000870fc 00000000
+[ 4103.645923] [pid:11609,cpu0,python3]nvrs-mmio: h042 c0 00087100 00000000
+[ 4103.645924] [pid:11609,cpu0,python3]nvrs-mmio: h043 c0 00087104 00000000
+[ 4103.645925] [pid:11609,cpu0,python3]nvrs-mmio: h044 c0 00087108 00000000
+[ 4103.645926] [pid:11609,cpu0,python3]nvrs-mmio: h045 c0 0008710c 00000000
+[ 4103.645928] [pid:11609,cpu0,python3]nvrs-mmio: h046 c0 00087110 00000000
+[ 4103.645929] [pid:11609,cpu0,python3]nvrs-mmio: h047 c0 00087114 00000000
+[ 4103.645930] [pid:11609,cpu0,python3]nvrs-mmio: h048 c0 00087118 00000000
+[ 4103.645931] [pid:11609,cpu0,python3]nvrs-mmio: h049 c0 0008711c 00000000
+[ 4103.645932] [pid:11609,cpu0,python3]nvrs-mmio: h04a c0 00087120 00000000
+[ 4103.645933] [pid:11609,cpu0,python3]nvrs-mmio: h04b c0 00087124 00000000
+[ 4103.645934] [pid:11609,cpu0,python3]nvrs-mmio: h04c c0 00087128 00000000
+[ 4103.645936] [pid:11609,cpu0,python3]nvrs-mmio: h04d c0 0008712c 00000000
+[ 4103.645937] [pid:11609,cpu0,python3]nvrs-mmio: h04e c0 00087130 00000000
+[ 4103.645938] [pid:11609,cpu0,python3]nvrs-mmio: h04f c0 00087134 00000000
+[ 4103.645939] [pid:11609,cpu0,python3]nvrs-mmio: h050 c0 00087138 00000000
+[ 4103.645940] [pid:11609,cpu0,python3]nvrs-mmio: h051 c0 0008713c 00000000
+[ 4103.645941] [pid:11609,cpu0,python3]nvrs-mmio: h052 c0 00087140 00000000
+[ 4103.645942] [pid:11609,cpu0,python3]nvrs-mmio: h053 c0 00087144 00000000
+[ 4103.645944] [pid:11609,cpu0,python3]nvrs-mmio: h054 c0 00087148 00000000
+[ 4103.645945] [pid:11609,cpu0,python3]nvrs-mmio: h055 c0 0008714c 00000000
+[ 4103.645946] [pid:11609,cpu0,python3]nvrs-mmio: h056 c0 00087150 00000000
+[ 4103.645947] [pid:11609,cpu0,python3]nvrs-mmio: h057 c0 00087154 00000000
+[ 4103.645948] [pid:11609,cpu0,python3]nvrs-mmio: h058 c0 00087158 00000000
+[ 4103.645949] [pid:11609,cpu0,python3]nvrs-mmio: h059 c0 0008715c 00000000
+[ 4103.645950] [pid:11609,cpu0,python3]nvrs-mmio: h05a c0 00087160 00000000
+[ 4103.645952] [pid:11609,cpu0,python3]nvrs-mmio: h05b c0 00087164 00000000
+[ 4103.645953] [pid:11609,cpu0,python3]nvrs-mmio: h05c c0 00087168 00000000
+[ 4103.645954] [pid:11609,cpu0,python3]nvrs-mmio: h05d c0 0008716c 00000000
+[ 4103.645955] [pid:11609,cpu0,python3]nvrs-mmio: h05e c0 00087170 00000000
+[ 4103.645956] [pid:11609,cpu0,python3]nvrs-mmio: h05f c0 00087174 00000000
+[ 4103.645957] [pid:11609,cpu0,python3]nvrs-mmio: h060 c0 00087178 00000000
+[ 4103.645958] [pid:11609,cpu0,python3]nvrs-mmio: h061 c0 0008717c 00000000
+[ 4103.645960] [pid:11609,cpu0,python3]nvrs-mmio: h062 c0 00087180 00000000
+[ 4103.645961] [pid:11609,cpu0,python3]nvrs-mmio: h063 c0 00087184 00000000
+[ 4103.645962] [pid:11609,cpu0,python3]nvrs-mmio: h064 c0 00087188 00000000
+[ 4103.645963] [pid:11609,cpu0,python3]nvrs-mmio: h065 c0 0008718c 00000000
+[ 4103.645964] [pid:11609,cpu0,python3]nvrs-mmio: h066 c0 00087190 00000000
+[ 4103.645965] [pid:11609,cpu0,python3]nvrs-mmio: h067 c0 00087194 00000000
+[ 4103.645966] [pid:11609,cpu0,python3]nvrs-mmio: h068 c0 00087198 00000000
+[ 4103.645968] [pid:11609,cpu0,python3]nvrs-mmio: h069 c0 0008719c 00000000
+[ 4103.645969] [pid:11609,cpu0,python3]nvrs-mmio: h06a c0 000871a0 00000000
+[ 4103.645970] [pid:11609,cpu0,python3]nvrs-mmio: h06b c0 000871a4 00000000
+[ 4103.645971] [pid:11609,cpu0,python3]nvrs-mmio: h06c c0 000871a8 00000000
+[ 4103.645972] [pid:11609,cpu0,python3]nvrs-mmio: h06d c0 000871ac 00000000
+[ 4103.645973] [pid:11609,cpu0,python3]nvrs-mmio: h06e c0 000871b0 00000000
+[ 4103.645974] [pid:11609,cpu0,python3]nvrs-mmio: h06f c0 000871b4 00000000
+[ 4103.645976] [pid:11609,cpu0,python3]nvrs-mmio: h070 c0 000871b8 00000000
+[ 4103.645977] [pid:11609,cpu0,python3]nvrs-mmio: h071 c0 000871bc 00000000
+[ 4103.645978] [pid:11609,cpu0,python3]nvrs-mmio: h072 c0 000871c0 00000000
+[ 4103.645979] [pid:11609,cpu0,python3]nvrs-mmio: h073 c0 000871c4 00000000
+[ 4103.645980] [pid:11609,cpu0,python3]nvrs-mmio: h074 c0 000871c8 00000000
+[ 4103.645981] [pid:11609,cpu0,python3]nvrs-mmio: h075 c0 000871cc 00000000
+[ 4103.645982] [pid:11609,cpu0,python3]nvrs-mmio: h076 c0 000871d0 00000000
+[ 4103.645984] [pid:11609,cpu0,python3]nvrs-mmio: h077 c0 000871d4 00000000
+[ 4103.645985] [pid:11609,cpu0,python3]nvrs-mmio: h078 c0 000871d8 00000000
+[ 4103.645986] [pid:11609,cpu0,python3]nvrs-mmio: h079 c0 000871dc 00000000
+[ 4103.645987] [pid:11609,cpu0,python3]nvrs-mmio: h07a c0 000871e0 00000000
+[ 4103.645988] [pid:11609,cpu0,python3]nvrs-mmio: h07b c0 000871e4 00000000
+[ 4103.645989] [pid:11609,cpu0,python3]nvrs-mmio: h07c c0 000871e8 00000000
+[ 4103.645990] [pid:11609,cpu0,python3]nvrs-mmio: h07d c0 000871ec 00000000
+[ 4103.645992] [pid:11609,cpu0,python3]nvrs-mmio: h07e c0 000871f0 00000000
+[ 4103.645993] [pid:11609,cpu0,python3]nvrs-mmio: h07f c0 000871f4 00000000
+[ 4103.645994] [pid:11609,cpu0,python3]nvrs-mmio: h080 c0 000871f8 00000000
+[ 4103.645995] [pid:11609,cpu0,python3]nvrs-mmio: h081 c0 000871fc 00000000
+[ 4103.645996] [pid:11609,cpu0,python3]nvrs-mmio: h082 c0 00087200 00000000
+[ 4103.645997] [pid:11609,cpu0,python3]nvrs-mmio: h083 c0 00087204 00000000
+[ 4103.645998] [pid:11609,cpu0,python3]nvrs-mmio: h084 c0 00087208 00000000
+[ 4103.646000] [pid:11609,cpu0,python3]nvrs-mmio: h085 c0 0008720c 00000000
+[ 4103.646001] [pid:11609,cpu0,python3]nvrs-mmio: h086 c0 00087210 00000000
+[ 4103.646002] [pid:11609,cpu0,python3]nvrs-mmio: h087 c0 00087214 00000000
+[ 4103.646003] [pid:11609,cpu0,python3]nvrs-mmio: h088 c0 00087218 00000000
+[ 4103.646004] [pid:11609,cpu0,python3]nvrs-mmio: h089 c0 0008721c 00000000
+[ 4103.646005] [pid:11609,cpu0,python3]nvrs-mmio: h08a c0 00087220 00000000
+[ 4103.646006] [pid:11609,cpu0,python3]nvrs-mmio: h08b c0 00087224 00000000
+[ 4103.646008] [pid:11609,cpu0,python3]nvrs-mmio: h08c c0 00087228 00000000
+[ 4103.646009] [pid:11609,cpu0,python3]nvrs-mmio: h08d c0 0008722c 00000000
+[ 4103.646010] [pid:11609,cpu0,python3]nvrs-mmio: h08e c0 00087230 00000000
+[ 4103.646011] [pid:11609,cpu0,python3]nvrs-mmio: h08f c0 00087234 00000000
+[ 4103.646012] [pid:11609,cpu0,python3]nvrs-mmio: h090 c0 00087238 00000000
+[ 4103.646013] [pid:11609,cpu0,python3]nvrs-mmio: h091 c0 0008723c 00000000
+[ 4103.646014] [pid:11609,cpu0,python3]nvrs-mmio: h092 c0 00087240 00000000
+[ 4103.646016] [pid:11609,cpu0,python3]nvrs-mmio: h093 c0 00087244 00000000
+[ 4103.646017] [pid:11609,cpu0,python3]nvrs-mmio: h094 c0 00087248 00000000
+[ 4103.646018] [pid:11609,cpu0,python3]nvrs-mmio: h095 c0 0008724c 00000000
+[ 4103.646019] [pid:11609,cpu0,python3]nvrs-mmio: h096 c0 00087250 00000000
+[ 4103.646020] [pid:11609,cpu0,python3]nvrs-mmio: h097 c0 00087254 00000000
+[ 4103.646021] [pid:11609,cpu0,python3]nvrs-mmio: h098 c0 00087258 00000000
+[ 4103.646022] [pid:11609,cpu0,python3]nvrs-mmio: h099 c0 0008725c 00000000
+[ 4103.646024] [pid:11609,cpu0,python3]nvrs-mmio: h09a c0 00087260 00000000
+[ 4103.646025] [pid:11609,cpu0,python3]nvrs-mmio: h09b c0 00087264 00000000
+[ 4103.646026] [pid:11609,cpu0,python3]nvrs-mmio: h09c c0 00087268 00000000
+[ 4103.646027] [pid:11609,cpu0,python3]nvrs-mmio: h09d c0 0008726c 00000000
+[ 4103.646028] [pid:11609,cpu0,python3]nvrs-mmio: h09e c0 00087270 00000000
+[ 4103.646029] [pid:11609,cpu0,python3]nvrs-mmio: h09f c0 00087274 00000000
+[ 4103.646030] [pid:11609,cpu0,python3]nvrs-mmio: h0a0 c0 00087278 00000000
+[ 4103.646031] [pid:11609,cpu0,python3]nvrs-mmio: h0a1 c0 0008727c 00000000
+[ 4103.646033] [pid:11609,cpu0,python3]nvrs-mmio: h0a2 c0 00087280 00000000
+[ 4103.646034] [pid:11609,cpu0,python3]nvrs-mmio: h0a3 c0 00087284 00000000
+[ 4103.646035] [pid:11609,cpu0,python3]nvrs-mmio: h0a4 c0 00087288 00000000
+[ 4103.646036] [pid:11609,cpu0,python3]nvrs-mmio: h0a5 c0 0008728c 00000000
+[ 4103.646037] [pid:11609,cpu0,python3]nvrs-mmio: h0a6 c0 00087290 00000000
+[ 4103.646038] [pid:11609,cpu0,python3]nvrs-mmio: h0a7 c0 00087294 00000000
+[ 4103.646039] [pid:11609,cpu0,python3]nvrs-mmio: h0a8 c0 00087298 00000000
+[ 4103.646040] [pid:11609,cpu0,python3]nvrs-mmio: h0a9 c0 0008729c 00000000
+[ 4103.646042] [pid:11609,cpu0,python3]nvrs-mmio: h0aa c0 000872a0 00000000
+[ 4103.646043] [pid:11609,cpu0,python3]nvrs-mmio: h0ab c0 000872a4 00000000
+[ 4103.646044] [pid:11609,cpu0,python3]nvrs-mmio: h0ac c0 000872a8 00000000
+[ 4103.646045] [pid:11609,cpu0,python3]nvrs-mmio: h0ad c0 000872ac 00000000
+[ 4103.646046] [pid:11609,cpu0,python3]nvrs-mmio: h0ae c0 000872b0 00000000
+[ 4103.646047] [pid:11609,cpu0,python3]nvrs-mmio: h0af c0 000872b4 00000000
+[ 4103.646048] [pid:11609,cpu0,python3]nvrs-mmio: h0b0 c0 000872b8 00000000
+[ 4103.646049] [pid:11609,cpu0,python3]nvrs-mmio: h0b1 c0 000872bc 00000000
+[ 4103.646050] [pid:11609,cpu0,python3]nvrs-mmio: h0b2 c0 000872c0 00000000
+[ 4103.646052] [pid:11609,cpu0,python3]nvrs-mmio: h0b3 c0 000872c4 00000000
+[ 4103.646053] [pid:11609,cpu0,python3]nvrs-mmio: h0b4 c0 000872c8 00000000
+[ 4103.646054] [pid:11609,cpu0,python3]nvrs-mmio: h0b5 c0 000872cc 00000000
+[ 4103.646055] [pid:11609,cpu0,python3]nvrs-mmio: h0b6 c0 000872d0 00000000
+[ 4103.646056] [pid:11609,cpu0,python3]nvrs-mmio: h0b7 c0 000872d4 00000000
+[ 4103.646057] [pid:11609,cpu0,python3]nvrs-mmio: h0b8 c0 000872d8 00000000
+[ 4103.646058] [pid:11609,cpu0,python3]nvrs-mmio: h0b9 c0 000872dc 00000000
+[ 4103.646059] [pid:11609,cpu0,python3]nvrs-mmio: h0ba c0 000872e0 00000000
+[ 4103.646061] [pid:11609,cpu0,python3]nvrs-mmio: h0bb c0 000872e4 00000000
+[ 4103.646062] [pid:11609,cpu0,python3]nvrs-mmio: h0bc c0 000872e8 00000000
+[ 4103.646063] [pid:11609,cpu0,python3]nvrs-mmio: h0bd c0 000872ec 00000000
+[ 4103.646064] [pid:11609,cpu0,python3]nvrs-mmio: h0be c0 000872f0 00000000
+[ 4103.646065] [pid:11609,cpu0,python3]nvrs-mmio: h0bf c0 000872f4 00000000
+[ 4103.646066] [pid:11609,cpu0,python3]nvrs-mmio: h0c0 c0 000872f8 00000000
+[ 4103.646067] [pid:11609,cpu0,python3]nvrs-mmio: h0c1 c0 000872fc 00000000
+[ 4103.646068] [pid:11609,cpu0,python3]nvrs-mmio: h0c2 c0 00087300 00000000
+[ 4103.646070] [pid:11609,cpu0,python3]nvrs-mmio: h0c3 c0 00087304 00000000
+[ 4103.646071] [pid:11609,cpu0,python3]nvrs-mmio: h0c4 c0 00087308 00000000
+[ 4103.646072] [pid:11609,cpu0,python3]nvrs-mmio: h0c5 c0 0008730c 00000000
+[ 4103.646073] [pid:11609,cpu0,python3]nvrs-mmio: h0c6 c0 00087310 00000000
+[ 4103.646074] [pid:11609,cpu0,python3]nvrs-mmio: h0c7 c0 00087314 00000000
+[ 4103.646075] [pid:11609,cpu0,python3]nvrs-mmio: h0c8 c0 00087318 00000000
+[ 4103.646076] [pid:11609,cpu0,python3]nvrs-mmio: h0c9 c0 0008731c 00000000
+[ 4103.646077] [pid:11609,cpu0,python3]nvrs-mmio: h0ca c0 00087320 00000000
+[ 4103.646079] [pid:11609,cpu0,python3]nvrs-mmio: h0cb c0 00087324 00000000
+[ 4103.646080] [pid:11609,cpu0,python3]nvrs-mmio: h0cc c0 00087328 00000000
+[ 4103.646081] [pid:11609,cpu0,python3]nvrs-mmio: h0cd c0 0008732c 00000000
+[ 4103.646082] [pid:11609,cpu0,python3]nvrs-mmio: h0ce c0 00087330 00000000
+[ 4103.646083] [pid:11609,cpu0,python3]nvrs-mmio: h0cf c0 00087334 00000000
+[ 4103.646084] [pid:11609,cpu0,python3]nvrs-mmio: h0d0 c0 00087338 00000000
+[ 4103.646085] [pid:11609,cpu0,python3]nvrs-mmio: h0d1 c0 0008733c 00000000
+[ 4103.646086] [pid:11609,cpu0,python3]nvrs-mmio: h0d2 c0 00087340 00000000
+[ 4103.646088] [pid:11609,cpu0,python3]nvrs-mmio: h0d3 c0 00087344 00000000
+[ 4103.646089] [pid:11609,cpu0,python3]nvrs-mmio: h0d4 c0 00087348 00000000
+[ 4103.646090] [pid:11609,cpu0,python3]nvrs-mmio: h0d5 c0 0008734c 00000000
+[ 4103.646091] [pid:11609,cpu0,python3]nvrs-mmio: h0d6 c0 00087350 00000000
+[ 4103.646092] [pid:11609,cpu0,python3]nvrs-mmio: h0d7 c0 00087354 00000000
+[ 4103.646093] [pid:11609,cpu0,python3]nvrs-mmio: h0d8 c0 00087358 00000000
+[ 4103.646094] [pid:11609,cpu0,python3]nvrs-mmio: h0d9 c0 0008735c 00000000
+[ 4103.646095] [pid:11609,cpu0,python3]nvrs-mmio: h0da c0 00087360 00000000
+[ 4103.646097] [pid:11609,cpu0,python3]nvrs-mmio: h0db c0 00087364 00000000
+[ 4103.646098] [pid:11609,cpu0,python3]nvrs-mmio: h0dc c0 00087368 00000000
+[ 4103.646099] [pid:11609,cpu0,python3]nvrs-mmio: h0dd c0 0008736c 00000000
+[ 4103.646100] [pid:11609,cpu0,python3]nvrs-mmio: h0de c0 00087370 00000000
+[ 4103.646101] [pid:11609,cpu0,python3]nvrs-mmio: h0df c0 00087374 00000000
+[ 4103.646102] [pid:11609,cpu0,python3]nvrs-mmio: h0e0 c0 00087378 00000000
+[ 4103.646103] [pid:11609,cpu0,python3]nvrs-mmio: h0e1 c0 0008737c 00000000
+[ 4103.646104] [pid:11609,cpu0,python3]nvrs-mmio: h0e2 c0 00087380 00000000
+[ 4103.646106] [pid:11609,cpu0,python3]nvrs-mmio: h0e3 c0 00087384 00000000
+[ 4103.646107] [pid:11609,cpu0,python3]nvrs-mmio: h0e4 c0 00087388 00000000
+[ 4103.646108] [pid:11609,cpu0,python3]nvrs-mmio: h0e5 c0 0008738c 00000000
+[ 4103.646109] [pid:11609,cpu0,python3]nvrs-mmio: h0e6 c0 00087390 00000000
+[ 4103.646110] [pid:11609,cpu0,python3]nvrs-mmio: h0e7 c0 00087394 00000000
+[ 4103.646111] [pid:11609,cpu0,python3]nvrs-mmio: h0e8 c0 00087398 00000000
+[ 4103.646112] [pid:11609,cpu0,python3]nvrs-mmio: h0e9 c0 0008739c 00000000
+[ 4103.646113] [pid:11609,cpu0,python3]nvrs-mmio: h0ea c0 000873a0 00000000
+[ 4103.646115] [pid:11609,cpu0,python3]nvrs-mmio: h0eb c0 000873a4 00000000
+[ 4103.646116] [pid:11609,cpu0,python3]nvrs-mmio: h0ec c0 000873a8 00000000
+[ 4103.646117] [pid:11609,cpu0,python3]nvrs-mmio: h0ed c0 000873ac 00000000
+[ 4103.646118] [pid:11609,cpu0,python3]nvrs-mmio: h0ee c0 000873b0 00000000
+[ 4103.646119] [pid:11609,cpu0,python3]nvrs-mmio: h0ef c0 000873b4 00000000
+[ 4103.646120] [pid:11609,cpu0,python3]nvrs-mmio: h0f0 c0 000873b8 00000000
+[ 4103.646121] [pid:11609,cpu0,python3]nvrs-mmio: h0f1 c0 000873bc 00000000
+[ 4103.646122] [pid:11609,cpu0,python3]nvrs-mmio: h0f2 c0 000873c0 00000000
+[ 4103.646124] [pid:11609,cpu0,python3]nvrs-mmio: h0f3 c0 000873c4 00000000
+[ 4103.646125] [pid:11609,cpu0,python3]nvrs-mmio: h0f4 c0 000873c8 00000000
+[ 4103.646126] [pid:11609,cpu0,python3]nvrs-mmio: h0f5 c0 000873cc 00000000
+[ 4103.646127] [pid:11609,cpu0,python3]nvrs-mmio: h0f6 c0 000873d0 00000000
+[ 4103.646128] [pid:11609,cpu0,python3]nvrs-mmio: h0f7 c0 000873d4 00000000
+[ 4103.646129] [pid:11609,cpu0,python3]nvrs-mmio: h0f8 c0 000873d8 00000000
+[ 4103.646130] [pid:11609,cpu0,python3]nvrs-mmio: h0f9 c0 000873dc 00000000
+[ 4103.646131] [pid:11609,cpu0,python3]nvrs-mmio: h0fa c0 000873e0 00000000
+[ 4103.646133] [pid:11609,cpu0,python3]nvrs-mmio: h0fb c0 000873e4 00000000
+[ 4103.646134] [pid:11609,cpu0,python3]nvrs-mmio: h0fc c0 000873e8 00000000
+[ 4103.646135] [pid:11609,cpu0,python3]nvrs-mmio: h0fd c0 000873ec 00000000
+[ 4103.646136] [pid:11609,cpu0,python3]nvrs-mmio: h0fe c0 000873f0 00000000
+[ 4103.646137] [pid:11609,cpu0,python3]nvrs-mmio: h0ff c0 000873f4 00000000
+[ 4103.646138] [pid:11609,cpu0,python3]nvrs-mmio: h100 c0 000873f8 00000000
+[ 4103.646139] [pid:11609,cpu0,python3]nvrs-mmio: h101 c0 000873fc 00000000
+[ 4103.646141] [pid:11609,cpu0,python3]nvrs-mmio: h102 c0 00087400 00000000
+[ 4103.646142] [pid:11609,cpu0,python3]nvrs-mmio: h103 c0 00087404 00000000
+[ 4103.646143] [pid:11609,cpu0,python3]nvrs-mmio: h104 c0 00087408 00000000
+[ 4103.646144] [pid:11609,cpu0,python3]nvrs-mmio: h105 c0 0008740c 00000000
+[ 4103.646145] [pid:11609,cpu0,python3]nvrs-mmio: h106 c0 00087410 00000000
+[ 4103.646146] [pid:11609,cpu0,python3]nvrs-mmio: h107 c0 00087414 00000000
+[ 4103.646147] [pid:11609,cpu0,python3]nvrs-mmio: h108 c0 00087418 00000000
+[ 4103.646149] [pid:11609,cpu0,python3]nvrs-mmio: h109 c0 0008741c 00000000
+[ 4103.646150] [pid:11609,cpu0,python3]nvrs-mmio: h10a c0 00087420 00000000
+[ 4103.646151] [pid:11609,cpu0,python3]nvrs-mmio: h10b c0 00087424 00000000
+[ 4103.646152] [pid:11609,cpu0,python3]nvrs-mmio: h10c c0 00087428 00000000
+[ 4103.646153] [pid:11609,cpu0,python3]nvrs-mmio: h10d c0 0008742c 00000000
+[ 4103.646154] [pid:11609,cpu0,python3]nvrs-mmio: h10e c0 00087430 00000000
+[ 4103.646155] [pid:11609,cpu0,python3]nvrs-mmio: h10f c0 00087434 00000000
+[ 4103.646156] [pid:11609,cpu0,python3]nvrs-mmio: h110 c0 00087438 00000000
+[ 4103.646158] [pid:11609,cpu0,python3]nvrs-mmio: h111 c0 0008743c 00000000
+[ 4103.646159] [pid:11609,cpu0,python3]nvrs-mmio: h112 c0 00087440 00000000
+[ 4103.646160] [pid:11609,cpu0,python3]nvrs-mmio: h113 c0 00087444 00000000
+[ 4103.646161] [pid:11609,cpu0,python3]nvrs-mmio: h114 c0 00087448 00000000
+[ 4103.646162] [pid:11609,cpu0,python3]nvrs-mmio: h115 c0 0008744c 00000000
+[ 4103.646163] [pid:11609,cpu0,python3]nvrs-mmio: h116 c0 00087450 00000000
+[ 4103.646164] [pid:11609,cpu0,python3]nvrs-mmio: h117 c0 00087454 00000000
+[ 4103.646165] [pid:11609,cpu0,python3]nvrs-mmio: h118 c0 00087458 00000000
+[ 4103.646167] [pid:11609,cpu0,python3]nvrs-mmio: h119 c0 0008745c 00000000
+[ 4103.646168] [pid:11609,cpu0,python3]nvrs-mmio: h11a c0 00087460 00000000
+[ 4103.646169] [pid:11609,cpu0,python3]nvrs-mmio: h11b c0 00087464 00000000
+[ 4103.646170] [pid:11609,cpu0,python3]nvrs-mmio: h11c c0 00087468 00000000
+[ 4103.646171] [pid:11609,cpu0,python3]nvrs-mmio: h11d c0 0008746c 00000000
+[ 4103.646172] [pid:11609,cpu0,python3]nvrs-mmio: h11e c0 00087470 00000000
+[ 4103.646173] [pid:11609,cpu0,python3]nvrs-mmio: h11f c0 00087474 00000000
+[ 4103.646174] [pid:11609,cpu0,python3]nvrs-mmio: h120 c0 00087478 00000000
+[ 4103.646176] [pid:11609,cpu0,python3]nvrs-mmio: h121 c0 0008747c 00000000
+[ 4103.646177] [pid:11609,cpu0,python3]nvrs-mmio: h122 c0 00087480 00000000
+[ 4103.646178] [pid:11609,cpu0,python3]nvrs-mmio: h123 c0 00087484 00000000
+[ 4103.646179] [pid:11609,cpu0,python3]nvrs-mmio: h124 c0 00087488 00000000
+[ 4103.646180] [pid:11609,cpu0,python3]nvrs-mmio: h125 c0 0008748c 00000000
+[ 4103.646181] [pid:11609,cpu0,python3]nvrs-mmio: h126 c0 00087490 00000000
+[ 4103.646182] [pid:11609,cpu0,python3]nvrs-mmio: h127 c0 00087494 00000000
+[ 4103.646184] [pid:11609,cpu0,python3]nvrs-mmio: h128 c0 00087498 00000000
+[ 4103.646185] [pid:11609,cpu0,python3]nvrs-mmio: h129 c0 0008749c 00000000
+[ 4103.646186] [pid:11609,cpu0,python3]nvrs-mmio: h12a c0 000874a0 00000000
+[ 4103.646187] [pid:11609,cpu0,python3]nvrs-mmio: h12b c0 000874a4 00000000
+[ 4103.646188] [pid:11609,cpu0,python3]nvrs-mmio: h12c c0 000874a8 00000000
+[ 4103.646189] [pid:11609,cpu0,python3]nvrs-mmio: h12d c0 000874ac 00000000
+[ 4103.646190] [pid:11609,cpu0,python3]nvrs-mmio: h12e c0 000874b0 00000000
+[ 4103.646191] [pid:11609,cpu0,python3]nvrs-mmio: h12f c0 000874b4 00000000
+[ 4103.646193] [pid:11609,cpu0,python3]nvrs-mmio: h130 c0 000874b8 00000000
+[ 4103.646194] [pid:11609,cpu0,python3]nvrs-mmio: h131 c0 000874bc 00000000
+[ 4103.646195] [pid:11609,cpu0,python3]nvrs-mmio: h132 c0 000874c0 00000000
+[ 4103.646196] [pid:11609,cpu0,python3]nvrs-mmio: h133 c0 000874c4 00000000
+[ 4103.646197] [pid:11609,cpu0,python3]nvrs-mmio: h134 c0 000874c8 00000000
+[ 4103.646198] [pid:11609,cpu0,python3]nvrs-mmio: h135 c0 000874cc 00000000
+[ 4103.646199] [pid:11609,cpu0,python3]nvrs-mmio: h136 c0 000874d0 00000000
+[ 4103.646200] [pid:11609,cpu0,python3]nvrs-mmio: h137 c0 000874d4 00000000
+[ 4103.646202] [pid:11609,cpu0,python3]nvrs-mmio: h138 c0 000874d8 00000000
+[ 4103.646203] [pid:11609,cpu0,python3]nvrs-mmio: h139 c0 000874dc 00000000
+[ 4103.646204] [pid:11609,cpu0,python3]nvrs-mmio: h13a c0 000874e0 00000000
+[ 4103.646205] [pid:11609,cpu0,python3]nvrs-mmio: h13b c0 000874e4 00000000
+[ 4103.646206] [pid:11609,cpu0,python3]nvrs-mmio: h13c c0 000874e8 00000000
+[ 4103.646207] [pid:11609,cpu0,python3]nvrs-mmio: h13d c0 000874ec 00000000
+[ 4103.646208] [pid:11609,cpu0,python3]nvrs-mmio: h13e c0 000874f0 00000000
+[ 4103.646209] [pid:11609,cpu0,python3]nvrs-mmio: h13f c0 000874f4 00000000
+[ 4103.646211] [pid:11609,cpu0,python3]nvrs-mmio: h140 c0 000874f8 00000000
+[ 4103.646212] [pid:11609,cpu0,python3]nvrs-mmio: h141 c0 000874fc 00000000
+[ 4103.646213] [pid:11609,cpu0,python3]nvrs-mmio: h142 c0 00087500 00000000
+[ 4103.646214] [pid:11609,cpu0,python3]nvrs-mmio: h143 c0 00087504 00000000
+[ 4103.646215] [pid:11609,cpu0,python3]nvrs-mmio: h144 c0 00087508 00000000
+[ 4103.646216] [pid:11609,cpu0,python3]nvrs-mmio: h145 c0 0008750c 00000000
+[ 4103.646217] [pid:11609,cpu0,python3]nvrs-mmio: h146 c0 00087510 00000000
+[ 4103.646219] [pid:11609,cpu0,python3]nvrs-mmio: h147 c0 00087514 00000000
+[ 4103.646220] [pid:11609,cpu0,python3]nvrs-mmio: h148 c0 00087518 00000000
+[ 4103.646221] [pid:11609,cpu0,python3]nvrs-mmio: h149 c0 0008751c 00000000
+[ 4103.646222] [pid:11609,cpu0,python3]nvrs-mmio: h14a c0 00087520 00000000
+[ 4103.646223] [pid:11609,cpu0,python3]nvrs-mmio: h14b c0 00087524 00000000
+[ 4103.646224] [pid:11609,cpu0,python3]nvrs-mmio: h14c c0 00087528 00000000
+[ 4103.646225] [pid:11609,cpu0,python3]nvrs-mmio: h14d c0 0008752c 00000000
+[ 4103.646226] [pid:11609,cpu0,python3]nvrs-mmio: h14e c0 00087530 00000000
+[ 4103.646228] [pid:11609,cpu0,python3]nvrs-mmio: h14f c0 00087534 00000000
+[ 4103.646229] [pid:11609,cpu0,python3]nvrs-mmio: h150 c0 00087538 00000000
+[ 4103.646230] [pid:11609,cpu0,python3]nvrs-mmio: h151 c0 0008753c 00000000
+[ 4103.646231] [pid:11609,cpu0,python3]nvrs-mmio: h152 c0 00087540 00000000
+[ 4103.646232] [pid:11609,cpu0,python3]nvrs-mmio: h153 c0 00087544 00000000
+[ 4103.646233] [pid:11609,cpu0,python3]nvrs-mmio: h154 c0 00087548 00000000
+[ 4103.646234] [pid:11609,cpu0,python3]nvrs-mmio: h155 c0 0008754c 00000000
+[ 4103.646235] [pid:11609,cpu0,python3]nvrs-mmio: h156 c0 00087550 00000000
+[ 4103.646237] [pid:11609,cpu0,python3]nvrs-mmio: h157 c0 00087554 00000000
+[ 4103.646238] [pid:11609,cpu0,python3]nvrs-mmio: h158 c0 00087558 00000000
+[ 4103.646239] [pid:11609,cpu0,python3]nvrs-mmio: h159 c0 0008755c 00000000
+[ 4103.646240] [pid:11609,cpu0,python3]nvrs-mmio: h15a c0 00087560 00000000
+[ 4103.646241] [pid:11609,cpu0,python3]nvrs-mmio: h15b c0 00087564 00000000
+[ 4103.646242] [pid:11609,cpu0,python3]nvrs-mmio: h15c c0 00087568 00000000
+[ 4103.646243] [pid:11609,cpu0,python3]nvrs-mmio: h15d c0 0008756c 00000000
+[ 4103.646244] [pid:11609,cpu0,python3]nvrs-mmio: h15e c0 00087570 00000000
+[ 4103.646246] [pid:11609,cpu0,python3]nvrs-mmio: h15f c0 00087574 00000000
+[ 4103.646247] [pid:11609,cpu0,python3]nvrs-mmio: h160 c0 00087578 00000000
+[ 4103.646248] [pid:11609,cpu0,python3]nvrs-mmio: h161 c0 0008757c 00000000
+[ 4103.646249] [pid:11609,cpu0,python3]nvrs-mmio: h162 c0 00087580 00000000
+[ 4103.646250] [pid:11609,cpu0,python3]nvrs-mmio: h163 c0 00087584 00000000
+[ 4103.646251] [pid:11609,cpu0,python3]nvrs-mmio: h164 c0 00087588 00000000
+[ 4103.646252] [pid:11609,cpu0,python3]nvrs-mmio: h165 c0 0008758c 00000000
+[ 4103.646253] [pid:11609,cpu0,python3]nvrs-mmio: h166 c0 00087590 00000000
+[ 4103.646255] [pid:11609,cpu0,python3]nvrs-mmio: h167 c0 00087594 00000000
+[ 4103.646256] [pid:11609,cpu0,python3]nvrs-mmio: h168 c0 00087598 00000000
+[ 4103.646257] [pid:11609,cpu0,python3]nvrs-mmio: h169 c0 0008759c 00000000
+[ 4103.646258] [pid:11609,cpu0,python3]nvrs-mmio: h16a c0 000875a0 00000000
+[ 4103.646259] [pid:11609,cpu0,python3]nvrs-mmio: h16b c0 000875a4 00000000
+[ 4103.646260] [pid:11609,cpu0,python3]nvrs-mmio: h16c c0 000875a8 00000000
+[ 4103.646261] [pid:11609,cpu0,python3]nvrs-mmio: h16d c0 000875ac 00000000
+[ 4103.646262] [pid:11609,cpu0,python3]nvrs-mmio: h16e c0 000875b0 00000000
+[ 4103.646264] [pid:11609,cpu0,python3]nvrs-mmio: h16f c0 000875b4 00000000
+[ 4103.646265] [pid:11609,cpu0,python3]nvrs-mmio: h170 c0 000875b8 00000000
+[ 4103.646266] [pid:11609,cpu0,python3]nvrs-mmio: h171 c0 000875bc 00000000
+[ 4103.646267] [pid:11609,cpu0,python3]nvrs-mmio: h172 c0 000875c0 00000000
+[ 4103.646268] [pid:11609,cpu0,python3]nvrs-mmio: h173 c0 000875c4 00000000
+[ 4103.646269] [pid:11609,cpu0,python3]nvrs-mmio: h174 c0 000875c8 00000000
+[ 4103.646270] [pid:11609,cpu0,python3]nvrs-mmio: h175 c0 000875cc 00000000
+[ 4103.646272] [pid:11609,cpu0,python3]nvrs-mmio: h176 c0 000875d0 00000000
+[ 4103.646273] [pid:11609,cpu0,python3]nvrs-mmio: h177 c0 000875d4 00000000
+[ 4103.646274] [pid:11609,cpu0,python3]nvrs-mmio: h178 c0 000875d8 00000000
+[ 4103.646275] [pid:11609,cpu0,python3]nvrs-mmio: h179 c0 000875dc 00000000
+[ 4103.646276] [pid:11609,cpu0,python3]nvrs-mmio: h17a c0 000875e0 00000000
+[ 4103.646277] [pid:11609,cpu0,python3]nvrs-mmio: h17b c0 000875e4 00000000
+[ 4103.646278] [pid:11609,cpu0,python3]nvrs-mmio: h17c c0 000875e8 00000000
+[ 4103.646279] [pid:11609,cpu0,python3]nvrs-mmio: h17d c0 000875ec 00000000
+[ 4103.646281] [pid:11609,cpu0,python3]nvrs-mmio: h17e c0 000875f0 00000000
+[ 4103.646282] [pid:11609,cpu0,python3]nvrs-mmio: h17f c0 000875f4 00000000
+[ 4103.646283] [pid:11609,cpu0,python3]nvrs-mmio: h180 c0 000875f8 00000000
+[ 4103.646284] [pid:11609,cpu0,python3]nvrs-mmio: h181 c0 000875fc 00000000
+[ 4103.646285] [pid:11609,cpu0,python3]nvrs-mmio: h182 c0 00087600 00000000
+[ 4103.646286] [pid:11609,cpu0,python3]nvrs-mmio: h183 c0 00087604 00000000
+[ 4103.646287] [pid:11609,cpu0,python3]nvrs-mmio: h184 c0 00087608 00000000
+[ 4103.646288] [pid:11609,cpu0,python3]nvrs-mmio: h185 c0 0008760c 00000000
+[ 4103.646290] [pid:11609,cpu0,python3]nvrs-mmio: h186 c0 00087610 00000000
+[ 4103.646291] [pid:11609,cpu0,python3]nvrs-mmio: h187 c0 00087614 00000000
+[ 4103.646292] [pid:11609,cpu0,python3]nvrs-mmio: h188 c0 00087618 00000000
+[ 4103.646293] [pid:11609,cpu0,python3]nvrs-mmio: h189 c0 0008761c 00000000
+[ 4103.646294] [pid:11609,cpu0,python3]nvrs-mmio: h18a c0 00087620 00000000
+[ 4103.646295] [pid:11609,cpu0,python3]nvrs-mmio: h18b c0 00087624 00000000
+[ 4103.646296] [pid:11609,cpu0,python3]nvrs-mmio: h18c c0 00087628 00000000
+[ 4103.646298] [pid:11609,cpu0,python3]nvrs-mmio: h18d c0 0008762c 00000000
+[ 4103.646299] [pid:11609,cpu0,python3]nvrs-mmio: h18e c0 00087630 00000000
+[ 4103.646300] [pid:11609,cpu0,python3]nvrs-mmio: h18f c0 00087634 00000000
+[ 4103.646301] [pid:11609,cpu0,python3]nvrs-mmio: h190 c0 00087638 00000000
+[ 4103.646302] [pid:11609,cpu0,python3]nvrs-mmio: h191 c0 0008763c 00000000
+[ 4103.646303] [pid:11609,cpu0,python3]nvrs-mmio: h192 c0 00087640 00000000
+[ 4103.646304] [pid:11609,cpu0,python3]nvrs-mmio: h193 c0 00087644 00000000
+[ 4103.646305] [pid:11609,cpu0,python3]nvrs-mmio: h194 c0 00087648 00000000
+[ 4103.646307] [pid:11609,cpu0,python3]nvrs-mmio: h195 c0 0008764c 00000000
+[ 4103.646308] [pid:11609,cpu0,python3]nvrs-mmio: h196 c0 00087650 00000000
+[ 4103.646309] [pid:11609,cpu0,python3]nvrs-mmio: h197 c0 00087654 00000000
+[ 4103.646310] [pid:11609,cpu0,python3]nvrs-mmio: h198 c0 00087658 00000000
+[ 4103.646311] [pid:11609,cpu0,python3]nvrs-mmio: h199 c0 0008765c 00000000
+[ 4103.646312] [pid:11609,cpu0,python3]nvrs-mmio: h19a c0 00087660 00000000
+[ 4103.646313] [pid:11609,cpu0,python3]nvrs-mmio: h19b c0 00087664 00000000
+[ 4103.646314] [pid:11609,cpu0,python3]nvrs-mmio: h19c c0 00087668 00000000
+[ 4103.646316] [pid:11609,cpu0,python3]nvrs-mmio: h19d c0 0008766c 00000000
+[ 4103.646317] [pid:11609,cpu0,python3]nvrs-mmio: h19e c0 00087670 00000000
+[ 4103.646318] [pid:11609,cpu0,python3]nvrs-mmio: h19f c0 00087674 00000000
+[ 4103.646319] [pid:11609,cpu0,python3]nvrs-mmio: h1a0 c0 00087678 00000000
+[ 4103.646320] [pid:11609,cpu0,python3]nvrs-mmio: h1a1 c0 0008767c 00000000
+[ 4103.646321] [pid:11609,cpu0,python3]nvrs-mmio: h1a2 c0 00087680 00000000
+[ 4103.646322] [pid:11609,cpu0,python3]nvrs-mmio: h1a3 c0 00087684 00000000
+[ 4103.646323] [pid:11609,cpu0,python3]nvrs-mmio: h1a4 c0 00087688 00000000
+[ 4103.646325] [pid:11609,cpu0,python3]nvrs-mmio: h1a5 c0 0008768c 00000000
+[ 4103.646326] [pid:11609,cpu0,python3]nvrs-mmio: h1a6 c0 00087690 00000000
+[ 4103.646327] [pid:11609,cpu0,python3]nvrs-mmio: h1a7 c0 00087694 00000000
+[ 4103.646328] [pid:11609,cpu0,python3]nvrs-mmio: h1a8 c0 00087698 00000000
+[ 4103.646329] [pid:11609,cpu0,python3]nvrs-mmio: h1a9 c0 0008769c 00000000
+[ 4103.646330] [pid:11609,cpu0,python3]nvrs-mmio: h1aa c0 000876a0 00000000
+[ 4103.646331] [pid:11609,cpu0,python3]nvrs-mmio: h1ab c0 000876a4 00000000
+[ 4103.646333] [pid:11609,cpu0,python3]nvrs-mmio: h1ac c0 000876a8 00000000
+[ 4103.646334] [pid:11609,cpu0,python3]nvrs-mmio: h1ad c0 000876ac 00000000
+[ 4103.646335] [pid:11609,cpu0,python3]nvrs-mmio: h1ae c0 000876b0 00000000
+[ 4103.646336] [pid:11609,cpu0,python3]nvrs-mmio: h1af c0 000876b4 00000000
+[ 4103.646337] [pid:11609,cpu0,python3]nvrs-mmio: h1b0 c0 000876b8 00000000
+[ 4103.646338] [pid:11609,cpu0,python3]nvrs-mmio: h1b1 c0 000876bc 00000000
+[ 4103.646339] [pid:11609,cpu0,python3]nvrs-mmio: h1b2 c0 000876c0 00000000
+[ 4103.646340] [pid:11609,cpu0,python3]nvrs-mmio: h1b3 c0 000876c4 00000000
+[ 4103.646342] [pid:11609,cpu0,python3]nvrs-mmio: h1b4 c0 000876c8 00000000
+[ 4103.646343] [pid:11609,cpu0,python3]nvrs-mmio: h1b5 c0 000876cc 00000000
+[ 4103.646344] [pid:11609,cpu0,python3]nvrs-mmio: h1b6 c0 000876d0 00000000
+[ 4103.646345] [pid:11609,cpu0,python3]nvrs-mmio: h1b7 c0 000876d4 00000000
+[ 4103.646346] [pid:11609,cpu0,python3]nvrs-mmio: h1b8 c0 000876d8 00000000
+[ 4103.646347] [pid:11609,cpu0,python3]nvrs-mmio: h1b9 c0 000876dc 00000000
+[ 4103.646348] [pid:11609,cpu0,python3]nvrs-mmio: h1ba c0 000876e0 00000000
+[ 4103.646350] [pid:11609,cpu0,python3]nvrs-mmio: h1bb c0 000876e4 00000000
+[ 4103.646351] [pid:11609,cpu0,python3]nvrs-mmio: h1bc c0 000876e8 00000000
+[ 4103.646352] [pid:11609,cpu0,python3]nvrs-mmio: h1bd c0 000876ec 00000000
+[ 4103.646353] [pid:11609,cpu0,python3]nvrs-mmio: h1be c0 000876f0 00000000
+[ 4103.646354] [pid:11609,cpu0,python3]nvrs-mmio: h1bf c0 000876f4 00000000
+[ 4103.646355] [pid:11609,cpu0,python3]nvrs-mmio: h1c0 c0 000876f8 00000000
+[ 4103.646356] [pid:11609,cpu0,python3]nvrs-mmio: h1c1 c0 000876fc 00000000
+[ 4103.646358] [pid:11609,cpu0,python3]nvrs-mmio: h1c2 c0 00087700 00000000
+[ 4103.646359] [pid:11609,cpu0,python3]nvrs-mmio: h1c3 c0 00087704 00000000
+[ 4103.646360] [pid:11609,cpu0,python3]nvrs-mmio: h1c4 c0 00087708 00000000
+[ 4103.646361] [pid:11609,cpu0,python3]nvrs-mmio: h1c5 c0 0008770c 00000000
+[ 4103.646362] [pid:11609,cpu0,python3]nvrs-mmio: h1c6 c0 00087710 00000000
+[ 4103.646363] [pid:11609,cpu0,python3]nvrs-mmio: h1c7 c0 00087714 00000000
+[ 4103.646364] [pid:11609,cpu0,python3]nvrs-mmio: h1c8 c0 00087718 00000000
+[ 4103.646365] [pid:11609,cpu0,python3]nvrs-mmio: h1c9 c0 0008771c 00000000
+[ 4103.646367] [pid:11609,cpu0,python3]nvrs-mmio: h1ca c0 00087720 00000000
+[ 4103.646368] [pid:11609,cpu0,python3]nvrs-mmio: h1cb c0 00087724 00000000
+[ 4103.646369] [pid:11609,cpu0,python3]nvrs-mmio: h1cc c0 00087728 00000000
+[ 4103.646370] [pid:11609,cpu0,python3]nvrs-mmio: h1cd c0 0008772c 00000000
+[ 4103.646371] [pid:11609,cpu0,python3]nvrs-mmio: h1ce c0 00087730 00000000
+[ 4103.646372] [pid:11609,cpu0,python3]nvrs-mmio: h1cf c0 00087734 00000000
+[ 4103.646373] [pid:11609,cpu0,python3]nvrs-mmio: h1d0 c0 00087738 00000000
+[ 4103.646374] [pid:11609,cpu0,python3]nvrs-mmio: h1d1 c0 0008773c 00000000
+[ 4103.646376] [pid:11609,cpu0,python3]nvrs-mmio: h1d2 c0 00087740 00000000
+[ 4103.646377] [pid:11609,cpu0,python3]nvrs-mmio: h1d3 c0 00087744 00000000
+[ 4103.646378] [pid:11609,cpu0,python3]nvrs-mmio: h1d4 c0 00087748 00000000
+[ 4103.646379] [pid:11609,cpu0,python3]nvrs-mmio: h1d5 c0 0008774c 00000000
+[ 4103.646380] [pid:11609,cpu0,python3]nvrs-mmio: h1d6 c0 00087750 00000000
+[ 4103.646381] [pid:11609,cpu0,python3]nvrs-mmio: h1d7 c0 00087754 00000000
+[ 4103.646382] [pid:11609,cpu0,python3]nvrs-mmio: h1d8 c0 00087758 00000000
+[ 4103.646383] [pid:11609,cpu0,python3]nvrs-mmio: h1d9 c0 0008775c 00000000
+[ 4103.646385] [pid:11609,cpu0,python3]nvrs-mmio: h1da c0 00087760 00000000
+[ 4103.646386] [pid:11609,cpu0,python3]nvrs-mmio: h1db c0 00087764 00000000
+[ 4103.646387] [pid:11609,cpu0,python3]nvrs-mmio: h1dc c0 00087768 00000000
+[ 4103.646388] [pid:11609,cpu0,python3]nvrs-mmio: h1dd c0 0008776c 00000000
+[ 4103.646389] [pid:11609,cpu0,python3]nvrs-mmio: h1de c0 00087770 00000000
+[ 4103.646390] [pid:11609,cpu0,python3]nvrs-mmio: h1df c0 00087774 00000000
+[ 4103.646391] [pid:11609,cpu0,python3]nvrs-mmio: h1e0 c0 00087778 00000000
+[ 4103.646392] [pid:11609,cpu0,python3]nvrs-mmio: h1e1 c0 0008777c 00000000
+[ 4103.646394] [pid:11609,cpu0,python3]nvrs-mmio: h1e2 c0 00087780 00000000
+[ 4103.646395] [pid:11609,cpu0,python3]nvrs-mmio: h1e3 c0 00087784 00000000
+[ 4103.646396] [pid:11609,cpu0,python3]nvrs-mmio: h1e4 c0 00087788 00000000
+[ 4103.646397] [pid:11609,cpu0,python3]nvrs-mmio: h1e5 c0 0008778c 00000000
+[ 4103.646398] [pid:11609,cpu0,python3]nvrs-mmio: h1e6 c0 00087790 00000000
+[ 4103.646399] [pid:11609,cpu0,python3]nvrs-mmio: h1e7 c0 00087794 00000000
+[ 4103.646400] [pid:11609,cpu0,python3]nvrs-mmio: h1e8 c0 00087798 00000000
+[ 4103.646402] [pid:11609,cpu0,python3]nvrs-mmio: h1e9 c0 0008779c 00000000
+[ 4103.646403] [pid:11609,cpu0,python3]nvrs-mmio: h1ea c0 000877a0 00000000
+[ 4103.646404] [pid:11609,cpu0,python3]nvrs-mmio: h1eb c0 000877a4 00000000
+[ 4103.646405] [pid:11609,cpu0,python3]nvrs-mmio: h1ec c0 000877a8 00000000
+[ 4103.646406] [pid:11609,cpu0,python3]nvrs-mmio: h1ed c0 000877ac 00000000
+[ 4103.646407] [pid:11609,cpu0,python3]nvrs-mmio: h1ee c0 000877b0 00000000
+[ 4103.646408] [pid:11609,cpu0,python3]nvrs-mmio: h1ef c0 000877b4 00000000
+[ 4103.743560] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430024 007fdf79
+[ 4103.744198] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430025 007fdf78
+[ 4103.744888] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab0 00000000
+[ 4103.744890] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab1 00000000
+[ 4103.744891] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab2 00000000
+[ 4103.744892] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab3 00000000
+[ 4103.744893] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab4 00000000
+[ 4103.744894] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab5 00000000
+[ 4103.744895] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab6 00000000
+[ 4103.744896] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab7 00000000
+[ 4103.744897] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab8 00000000
+[ 4103.744898] [pid:11609,cpu0,python3]nvrs-diag: 000d1ab9 00000001
+[ 4103.744899] [pid:11609,cpu0,python3]nvrs-diag: 000d1aba 00001000
+[ 4103.744900] [pid:11609,cpu0,python3]nvrs-diag: 000d1abb 00000000
+[ 4103.744901] [pid:11609,cpu0,python3]nvrs-diag: 000d1abc 00000000
+[ 4103.744902] [pid:11609,cpu0,python3]nvrs-diag: 000d1abd 00000100
+[ 4103.744903] [pid:11609,cpu0,python3]nvrs-diag: 000d1abe 00000100
+[ 4103.744904] [pid:11609,cpu0,python3]nvrs-diag: 000d1abf 00002e00
+[ 4103.744905] [pid:11609,cpu0,python3]nvrs-diag: 000d1ac0 00000000
+[ 4103.744906] [pid:11609,cpu0,python3]nvrs-diag: 000d1ac1 00003f00
+[ 4103.744908] [pid:11609,cpu0,python3]nvrs-diag: 000d1ac2 00000000
+[ 4103.744909] [pid:11609,cpu0,python3]nvrs-diag: 000d1ac3 00001000
+[ 4103.744910] [pid:11609,cpu0,python3]nvrs-diag: 000d1ac4 00000000
+[ 4103.744934] [pid:11609,cpu0,python3]nvrs-mmio: halted at poll 4 value 00000010
+[ 4103.744941] [pid:11609,cpu0,python3]nvrs-diag: 000d1a30 00000010
+[ 4103.744943] [pid:11609,cpu0,python3]nvrs-diag: 000d1a31 00087100
+[ 4103.744944] [pid:11609,cpu0,python3]nvrs-diag: 000d1a32 00000002
+[ 4103.744945] [pid:11609,cpu0,python3]nvrs-diag: 000d1a33 00000000
+[ 4103.744946] [pid:11609,cpu0,python3]nvrs-diag: 000d1a34 00000000
+[ 4103.744947] [pid:11609,cpu0,python3]nvrs-diag: 000d1a35 00000000
+[ 4103.744948] [pid:11609,cpu0,python3]nvrs-diag: 000d1a36 000000fe
+[ 4103.744949] [pid:11609,cpu0,python3]nvrs-diag: 000d1a37 00000005
+[ 4103.744950] [pid:11609,cpu0,python3]nvrs-diag: 000d1a38 00000000
+[ 4103.744951] [pid:11609,cpu0,python3]nvrs-diag: 000d1a39 00000001
+[ 4103.744953] [pid:11609,cpu0,python3]nvrs-diag: 000d1a40 00a6003f
+[ 4103.771570] [pid:11609,cpu0,python3]nvrs-diag: 000d1a41 00a6003f
+[ 4103.791573] [pid:11609,cpu0,python3]nvrs-diag: 000d1a42 00a6003f
+[ 4103.811576] [pid:11609,cpu0,python3]nvrs-diag: 000d1a43 00a6003f
+[ 4103.831580] [pid:11609,cpu0,python3]nvrs-diag: 000d1a44 00a6003f
+[ 4103.851583] [pid:11609,cpu0,python3]nvrs-diag: 000d1a45 00a6003f
+[ 4103.871586] [pid:11609,cpu0,python3]nvrs-diag: 000d1a46 00a6003f
+[ 4103.891589] [pid:11609,cpu0,python3]nvrs-diag: 000d1a47 00a6003f
+[ 4103.911592] [pid:11609,cpu0,python3]nvrs-diag: 000d1a48 00a6003f
+[ 4103.931595] [pid:11609,cpu0,python3]nvrs-diag: 000d1a49 00a6003f
+[ 4103.931599] [pid:11609,cpu0,python3]nvrs-mmio: dump polls seen=3385 polls=8 w2=437093 r2=229412 w0=85433 r0=72318
+[ 4103.931601] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4103.931603] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4103.931604] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4103.931605] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4103.931606] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4103.931608] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4103.931609] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4103.931611] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4103.931612] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4103.931673] [pid:11609,cpu0,python3]nvrs-mmio: dump polls seen=3385 polls=64 w2=437093 r2=229412 w0=85433 r0=72374
+[ 4103.931674] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4103.931675] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4103.931677] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4103.931678] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4103.931679] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4103.931680] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4103.931681] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4103.931682] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4103.931683] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4103.932155] [pid:11609,cpu0,python3]nvrs-mmio: dump polls seen=3385 polls=512 w2=437093 r2=229412 w0=85433 r0=72822
+[ 4103.932157] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4103.932158] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4103.932159] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4103.932160] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4103.932161] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4103.932162] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4103.932164] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4103.932165] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4103.932166] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4103.935930] [pid:11609,cpu0,python3]nvrs-mmio: dump polls seen=3385 polls=4096 w2=437093 r2=229412 w0=85433 r0=76406
+[ 4103.935932] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4103.935933] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4103.935934] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4103.935935] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4103.935936] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4103.935937] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4103.935939] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4103.935940] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4103.935941] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4103.937858] [pid:11609,cpu0,python3]nvrs-mmio: dump healthy-count seen=3385 polls=5923 w2=437093 r2=229412 w0=85433 r0=78233
+[ 4103.937860] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4103.937861] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4103.937862] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4103.937863] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4103.937864] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4103.937866] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4103.937867] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4103.937868] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4103.937869] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4104.000386] [pid:11609,cpu0,python3]nvrs-mmio: dump polls seen=3385 polls=65536 w2=437093 r2=229412 w0=85433 r0=137846
+[ 4104.000388] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4104.000389] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4104.000390] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4104.000392] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4104.000393] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4104.000394] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4104.000395] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4104.000396] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4104.000397] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4104.206606] [pid:11609,cpu0,python3]nvrs-mmio: dump polls seen=3385 polls=262144 w2=437093 r2=229412 w0=85433 r0=334454
+[ 4104.206608] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4104.206610] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4104.206611] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4104.206612] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4104.206613] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4104.206614] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4104.206616] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4104.206617] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4104.206618] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4104.980308] [2026:12:20 20:54:58][pid:11609,cpu0,python3]nvrs-mmio: dump polls seen=3385 polls=1000000 w2=437093 r2=229412 w0=85433 r0=1072310
+[ 4104.980311] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4104.980312] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4104.980313] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4104.980315] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4104.980317] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4104.980318] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4104.980319] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4104.980320] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4104.980322] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4107.077465] [2026:12:20 20:55:00][pid:11609,cpu0,python3]nvrs-mmio: dump polls seen=3385 polls=3000000 w2=437093 r2=229412 w0=85433 r0=3072310
+[ 4107.077470] [pid:11609,cpu0,python3]nvrs-mmio: t07 00 000870dc 00a6003f
+[ 4107.077471] [pid:11609,cpu0,python3]nvrs-mmio: t08 00 000870dc 00a6003f
+[ 4107.077473] [pid:11609,cpu0,python3]nvrs-mmio: t09 00 000870dc 00a6003f
+[ 4107.077475] [pid:11609,cpu0,python3]nvrs-mmio: t0a 00 000870dc 00a6003f
+[ 4107.077476] [pid:11609,cpu0,python3]nvrs-mmio: t0b 00 000870dc 00a6003f
+[ 4107.077477] [pid:11609,cpu0,python3]nvrs-mmio: t0c 00 000870dc 00a6003f
+[ 4107.077478] [pid:11609,cpu0,python3]nvrs-mmio: t0d 00 000870dc 00a6003f
+[ 4107.077480] [pid:11609,cpu0,python3]nvrs-mmio: t0e 00 000870dc 00a6003f
+[ 4107.077481] [pid:11609,cpu0,python3]nvrs-mmio: t0f 00 000870dc 00a6003f
+[ 4107.931540] [pid:11609,cpu0,python3]nvrs-diag: 000d1a4a 20420100
+[ 4107.931542] [pid:11609,cpu0,python3]nvrs-diag: 000d1a4b 00000200
+[ 4107.931543] [pid:11609,cpu0,python3]nvrs-diag: 000d1a4c 000000fd
+[ 4107.931544] [pid:11609,cpu0,python3]nvrs-diag: 000d1a4d 0000fe00
+[ 4107.931546] [pid:11609,cpu0,python3]nvrs-diag: 000d1a4e 0000fd00
+[ 4107.931547] [pid:11609,cpu0,python3]nvrs-diag: 000d1a4f ffffff00
+[ 4107.931548] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa7 00000000
+[ 4107.931549] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa8 000000fd
+[ 4107.931550] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa9 000000fe
+[ 4107.931553] [pid:11609,cpu0,python3]nvrs-diag: 000d1a50 004000d0
+[ 4107.931555] [pid:11609,cpu0,python3]nvrs-diag: 000d1a51 0004fe00
+[ 4107.931557] [pid:11609,cpu0,python3]nvrs-diag: 000d1a52 107ea4bd
+[ 4107.931560] [pid:11609,cpu0,python3]nvrs-diag: 000d1a53 02f800fd
+[ 4107.931563] [pid:11609,cpu0,python3]nvrs-diag: 000d1a54 00000089
+[ 4107.931565] [pid:11609,cpu0,python3]nvrs-diag: 000d1a55 98099e98
+[ 4107.931568] [pid:11609,cpu0,python3]nvrs-diag: 000d1a56 12f90a9d
+[ 4107.931570] [pid:11609,cpu0,python3]nvrs-diag: 000d1a57 b6129b98
+[ 4107.931572] [pid:11609,cpu0,python3]nvrs-diag: 000d1a60 dead5ec1
+[ 4107.931574] [pid:11609,cpu0,python3]nvrs-diag: 000d1a61 dead5ec1
+[ 4107.931577] [pid:11609,cpu0,python3]nvrs-diag: 000d1a62 dead5ec1
+[ 4107.931579] [pid:11609,cpu0,python3]nvrs-diag: 000d1a63 dead5ec1
+[ 4107.931581] [pid:11609,cpu0,python3]nvrs-diag: 000d1a64 dead5ec1
+[ 4107.931584] [pid:11609,cpu0,python3]nvrs-diag: 000d1a65 dead5ec1
+[ 4107.931586] [pid:11609,cpu0,python3]nvrs-diag: 000d1a66 dead5ec1
+[ 4107.931588] [pid:11609,cpu0,python3]nvrs-diag: 000d1a67 dead5ec1
+[ 4107.931590] [pid:11609,cpu0,python3]nvrs-diag: 000d1a68 dead5ec1
+[ 4107.931593] [pid:11609,cpu0,python3]nvrs-diag: 000d1a69 dead5ec1
+[ 4107.931595] [pid:11609,cpu0,python3]nvrs-diag: 000d1a6a dead5ec1
+[ 4107.931597] [pid:11609,cpu0,python3]nvrs-diag: 000d1a6b dead5ec1
+[ 4107.931599] [pid:11609,cpu0,python3]nvrs-diag: 000d1a6c dead5ec1
+[ 4107.931601] [pid:11609,cpu0,python3]nvrs-diag: 000d1a6d dead5ec1
+[ 4107.931604] [pid:11609,cpu0,python3]nvrs-diag: 000d1a6e dead5ec1
+[ 4107.931606] [pid:11609,cpu0,python3]nvrs-diag: 000d1a6f dead5ec1
+[ 4107.931608] [pid:11609,cpu0,python3]nvrs-diag: 000d1a88 00000000
+[ 4107.931610] [pid:11609,cpu0,python3]nvrs-diag: 000d1a89 00000000
+[ 4107.931613] [pid:11609,cpu0,python3]nvrs-diag: 000d1a8a 00000000
+[ 4107.931615] [pid:11609,cpu0,python3]nvrs-diag: 000d1a8b 00000000
+[ 4107.931617] [pid:11609,cpu0,python3]nvrs-diag: 000d1a8c 00000000
+[ 4107.931619] [pid:11609,cpu0,python3]nvrs-diag: 000d1a8d 00000000
+[ 4107.931621] [pid:11609,cpu0,python3]nvrs-diag: 000d1a8e 00000000
+[ 4107.931624] [pid:11609,cpu0,python3]nvrs-diag: 000d1a8f 00000000
+[ 4107.931626] [pid:11609,cpu0,python3]nvrs-diag: 000d1a90 00000000
+[ 4107.931628] [pid:11609,cpu0,python3]nvrs-diag: 000d1a91 00000001
+[ 4107.931630] [pid:11609,cpu0,python3]nvrs-diag: 000d1a92 00001000
+[ 4107.931633] [pid:11609,cpu0,python3]nvrs-diag: 000d1a93 00000000
+[ 4107.931635] [pid:11609,cpu0,python3]nvrs-diag: 000d1a94 00000000
+[ 4107.931637] [pid:11609,cpu0,python3]nvrs-diag: 000d1a95 00000100
+[ 4107.931639] [pid:11609,cpu0,python3]nvrs-diag: 000d1a96 00000100
+[ 4107.931642] [pid:11609,cpu0,python3]nvrs-diag: 000d1a97 00002e00
+[ 4107.931644] [pid:11609,cpu0,python3]nvrs-diag: 000d1a98 00000000
+[ 4107.931646] [pid:11609,cpu0,python3]nvrs-diag: 000d1a99 00003f00
+[ 4107.931648] [pid:11609,cpu0,python3]nvrs-diag: 000d1a9a 00000000
+[ 4107.931650] [pid:11609,cpu0,python3]nvrs-diag: 000d1a9b 00001000
+[ 4107.931653] [pid:11609,cpu0,python3]nvrs-diag: 000d1a9c 00000000
+[ 4107.931655] [pid:11609,cpu0,python3]nvrs-diag: 000d1a9d 00000000
+[ 4107.931657] [pid:11609,cpu0,python3]nvrs-diag: 000d1a9e 00000000
+[ 4107.931659] [pid:11609,cpu0,python3]nvrs-diag: 000d1a9f 00000000
+[ 4107.931662] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa0 00000000
+[ 4107.931664] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa1 00000000
+[ 4107.931666] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa2 00000000
+[ 4107.931668] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa3 00000000
+[ 4107.931670] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa4 00000000
+[ 4107.931673] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa5 00000000
+[ 4107.931675] [pid:11609,cpu0,python3]nvrs-diag: 000d1aa6 00000000
+[ 4107.931680] [pid:11609,cpu0,python3]nvrs-diag: 000d1aaa 0100001c
+[ 4107.931681] [pid:11609,cpu0,python3]nvrs-diag: 000d1aab 00000000
+[ 4107.931682] [pid:11609,cpu0,python3]nvrs-diag: 000d1aac 0100003c
+[ 4107.931683] [pid:11609,cpu0,python3]nvrs-diag: 000d1aad dead5ec1
+[ 4107.931686] [pid:11609,cpu0,python3]nvrs-diag: 000d1a24 00000001
+[ 4107.931687] [pid:11609,cpu0,python3]nvrs-diag: 000d1a26 00000000
+[ 4107.931688] [pid:11609,cpu0,python3]nvrs-diag: 000d1a28 00000001
+[ 4107.931689] [pid:11609,cpu0,python3]nvrs-diag: 000d1a2a 00000000
+[ 4107.931691] [pid:11609,cpu0,python3]nvrs-diag: 000d1a2b 008ec03d
+[ 4107.931693] [pid:11609,cpu0,python3]nvrs-diag: 000d1a2c 00000004
+[ 4107.931694] [pid:11609,cpu0,python3]nvrs-diag: 000d1a2d 00000000
+[ 4107.931696] [pid:11609,cpu0,python3]nvrs-diag: 000d1a2e 00000000
+[ 4107.931697] [pid:11609,cpu0,python3]nvrs-diag: 000d1a2f 00000000
+[ 4107.931699] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430030 00000065
+[ 4107.931702] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430023 00000000
+[ 4107.931704] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430020 000000fe
+[ 4107.931707] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430021 00000000
+[ 4107.931709] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430022 00000010
+[ 4107.931711] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4143002d 0000008c
+[ 4107.931714] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4143002e 2208206d
+[ 4107.931717] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430010 08000000
+[ 4107.931719] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430011 08000001
+[ 4107.931721] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430012 1ffffe02
+[ 4107.931724] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430013 00000003
+[ 4107.931726] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430014 1ffffe04
+[ 4107.931729] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430015 00000005
+[ 4107.931730] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 414300f0 000010cb
+[ 4107.931778] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430034 1fec9ff1
+[ 4107.931781] [pid:11609,cpu0,python3]nvrs-mmio: halted at poll 3804386 value 00000010
+[ 4107.931782] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430033 00000007
+[ 4107.931794] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430032 00000000
+[ 4107.931822] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430072 00000007
+[ 4107.931825] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 4143000d 00100406
+[ 4107.931835] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430073 00000000
+[ 4107.931837] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430001 ffff0004
+[ 4107.931855] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 42320006 00000000
+[ 4107.931864] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 000000 140000a1
+[ 4107.931866] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 000004 00000000
+[ 4107.931868] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 000a00 140a1000
+[ 4107.931871] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 000100 00000000
+[ 4107.931873] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 000104 00000000
+[ 4107.931875] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 000140 00000000
+[ 4107.931877] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 000144 00000000
+[ 4107.931879] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 000200 1fec9ff1
+[ 4107.931881] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 001100 00000000
+[ 4107.931883] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 001140 8c0001fe
+[ 4107.931886] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 009080 80002000
+[ 4107.931888] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 009400 ae460040
+[ 4107.931890] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 009410 18f311aa
+[ 4107.931892] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 088000 1df010de
+[ 4107.931895] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 088004 00100406
+[ 4107.931897] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 088008 030200a1
+[ 4107.931899] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 08800c 00000000
+[ 4107.931902] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 002004 0020000e
+[ 4107.931904] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 002390 00000001
+[ 4107.931906] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 002394 00000001
+[ 4107.931908] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 002398 00000002
+[ 4107.931910] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 00239c 00000004
+[ 4107.931913] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023a0 00000008
+[ 4107.931915] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023a4 00000010
+[ 4107.931917] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023a8 00000020
+[ 4107.931919] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023ac 00000040
+[ 4107.931921] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023b0 00000080
+[ 4107.931923] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023b4 00000100
+[ 4107.931925] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023b8 00000200
+[ 4107.931927] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023bc 00000400
+[ 4107.931929] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023c0 00000800
+[ 4107.931931] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023c4 00001000
+[ 4107.931933] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023c8 bad00200
+[ 4107.931936] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0023cc bad00200
+[ 4107.931938] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022700 8006183e
+[ 4107.931940] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022704 80000003
+[ 4107.931942] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022708 00400205
+[ 4107.931944] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02270c b4028c3e
+[ 4107.931947] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022710 8000004f
+[ 4107.931949] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022714 0010407d
+[ 4107.931951] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022718 b8030e3e
+[ 4107.931953] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02271c 8000004f
+[ 4107.931956] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022720 04104085
+[ 4107.931958] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022724 98c3aa3e
+[ 4107.931960] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022728 8000004f
+[ 4107.931962] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02272c 0810408d
+[ 4107.931965] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022730 84289e3e
+[ 4107.931967] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022734 80000043
+[ 4107.931969] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022738 00084055
+[ 4107.931971] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02273c 00000000
+[ 4107.931974] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022740 00000000
+[ 4107.931976] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022744 00000000
+[ 4107.931979] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022748 8c679c3e
+[ 4107.931981] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02274c 80000037
+[ 4107.931983] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022750 00087075
+[ 4107.931986] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022754 8848243e
+[ 4107.931988] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022758 8000003b
+[ 4107.931990] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02275c 001c805d
+[ 4107.931993] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022760 9080a63e
+[ 4107.931995] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022764 8000003b
+[ 4107.931997] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022768 041cc065
+[ 4107.932000] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02276c 9ce52c3e
+[ 4107.932002] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022770 8000004f
+[ 4107.932004] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022774 0c104095
+[ 4107.932007] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022778 a105ae3e
+[ 4107.932009] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02277c 8000004f
+[ 4107.932011] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022780 1010409d
+[ 4107.932014] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022784 a521303e
+[ 4107.932016] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022788 8000004f
+[ 4107.932018] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02278c 141040a5
+[ 4107.932021] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022790 94a2083e
+[ 4107.932023] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022794 8000003b
+[ 4107.932025] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 022798 081d006d
+[ 4107.932028] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 02279c 800b320e
+[ 4107.932030] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227a0 8000004b
+[ 4107.932032] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227a4 00a00001
+[ 4107.932035] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227a8 a947123e
+[ 4107.932037] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227ac 8000004f
+[ 4107.932039] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227b0 181040ad
+[ 4107.932042] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227b4 ad60143e
+[ 4107.932044] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227b8 8000004f
+[ 4107.932046] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227bc 1c1040b5
+[ 4107.932048] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227c0 b181963e
+[ 4107.932051] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227c4 8000004f
+[ 4107.932053] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227c8 201040bd
+[ 4107.932055] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227cc 800d800a
+[ 4107.932058] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227d0 80000053
+[ 4107.932060] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227d4 00110015
+[ 4107.932062] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227d8 00000000
+[ 4107.932065] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227dc 00000000
+[ 4107.932067] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227e0 00000000
+[ 4107.932069] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227e4 00000000
+[ 4107.932072] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227e8 00000000
+[ 4107.932074] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227ec 00000000
+[ 4107.932076] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227f0 00000000
+[ 4107.932079] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227f4 00000000
+[ 4107.932081] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227f8 00000000
+[ 4107.932083] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 0227fc 00000000
+[ 4107.932085] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 100ce0 0000020a
+[ 4107.932088] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 10a100 00000010
+[ 4107.932090] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 10a240 00003000
+[ 4107.932093] [pid:11609,cpu0,python3]nvrs-mmio: halted at poll 3804387 value 00000010
+[ 4107.932094] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 087100 00000010
+[ 4107.932097] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 087240 00003000
+[ 4107.932099] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 409100 00000010
+[ 4107.932101] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 409240 00003000
+[ 4107.932104] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 41a100 00000010
+[ 4107.932107] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory 41a240 00003000
+[ 4107.932392] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: inventory firmware container: 85 records, 472613 bytes
+[ 4107.932408] [pid:11609,cpu0,python3]nvidia_rs 0000:c1:00.0: bringup note 41430076 00000000

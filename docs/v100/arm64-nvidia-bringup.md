@@ -147,12 +147,19 @@ Open items, in priority order:
    push misalignment** and the stage-8 timeout is not a DMEM-descriptor issue. (That run was a warm
    boot after a host fault, not a cold boot.) Build identity for the +4 run: `.ko` md5 `8f6d0657…`,
    srcversion `EB9713E6…` (artifact §8).
-2. Does our driver issue the command sequence and the image stream in the traced order? The
-   write-order log of the `0x87000–0x87fff` window was built and run (2026-12-20, diagnostic `.ko`
-   `e8efce54…`): it confirms the poll behaviour (**3,805,708** `CPUCTL` reads vs the stock trace's
-   **5,923**) and that `IRQSTAT` stays `0` throughout, but its write coverage is incomplete (it did
-   not capture the start / `BOOTVEC` / `IMEMD` / `DMEMD` writes), so the traced-order diff is not yet
-   conclusive. Details: [reports/v100-sec2-mmiosnap-findings.md](../../reports/v100-sec2-mmiosnap-findings.md).
+2. Does our driver issue the command sequence and the image stream in the traced order? Partially
+   answered; the ordered diff is still open. The write-order log of the `0x87000–0x87fff` window
+   (diagnostic `.ko` `e8efce54…`, 2026-12-20 17:36 UTC) confirms the poll behaviour (**3,805,708**
+   `CPUCTL` reads vs the stock trace's **5,923**) and that `IRQSTAT` stays `0` throughout. Two
+   instrumented runs on 2026-12-20 (20:52 and 21:05 UTC, `.ko` `a237b6e3…` and `18f0662c…`) settled
+   *which accessor* carries the falcon traffic: BAR0 (`nv_rs_pci_access`) carries the SEC2 register
+   events — **318** of them inside the block, including the `0x87100` poll reads — while BAR2
+   (`nv_rs_pci_bar2_access`) is the frame-buffer aperture, whose `0x87000` hits are VRAM stores,
+   not registers. Aperture traffic is deterministic across runs and reboots (437,093 writes /
+   229,412 reads), so the failure is not signal noise. The 318 register events are captured in
+   order but have not been printed yet (a print-trigger bug, fixed in `f7ac1907…`, not yet run —
+   the module cannot be unloaded between runs without a reboot). Details:
+   [reports/acr-mmiotrace-20261220.md](../../reports/acr-mmiotrace-20261220.md).
    The beats themselves are answered — see §3.
 3. Pre-driver ACR / WPR state — **CLOSED, unobservable via BAR0 (2026-12-20).** The question was
    whether SEC2's write-protected region is established before the kernel driver loads, and by what.

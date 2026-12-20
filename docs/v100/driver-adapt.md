@@ -1040,3 +1040,51 @@ so there is no ACR-less configuration to validate yet.
 **Board state:** clean after each run (unbind → rmmod; 0 modules, device
 unbound). Notes per run captured under `/tmp/test-{tolerate,skip}.out` and
 `/tmp/ladder-notes.txt`.
+
+### 3.26 Priority-2 pivot: open-tree diff abandoned; VBIOS blocked; stock-vs-pack mismatch
+
+Operator stop-check redefined the priority-2 plan. Outcomes:
+
+**Open-gpu-kernel-modules branch — ABANDONED (recorded per lead).** The clone
+landed as **620.85.02** — a *newer* branch than our R580 ceiling, and the wrong
+one for this card: NVIDIA's open kernel modules cover **Turing and later only**
+(GSP is not supported on Volta), so the tree contains **no GV100/Volta ACR/SEC2/
+PMU bring-up** (SEC2 arch coverage starts at `turing/`; no `volta`/`gv100`). Per
+the R580 ceiling, 620-era sources are actively misleading for GV100 (sm_70 dropped
+after R580). **Do not extrapolate a Volta sequence from Turing code; do not let
+620-era register definitions leak into issue B.** The branch is dead; noted here so
+it is not retried.
+
+**VBIOS dump — BLOCKED by hardware.** The V100S exposes **no Expansion ROM BAR**:
+`setpci 0x30.l = 0x00000000` (ROM BAR unprogrammed) and `lspci -vv` shows Regions
+0/1/3 but no Expansion ROM; `/sys/bus/pci/devices/0000:c1:00.0/rom` does not exist.
+The "dump the card's VBIOS" primary lead cannot proceed via the standard ROM-BAR
+path on this platform. (The ROM may live in a flash not mapped as a ROM BAR, or the
+OCuLink/sky1 platform does not expose it.)
+
+**Stock driver ships GV100 firmware in /lib/firmware.** `/lib/firmware/nvidia/gv100/`
+contains `sec2/{image,desc,sig}.bin` (image.bin = 91136 B,
+sha256 1ff237d5…), `acr/{bl,ucode_load,ucode_unload,unload_bl}.bin`, `gr/*`
+(fecs/gpccs/sw_*), `nvdec/scrubber.bin`. So the /lib/firmware path is real for GV100
+— this weakens a pure "images come only from VBIOS FWS" reading for this generation.
+
+**nvdriver pack ≠ stock GV100 images (the sharp result, with a caveat).** The
+nvdriver's `/usr/lib/firmware/nvidia-rs/580.178.04/gv100.fw` (NVRSFW01 container,
+**85 records**) was parsed and every record's stored bytes hashed. **Zero SHA-256
+matches and zero size matches** against the stock `/lib/firmware/nvidia/gv100/` set
+(stock sec2/image.bin=91136 B and acr/ucode_load=18688 B are absent from the pack's
+size set; pack records run 111757/105341/89890/… B with descriptors 0x115xxxx–0x116xxxx,
+tags 0x23/0x24/0x26/0x12/0x00). `acr_load.rs` sources its images from this pack
+(`firmware_pack::Pack` + `firmware_unpack::Workspace` + `firmware_signature`, and a
+`vbios_slot_238` hook), i.e. **the nvdriver loads non-stock ACR/SEC2 images**.
+
+*Caveat:* the pack is **unpacked and signature-verified at load** (`firmware_unpack`),
+so the stored bytes are not necessarily the final on-device image; a raw-byte mismatch
+does not by itself prove the *logical* images differ. The comparison is therefore
+suggestive, not conclusive.
+
+**Decisive test (next):** make the driver load the **stock** `/lib/firmware/nvidia/gv100/`
+SEC2/ACR images instead of the pack and re-run. If the ACR completes → the pack was the
+wrong image source (root cause + concrete fix). If it still times out → the images are
+fine and the sequence is the culprit. A quicker precursor: `reports/gpu-acr-load-validation.json`
+(referenced at acr_load.rs:32) may already document the image comparison.

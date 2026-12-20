@@ -36,7 +36,9 @@ the poisoned-claims register is §4.
 
 ## 1. Event ledger
 
-Times below are operator-local (America/New_York, EST). Board-local is CST (+13 h).
+Times below are operator-local (America/New_York, EST). Board logs from that period were `Asia/Shanghai`
+(UTC+8, i.e. +13 h) — the board was switched to **UTC on 2026-12-20**, so captures after that are UTC.
+Convert, never restamp.
 Every `[MEASURED]` claim cites a repo artifact or commit.
 
 | # | When (EST) | Transition / action | Flash applied? | Board outcome | Evidence |

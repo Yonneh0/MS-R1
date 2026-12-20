@@ -164,11 +164,47 @@ order matches stock — see above), so that section is folded into the run-3 res
 
 ## Not answered yet
 
-Why the falcon never reaches HALTED. The descriptor, the IMEM image, the command order and the
-clock are all matched to the working stream; the remaining candidates are the image contents at
-the descriptor's target addresses and the address-space/instance-block mapping that makes those
-addresses resolve. Next step is offline analysis of the `run_hs` image-upload and address-space
-setup path to form one justified experiment, not another layout shuffle.
+Why the falcon never reaches HALTED. As of the E4 run, **everything observable in the BAR0 MMIO
+trace matches the working stream**, so the difference lies outside what that trace shows:
+
+- IMEM trampoline: content identical (128/128), **destination identical** — vendor writes
+  `IMEMC(0x87180) = 0x0100fe00` (dest `0xfe00`), then `0x87188 = 0xfd`, 64 data words,
+  `0x87188 = 0xfe`, 64 data words; we write byte-identical (`h0aa 0100fe00`, `h0ab fd`,
+  `h0ec fe`). The `1A60` probe reading IMEM address 0 as zero is the unused low IMEM, not the
+  code target. `[MEASURED]`
+- DMEM descriptor: identical on every initialised field (above). Command order: identical. SEC2
+  clock: enabled. Start write: lands. `[MEASURED]`
+
+The falcon's own state registers say where it is stuck. `REG_DC` (`0x870dc`, `acr_load.rs:119`)
+bits 12–14 are a context state field consumed by `bind_wait` (`_nv013358rm`, `acr_load.rs:832`):
+mode-5 waits for `IRQSTAT bit 3 && state == 5`, mode-0 for `state == 0`. On this run
+`1A2B` (first poll) `REG_DC = 0x008ec03d` → state **4**, `1A2A`/`1A2D` `IRQSTAT = 0`; the
+trajectory probe (`1A40..1A49`) is frozen at `0x00a6003f` → state **0**. The vendor's early
+`0x870dc` reads show state **5** (`0x8ed03d`) then 0. So our SEC2 never raises the context-request
+interrupt and never reaches state 5 — `bind_wait` times out, and the halt wait (`wait_halt_for`)
+spins the 3.7 M CPUCTL polls. The trampoline runs (start lands, CPUCTL shows "not halted") but
+never progresses to the context request. `[MEASURED]`
+
+**Remaining candidates, in order** (none visible in a BAR0 trace):
+
+1. **The ACR image the trampoline jumps to.** `code_dma = 0x1000`, `data_dma = 0x3f00` are falcon
+   VAs (the descriptor's words 0x24/0x40, identical to the vendor's). The image is the HS bundle
+   unpacked by `prepare_image` (`acr_load.rs:674`) and `copy_to`'d into a framebuffer allocation —
+   a DMA upload, *not* an IMEM register write, so the 128/128 IMEM match does not cover it. If the
+   upload is wrong, or the image is truncated, the trampoline's jump lands on garbage.
+2. **The address-space / instance-block mapping** (`address_space_create` + `map` +
+   `instance_block_init` + `bind`, `_nv028420rm`/`_nv028379rm`) that must make falcon VA `0x1000`
+   resolve to that allocation. A wrong page table makes the jump fault regardless of image content.
+3. **The ACR region / WPR setup** (`gather`, `acr_load.rs:726`, OBJACR+110 `_nv016753rm`) — the
+   region descriptor and shadow copy the ACR firmware expects.
+4. **Register writes outside `0x87000–0x87fff`** (PMC, WPR control, reset) that our instrumentation
+   does not capture; the vendor `b3-bar0.txt` trace covers all of BAR0 (185 956 lines) and could be
+   diffed against a widened capture if 1–3 come up clean.
+
+The next step is to verify candidate 1 first (read back the uploaded image buffer and compare to the
+packed HS bundle) — it is the only one testable with a safe read of driver-allocated memory — then
+2/3 by code comparison against the original's `_nv0284xx`/`_nv0167xx` sequence. No layout shuffle:
+the descriptor is done.
 
 ## Artifacts
 

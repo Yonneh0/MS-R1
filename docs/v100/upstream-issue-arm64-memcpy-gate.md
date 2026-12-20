@@ -4,7 +4,7 @@
 
 ## Summary
 
-Building master `e4159100d7148f62c53b6d48fc6e8174446b7f57` for an aarch64 kernel
+Building master for an aarch64 kernel
 (`ARCH=arm64`, rustc 1.100.x via rustup, target `aarch64-unknown-none` per
 `rust-toolchain.toml` channel 1.100.0) produces an `nvidia_rs.ko` that builds and
 MODPOST-links cleanly, but fails 1 of 18 `check_kernel_module.py` checks:

@@ -7,12 +7,12 @@
 
 ## Clean baseline (contention-free, verified solo, manual run pre-bq)
 `qwen4exp 35B.A3B IQ4_XS 4.25bpw · 29.83 GiB · big8 t8 · build b1 e010ee1 (KleidiAI-OFF)`:
-**pp512 37.2 · pp2048 33.7 · tg128 11.31 t/s**
+**pp512 37.2 · pp2048 33.7 · tg128 11.31 t/s** (measured 2026-12-19; DRAM rate at measurement unconfirmed — 5500 vs 6400 window, FACTS §4)
 (The earlier 2.04 tg was two benches fighting over big8 — see bench/README.md incident ledger.)
 
 ## Reference point (operator)
 Another MS-R1 measured **32 t/s base / 40 MTP** — and that unit is handicapped: overheating at
-6500 MT/s, with **8-bit KV**. Our board: 6400 @ 49 °C peak. So we sit ~3× under a *hot* sibling —
+6500 MT/s, with **8-bit KV**. Our board at that measurement: 6400 achieved 2026-12-19 @ 49 °C peak, rolled back the same day (FACTS §4) — now 5500 stock. So we sat ~3× under a *hot* sibling —
 the gap is software, and this analysis localizes it exactly.
 
 ## ~~Root cause found: build too old to spec-decode~~ — **RETRACTED (CORRECTIONS H8/H4, superseded by measurements below)**
@@ -37,7 +37,7 @@ disk); dflash2-f16 drafter staged and VALID (`target_feature_tap=attn_input` pre
   Verdicts so far: **t8 is the serving thread count** — t12 collapses decode −42% (big.LITTLE
   sync-stall; workers 9–12 land on little cores). GGML_CPU_KLEIDIAI=1 via env ≈ no-op (±1%):
   the flag is baked at build time; runtime env does not flip it (measured, matches audit).
-- 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. Our 6400@49°C stays the right config.
+- 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. The 6400 profile was rolled back the same day it was achieved (FACTS §4); board is 5500 stock, re-apply pending operator go — "6400 stays the right config" is no longer the live state.
 
 ## Action queue (order matters; all under bq once matrix frees the board) — **BENCH-BAN (operator; HEAD c63848a): assets pre-built/unrun; execution requires explicit operator release (bench/README.md:75-76); matrix already complete (22ced12), so "once matrix frees the board" is moot.**
 ## SPEC-DECODE MEASURED (2026-12-19 13:16Z; cli-regime `[Prompt | Generation]` t/s, -n 128, temp 0, fixed prompt; original bq IDs 1316*/1325* INVALIDATED per H9 hollow-capture — values corroborated by re-run output tails + valid re-runs)

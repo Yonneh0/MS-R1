@@ -1,6 +1,7 @@
 #!/bin/bash
 # r1-build.sh — gated build of r1-master into build-b5. Waits for QUIET board (battery + needle verdict done, no llama procs, load1<3), then builds -j6. b1/b2 untouched.
 set -u
+set -o pipefail        # `rc=$?` after a pipe must reflect cmake, not tail (audit 2026-12-20)
 exec >> /root/b60/build-b5.log 2>&1
 echo "BUILD5 gate-wait start $(date -u)"
 i=0
@@ -13,6 +14,10 @@ while [ $i -lt 240 ]; do
      && [ -s /root/b60/needle/verdict.txt ]; then break; fi
   sleep 30; i=$((i+1))
 done
+if [ $i -ge 240 ]; then
+  echo "BUILD5 gate TIMEOUT after $i polls (240x30s = 2h) — board never went quiet; NOT building $(date -u)"
+  exit 3
+fi
 echo "BUILD5 gate passed polls=$i $(date -u)"
 cd /root/b60/llama.cpp
 git rev-parse --abbrev-ref HEAD | grep -qx r1-master || { echo "HALT: not on r1-master"; exit 88; }

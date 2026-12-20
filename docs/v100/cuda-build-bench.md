@@ -137,9 +137,10 @@ pre/post NVML captures. Checks, named on failure, non-zero exit:
   during the run would otherwise surface later as an unexplained throughput gap.
 - Gate output prints live clocks + temp pre/post → doubles as the baseline row (R0/R1 satisfied
   by the gate itself).
-- **Lead directive honored:** no register-level (BAR0) temperature path will be built — it only
-  matters with CUDA, CUDA needs the same blocked ACR path, and a persistent second BAR0 consumer
-  alongside `nvidia_rs` is the interference class being avoided. NVML-or-nothing on temperature.
+- **Temperature is not NVML-or-nothing:** a driverless BAR0 path exists and is measured —
+  BAR0 `+0x020460` (nouveau `gp100_temp_get`, covers Volta; FACTS.md V100 chapter) read 52–53 °C
+  idle during bring-up (arm64-nvidia-bringup.md §3 closed-items table). NVML is the path when a
+  driver is up; BAR0 is the path when it is not.
 Status: built + compiled + syntax-checked; **held for all-clear** (no GPU probes until then).
 
 Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
@@ -161,16 +162,17 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 - Telemetry — **continuous, source-abstracted sampler** (`/root/b60/gpu-sampler.sh`, 1 Hz):
   `epoch,clocks_sm,clocks_mem,temp_c,power_w,util_pct,mem_used,reasons` for the whole session
   (incl. pre-ladder captures), with `clocks_event_reasons.active` when the driver build exposes
-  it (fallback: without). Source is pluggable per lead directive: NVML today; if we end up
-  reading GV100 thermal registers via BAR0 (Lane A's path) instead, the ladder doesn't change.
+  it (fallback: without). Source is pluggable: NVML when a driver is up, or driverless BAR0
+  reads (the path bring-up itself used — 52–53 °C measured, arm64-nvidia-bringup.md §3); the
+  ladder doesn't change either way.
   Per-arm stats are sliced from `WINDOW` markers the ladder writes around every run:
   `SAMPLER-ROW <arm>: n=… sm_min/max/mean, temp_max, power_max [THROTTLE-SUSPECT]` — the
   suspect flag = >10% of samples <300 MHz AND min <60% of max (unit-tested: catches a synthetic
   150 MHz throttle episode, does not false-positive on an idle ramp). Boundary `temp_probe`
   samples + boundary `link_health` + `Clocks Event Reasons` pre/post snapshots bracket each arm.
-  Note: with NVML down there is currently **no** V100 temperature path (BAR0 reads during
-  bring-up = the wedge risk the lead flagged — held; board ambient sensors read ~40 °C,
-  unrelated to the card).
+  Note: with NVML down, the temperature path is driverless BAR0 reads — the same path bring-up
+  used to measure 52–53 °C idle (arm64-nvidia-bringup.md §3). Board ambient sensors (~40 °C)
+  are unrelated to the card.
 - **Link-health logger** (lead task 2): `lspci -vvv` LnkCap/LnkSta/DevSta + AER counters for the
   endpoint (`c1:00.0`) and root port (`c0:00.0`) + sysfs `current_link_speed/width`, sampled
   **before and after every arm** under the same run ID. Read-only config-space/sysfs sources
@@ -400,6 +402,8 @@ and the small HBM actually bite, the regime the 2.2K protocol cannot show at all
 ## 5. Results
 
 ### 5.1 CPU control (MiniCPM5-1B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T101103Z-v100-cpu-ctrl2`, status=valid
+DRAM state at measurement: 5500 stock per FACTS §4 (6400 achieved 2026-12-19, rolled back the same day; no re-apply recorded since) — not independently re-verified at run time.
+
 
 Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
 
@@ -449,6 +453,8 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
     ask the operator to confirm visually at the next boot; if the record changes, it changes there.
 
 ### 5.1b CPU control, 2B (MiniCPM5-2B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T124812Z-v100-cpu-ctrl-2b`, status=valid
+DRAM state at measurement: 5500 stock per FACTS §4 (6400 achieved 2026-12-19, rolled back the same day; no re-apply recorded since) — not independently re-verified at run time.
+
 
 Commissioned by lead 2026-12-20: "an estimated number in a table that also contains measured ones
 is how comparisons quietly rot." Ran while the GPU was dark — zero thermal cost. Model as
@@ -581,8 +587,9 @@ our card `10de:1df0` = **Tesla V100S PCIe 32 GB**. Its **rated memory clock is 1
 (→ 1107×2×512 = **~1134 GB/s rated**). The 877.5 MHz figure circulating in `nvdriver` data is
 that driver's **family-wide safety default** (aimed at low-power SXM2 modules) — on THIS card it
 is a **~26% derate, not "stock"**. Upstream measured on a V100 at 1107 MHz: **~1040 GB/s Triad /
-~1018 GB/s D2D ≈ 92% of rated** — those are the realistic achievable ceilings. SM side: our card's
-measured max is **1380 MHz** (UM780 record); `nvidia_rs` default caps GPC boost at **1290 MHz**
+~1018 GB/s D2D ≈ 92% of rated** — those are the realistic achievable ceilings. SM side: the
+UM780-recorded max for the same card model is **1380 MHz** (our card has never run a driver —
+no measured clock exists for it); `nvidia_rs` default caps GPC boost at **1290 MHz**
 (~6.5% under). Rules adopted:
 
 - **Three-step chain, always published together:** rated (~1134) → measured D2D on THIS rig →
@@ -620,14 +627,16 @@ KV ≤2K ctx adds only a few MB). Bytes/token ≈ 0.69 GB:
 - **Overhead reality check:** 24 layers × ~10 kernels ≈ 240+ launches/token; CUDA graphs ON in this
   build, but replay still costs ~1–2 µs/kernel on this class → ~0.3–0.5 ms/token overhead vs
   ~0.68 ms of ideal 1018-GB/s time. Honest expectation band for batch-1 decode:
-  **~300–700 t/s** (25–65% of the measured ceiling). Back-computation per run: achieved GB/s =
+  **~300–700 t/s** (20–47% of the measured-D2D ceiling — 300×0.69/1018 = 20%, 700×0.69/1018 = 47%;
+  same band as §4.7). Back-computation per run: achieved GB/s =
   t/s × 0.69; report % of rated (1134) and of measured-D2D.
 
 **Prefill ceiling:** pp512 ≈ 2 × ~1.15 B params × 512 ≈ 1.18 TFLOP. FP16-TC dense peak
 ~112–125 TF → **~10 ms → ~50k t/s theoretical**. But UM780's settled finding applies: Q4/Q8
 dequant is ALU work behind DP4A on CUDA cores (no int8 TC on sm_70), FA runs SIMT tile/vec
-kernels → realistic band **~5–15k t/s** (10–25% of TC peak). CPU anchor: FACTS §5 pp 40–60 t/s →
-expect **100–300×** pp uplift. UM780 caveat recorded: "smaller is not faster at prompt on this
+  kernels → realistic band **~5–15k t/s** (10–25% of TC peak). CPU anchor: FACTS §5 pp512 37.2 t/s
+  (measured) → expect **~130–400×** pp uplift (5–15k / 37.2). UM780 caveat recorded: "smaller is
+  not faster at prompt on this
 card" (dequant ALU-bound) — quant choice may not move pp much.
 
 **Link (Gen3 x4, ~3.9 GB/s raw / ~3.4 effective — EXPECTED, splitter topology, not a fault):**

@@ -162,7 +162,9 @@ Canonical unit: `qwen4exp-35B-A3B IQ4_XS`, big8 taskset, t8, batch 1, KleidiAI O
 build line. Policy: every number = `bq` run-id + `status=valid` (valid ⇔ exit 0 + no
 contention); canary ladder first; ≤2-min arms.
 
-- Baseline (valid, bq): **pp512 37.2 / pp2048 33.7 / tg128 11.31 t/s**. Sibling reports of
+- Baseline (valid, bq): **pp512 37.2 / pp2048 33.7 / tg128 11.31 t/s** (measured 2026-12-19;
+  DRAM rate at measurement unconfirmed — §4: the 6400 window was the same day; §4's marking
+  rule applies). Sibling reports of
   32/40 MTP-hot units ⇒ the decode gap is software, not silicon.
 - **Spec decode (the 3× decode lever):** our build line had ZERO spec-decode support
   (strings-verified) while the GGUFs already carry the parts: nextn/MTP tensors inside the
@@ -353,7 +355,8 @@ contention); canary ladder first; ≤2-min arms.
   their README calls "opt-in tuned" is simply **our factory baseline**, because their test vehicle
   was a low-power SXM2 module and ours is the PCIe V100S. Their HBM "unlock" (1107 MHz) is our
   stock; their *defaults* (877.5 MHz HBM, 1290 MHz GPC) are a **derate on both axes** relative to
-  this card (measured max SM **1380 MHz**). So "bench at driver defaults" is not a fair stock
+  this card (UM780-recorded max SM **1380 MHz**, same card model — our card has never run a
+  driver and has never reported a clock). So "bench at driver defaults" is not a fair stock
   comparison — it would silently lose ~26 % memory bandwidth and ~6.5 % SM clock.
 - **Divider map** (from their parameter docs; arithmetic checks out on both published points):
   GPC `MHz = ndiv × 7.5` → `511/172`→1290 (the default open-loop cap), `184`→**1380 = our spec**,
@@ -422,7 +425,9 @@ choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`
 - ~47 GB of re-downloadable corpora and build trees deleted after proving every commit tip
   lives on the fork/tags and every fact these docs cite is preserved here or in `docs/`.
 - **V100 thermal throttle is HARD — operator-observed, and it dominates every other effect in the
-  bench.** Normal operating clock is **1380 MHz**; the card **throttles hard at 84 °C, down to
+  bench.** Normal operating clock is **1380 MHz** (UM780-recorded, same card model — our card
+  has never run a driver, so no clock has ever been reported from it); the card **throttles
+  hard at 84 °C, down to
   ~150 MHz (~9× collapse)**, and **any reported temperature above 80 °C means it is already
   throttling**. Consequences for measurement, in priority order: (1) point sampling at
   start/middle/end is **insufficient** — an excursion over 84 °C that recovers prints as a clean

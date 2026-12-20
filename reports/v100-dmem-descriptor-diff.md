@@ -170,3 +170,36 @@ implementation notes record the signature patch location as tag-0x3b record =
 load-time transform is unattributed (low priority; does not affect the DMEM
 conclusion). `REGIONS = 2` (`acr_wpr_region.rs`); the `gather()` comment "for the
 one region" is stale.
+
+## 6. Discriminator: does the vendor burst start at DMEM +4? (zero-hardware)
+
+No. Both vendor 21-word DMEMD bursts (HS launch, line 141159; LS SEC2 start, line
+165052) are preceded only by **`DMEMC` (0x871c0) = `0x01000000`** — the same
+control word our `dmem()` writes for destination 0. No other index/address
+register write precedes either burst. Both bursts therefore start at the same DMEM
+offset. The +4 content shift is **structural** (mechanism (a): the closed boot
+loader's descriptor has one extra leading u32 relative to the public
+`rmflcnbl.h`), not a start-offset difference (mechanism (b) ruled out). Fix =
+insert a zero u32 at 0x20 and shift the fields +4; not "write at +4".
+
+## 7. E3 prediction (written before the run; falsifiable)
+
+Run: builder shifted +4 (zero word at 0x20, `ctxDma`@0x24, `codeDmaBase`@0x28 =
+`address`, sizes/offsets +4, `dataDmaBase`@0x44, `dataSize`@0x4c; 84 B total),
+E1 read-backs riding along, `reset_method=bus` (default path; no override
+parameter exists in the tree), one run.
+
+**Shift correct** — the loader acts on real fields:
+- `41430014` / `41430024` / `41430025` move away from the frozen
+  `0x1ffffe04` / `0x7fdf79` / `0x7fdf78` (allocation/instance notes change);
+- `504d0001` is no longer `STAGE_NOT_RUN` (PMU stage proceeds past the ACR gate);
+- `REG_DC` leaves the frozen `0x00A6003F` (state field moves off 0);
+- `41430030` changes value or timing (success → not `0x65`, or a different
+  timeout profile).
+
+**Shift wrong** — byte-identical signature to the baseline run: `41430030 =
+0x65`, elapsed ≈ 4.1–4.3 s, `REG_DC` frozen at `0x00A6003F` across the sampling
+window, `41430023 = 0`, `CPUCTL` 0 throughout, notes identical. That outcome is
+a strong closure, not a failure to interpret: everything else is held constant,
+so a byte-identical repeat eliminates the descriptor layout as the cause and
+leaves only what the read-backs of the DMEM/IMEM windows show.

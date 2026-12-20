@@ -134,3 +134,61 @@ vendor 6.6.10). Primary path per `docs/v100/driver-plan.md`: proprietary 580.x .
 - No `nvidia-drm` load planned (linlon_dp conflict); `nvidia-persistenced` deferred to
   the end; production posture note (HBM2 ECC + persistenced per volta-capability.md)
   goes in the doc once smi is up.
+
+### 3.4 First successful bind + the REAL blocker: RmInitAdapter (0x24:0x72:1603)
+
+With the headers-tree build (correct struct layout), nvidia.ko binds: probe sees
+`irq=138`, module loads, GPU registers (`/proc/driver/nvidia/gpus/0000:c1:00.0`:
+Model "Tesla PG500-216", UUID assigned, Device Minor 0, GPU Excluded: No).
+
+RM init is DEFERRED to first open. On first open (any client):
+```
+NVRM: Chipset not recognized (vendor ID 0x1f6c, device ID 0x0001)
+NVRM: The NVIDIA GPU driver for AArch64 has not been qualified on this platform ...
+~440 ms later:
+NVRM: GPU 0000:c1:00.0: RmInitAdapter failed! (0x24:0x72:1603)
+NVRM: GPU 0000:c1:00.0: rm_init_adapter failed, device minor number 0
+```
+Deterministic: 4 attempts (2252s, 2260s, 2284s, 2455s), identical code every time.
+`NVreg_ResmanDebugLevel=2147483647` produced no additional dmesg output.
+
+Diagnostics dead-ends (vendor-kernel quirks, NOT GPU-specific):
+- sysfs `resource0` reads return EIO for ALL devices (healthy NVMe included).
+- `/dev/mem` reads return EFAULT ("Bad address") for all device MMIO.
+- So user-context MMIO probing is unavailable; kernel-driver MMIO works (NVMe fine).
+- No SMMU/IOMMU fault messages around the init window; AER clean; link stable.
+
+Prior art on the board (`/root/nvdriver/docs/FIELD-REPORT-rtx-a4500-ga102gl.md:122`):
+"`RmInitAdapter failed! (0x62:0x65:2205)`. A clean reboot recovered the card
+immediately." — same failure class = GPU left in wedged state; recovery = power cycle.
+
+ARM-specific angle found in the RM blob: `rm_is_chipset_io_coherent` /
+`nvos_is_chipset_io_coherent` — RM checks chipset IO coherency (matters for GPU
+DMA on ARM). CIX CP8180 coherency status unknown to RM (see "Chipset not recognized").
+
+### 3.5 Userspace version skew (lead's Step 1/2) — provenance established
+
+- `/usr/lib/aarch64-linux-gnu/libcuda.so.580.178.04` + `libnvidia-ml.so.580.178.04`
+  + `/usr/bin/nvidia-smi` (580.178.04, aarch64) exist, timestamps Dec 20 03:58-04:00.
+- `/var/log/nvidia-installer.log` (03:58): a `.run` install with `--no-kernel-modules`
+  that FAILED at the libglvnd install-checker ("Internal error") after copying libs.
+- NOT package-managed: dpkg shows only `nvidia-driver-pinning-580` (stub) + nvtop.
+- 580.178.04 **aarch64 .run exists** (contrary to driver-plan §2's expectation that
+  not every 580.x has an aarch64 build): HEAD 200, 314,757,575 B; downloaded,
+  SHA256 `ef59ec5d24850e12d6f7550ec1f7cf84db53a84ce9c63eb3ba55ef5ed0c4f049`.
+- 580.159.03 aarch64 .run SHA256 (sidecar pin per driver-plan §2):
+  `545445863f84183f4d4769bd35cc00dde269d97f7923d6dff2031b7b52a907d8`.
+- The nvdriver project ALSO staged on this board: `/lib/firmware/nvidia-rs/580.178.04/`
+  (gv100.fw) — their proven stack = nvidia_rs.ko + stock 580.178.04 userspace,
+  field-proven on V100-SXM2-32GB PG500-216 (kernel 7.0/x86 hosts).
+
+Decision paused pending lead: version-skew fix direction (downgrade userspace to
+159.03 vs build 178.04 modules vs pivot to nvdriver stack) interacts with the
+RmInitAdapter blocker. Default plan (announced to lead): build 580.178.04 modules
+(zero-risk, informative) while holding the userspace decision.
+
+### 3.6 Board oddity noted
+
+Something on the board ran `/usr/bin/nvidia-smi` (580.178.04) three times
+(10:11-10:17 board time) against my loaded module — version-mismatch rejections,
+harmless. Likely Lane B or the operator testing. Shared-box caution.

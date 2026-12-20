@@ -170,9 +170,9 @@ llama.cpp (`C:\Projects\llama.cpp`, `8c0c0a61`): `common/common.cpp:82-108,120-1
 - Hardware record: sysfs shows five distinct cpu_capacity values {1024, 984, 905, 866, 279} tracking cpuinfo_max_freq (~2.6/2.5/2.3/2.2/1.8 GHz): an 8-core big band spanning 2.2-2.6 GHz (four frequency points — the README's 8x A720 + 4x A520 cluster mapping holds, but the big band is not one frequency) plus a 4-core 1.8 GHz little tier. Gap clustering splits them at the single 866->279 cliff into the pool band (8 cores) and the excluded tier (4 cores). No MIDR "CPU part" in /proc/cpuinfo; no device-tree access; DMI product "MS-R1"/board "P1WSB" identify nothing. 12 CPUs, no SMT.
 - Policy result (default invocation): pool = 8 workers on CPUs {0,1,6,7,8,9,10,11} (the 2.2-2.6 GHz band), main thread pinned to CPU 2 (1.8 GHz tier), placement line printed exactly once; `--pool-cores` and explicit `-t` honored; over-config warns, never forces.
 - Correctness gate (<= 2 min, no perf numbers): MiniCPM5-1B `-ngl 0`, greedy seed 42 -- two runs byte-identical after log-strip (deterministic); generation healthy (thinking-model preamble consumed the 12-token budget -- expected for this model); no crash/assert. GPU untouched throughout (no probes, per the standing rule).
-- NOT verified: any performance claim (bench ban in force); R2 at runtime (env unset by default -> passthrough, by design).
+- NOT verified: any performance claim (no board window yet); R2 at runtime (env unset by default -> passthrough, by design).
 
-### 5.3 Open items for the perf window (operator release required)
+### 5.3 Open items for the perf window (board window required)
 
 - Arms: t4-top (4 workers on the 2.5-2.6 GHz tier only) vs t8-band (policy default) vs t12-all vs explicit `--pool-cores`; crossed with `--pin-host on/off`. The top-only vs mixed-band question is explicitly unresolved -- the policy chose top-band-by-cliff (the 866->279 gap is 241%, 27x the next-largest gap, so the partition is not threshold-sensitive), and the earlier t8-best measurement is consistent with it, but that measurement predates the tier discovery.
 - R2: calibrate `LLAMA_SPEC_COST_*` on-board (dense_ms, cpu_all_miss_ms, draft_ms from measured primitives), then measure spec-decode gain vs static width. No gain expected uncalibrated -- that is the design, not a bug.

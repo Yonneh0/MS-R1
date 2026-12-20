@@ -1,5 +1,5 @@
 #!/bin/sh
-# halt-benches.sh — operator-ordered full bench stop. Parent-first kills. No deletes.
+# halt-benches.sh — full bench stop tool (lead-authored; the "operator-ordered" attribution was withdrawn 2026-12-20 — no operator order exists; see bench/README.md). Parent-first kills. No deletes.
 echo "=== BEFORE ==="
 ps -eo pid,ppid,etimes,comm,args --no-headers | grep -E 'needle|llama-|r1-build|f1bench|bq ' | grep -v grep || echo "(none)"
 # parents first: wrapper scripts, then runner, then servers

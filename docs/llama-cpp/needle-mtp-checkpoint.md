@@ -63,10 +63,10 @@ needle-mtp.sh changes) — worktree == HEAD == tested state (diff 0 lines).
   dflash==plain⇒CERTIFIED yes (verdict unaffected); dflash differs⇒CERTIFIED
   no. All green. NOT yet deployed to board (deploy = scp + sed after BOARD-BACK).
 
-## STAGED COMMANDS — run verbatim on BENCH-CLEAR (verified against HEAD 4a7f2ff)
+## STAGED COMMANDS — run verbatim once the board is free (verified against HEAD 4a7f2ff)
 Board state per lead: factory firmware restored, BIOS 1.0, mem 5500-reverted
-(expected), /root/b60 + ESP intact. Bench release GATED on operator — do not
-touch the board before BENCH-CLEAR.
+(expected), /root/b60 + ESP intact. Board use follows the lead-authored contention rule
+(bench/README.md) — do not touch the board while another lane owns it.
 
 CMD 1 — invalidate the dangling run (bq invalidate ID REASON syntax confirmed
 against repo bench/bq line 133-137):

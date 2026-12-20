@@ -73,7 +73,7 @@ cites a repo artifact or is marked operator-reported / measured 11:4x ET.
  operator/lead read (measured 11:4x ET).
 - **Otherwise unchanged from RESOLUTION above:** memconfig at **5500 stock** (the `-f` restore
  wiped the 6400 profile — firmware/MEM-6400.md:58; re-apply `FU.efi -mem mem6400.bin` pending
- operator go); **BENCH BAN still in force** (bench/README.md:75).
+ operator go); **BENCH BAN still in force** (bench/README.md:75). [2026-12-20: this "BENCH BAN" was agent-attributed; no operator order exists — see bench/README.md.]
 - **Network:** wired SSH at 10.255.0.2 works whenever the OS is up — the earlier "all TCP
  dropped" observation was a micro-boot-window artifact, not a firewall change (ruleset allows
  22 from 10.255.0.0/24 and 192.168.1.0/24); Wi-Fi 192.168.1.209 is the reliable fallback

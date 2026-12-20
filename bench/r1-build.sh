@@ -21,7 +21,7 @@ fi
 echo "BUILD5 gate passed polls=$i $(date -u)"
 cd /root/b60/llama.cpp
 git rev-parse --abbrev-ref HEAD | grep -qx r1-master || { echo "HALT: not on r1-master"; exit 88; }
-# b5 recipe per UPSTREAM-DELTA-2026-12 §staged-script drift (GAP-ANALYSIS F3 / Orion-O6 verbatim): GGML_NATIVE=off + explicit ARM_ARCH, never native detection. UNRUN under the bench ban — staged only, do not execute until the ban is lifted.
+# b5 recipe per UPSTREAM-DELTA-2026-12 §staged-script drift (GAP-ANALYSIS F3 / Orion-O6 verbatim): GGML_NATIVE=off + explicit ARM_ARCH, never native detection. UNRUN pending a board window (bench/README.md contention rule) — staged only, do not execute until the board is free.
 cmake -B /root/b60/build-b5 -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=off -DGGML_CPU_ARM_ARCH=armv9-a+sve2+dotprod+i8mm+fp16+fp16fml+crypto+sha2+sha3+sm4+rcpc+lse+crc+aes+memtag+sb+ssbs+predres+pauth -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ 2>&1 | tail -3
 cmake --build /root/b60/build-b5 -j 6 --target llama-cli llama-server 2>&1 | tail -5
 rc=$?

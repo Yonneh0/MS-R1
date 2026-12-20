@@ -289,7 +289,7 @@ PRC1 (M.2, x4) bus-range `_DSD`/`_CRS` mismatch 0x90–0xBF vs 0x90–0xAF — f
 
 ## 6. Verdict template (fill in after the test)
 
-Expected values, computed from the topology notes: RC is Gen4-capable (`max-link-speed=4`, `num-lanes=8` in DSDT `_DSD` — `PCIe-TOPOLOGY.md:26-27`; `PLAT\...\Dsdt-CdnsPcie.asl:188-189`), V100 is Gen3 → **link trains Gen3 x8 ≈ 7.9 GB/s raw, ~7.0–7.4 GB/s effective** (`PCIe-TOPOLOGY.md:59-61`). Raw math: 8 lanes × 8 GT/s × 128b/130b ÷ 8 = 7.877 GB/s [computed; anchor `PCIe-TOPOLOGY.md:60-61`]. Acceptance bar (operator, 2026-12-19): **usable = sustained ≥ Gen3 x4 (~3.5 GB/s)**; x8 comfortable, x4 marginal pass (resident-weights-only), below x4 fail (`ENABLE-OPTIONS.md:78-81`). Stream math for the 20.5 GB model: x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s one-time loads (`ENABLE-OPTIONS.md:80`).
+Expected values, computed from the topology notes: RC is Gen4-capable (`max-link-speed=4`, `num-lanes=8` in DSDT `_DSD` — `PCIe-TOPOLOGY.md:26-27`; `PLAT\...\Dsdt-CdnsPcie.asl:188-189`), V100 is Gen3 → **link trains Gen3 x8 ≈ 7.9 GB/s raw, ~7.0–7.4 GB/s effective** (`PCIe-TOPOLOGY.md:59-61`). Raw math: 8 lanes × 8 GT/s × 128b/130b ÷ 8 = 7.877 GB/s [computed; anchor `PCIe-TOPOLOGY.md:60-61`]. Working acceptance bar (2026-12-19; origin via lead-relay only — operator to confirm or replace): **usable = sustained ≥ Gen3 x4 (~3.5 GB/s)**; x8 comfortable, x4 marginal pass (resident-weights-only), below x4 fail (`ENABLE-OPTIONS.md:78-81`). Stream math for the 20.5 GB model: x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s one-time loads (`ENABLE-OPTIONS.md:80`).
 
 | # | Check | Command / source | Expected | Actual | Pass? |
 |---|---|---|---|---|---|

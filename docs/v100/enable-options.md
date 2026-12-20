@@ -84,7 +84,7 @@ bifurcation / lane-training misconfiguration on 2026-12-19, never a pre-existing
 (`FACTS.md` §8). The card-in test on the Q3 image that this verdict called decisive has since been
 done and the card enumerates (`c1:00.0`); the live residual risk is **load-time** — dock power
 delivery (250 W passive) and the AER/strap family.
-## BANDWIDTH ACCEPTANCE BAR (operator, 2026-12-19)
+## WORKING BANDWIDTH ACCEPTANCE BAR (2026-12-19; origin via lead-relay only — operator to confirm or replace)
 Usable = sustained >= Gen3-x4 (~3.5 GB/s). V100 is PCIe3-only; below x4 nothing is usable.
 Full-model stream math (20.5 GB): x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s one-time loads; expert-offload configs pay per token.
 Consequence: PRC0 x8 (7.9 raw) = comfortable. PRC1 M.2 riser x4 = marginal pass (resident-weights-only). TB-host-chip chains (~2.2-2.8) = FAIL the bar (documented in ../usb4-tb/USB4-TB-EGPU.md).

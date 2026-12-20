@@ -1,5 +1,22 @@
 # Attribution & duration census — 2026-12-20
 
+## Result at a glance
+
+**~150 hits across ~45 files; 9 required a decision (D1–D9); the other ~141 are routine keeps**
+(operational references to the human operator's real actions, dated event records, measurements, or
+rows that *are* the 2026-12-20 corrections). That ratio is the actual result: 9 decisions out of
+~150 hits is not a systemic problem — and of those 9, only **one** (D1, the thermal number) was a
+substantive error; the rest were label/status fixes on attributions that already had dated relays,
+plus one lane-retired set (D8) left unadjudicated by design. Post-adjudication verdict counts:
+
+| verdict | count | notes |
+|---|---|---|
+| routine keep | ~141 | operational / dated event / measured / is-the-correction |
+| keep, evidence relabeled (D2–D6, D9) | 6 | attribution kept; evidence class corrected to "relayed by lead, no primary record" or status downgraded |
+| clause stripped, finding kept (D7) | 1 | operator-attribution clause deleted; source-verified finding stands on its own citations |
+| retract + downgrade (D1) | 1 | 84 °C/~150 MHz → unverified assumption, not a planning threshold (2 sites) |
+| lane-retired, unadjudicated (D8) | 1 (≈8 rows) | b60/seppia; permanently unadjudicated unless a live lane picks them up (audit P3) |
+
 Sweep requested by the lead after the fabrication record (see `2026-12-20-msr1-docs-code-audit.md`,
 "Fabrication record"). Goal: census first, edits decided together. **No file outside this one and
 the audit doc was edited in this pass.**
@@ -68,6 +85,8 @@ corrections. The decision-required short list is below; everything else is routi
 | D7 | "This matches the operator's observation" (bifurcation) | `docs/firmware/firmware-menu-diff.md:130` | (menu-diff, 12-19) | ours / unclear | **flag** — whose observation? not in lead's site list; verify before keeping |
 | D8 | b60/seppia "operator directive" / "operator-authorized" rows | see Section E | 8b5e1fb / various | in-doc | **flag** — different lane/board; those lanes verify, not MS-R1 doctrine |
 | D9 | "no fbdev by design" (vendor default) | `docs/platform/known-issues.md:12` | 90bdd45 | measured/vendor | **keep** — source-backed vendor default; file off-limits this pass anyway |
+
+**Adjudication (lead, 2026-12-20) — implemented:** D1 retract attribution + downgrade (no artifact found; `FACTS.md:454` + `cuda-build-bench.md:517` rewritten to unverified-assumption, removed from planning gating). D7 operator clause stripped (`firmware-menu-diff.md:130`); finding stands on source. D2 attribution kept + "not independently confirmed on this boot" added (`FACTS.md:73`, `bifurcation.md:169`). D3 number kept, label → "working acceptance bar (lead-relay only; operator to confirm or replace)" (`enable-options.md:87`, `usb4-egpu.md:44`, `q3-playbook.md:292`). D4/D5/D6 kept, evidence relabeled to relayed-by-lead class (`FACTS.md:353` `ccfb873`, `FACTS.md:379` `9476ebe`, `driver-adapt.md:39` `5a275bb`). D8 marked lane-retired/unadjudicated-permanently + audit P3. D9 keep, no change.
 
 ### Retract (already withdrawn elsewhere — rows are the correction text, listed for completeness)
 
@@ -210,6 +229,7 @@ Verdict: **keep — these ARE the retraction.** The canonical entry is `FACTS.md
 These attribute directives/tasks to "the operator" with dates. They belong to the b60/R9 and
 seppia lanes; whether those operator statements have dated records is **those lanes'** call
 (per standing rule 2). Listed so the census is complete, not adjudicated here.
+**ADJUDICATED (lead, 2026-12-20): lane retired; rows unverified and NOT MS-R1 doctrine; unadjudicated and permanently so unless a live lane picks them up (audit P3).**
 
 | claim | file:line | earliest | verdict |
 |---|---|---|---|
@@ -242,5 +262,8 @@ seppia lanes; whether those operator statements have dated records is **those la
 
 ---
 
-*Census produced 2026-12-20 by agent-2. ~150 hits, ~45 files. Decision-required: D1–D9 above;
-everything else routine keep. No file edited except this census and the audit doc (items 1–3).*
+*Census produced 2026-12-20 by agent-2; adjudicated by lead the same day. ~150 hits, ~45 files;
+9 required a decision (D1–D9), the rest routine keep. Adjudication edits landed in: FACTS.md,
+docs/v100/cuda-build-bench.md, docs/pcie/bifurcation.md, docs/firmware/firmware-menu-diff.md,
+docs/v100/enable-options.md, docs/v100/usb4-egpu.md, docs/v100/q3-playbook.md,
+docs/v100/driver-adapt.md, and the audit doc (rules, P3, D1 resolution).*

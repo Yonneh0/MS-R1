@@ -514,9 +514,12 @@ Column semantics:
   THIS rig (from `/root/b60/bandwidth`, per driver-stack/clock regime) → achieved = t/s × 0.69 GB.
 
 **Interpretation rules (binding):**
-- **R0 — thermal throttle is the first hypothesis, ahead of everything else.** Empirical
-  constraint (operator, authoritative): this card **hard-throttles at 84 °C down to ~150 MHz**
-  (~9× collapse from 1380 MHz); **any reading >80 °C means it is already throttling.**
+- **R0 — thermal-throttle precaution (unverified ceiling; NOT a planning threshold).** The figures
+  "hard-throttles at 84 °C down to ~150 MHz (~9× collapse from 1380 MHz); >80 °C means already
+  throttling" are an **unverified assumption** — never measured on this card (it has never run under
+  load), backed by no dated in-repo artifact (they trace only to docs commit `535a9f1`), and they do
+  **not** gate bench planning (lead adjudication D1, 2026-12-20). The sampling consequences below are
+  kept as **precautionary** hygiene, not as responses to a known hard limit.
   Consequences: (a) every row carries **min/max/mean SM clock + max temp** from the continuous
   sampler — a headline t/s without them is void; (b) a row whose min SM clock is well below its
   mean (sustained sub-300 MHz samples >10% of the window) **is a throttled row and gets labelled

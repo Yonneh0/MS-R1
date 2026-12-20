@@ -41,7 +41,7 @@ Whether PRC1 + its firmware will train/power a **non-NVMe endpoint** at all, and
 - Web: en.wikipedia.org/wiki/USB4 (tunnel types + controller table); raw.githubusercontent.com/torvalds/linux/v6.6/drivers/thunderbolt/Kconfig + dir listing (usb4.c/nhi.c/usb4_port.c; no drivers/usb/usb4); cixtech.com/geren.
 - UNKNOWN / fetch failed: TB-AIC-without-BIOS community threads; JHL8150; ASM4242-on-ARM field reports; adt-link.com (DNS fail this session).
 
-## LANES BAR (operator acceptance, 2026-12-19)
+## LANES BAR (working acceptance, 2026-12-19; origin via lead-relay only — operator to confirm or replace)
 - Usable = sustained **≥ Gen3-x4 ≈ 3.5 GB/s**. V100 is **PCIe3-only**.
 - One-time 20.5 GB weight load: **x1 ≈ 20 s, x4 ≈ 5.5 s, x8 ≈ 2.6 s**. Expert-stream configs pay this per token.
 - TB-host-chip chains (TB3 tunnel **2.2–2.8 GB/s** measured community): **FAIL the bar for eGPU use** — documented as such, not hedged.

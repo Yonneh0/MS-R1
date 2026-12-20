@@ -36,8 +36,9 @@ path. Do not touch PMU/voltage features on this card family. `[SOURCE]`
 
 ## Asset protection — one card, no spare, no support path
 
-The card is a PCIe Tesla V100S 32 GB (`10de:1df0`), quoted by the operator at roughly **$1000** as
-of 2026-12-20. There is exactly one, no second unit, and no vendor support path for Volta — R580 is
+The card is a PCIe Tesla V100S 32 GB (`10de:1df0`), quoted at roughly **$1000** as of 2026-12-20
+(operator statement relayed by lead, commit `5a275bb`; no primary record — the operator does not
+write in this repo). There is exactly one, no second unit, and no vendor support path for Volta — R580 is
 the final branch for this silicon. A dead card ends the workstream, so these rules hold regardless of
 what a diagnostic suggests and are not lifted by a "safe" or "reversible" tool flag:
 

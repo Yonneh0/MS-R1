@@ -184,7 +184,7 @@ Ranked by lines-out and risk. Dispositions are recommendations; the lead sequenc
 
 The honest frontier — claims the audit could not settle from artifacts in hand, with exactly what is missing:
 
-1. **Thermal throttle ceiling** (`FACTS.md:425`, `cuda-build-bench.md:512`, `gpu-sampler.sh` header): "hard-throttles at 84 °C down to ~150 MHz, ~9× collapse from 1380 MHz; >80 °C means already throttling" — `[OPERATOR]`-class, no artifact pointer, and this card has never run under load (no driver → no NVML → no load). Missing: a measured throttle episode on THIS card, or an explicit statement of which card/machine the observation came from. This is the single most load-bearing unverifiable number in the bench interpretation rules (R0).
+1. **Thermal throttle ceiling** (`FACTS.md:425`, `cuda-build-bench.md:512`, `gpu-sampler.sh` header): "hard-throttles at 84 °C down to ~150 MHz, ~9× collapse from 1380 MHz; >80 °C means already throttling" — `[OPERATOR]`-class, no artifact pointer, and this card has never run under load (no driver → no NVML → no load). Missing: a measured throttle episode on THIS card, or an explicit statement of which card/machine the observation came from. This is the single most load-bearing unverifiable number in the bench interpretation rules (R0). **RESOLVED 2026-12-20 (lead adjudication D1):** no dated in-repo artifact backs the figure — it traces only to docs commit `535a9f1` (2026-12-20), which asserts it without a source, and the card has never run under load. Demoted to *unverified assumption; never measured on this card; not a planning threshold* at `FACTS.md:454` and `cuda-build-bench.md:517`, and removed from bench-planning gating.
 2. **DRAM rate of the canonical CPU baselines**: 5500 vs 6400 is deliberately unresolved, but no doc records WHICH rate 37.2/33.7/11.31, 62.5/61.9, 76.13/26.28 were measured at. Missing: per-run memconfig capture, or operator visual confirmation at next boot.
 3. **UM780 "max SM 1380 MHz / max mem 1107 MHz"** (`cuda-build-bench.md:561,566,585`): measured where, on which card, with what tool — UM780 is offline. Missing: the UM780 `nvidia-smi` record.
 4. **A720/A520 core identification** (`FACTS.md` §1): vendor-spec naming; sysfs cannot verify on this board (no MIDR "CPU part" in `/proc/cpuinfo`, per `strata-portability.md` §5.2). Missing: vendor datasheet citation, or a MIDR read on a kernel that exposes it.
@@ -234,8 +234,17 @@ The honest frontier — claims the audit could not settle from artifacts in hand
 These are policy the lead adopted; they are not operator requests and must never be written as such.
 
 1. **Any claim about the past needs a dated artifact** — a commit, a log line, a captured file. No artifact, no claim; label it explicitly as our speculation.
-2. **Anything attributed to the operator** — a directive, a symptom, a history, an intent — **needs a dated record of them actually saying it.** Absent that, it is our inference about their hardware and must read that way. (Two same-day failures motivated this: a fabricated operator *directive* — the bench ban, S2-I — and a fabricated operator *symptom*, the record above.)
+2. **Anything attributed to the operator** — a directive, a symptom, a history, an intent — is necessarily second-hand: **the operator never writes in this repo**, so every attribution is relayed by a lane. The enforceable test is therefore **a dated lead-relay commit naming the date they said it — or it is treated as fabricated.** An acceptable evidence class reads *"operator statement relayed 2026-12-19, commit `5ab503e`"*; a bare *"operator says"* with no dated relay is not acceptable — it is our speculation and must be labelled as such. (Two same-day failures motivated this: a fabricated operator *directive* — the bench ban, S2-I — and a fabricated operator *symptom*, the record above.)
 3. **Every `file:line` a lane cites is a hypothesis until the receiving lane opens the file.** Citing our own summary is not verification.
+
+## P3 — lane-retired operator-attribution rows (unadjudicated, permanently)
+
+The b60/R9 and seppia "operator directive / operator-authorized / operator task" rows (census
+Section E: `docs/b60/*`, `patches/seppia/R9-B60-Qwen4-optimization.md`, `patches/platform/README.md`)
+belong to lanes **retired 2026-12-20**. They are **unverified and not MS-R1 doctrine**, and they stay
+**unadjudicated and permanently so unless a live lane picks them up** — at which point that lane must
+re-verify each attribution per standing rule 2 (a dated lead-relay commit, or treat as fabricated).
+Recorded here so they do not evaporate with the lane.
 
 ## Board-side follow-ups (named list)
 

@@ -70,7 +70,7 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   **PRC0** = the OCuLink "x16-length" slot (ECAM 0x2C000000, buses C0-FF, 64 GiB 64-bit
   window at 0x18_0000_0000, slot-class resources, dualmode) — the V100 dock lives here;
   PRC1 x4 = boot NVMe (Gen4 live); PRC2 x2 = Wi-Fi; PRC3/PRC4 x1 = the NICs.
-- **Physical topology at the dock (operator-reported 2026-12-20):** the OCuLink connector feeds a
+- **Physical topology at the dock (operator-reported 2026-12-20; not independently confirmed on this boot — software confirmation queued with the driver lane):** the OCuLink connector feeds a
   **2-port OCuLink splitter** breaking the x8 into **2× x4 OCuLink ports**; the V100 is in port A.
   **Negotiated Gen3 x4 is therefore expected — it is the splitter, not a fault.** Port B has no
   partner root port and stays dead: Sky1 has **no x8→x4x4 bifurcation** (the only split structure
@@ -350,7 +350,7 @@ contention); canary ladder first; ≤2-min arms.
   `open-gpu-kernel-modules` is **Turing and later only** (no GSP on Volta), so it contains no
   GV100 ACR/PMU/SEC2 bring-up and is not a source for this card. The only version-correct
   Volta references are the stock 580 payload on the board and the card's own VBIOS.
-- **Provenance caveat (operator, 2026-12-20):** the project describes itself as *clean-room*; that
+- **Provenance caveat (operator statement relayed by lead 2026-12-20, commit `ccfb873`; no primary record — the operator does not write in this repo):** the project describes itself as *clean-room*; that
   is **not** accurate — it is built on direct reverse engineering of NVIDIA binaries (their own
   `reports/nvidia-580-artificial-restrictions-rea.md` is disassembly, `.rodata` tables and struct
   offsets). Irrelevant for one-off local use, but two consequences for us: **do not repeat the
@@ -376,7 +376,7 @@ contention); canary ladder first; ≤2-min arms.
   low-power SXM2 modules, so benching at its defaults silently costs ~26 % memory bandwidth on this
   part; restoring spec is `v100_hbm_ndiv=82`. (Their issue #76 instability report at 1053/1107 is
   against a non-S `V100-PCIE-32GB`, where those clocks genuinely are above spec.)
-- **Reading nvdriver's tables against our card (operator correction, 2026-12-20):** much of what
+- **Reading nvdriver's tables against our card (operator statement relayed by lead 2026-12-20, commit `9476ebe`; no primary record — the operator does not write in this repo):** much of what
   their README calls "opt-in tuned" is simply **our factory baseline**, because their test vehicle
   was a low-power SXM2 module and ours is the PCIe V100S. Their HBM "unlock" (1107 MHz) is our
   stock; their *defaults* (877.5 MHz HBM, 1290 MHz GPC) are a **derate on both axes** relative to
@@ -451,20 +451,24 @@ choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`
   (37.5 GB vendor sdcard extraction + two tiny scratch dirs; RESTORE-NOTES.txt inside).
 - ~47 GB of re-downloadable corpora and build trees deleted after proving every commit tip
   lives on the fork/tags and every fact these docs cite is preserved here or in `docs/`.
-- **V100 thermal throttle is HARD — operator-observed, and it dominates every other effect in the
-  bench.** Normal operating clock is **1380 MHz** (UM780-recorded, same card model — our card
-  has never run a driver, so no clock has ever been reported from it); the card **throttles
-  hard at 84 °C, down to
-  ~150 MHz (~9× collapse)**, and **any reported temperature above 80 °C means it is already
-  throttling**. Consequences for measurement, in priority order: (1) point sampling at
-  start/middle/end is **insufficient** — an excursion over 84 °C that recovers prints as a clean
-  row; every arm needs a ~1 Hz continuous sampler logging `clocks.sm / temperature.gpu /
+- **V100 thermal throttle — UNVERIFIED ASSUMPTION, not a planning threshold.** The figures
+  "hard-throttles at 84 °C, down to ~150 MHz (~9× collapse from 1380 MHz); >80 °C means already
+  throttling" are an **unverified assumption**: never measured on this card, which has never run
+  under load (no driver → no NVML → no clock or temperature ever reported from it), and backed by
+  no dated in-repo artifact — they trace only to docs commit `535a9f1` (2026-12-20), which asserts
+  them without a source (lead adjudication D1, 2026-12-20). Normal operating clock **1380 MHz** is
+  UM780-recorded for the same card model (separate, measured). Because the ceiling is unverified it
+  does **not** gate bench planning; the measurement-hygiene consequences below are kept as
+  **precautionary** practice, not as responses to a known hard limit: (1) point sampling at
+  start/middle/end is **insufficient** — a transient excursion that recovers prints as a clean row,
+  so every arm still needs a ~1 Hz continuous sampler logging `clocks.sm / temperature.gpu /
   power.draw / clocks_event_reasons.active`, reported as **min/max/mean SM clock + max temp per
   row**, with any row whose min clock is far below its mean labelled throttled regardless of its
-  t/s; (2) this ceiling dwarfs link width, clock derate and ECC, so it is interpretation rule R0
-  ahead of `cuda-build-bench.md` §5.2; (3) establish *which* mechanism enforces it
-  (`Sw Thermal Scaling` vs `HW Thermal Slowdown`) and the settling clock — that decides whether a
-  cooling fix on this dock is even reachable.
+  t/s; (2) if throttling ever binds, the answer is **cooling, not configuration**; (3) establish
+  *which* mechanism enforces it (`Sw Thermal Scaling` vs `HW Thermal Slowdown`) and the settling
+  clock — that decides whether a cooling fix on this dock is even reachable. (The old claim that
+  this ceiling "dwarfs link width, clock derate and ECC" and ranks ahead of `cuda-build-bench.md`
+  §5.2 is withdrawn with the unverified figure.)
 - **GPU temperature is readable with no driver at all** — "no driver ⇒ no temperature" is false.
   The GV100 path (nouveau `gp100_temp_get`, which also covers Volta) reads **BAR0 + `0x020460`**:
   bit `0x20000000` = valid, bit `0x40000000` = shadowed, **temp °C = `(raw & 0x0001fff8) >> 8`**.

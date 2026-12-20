@@ -77,6 +77,12 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 
 ## 3. Firmware / flashing (pointer — the authoritative file is separate)
 
+> **Authorization (2026-12-20, operator):** reboot / dock power-cycle / flash of the MS-R1 are
+> granted at agent discretion — this **supersedes the earlier "no reboots on agent initiative"
+> rule.** Spend it deliberately, not by default: prefer the zero-reboot experiment first, and any
+> flash still follows the discipline below in full (backup `-dump`, `-s <pkg> 7` only, never `-f`,
+> never `-force`, read-back verify, never a full image with public-tree BL1/BL2).
+
 - **Everything about flashing → `firmware/FLASH-HISTORY.md`** (event ledger E0–E15 with
   evidence classes, the ★ verified surgical `-s <pkg> 7` procedure, the `-mem` flow, failure
   taxonomy, poisoned-claims register, standing rules). Read before touching firmware. Raw
@@ -202,6 +208,16 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
 
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
 
+- **V100 cooling: the dock fan was found DISCONNECTED (2026-12-20), now restored.** Duration
+  unknown. This is a live confounder over the whole GPU campaign and must be stated with any
+  number we publish from this board. Two consequences we can now test rather than speculate about:
+  (a) it is a candidate root cause for the stage-8 ACR timeout (`0x65 = NV_ERR_TIMEOUT`,
+  deterministic across two parameter sets — which is exactly the signature of a *card-level
+  protection state*, so my "residual state" ranking was wrong to place it last), now testable with
+  a cold, cooled retry; (b) it offers a simpler explanation for the old **"M.2 disappears when the
+  V100 is present"** symptom — a fanless card loading the dock's 12 V rail points at **brown-out**,
+  not the M.2 slot or PCIe. Check whether M.2 survives with the V100 loaded and running now that
+  cooling works; if it does, a months-old loose end closes.
 - Card: **Tesla PG500-216 = 32 GB SXM2 HBM2 on a third-party PCIe adapter dock**, in the
   OCuLink slot (PRC0). Identity corrected twice mid-campaign (16 GB? → **32 GB, operator
   capacity correction CONFIRMED by PCI ID + BAR1 size**, commit ce7d7df/f2c403e).
@@ -283,11 +299,20 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   TB-chip chains 2.2–2.8 GB/s fail the ≥3.5 GB/s bar; M.2/PRC1 riser marginal-pass (weights
   resident only). `docs/v100/usb4-egpu.md`.
 - **Card stepping + BAR1 (measured 2026-12-20, `nvidia_rs` bring-up).** `10de:1df0` reports
-  **PCI rev `a1`**; nvdriver's GV100 identification constant is `PMC_BOOT_0 = 0x140000a1` (which
-  itself encodes `a1`), and their ACR path (`acr_load.rs` / `acr_image.rs` / `falcon_ls_start.rs`)
-  shows **no `chip_id`/`chip_rev`/boot_0 branching** — so any revision sensitivity lives in
-  *firmware content*, not in image selection. Our actual `PMC_BOOT_0` has never been logged; capture
-  it on the next `bringup=0` load. **`enable_resizable_bar=0` costs nothing on this card:** BAR1
+  **PCI rev `a1`**. Read directly off BAR0: **`PMC_BOOT_0 = 0x140000a1` — an EXACT match to
+  nvdriver's GV100 identification constant** (and the `a1` suffix is chip-type identity, shared by
+  GB203/GB206, **not** a stepping field), and **`PMC_BOOT_42 = 0x140a1000` → stepping A1.0**
+  (arch `0x140` GV100, impl 0, major `0xa`, minor 1) — first time this card's stepping has been
+  recorded anywhere. Conclusion: **stage 8 is not an identification failure**, and since their ACR
+  path (`acr_load.rs` / `acr_image.rs` / `falcon_ls_start.rs`) shows **no chip/revision branching**
+  while the firmware pack format carries **no chip-id, revision or instance field at all** (85
+  records keyed only by descriptor/bundle/tag address), the only remaining variant question is
+  whether the **ACR image content** is correct for an A1.0 GV100 — matching their own bootstrap
+  concession that the main ACR load image's "compatibility is NOT established". Independent
+  corroboration of the V100S clock correction from upstream's own parameter text:
+  `v100_hbm_ndiv` "default 0=stock 877.5 MHz safe across all silicon bins; **opt-in 82=1107 MHz
+  V100S** +26 %" — they label 1107 the **V100S** value, which is what our `1df0` is.
+  **`enable_resizable_bar=0` costs nothing on this card:** BAR1
   stayed **32 G @ `0x18_0000_0000`** identical before and after the rebar=0 run, so the
   second-V100 window arithmetic is unaffected by the #160 parameter pair. Open caveat: cannot yet
   distinguish "32 G is native" from "an earlier rebar=1 probe set it and it persists" — settle with

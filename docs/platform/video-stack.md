@@ -121,6 +121,58 @@ warm ⇒ not warm-plug sequencing ⇒ deeper (PHY/firmware); EDID reads but
 correctly; that needs `cix-usbdp-phy` tracepoints or a PD analyzer. Flagged as
 follow-up if EQ fails despite observed mux toggles.
 
+### Pre-registered negative: if cold-attach ALSO fails `chanel_eq_ok`
+
+Decided before any run (lead instruction, 2026-12-20):
+
+- **Meaning:** warm-plug sequencing is not the cause. The failure is in the cold path
+  too, which excludes "plug-in-time EQ race" as the sole explanation and moves the
+  search to deterministic causes.
+- **Surviving hypotheses:** H3 (cable/connector signal integrity — a degraded cable
+  fails cold AND warm) and the PD-latch gap (DP bit never set by the mux path →
+  `usbdp_set_dpphy_status` latch never written → DPTX never sees HPD → EQ/training
+  never runs or never succeeds; unobservable from Linux per R1.md constraints).
+  H2-broad (deterministic link-training failure, not warm-specific) also survives.
+- **Discriminating step:** variant B (known-good DP alt-mode cable), cold boot. EQ
+  passes with the known-good cable → H3 confirmed, board PHY/connector exonerated. EQ
+  still fails with the known-good cable cold → H3 excluded; PD-latch gap and
+  deterministic training failure remain; next instrument is `cix-usbdp-phy` tracepoints
+  or a PD analyzer (out of scope for this experiment).
+- **Anti-pattern rule:** one cold trial per cable/configuration, record the EQ lines,
+  move to the discriminating variant. Do NOT repeat the same configuration expecting a
+  different result; a second identical failure adds no information beyond the first.
+
+### Operator run sheet (one handoff; reboots batch behind the operator's power cycle)
+
+Hard rules for the operator: **never `rmmod linlon_dp`** (pstore-proven oops → DST forced
+reboot, §2); `grub-reboot 2` is one-shot and never edits the default entry; the monitor
+stays attached through every step; serial `ttyAMA0` is the safety line if video dies.
+
+1. [Operator] Attach the monitor to the Type-C port (card3/DP-3) with the CURRENT cable;
+   note/photograph the cable label (variant A).
+2. [Operator] Power off the board, wait 10 s, power on. The board cold-boots with the
+   monitor attached — this is the cold-attach trial. (Every reboot in this experiment
+   happens only behind an operator power cycle.)
+3. [Operator] Watch the screen during POST/GRUB: note whether BIOS paints Type-C at all
+   (answers the firmware-regression open question for free).
+4. [Agent, over SSH if the network is up; else operator reads from console] Capture:
+   `dmesg` HPD + `chanel_eq_ok[*]` + `trilin_dp_get_link_status` lines;
+   `/sys/class/drm/card3-DP-3/{status,enabled,edid}`; connector `link-status` property.
+5. [Operator] Unplug/replug the cable 3×, ~15 s apart. [Agent] Capture the same EQ lines
+   per replug (warm trials).
+6. [Agent] Compare cold vs warm EQ lines against the pre-registered positive/negative
+   above; state which hypothesis the pattern supports.
+7. [Operator, only if step 6 points at H3 or is ambiguous] Swap to the known-good DP
+   alt-mode cable (variant B); repeat steps 2–6 once.
+8. [Agent, gated on link trained + lead green-light] `grub-reboot 2` (one-shot) →
+   [Operator] power-cycle → verify `/sys/module/linlon_dp/parameters/enable_fb`=1,
+   `/proc/fb` gains a linlon fb, fbcon visible on the Type-C monitor (R3) → [Agent]
+   `modetest` paint on card3 (R4).
+
+Sizing: steps 1–6 are the handoff; 7 is conditional; 8 is gated behind a trained link and
+the lead's window. Nothing in this sheet requires more than one power cycle per
+configuration.
+
 ## OPERATOR CONSTRAINT + BOUNCE CHECKLIST v3 (2026-12-19, GRUB-native; supersedes v1/v2)
 Console is status/monitoring only: **pin 1920×1080**; no 2560/4K framebuffer memory reservation. **NEVER `rmmod linlon_dp`** (pstore-oops-dec18.txt = proof).
 **RETRADED (see docs/llama-cpp/corrections-2026-12-19.md H1/H2):** "no GRUB / initramfs carries linlon_dp / update-initramfs needed / efibootmgr clone+bootnext". All false: boot policy is the ESP text file `GRUB.CFG`; the ESP-carried initrd contains NO display modules (video-mine's own state table said "initramfs clean" — correct); `/etc/modprobe.d` applies normally; the stray rootfs initrd copy grepped earlier is not what boots. Stale `/etc/modprobe.d/linlon-fb.conf` removed from board 2026-12-19.

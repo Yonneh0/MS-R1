@@ -225,7 +225,8 @@ contention); canary ladder first; ≤2-min arms.
 ## 7. Video / display (mostly: don't)
 
 - `rmmod linlon_dp` = **guaranteed oops** (`__clk_put` double-put in remove) → forced reboot
-  (pstore-proven 2026-12-18 20:24 CST). NEVER.
+  (pstore-proven 2026-12-18 20:24 CST = 12:24 UTC; the same event is dual-anchored in
+  forensics/dec18-ramoops.md:36). NEVER.
 - Video was "never enabled, not disabled": `enable_fb=N` default; warm-plug Type-C EQ fails
   (`chanel_eq_ok[0]`); BIOS HDMI-only. Safe path to try framebuffer: GRUB entry 2
   (`linlon_dp.enable_fb=1`) via one-shot `grub-reboot 2`. ESP GRUB.CFG default=1; recovery

@@ -9,12 +9,12 @@ Video was **never disabled by config — it was never enabled**, and the only wa
 ## 1. TIMELINE RECONSTRUCTION
 **bash_history is NOT the goldmine for video** — neither `/root/.bash_history` (85 ln) nor `/home/yonneh/.bash_history` (230 ln) contains ANY `modprobe/rmmod/linlon/trilin/mali/drm/fbcon/nomodeset/edid/enable_fb/blacklist/7.3` command (probe6 P6A; only `apt install htop/nvtop/git`, `apt upgrade`). The fumbling left **no shell trace**; artifacts live in pstore + dpkg.log + file mtimes + systemd symlinks:
 - **≤2026-09-23** earliest retained journal boot (`mini-localhost`).
-- **2026-12-16 12:06** boots resume; `linlondp enable fb is 0` already present (P5E) → enable_fb=N predates the repair.
-- **2026-12-17 15:09** `gdm.service`→`/dev/null` (masked); **17:14** `display-manager.service`→`gdm3.service` symlink + `Xsession.d` touched (P6D) — display-manager fumbling.
-- **2026-12-17 18:11→22:50** 7.3.9 saga (dpkg.log, P6C): `linux-modules-7.3.9+deb14` not-installed; `linux-image-7.3.9-cix-build-mainline73` installed→**purged the same second** (the "0-byte initrd" break, README.md:63); `linux-image-7.3.9-cix-r1`+headers **installed 22:48–22:50, still `ii`** — but **no /boot image, no /lib/modules** (S3): orphaned packages.
+- **2026-12-16 12:06** (offset unknown; board was UTC+8 until 2026-12-20) boots resume; `linlondp enable fb is 0` already present (P5E) → enable_fb=N predates the repair.
+- **2026-12-17 15:09** (offset unknown; board was UTC+8 until 2026-12-20) `gdm.service`→`/dev/null` (masked); **17:14** `display-manager.service`→`gdm3.service` symlink + `Xsession.d` touched (P6D) — display-manager fumbling.
+- **2026-12-17 18:11→22:50** (offset unknown; board was UTC+8 until 2026-12-20) 7.3.9 saga (dpkg.log, P6C): `linux-modules-7.3.9+deb14` not-installed; `linux-image-7.3.9-cix-build-mainline73` installed→**purged the same second** (the "0-byte initrd" break, README.md:63); `linux-image-7.3.9-cix-r1`+headers **installed 22:48–22:50, still `ii`** — but **no /boot image, no /lib/modules** (S3): orphaned packages.
 - **2026-12-18** recovery: `fstab.bak-20261218-141854`, `initrd.img` rebuilt 14:17, `power.conf`/`r1-power.sh`/`cix-fan-policy.sh` `.bak-20261218-192933` (P2G/P3F) — **power/fan/fstab only, NOT video**.
 - **2026-12-18 20:24 CST** (`[2026:12:18 12:24:42]`) **`rmmod linlon_dp` → kernel oops → CIX DST forced reboot** (pstore, §2). ← the "enabling video crashed the board" event.
-- **2026-12-19** EFI toolkit refreshed 17:14–17:26 (`/boot/efi/EFI/UPD`); clean reboot 17:30; current boot 17:33. Hostname `mini-localhost`→`R1` at Dec17 14:58.
+- **2026-12-19** EFI toolkit refreshed 17:14–17:26 (offset unknown; board was UTC+8 until 2026-12-20) (`/boot/efi/EFI/UPD`); clean reboot 17:30; current boot 17:33. Hostname `mini-localhost`→`R1` at Dec17 14:58.
 - **2026-12-19 ~20:56 CST (live, during audit)** Prechen plugged: DP-3 HPD Unplugged→Plugged then **link-EQ failure** (§4).
 
 ## 2. CRASH SIGNATURE — FOUND (verbatim, pstore)

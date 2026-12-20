@@ -173,9 +173,11 @@ probe, and that platform data is source we hold or can fetch)*:
    has **no x8→x4x4 bifurcation** (§4a, §4c above — the only split structure is the x211 macro,
    already consumed by Wi-Fi + 2 NICs). So a second GPU cannot come from the splitter's second
    port; the candidate path is a **different root complex** (PRC1 = the M.2 x4, its own PHY and
-   its own reset — `docs/firmware/firmware-menu-diff.md` §4b), subject to the separately-observed
-   "M.2 disappears with the V100 present" symptom and to the obvious power question (two 250 W
-   cards on a board whose slot rails the firmware does not manage).
+   its own reset — `docs/firmware/firmware-menu-diff.md` §4b), subject to the obvious power
+   question (two 250 W cards on a board whose slot rails the firmware does not manage). (The
+   "M.2 disappears with the V100 present" symptom once attached here was **ours** — a boot failure
+   from our own 2026-12-19 bifurcation/lane experiments, misrecorded as a pre-existing
+   operator-reported condition; retracted 2026-12-20, see FACTS §8.)
 
 If the goal is "more NVMe on R1": not possible via bifurcation. The only lever the
 hardware offers is replacing the Wi-Fi card's slot usage (x2 RC) — but that slot is

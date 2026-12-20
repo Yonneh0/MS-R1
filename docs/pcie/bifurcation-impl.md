@@ -79,8 +79,12 @@ A monolithic x4 link on its own PHY, already proven on this board (the boot NVMe
 Needs: an M.2→OCuLink adapter, plus ACPI plumbing — `_STA` gating, **bus range** (precedent: Q3
 patch **0006** `fix PCIe X4 bus range`), and the MMIO window arithmetic in §5 (this is the path
 that most likely needs a real firmware change, and patch 0006 + 0010 are the templates).
-Gate: the unresolved **"M.2 disappears when the V100 is present"** symptom (`firmware-menu-diff.md
-§4e` — power/inrush suspect) must be understood *before* a second card shares the board.
+Gate (re-grounded 2026-12-20): the symptom this path was once gated on — **"M.2 disappears when
+the V100 is present"** — was **ours** (a boot failure from our own 2026-12-19 bifurcation/lane
+experiments, misrecorded as pre-existing and operator-reported; retracted, see FACTS §8), so that
+gate is **withdrawn**. What remains a real pre-condition for a second card sharing the board: the
+2×250 W power question — the slot rails are firmware-unmanaged (`firmware-menu-diff.md` §4d/§4e),
+so rail sharing/inrush between dock and M.2 must be understood before a second card is added.
 
 **B. Patch `PX8P` to partition 4+4 — the actual "fix the BIOS" goal. Assessment after reading the
 2026Q3 tree: hardware-side authoring is the wall, and it is partly closed.** The ACPI side is

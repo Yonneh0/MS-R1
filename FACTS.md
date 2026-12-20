@@ -75,8 +75,10 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   **Negotiated Gen3 x4 is therefore expected — it is the splitter, not a fault.** Port B has no
   partner root port and stays dead: Sky1 has **no x8→x4x4 bifurcation** (the only split structure
   is the x211 macro, already consumed by Wi-Fi + 2 NICs). A 2nd GPU has to come from a *different*
-  RC — PRC1 (the M.2 x4, own PHY + own reset) is the only x4 candidate, with the separately
-  observed "M.2 drops when the V100 is present" symptom and the 2×250 W power question attached.
+  RC — PRC1 (the M.2 x4, own PHY + own reset) is the only x4 candidate, with the 2×250 W power
+  question attached. (The "M.2 drops when the V100 is present" symptom once cited here was
+  **ours** — a boot failure from our own 2026-12-19 bifurcation/lane experiments, misrecorded as a
+  pre-existing operator-reported condition; retracted 2026-12-20, see §8 retraction entry.)
 - **Width: firmware says 8, silicon says 4.** Live DSDT `Device (PRC0)` = `Name (NUML, 0x08)`
   (`/root/acpi/DSDT-q3-live-20261220.dsl:5986`, `_INI` overwrites `NUML = Local1` at :6017 from the
   setup width byte), yet the controller's own capability register reads `LnkCap: Speed 16GT/s,
@@ -237,9 +239,10 @@ contention); canary ladder first; ≤2-min arms.
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
 
 - **V100 cooling: the card has NEVER had a working fan until 2026-12-20.** The connector was
-  unplugged for the whole time the card has been attached to MS-R1 — the entire ~1-hour campaign —
-  and it is fixed only now. So this is the card's **first genuinely cooled bring-up**, which cuts
-  two ways:
+  unplugged for the whole time the card has been attached to MS-R1 — the attached span is not
+  recorded in this repo (the "~1-hour campaign" figure that stood here was ambiguous and is
+  struck, audit S3-O) — and it is fixed only now. So this is the card's **first genuinely cooled
+  bring-up**, which cuts two ways:
   - **Historical de-risk (major):** every pre-driver result — Q3 UEFI enumerating `c1:00.0`, the
     64 G window, BAR1 32 G, link training at Gen3 x4 — involved a card that was **power-on but
     compute-idle**, which is thermally trivial for a passive board. None of that work needs
@@ -251,9 +254,11 @@ contention); canary ladder first; ≤2-min arms.
     thermally-compromised boot path better than a variant defect, and the just-completed cold cycle
     plus restored fan is the first opportunity to test a healthy card. If stage 8 passes now,
     **thermal state, not upstream code, is the finding.**
-  - **Still worth one check:** with cooling restored, does the old **"M.2 disappears when the V100
-    is present"** symptom still occur? A fanless card on the dock's 12 V rail is a brown-out
-    candidate for that symptom, and if it has cleared, a months-old loose end closes for free.
+  - **Still worth one check:** with cooling restored and the current (post-Q3, post-blacklist)
+    configuration in place, does the **card-present boot failure** recur? That failure was ours —
+    PCIe bifurcation/lane-training misconfiguration during our own 2026-12-19 experiments, later
+    misrecorded as a pre-existing "M.2 disappears" symptom (retracted 2026-12-20, §8 below). A
+    fanless card on the dock's 12 V rail remains a real brown-out candidate if it recurs.
   - **Standing rule:** every GPU number from this board carries a cooling-confidence line and a
     temperature trace.
 - **Stage-8 root cause: thermal is DEAD. The SEC2 falcon "never starts."** Four identical
@@ -286,18 +291,31 @@ contention); canary ladder first; ≤2-min arms.
   archive and matched against the package `md5sums` (§6) — reachable only by explicit `insmod`, which is
   the path the iGPU work uses deliberately and in a posted window. Only residual risk: a deliberate `dpkg`
   reinstall could restore the `.ko` in-tree (modprobe.d blocks `modprobe`, not a postinst).
-- **M.2 baseline healthy under the current config:** Kingston NVMe present at `91:00.0` /
-  `/dev/nvme0` with the V100 installed and idle and the fan connected — the "M.2 disappears with
-  the V100 present" symptom does **not** reproduce at idle. The decisive recheck is **under GPU
-  load**, which we cannot do until stage 8 passes.
+- **M.2 baseline healthy under the current config:** with the V100 installed and idle and the fan
+  connected, the Kingston NVMe is present at `91:00.0` / `/dev/nvme0` — the "M.2 disappears with
+  the V100 present" claim (which was **ours**, misrecorded as an observed symptom: §8 retraction)
+  does not reproduce; no M.2 failure was ever measured. An **under-GPU-load** recheck remains open
+  until stage 8 passes, as a load-robustness measurement, not a symptom recheck.
 - Card: **Tesla PG500-216 = PCIe Tesla V100S 32 GB** (`10de:1df0`) in a **Minisforum OCuLink dock**
   on the board's OCuLink slot (PRC0). **It is a PCIe card; there is no SXM2 module here and there
   never has been.** Older notes in this repo call it an SXM2 module on an adapter carrier — that was
   pre-PCI-ID guesswork, corrected wherever it still appears. Capacity corrected once
   mid-campaign (16 GB? → **32 GB**, CONFIRMED by PCI ID + BAR1 size, commit ce7d7df/f2c403e).
-- Months-long "pre-OS hang with card present" mystery: never definitively proven; the mined
+- **RETRACTION (2026-12-20) — the "pre-existing blocker" was ours.** This file and several docs
+  claimed a pre-existing, operator-reported "pre-OS hang with card present" plus an "M.2 disappears
+  when the V100 is present" symptom, with a "months"-long duration. The record shows none of it was
+  pre-existing: "pre-OS hang" first appears 2026-12-19 06:23 (`88f8e12` — within this repo's first
+  hour, in the same commit as the since-retracted SKU-gating theory); "M.2 disappears" first appears
+  12-19 13:48 / 14:23 (`2363bf7` / `24a5690`, "V100 blockers mine"); the boot failures trace to our
+  own PCIe bifurcation/lane-training misconfiguration during 2026-12-19 experiments. The operator
+  reports no such prior symptom and never reported one. The "months" duration was invented by our
+  own consolidation commit `8b5e1fb` (12-20 03:31), ~21 h after the story existed. Corrected form,
+  wherever a premise was needed: *boot failure with a card present during our own 2026-12-19
+  bifurcation/lane-training experiments; at the time mis-recorded as a pre-existing condition
+  (corrected 2026-12-20)*. This entry is the single retraction; sites that cited the premise point
+  here. The mined
   blocker classes are retired — `docs/v100/blockers-mine.md` keeps only the dock/link facts that
-  survived. **Resolution 2026-12-19: Q3 firmware trains the
+  survived. **Resolution that stands (real):** 2026-12-19 Q3 firmware trains the
   link (fixes the two allocator blockers: 16G BAR resize + legacy I/O) + `mali_kbase`
   blacklist kills the crash loop → `c1:00.0 GV100GL [Tesla PG500-216]` enumerated exactly
   where predicted (PRC0 buses C0-FF).** Two predicted mechanisms confirmed on hardware.
@@ -357,8 +375,7 @@ contention); canary ladder first; ≤2-min arms.
   `v100_hbm_ndiv=0` = **877.5 MHz (~900 GB/s)** as a family-wide safety default aimed at the
   low-power SXM2 modules, so benching at its defaults silently costs ~26 % memory bandwidth on this
   part; restoring spec is `v100_hbm_ndiv=82`. (Their issue #76 instability report at 1053/1107 is
-  against a non-S `V100-PCIE-32GB`, where those clocks genuinely are above spec — see
-  `hardware/UM780.md`.)
+  against a non-S `V100-PCIE-32GB`, where those clocks genuinely are above spec.)
 - **Reading nvdriver's tables against our card (operator correction, 2026-12-20):** much of what
   their README calls "opt-in tuned" is simply **our factory baseline**, because their test vehicle
   was a low-power SXM2 module and ours is the PCIe V100S. Their HBM "unlock" (1107 MHz) is our

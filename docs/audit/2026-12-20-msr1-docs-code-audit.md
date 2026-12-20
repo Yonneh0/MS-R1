@@ -27,6 +27,7 @@ Independent audit. Findings are stated as current conditions with `file:line`; f
 
 **S2-A. `README.md:9` — "State NOW (last contact 2026-12-19 ~14:1x EST)" is stale** vs `FACTS.md` (2026-12-20 ~04:3x) and everything since (Q3 boot loop, Mali consolidation, E3 runs). §0 makes README the index + status file; the status row must be refreshed.
 
+**STRIKE WITHDRAWN — the strike claimed README:75 was reworded to the current bring-up state; that edit was never applied (the patch was rejected before landing, and the lead then dropped S2-B as already-fixed). Verified after the drop, at HEAD a4b1536 with a clean working tree: README:75 still contains "**Next:** 580.x driver" (grep + line read). The finding is therefore OPEN, not fixed. The contradiction between the drop instruction and the file state is reported to the lead; no README edit is made pending their decision.**
 **S2-B. `README.md:75` — "**Next:** 580.x driver" is superseded** (stock 580 is structurally dead on this board; nvdriver is the path; the project is deep in stage-8 bring-up), and "Pre-OS-hang era (blockers mine, Q3 playbook) documents the hunt" no longer resolves: `blockers-mine.md` is now 17 lines of surviving facts, the hunt log retired to git history.
 
 **S2-C. `docs/v100/volta-capability.md:31,40-41` — "weights ~20.5 GB per docs/llama-cpp/qwen4-gate.md" contradicts both the cited source and the artifact.** `qwen4-gate.md:4` says ~32 GB staged; the GGUF is 32,036,540,704 B / 2 shards (`cuda-build-bench.md` §4.6; `gap-analysis.md:9`: 29.83 GiB). `cuda-build-bench.md` §4.7 concludes full offload does NOT fit (~0 headroom); `volta-capability.md:40` concludes full offload is "the play". Same question, opposite conclusions. Also `:43` "Gen3 x8 ≈ 7.9 GB/s" vs the measured Gen3 x4 (~3.9 GB/s). *Fix:* reconcile to the GGUF-parsed sizes; the fit verdict belongs to `cuda-build-bench.md` §4.7.
@@ -53,6 +54,7 @@ Independent audit. Findings are stated as current conditions with `file:line`; f
 **STRIKE — fixed in `0c3e7d6` (A6); line-checked: gap-analysis both lines rewritten (6400 achieved 2026-12-19, rolled back same day, 5500 stock, re-apply pending); the related missing DRAM-rate caveat added to the FACTS §5 baseline, gap-analysis, and cuda-build-bench §5.1/§5.1b.**
 **S2-K. `docs/llama-cpp/gap-analysis.md:15,40` — "our board: 6400 @ 49 °C peak … 6400@49°C remains the right configuration" is stale** vs `FACTS.md` §4 / `firmware/MEM-6400.md` (5500 stock; 6400 rolled back same day; re-apply pending operator go). Relatedly, the canonical CPU baselines (37.2/33.7/11.31; 62.5/61.9; 76.13/26.28) never record WHICH DRAM rate they were measured at, with 5500-vs-6400 deliberately unresolved. `cuda-build-bench.md` §5.1's standing caveat covers its own table; FACTS §5's canonical numbers should carry the same caveat or a per-run rate record.
 
+**STRIKE PENDING — the intended fix (removing the dangling `hardware/UM780.md` pointer from the issue-#76 sentence, letting the claim stand on their issue #76 alone) was drafted but NOT applied: the patch carrying it was rejected before landing, and FACTS:360 still carries the pointer as of this commit. Strike to be confirmed once the pointer is actually removed.**
 **S2-L. `FACTS.md:351` — pointer "see `hardware/UM780.md`" (issue-#76 / non-S-V100-PCIE-32GB context) does not resolve.** No `hardware/` dir in this repo; the fleet doc at `C:\Projects\docs\hardware\UM780.md` does not contain the claimed content. Either cite the real source or drop the pointer.
 
 **PARTIAL STRIKE (doc side) — fixed in `0c3e7d6` (A5); line-checked: §5.1 now "7 commits", §5.2 rewritten as five distinct cpu_capacity values / 8-core big band (four frequency points) + 4-core little tier. The fork-side `common.cpp:231-233` comment fix is claimed in the commit message (`249fd1f82`) but is NOT verifiable from this repo — that sub-item stays open until checked at the line in the fork.**
@@ -100,6 +102,7 @@ Independent audit. Findings are stated as current conditions with `file:line`; f
 
 **S3-N. `docs/v100/driver-adapt.md` (index) — `.ko` md5 history lags the board.** Index lists `72785069…` (three-beat), `4979ab65…` (start-write probe), `3db45981…` ("current source"); the module on the board at audit time was `8f6d0657…`. Expected while the lane iterates, but the doc should say which md5 is current or stop claiming one. See also the const-gate finding below.
 
+**STRIKE PARTIAL — the "months" framing at FACTS:299-301 is gone (replaced by the §8 retraction entry: the condition was ours, the duration was invented by `8b5e1fb`, the operator never reported it). STILL OPEN: FACTS:240 "~1-hour campaign" is NOT struck — the patch carrying that fix was rejected before landing and the figure stands. The attached span remains unrecorded. No re-anchoring to any duration figure.**
 **S3-O. `FACTS.md:233` — "the entire ~1-hour campaign"** is ambiguous (total attached time across sessions vs the current cooled-bring-up session); the card was present for "months" of pre-OS hangs per the same section. One clarifying clause.
 
 **S3-P. `docs/v100/arm64-nvidia-bringup.md` §4 item 7 — "5,923 reads of `0x87100` until the CPU halts"** does not reproduce exactly from the artifact: whole-file count is 5,925 `R 087100` lines + 1 `W 087100` (5,926 accesses). The retired `driver-adapt` §3.33 said "5,926 reads" (mislabeling accesses as reads). The current figure is plausibly segment-62-scoped; state the counting method (reads within segment 62) so it is reproducible. *Provisional: segment-scoped count not re-derived without parsing `reports/original-trace-b3-segment-map.json`; re-verify after board power-on.*
@@ -231,3 +234,10 @@ on its own; both are opportunistic-capture items for whenever someone is on the 
    (moved aside during the 2026-12-20 build-env repair). Capture
    `md5sum .../conf.x86-64.bak` opportunistically and add it to defect 5. Nice-to-have; do
    NOT arrange a board window for it.
+3. **~~The M.2-symptom duration is an open question for the operator~~ → RESOLVED by retraction
+   (2026-12-20).** It is not an open question: the operator never reported the symptom, and the
+   "months" duration was invented by our own consolidation commit (`8b5e1fb`, 12-20 03:31) — see
+   the FACTS §8 retraction entry. The board experiment formerly attached here ("does the M.2 still
+   disappear") is withdrawn with the phantom symptom. What remains legitimate — and is named, not
+   run — is the recurrence check in FACTS §8 ("Still worth one check": does the card-present boot
+   failure recur under the current configuration), batchable into a future board window.

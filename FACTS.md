@@ -395,7 +395,11 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
 bios#7 A720 voltage margins, #70 panthor PM stray DMA, AER storm PR#103 (LTSSM latch
 unmasked), #106 NVMe handoff, NIC link loss after warm reboot, CPPC AE_NOT_FOUND (governors
 decorative), no vendor BIOS updates coming. The two **board-safety** items: kbase crash class
-(§6) and `rmmod linlon_dp` (§7) — plus the entire flashing doctrine (§3 pointer).
+(§6) and `rmmod linlon_dp` (§7) — plus the entire flashing doctrine (§3 pointer). OpenCL note: the
+vendor `libOpenCL` that `ld.so.conf` puts on the default path **segfaults** when `mali_kbase` is
+absent (which is our deliberate posture), taking `clinfo`/`clpeak` with it — run them with
+`LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`; board has **0** OpenCL platforms today
+(`docs/platform/opencl-mali-on-the-r1.md`).
 
 ## 11. Provenance & what happened to the old files
 

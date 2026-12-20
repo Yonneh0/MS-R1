@@ -132,6 +132,9 @@ pre/post NVML captures. Checks, named on failure, non-zero exit:
 - **CHECK-4** (wrapper): uncorrectable-ECC count (volatile+aggregate sum) must not increase
   across the gate run; `PAGE_RETIREMENT` / `ROW_REMAPPER` captured pre/post (ROW_REMAPPER is
   expected "not supported" on Volta — handled, not a failure).
+- **CHECK-5** (wrapper, lead addition): `LnkSta` captured before AND after the gate; any change
+  (retrain to Gen2 / width drop mid-run) fails the gate with both readings — a link that moved
+  during the run would otherwise surface later as an unexplained throughput gap.
 - Gate output prints live clocks + temp pre/post → doubles as the baseline row (R0/R1 satisfied
   by the gate itself).
 - **Lead directive honored:** no register-level (BAR0) temperature path will be built — it only
@@ -193,6 +196,11 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
 | tg32   | **62.51 ± 0.23** |
 | tg128  | **61.88 ± 0.11** |
 
+> **STANDING CAVEAT — memory speed unconfirmed (SMBIOS 6400 vs recorded 5500).** Every CPU-side
+> number in this table (and any future CPU control) is being compared against a DRAM rate we have
+> not independently proven. See "Open discrepancy" below; do not treat CPU↔CPU deltas across
+> sessions as meaningful until the rate is confirmed.
+
 - tg ≈ 62 t/s cross-validates the established ladder (gap-analysis m1-plain = 59.2 t/s, same
   order, different build/protocol). NOTE: the "12–19 t/s CPU baseline" quoted in the task brief /
   volta-capability.md does NOT match this model — those figures belong to the 35B-class workload
@@ -207,15 +215,24 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
   pp2048 **77.17 ± 0.09**, tg32 **62.17 ± 0.13**, tg128 **61.76 ± 0.05** — all within noise of the
   pre-reboot table (pp2048's pre-reboot ±4.31 was measurement scatter; post-reboot is the tighter
   value). CPU truth confirmed unchanged across the reboot.
-- **Memory-speed discrepancy flagged (not resolved by me):** `dmidecode -t 17` reports
-  *Configured Memory Speed: 6400 MT/s*, while FACTS §4 records the 6400 profile as side-erased by
-  the `-f` event with the board running **5500 stock**, and the lead's standing statement is
-  "5500, not 6400". Measurement cannot arbitrate: STREAM is fabric-wall-bound (~44 GB/s at both
-  rates per FACTS §4), and the authoritative value lives in the CDCB memconfig (firmware domain —
-  off-limits to me). Most likely SMBIOS is stale/design-value (common on this class of board), but
-  if 6400 was in fact re-applied at some point, FACTS is out of date — surfaced to lead, evidence
-  above. The CPU numbers being identical pre/post reboot shows whatever the rate is, it did not
-  change across the reboot.
+- **Memory-speed discrepancy — OPEN, recorded not resolved** (lead directive: read-only
+  investigation only; no flash tooling, no memconfig dump, no reboot to chase it; resolution is
+  the operator's/lead's call at the next boot opportunity):
+  - `dmidecode -t 17`, full picture: **every bank reports `Speed: 6400 MT/s` AND
+    `Configured Memory Speed: 6400 MT/s`** (4×16 GB entries, "Top - on board").
+  - `dmidecode -t 16`: Maximum Capacity 64 GB; "Error Correction Type: Single-bit ECC" —
+    **contradicts the known hardware** (FACTS: LPDDR5, no ECC), i.e. this platform's SMBIOS
+    carries boilerplate it does not verify.
+  - Boot dmesg: **no DDR/training-rate line exists** to consult.
+  - Measurement cannot arbitrate: STREAM is fabric-wall-bound (~44 GB/s at both rates, FACTS §4).
+  - Reading A: SE writes both fields from the CDCB memconfig → 6400 is still applied → **FACTS
+    §4 is stale** (per the lead's decision framework, all-banks Max+Configured 6400 is meaningful
+    evidence for this reading). Reading B: SE writes design/derated values regardless of the
+    trained rate → board runs 5500 stock and SMBIOS simply never reflects training (supported by
+    the type-16 ECC boilerplate). **Undecidable from inside the OS** — the authoritative object
+    (CDCB memconfig) is firmware-domain and off-limits to this lane.
+  - Consequence: the STANDING CAVEAT above applies to every CPU-side number here. The lead will
+    ask the operator to confirm visually at the next boot; if the record changes, it changes there.
 
 ### 5.2 CUDA cuda:0 results — TABLE SKELETON + INTERPRETATION RULES (fill on run)
 

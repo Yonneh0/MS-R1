@@ -234,6 +234,30 @@ small-transfer latency shaping. If the baseline already sits at ~85-90% of 3.938
 sizes, the honest finding is "the link is at its protocol ceiling; remaining loss is TLP
 overhead, not configuration."
 
+**Lead follow-up (post-dump), all three incorporated:**
+1. **Negative control confirmed worth running** (`mps128-control`): even though it can only
+   make things worse, it converts "we measured X% of ceiling" into "payload size is worth N%
+   here, and we are already capturing it" — the ceiling claim becomes evidenced, not asserted.
+2. **RO arm reframed:** with the bit already set in config space, the interesting delta is the
+   driver's `=0` setting; if `=1`/`=2` prove config-space no-ops, say so plainly — the
+   parameter is then decorative on this host, which saves a cycle. (Reload = Lane A's op;
+   sequencing owned by lead.)
+3. **Model-load wall-clock added as a first-class metric** (`/root/b60/load-probe.sh`): with
+   32 GB HBM the link carries the model in ONCE and then mostly idles — load time, not
+   steady-state GB/s, is the number a user feels. Harness measures reported `load time =`
+   (`-lv 1`) + wall + derived effective rate (file size / load time, compare vs ~3.4 GB/s)
+   for MiniCPM5-1B and -2B Q4_K_M across load modes (auto/mmap/mmap+mlock/dio/none), warmup
+   run absorbs first-client driver-init, persistence-mode state recorded. Lead's pinned-
+   staging/concurrent-chunk idea maps onto llama.cpp's internal load path (not user-tunable
+   via `--streams`); the honest test is whether ANY exposed load mode moves the needle — if
+   none does and effective rate ≈ wire speed, "load is already at the link ceiling" is the
+   finding.
+4. **In-run correctable-error sampling added** to every `pcie-tunables.sh` arm: 1 Hz series
+   of `aer_dev_correctable` totals (endpoint + root port) + CESta during the sweep, logged
+   raw, with a first-vs-last delta line. A rising correctable rate during sustained reads is
+   a different story than clean counters — and could explain a throughput cap nobody can
+   account for on a splitter-fed link.
+
 ## 5. Results
 
 ### 5.1 CPU control (MiniCPM5-1B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T101103Z-v100-cpu-ctrl2`, status=valid

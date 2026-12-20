@@ -25,7 +25,7 @@ MS-R1/
 │   ├── platform/                  recovery-runbook · known-issues · video-stack ·
 │   │   └── forensics/             crash-2026-12-19 · oops-decode-dec20 · dec18-ramoops (kbase/crash dossiers)
 │   ├── firmware/                  flash-event-2026-12-19 (raw log) · firmware-menu-diff (setup surface ×3 BIOSes)
-│   ├── pcie/                      bifurcation.md (5 RCs, strap-only widths, DLUC, slot reality)
+│   ├── pcie/                      bifurcation.md (5 RCs, widths latched from platform data, DLUC, slot reality) · **bifurcation-impl.md (2nd-V100 plan)**
 │   ├── v100/                      the GPU dossier shelf: pcie-topology · enable-options (★ PRC0 correction) ·
 │   │                              q3-playbook · q3-kernel-paths · driver-plan · abi-guard-6610(pointer, see migration) ·
 │   │                              volta-capability · blockers-mine · boot-survival-kit (retraction banner) ·

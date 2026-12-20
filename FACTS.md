@@ -41,18 +41,39 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 ## 2. PCIe topology & bifurcation (deep RE)
 
 - 5 Gen4 root complexes over 16 physical lanes (Cadence host-PCI-adapter + uDSL PHY):
-  **PRC0 x8** = the OCuLink "x16-length" slot (ECAM 0x2C000000, buses C0-FF, 16 GiB 64-bit
+  **PRC0** = the OCuLink "x16-length" slot (ECAM 0x2C000000, buses C0-FF, 64 GiB 64-bit
   window at 0x18_0000_0000, slot-class resources, dualmode) — the V100 dock lives here;
   PRC1 x4 = boot NVMe (Gen4 live); PRC2 x2 = Wi-Fi; PRC3/PRC4 x1 = the NICs.
-- **Width is strap-only** — no runtime bifurcation (DLUC disabled, I_CFG_5=0x1F000000).
+- **Physical topology at the dock (operator-reported 2026-12-20):** the OCuLink connector feeds a
+  **2-port OCuLink splitter** breaking the x8 into **2× x4 OCuLink ports**; the V100 is in port A.
+  **Negotiated Gen3 x4 is therefore expected — it is the splitter, not a fault.** Port B has no
+  partner root port and stays dead: Sky1 has **no x8→x4x4 bifurcation** (the only split structure
+  is the x211 macro, already consumed by Wi-Fi + 2 NICs). A 2nd GPU has to come from a *different*
+  RC — PRC1 (the M.2 x4, own PHY + own reset) is the only x4 candidate, with the separately
+  observed "M.2 drops when the V100 is present" symptom and the 2×250 W power question attached.
+- **Width: firmware says 8, silicon says 4.** Live DSDT `Device (PRC0)` = `Name (NUML, 0x08)`
+  (`/root/acpi/DSDT-q3-live-20261220.dsl:5986`, `_INI` overwrites `NUML = Local1` at :6017 from the
+  setup width byte), yet the controller's own capability register reads `LnkCap: Speed 16GT/s,
+  **Width x4**`, `LnkSta: 8GT/s x4`. So the **PHY strap is x4 independent of the ACPI lane
+  description**. Width is strap-only, DLUC disabled (`I_CFG_5=0x1F000000`) → no runtime widening,
+  and the setup "PCIe Bandwidth" value is **not** inert: EDK2 itself only publishes it, but the
+  vendor kernel latches the strap from that same `_DSD "num-lanes"`
+  (`sky1_pcie_parse_num_lanes` → `sky1_pcie_get_max_lane_count` → `sky1_pcie_set_strap_pin0`) — so
+  width is *editable platform data*, not a locked door (this corrects
+  `docs/firmware/firmware-menu-diff.md §4a`; corroboration: cix-linux-main PR #112 commit text).
+  The real obstacle is **one controller = one link** (single 3-bit lane count, no lane offset; the
+  PHY driver ships register sequences for x8 and for the 4-lane x211 split only). See
+  **`docs/pcie/bifurcation-impl.md`** for the ranked paths to a 2nd V100 and the decisive
+  zero-flash experiment (kernel-side `num-lanes` override, then re-read `LnkCap`).
 - `_STA` visibility is **link-status-gated** (GPNV RAM-table byte 0x0D = RP0 link status).
   The earlier "SKU gate" theory is **RETRACTED** (source-verified, commit fa386e0);
   Port0 is **enabled by default** (`PcdPcieRootPort0Enable` TRUE, x8). Authority:
   `docs/v100/enable-options.md`; banner on `docs/v100/boot-survival-kit.md`.
 - MCFG table has a 4-entry base-aliasing bug (all 0x20000000) — Linux tolerates it; note it
   when reading `/proc/iomem`.
-- Docs: `docs/pcie/bifurcation.md`, `docs/v100/pcie-topology.md` (with correction banner),
-  `docs/v100/enable-options.md`.
+- Docs: `docs/pcie/bifurcation-impl.md` (**the bifurcation/2nd-GPU plan**),
+  `docs/pcie/bifurcation.md` (SoC lane/PHY/strap truth; §4 verdict = stock config),
+  `docs/v100/pcie-topology.md` (with correction banner), `docs/v100/enable-options.md`.
 
 ## 3. Firmware / flashing (pointer — the authoritative file is separate)
 
@@ -199,10 +220,10 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   window too small" was a misread, do not repeat it. `docs/v100/q3-playbook.md` §2.4/§5 is the
   procedure; §5's window item is checked.
 - **Next step now = the driver:** `docs/v100/driver-plan.md` (580.x proprietary; Volta is NOT in
-  the open kernel modules; ARM64 driver build chain documented, commit 514e79b). Measured link is
-  **Gen3 8 GT/s × 4** (endpoint `LnkSta` x4 "downgraded" vs its x16 `LnkCap`; root port `c0:00.0`
-  `LnkCap` itself is x4 @ 16 GT/s) — NOT the x8 the playbook success-criteria assumed: re-check the
-  strap/dock wiring before judging ≥3.5 GB/s sustained.
+  the open kernel modules; ARM64 driver build chain documented, commit 514e79b). Link is
+  **Gen3 8 GT/s × 4 — expected**, the OCuLink splitter breaks the x8 into 2× x4 (§2); do not
+  chase width. Budget **~3.9 GB/s raw / ~3.4 GB/s effective per GPU** for load / partial-offload
+  spill, and note that HBM-resident decode is not link-bound (HBM2 ~900 GB/s).
 - Volta capability for llama.cpp (`docs/v100/volta-capability.md`): sm_70 supported in CUDA
   backend (CUDA 12.x toolkit); FA has Volta branches (untuned); FP16-TC ~125 TF but **no
   int8-TC** (DP4A present ⇒ Q4/Q8 fine), no BF16 ⇒ full offload of Q4/Q8 is the play (~60–120

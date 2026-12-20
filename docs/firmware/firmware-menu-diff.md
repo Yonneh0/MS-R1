@@ -126,7 +126,19 @@ The setup item the operator is reaching for is **"PCIe Bandwidth"** whose help t
 
 **There is no x8→x4x4 option, no split option, anywhere in the menu.** And critically, **the selected width never touches the PHY**: the value flows `PlatformSetupVar.PcieWidth[]` → `ConfigData->Pcie.PcieWidth[]` (`PlatformSetupVariableInitDxe.c:350-394`) → ARV GPNV area (`AcpiSocDxe.c:829-833`, `ARV_PCIE_RP_0x_BANDWITCH_OFFSET`) → DSDT `_INI` maps 0/1/2/3 → `NUML` = 1/2/4/8 lanes (`Dsdt-CdnsPcie.asl:43-63`). That is an **ACPI description of lane count shown to the OS** — it does **not** reprogram the serdes/PHY lane mux. The real PHY width is a **hardware strap** written at controller probe from firmware `num-lanes`/`_DSD` (`sky1_pcie_set_strap_pin0` → `strap_lane_count_in` {8→3,4→2,2→1,1→0}), with **no runtime width/bifurcation control** and **DLUC disabled** (`I_CFG_5=0x1F000000`, links train at the strapped width and never renegotiate) — `pcie-bifurcation.md:53-59` (citing `armbian/linux-cix@cix-6.6-2025q4` `drivers/pci/controller/cadence/pci-sky1.{c,h}`, `drivers/phy/cix/phy-cix-pcie.c`).
 
-➡ **"Enabling bifurcation" fails by construction**: the menu cannot reallocate lanes, and Sky1 has no runtime bifurcation to enable. This matches the operator's observation exactly.
+➡ **"Enabling bifurcation" fails as a *menu operation***: the menu cannot reallocate lanes by
+itself, and Sky1 has no runtime bifurcation to enable. This matches the operator's observation.
+**CORRECTION (2026-12-20, measured + source):** the last clause above — "the selected width never
+touches the PHY" — is **wrong end to end**. EDK2 only publishes the value; the **vendor kernel**
+latches the PHY strap from the resulting `_DSD "num-lanes"`
+(`sky1_pcie_parse_num_lanes()` → `sky1_pcie_get_max_lane_count()` → `sky1_pcie_set_strap_pin0()`),
+and `phy-cix-pcie.c` writes PHY register sequences selected by that same firmware value (external
+corroboration: cix-linux-main **PR #112** commit text — "DSDT PX2P.NUML **from a setup variable**").
+Measured live: DSDT `PRC0` declares `NUML=0x08` while `lspci` reports `LnkCap Width x4`, i.e. the
+resolved value does reach silicon. So width is **editable platform data**, not a locked door; what
+genuinely blocks a 2×x4 split is **one controller = one link** (single 3-bit lane count, no lane
+offset; PHY driver ships only the x8 and the 4-lane x211 sequences).
+Plan: `docs/pcie/bifurcation-impl.md`.
 
 ### 4b. Lane sharing between the dock (PRC0) and the M.2 (PRC1) — are they hardware-exclusive?
 

@@ -125,7 +125,7 @@ Note: the **"Platform Configuration"** menu (which contains "SOC Watchdog Timer"
 ### 2.7 Checklist — setup state to leave the board in
 
 - [x] Soc Configuration → PCIE Configuration → **PCIe 64-bit Window**: Auto (8 GiB BAR) / **32G** (16 GiB BAR1) / 64G (32 GiB BAR1) — per §2.4 table. **SET = 64 G (measured 2026-12-20: PRC0 window `0x18_0000_0000–0x27_FFFF_FFFF` = 64 GiB, `/proc/iomem` `CIXH2020:00`; card `Region 1 … [size=32G]`).**
-- [ ] PCI Express X8(Port0): **Enabled**; Bandwidth **X8**; Max Speed Gen3 or Gen4 (leave default Gen4 acceptable). ⚠ **Measured 2026-12-20 the port is x4, not x8**: `c0:00.0 LnkCap: Speed 16GT/s, Width x4`, `LnkSta: 8GT/s x4`; endpoint `c1:00.0 LnkSta: Speed 8GT/s, Width x4 (downgraded)` vs its x16 `LnkCap`. Re-check this item + the dock/strap wiring before judging the ≥3.5 GB/s bar (Gen3 x4 ≈ 3.9 GB/s raw).
+- [x] PCI Express X8(Port0): **Enabled**; Bandwidth **X8**; Max Speed Gen3 or Gen4 (leave default Gen4 acceptable). **Measured 2026-12-20: link is Gen3 x4 and that is correct for this rig** — the OCuLink connector goes through a **2-port splitter = 2× x4**, and the controller's own `c0:00.0 LnkCap` reads `Speed 16GT/s, Width x4` even though DSDT `PRC0` declares `NUML=0x08` (`FACTS.md §2`). **Do not treat x4 as a strap/cable failure.** Width is latched from platform data at probe, so it is *editable* (setup var → GPNV → `_DSD "num-lanes"` → `sky1_pcie_set_strap_pin0`), but one controller carries only one link — getting a second x4 out of the x8 PHY is a separate engineering task, planned in `docs/pcie/bifurcation-impl.md`.
 - [ ] Port0 **ASPM Max Support = Disable**; **ASPM = Disable**.
 - [ ] Soc Configuration → **SMMU Enable = Disabled** (first-test posture; re-enable only with a firmware-matched kernel, §3.4).
 - [ ] LinkUp Timeout 300 (raise to 1000 only on retry, §2.5).
@@ -297,7 +297,7 @@ Expected values, computed from the topology notes: RC is Gen4-capable (`max-link
 | 2 | UEFI enumerates card | shell `pci`: `10de` on bus C0–FF | present | | |
 | 3 | Linux enumerates card | `lspci -nn \| grep 10de` | present, driver `nvidia` after §3.6 | | |
 | 4 | Link speed | `lspci -vvv -s $BDF` → LnkSta Speed | **8 GT/s (Gen3)**; 16/5/2.5 = degraded → investigate | | |
-| 5 | Link width | LnkSta Width | **x8**; x4/x1 = strap/cable issue → §5.3 levers | | |
+| 5 | Link width | LnkSta Width | **x4 = PASS on this rig** (2-port OCuLink splitter on PRC0; `FACTS.md §2`). On a rig without the splitter, expect x8; x2/x1 = strap/cable issue → §5.3 levers | | |
 | 6 | Raw bandwidth | computed from #4/#5 | **≈7.9 GB/s** (Gen3 x8) | | |
 | 7 | Acceptance bar | sustained transfer test (e.g. model stream, `ENABLE-OPTIONS.md:80`) | ≥3.5 GB/s (Gen3 x4 floor); ~2.6 s for 20.5 GB at x8 | | |
 | 8 | AER clean | `dmesg \| grep -i aer` over 30-min soak + load | zero correctable/uncorrectable storms (`boot-survival-kit.md:95`) | | |

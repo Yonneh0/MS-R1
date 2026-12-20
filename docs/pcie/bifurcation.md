@@ -146,19 +146,36 @@ Cadence HPA controllers, uDSL PHY; x8 controller additionally dual-mode (RC/EP).
 - x2 Gen4 → Wi-Fi slot (MT7922, limited by the endpoint to Gen3 x1)
 - x1 Gen4 ×2 → RTL8127 multi-gig NICs (each supports 10M/100M/1G/2.5G/5G/10G base-T; `enp1s0` active at 2.5Gb/s, `enp49s0` no carrier)
 
-**Bifurcation verdict:**
+**Bifurcation verdict** *(about the STOCK firmware configuration — the implementation plan for
+changing it is `docs/pcie/bifurcation-impl.md`; "strap-only" means latched from platform data at
+probe, and that platform data is source we hold or can fetch)*:
 1. **No user-accessible bifurcation exists on R1.** The only split-capable PHY (x211,
    2+1+1) is already fully consumed by Wi-Fi + 2 NICs, and its split is fixed at
    firmware-provision time anyway.
 2. The x4 NVMe port **cannot** be split 2×x2: no 2+2 mode exists in the PHY driver
    (only 8 / 4-monolithic / 4-as-2+1+1), the strap encoding has no such value, and
    DLUC/upconfigure is disabled.
-3. The x8 RC is disabled by SKU byte `GETV(0x0D)=0` on this unit, its 8 lanes are not
-   brought out to any connector on the board, and even CIX's own EVB never splits it.
-   Re-enabling it would require firmware/SKU changes and there is physically nothing
-   to plug into.
-4. The practical expansion picture is therefore: one occupied M.2 NVMe slot + one
-   occupied Wi-Fi slot; no free lanes, no bifurcation option, no UEFI setting.
+3. **CORRECTION (2026-12-20, hardware): the x8 RC is ENABLED and there IS a connector.** The
+   earlier claim here — "disabled by SKU byte `GETV(0x0D)=0`, its 8 lanes are not brought out to
+   any connector, there is physically nothing to plug into" — is **falsified**: a Tesla V100 dock
+   plugged into the board's OCuLink connector enumerates at `c1:00.0` under PRC0 (buses C0–FF,
+   ECAM 0x2C000000 live in `/proc/iomem`). `0x0D` is the **RP0 link-status** byte, not a SKU byte
+   (`docs/v100/enable-options.md`; `docs/v100/pcie-topology.md:81-82`). What survives of this
+   item: **CIX's own EVB never splits the x8, and no x8→x4x4 mode exists** in the PHY driver or
+   the strap encoding.
+   Measured on the live link (2026-12-20): root port `0000:c0:00.0` reports `LnkCap Speed 16GT/s,
+   **Width x4**` and trains `8GT/s x4`, i.e. the port presents as **x4, not x8** — see the open
+   question in §4a below.
+4. **What is actually split (operator-reported physical topology, 2026-12-20):** the OCuLink
+   connector feeds a **2-port OCuLink splitter** that breaks the board's x8 into **2× x4 OCuLink
+   ports**; the V100 dock is in port A and negotiates x4, which is **expected behavior for that
+   splitter**, not a fault. Port B is dead because there is no second root port behind it: Sky1
+   has **no x8→x4x4 bifurcation** (§4a, §4c above — the only split structure is the x211 macro,
+   already consumed by Wi-Fi + 2 NICs). So a second GPU cannot come from the splitter's second
+   port; the candidate path is a **different root complex** (PRC1 = the M.2 x4, its own PHY and
+   its own reset — `docs/firmware/firmware-menu-diff.md` §4b), subject to the separately-observed
+   "M.2 disappears with the V100 present" symptom and to the obvious power question (two 250 W
+   cards on a board whose slot rails the firmware does not manage).
 
 If the goal is "more NVMe on R1": not possible via bifurcation. The only lever the
 hardware offers is replacing the Wi-Fi card's slot usage (x2 RC) — but that slot is

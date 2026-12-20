@@ -219,11 +219,33 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   decode off) — that is NOT an allocation failure; the earlier read of "regions [disabled] ⇒
   window too small" was a misread, do not repeat it. `docs/v100/q3-playbook.md` §2.4/§5 is the
   procedure; §5's window item is checked.
-- **Next step now = the driver:** `docs/v100/driver-plan.md` (580.x proprietary; Volta is NOT in
-  the open kernel modules; ARM64 driver build chain documented, commit 514e79b). Link is
-  **Gen3 8 GT/s × 4 — expected**, the OCuLink splitter breaks the x8 into 2× x4 (§2); do not
-  chase width. Budget **~3.9 GB/s raw / ~3.4 GB/s effective per GPU** for load / partial-offload
-  spill, and note that HBM-resident decode is not link-bound (HBM2 ~900 GB/s).
+- **Driver: stock NVIDIA is structurally dead on this board; `nvdriver` (`nvidia_rs.ko`) is the
+  path.** The 580.159.03 proprietary modules were built clean against the vendor kernel (exact
+  vermagic, zero warnings) and **did bind**, but RM fails host init: `NVRM: Chipset not recognized
+  (vendor ID 0x1f6c, device ID 0x0001)` → `RmInitAdapter failed! (0x24:0x72:1603)`, deterministic
+  across 4 attempts **with the version pair matched** (userspace 580.178.04 was already on the box
+  from a partial `.run`). NVIDIA's RM has no platform table for the CIX root complex — that is a
+  host-side structural limit, not a build defect, so no amount of stock 580.x work fixes it.
+  `nvdriver` is a clean-room `#![no_std]` Rust driver that (a) builds `aarch64-unknown-none` with
+  **explicit non-coherent DMA cache sync for ARM64 PCIe boards**, (b) has **Tesla V100 / GV100 as
+  its primary validated silicon** — including 8× V100-SXM2-32GB, this exact card, and (c) covers
+  kernels 5.15–7.3+, so `6.6.10-cix-build-generic` is in range. It runs **unmodified NVIDIA
+  userspace**, so the installed 580.178.04 + staged `/lib/firmware/nvidia-rs/580.178.04/gv100.fw`
+  (sha256 `681b0cee…`, verified) are the correct pairing — **do not downgrade userspace**. Needs
+  no `CONFIG_RUST` (rustc runs out-of-tree via `utils.mk`), so no kernel rebuild for bring-up.
+  Running record: `docs/v100/driver-adapt.md`.
+- **Operator authorization, 2026-12-20: kernel rebuild/upgrade is on the MS-R1 to-do list and is
+  not to be treated as a blocker** — if a kernel change is needed, do it. Constraints that remain
+  in force: any new kernel must preserve the §6 `mali_kbase` lockdown (one that binds it is a
+  board-kill event, not a soft failure); rebuild from the **CIX vendor tree**, not a mainline bump
+  — losing `pci-sky1` / `phy-cix-pcie` / CRU loses both boot and the `_DSD "num-lanes"` strap path
+  the whole §2 analysis rests on; keep the currently-booting kernel as an explicit GRUB fallback
+  and never remove it; no `apt upgrade`/purges; and keep `nvdriver`'s DKMS **unregistered** so a
+  future kernel update cannot auto-load a GPU driver on this board.
+- Link is **Gen3 8 GT/s × 4 — expected**, the OCuLink splitter breaks the x8 into 2× x4 (§2); do
+  not chase width. Budget **~3.9 GB/s raw / ~3.4 GB/s effective per GPU** for load / partial-offload
+  spill, and note that HBM-resident decode is not link-bound (HBM2 ~900 GB/s theoretical at the
+  stock 877.5 MHz, **~820 GB/s measured** — see `hardware/UM780.md`).
 - Volta capability for llama.cpp (`docs/v100/volta-capability.md`): sm_70 supported in CUDA
   backend (CUDA 12.x toolkit); FA has Volta branches (untuned); FP16-TC ~125 TF but **no
   int8-TC** (DP4A present ⇒ Q4/Q8 fine), no BF16 ⇒ full offload of Q4/Q8 is the play (~60–120

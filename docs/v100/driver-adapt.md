@@ -1088,3 +1088,142 @@ SEC2/ACR images instead of the pack and re-run. If the ACR completes → the pac
 wrong image source (root cause + concrete fix). If it still times out → the images are
 fine and the sequence is the culprit. A quicker precursor: `reports/gpu-acr-load-validation.json`
 (referenced at acr_load.rs:32) may already document the image comparison.
+
+### 3.27 Stock-image redirect: provenance, mapping table, interception points
+
+Lead GO on the stock-image test, with rigor conditions. Progress + findings:
+
+**Provenance gate — PASSED.** Stock GV100 images come from
+**`firmware-misc-nonfree 20250808-89-g9a0e2b1b`** (the standard Debian firmware package
+the stock driver loads via `/lib/firmware`), with the driver pinned
+**`nvidia-driver-pinning-580 580-5`**; files dated 2025-10-10. GV100-family, correct
+source class — not a newer-branch artifact. R580 ceiling intact.
+
+**Mapping table (pack record ↔ role ↔ stock file)**, from the code + the RE team's own
+reports (`reports/gpu-acr-packed-inventory.json`, `gpu-acr-decoded-installed-comparison.json`):
+
+| bundle | role | tags | decoded size | stock counterpart |
+|---|---|---|---|---|
+| `BUNDLE_HS = 0x11430c8` (acr_load.rs:74) | HS/ucode image | 0x24, 0x26 | 18176 B | `acr/ucode_load.bin` (18688 B) |
+| ″ | metadata | 0x19/0x1a (36 B), 0x3d/0x39 (16 B), 0x3b/0x3a (4 B) | — | — |
+| `BUNDLE_BOOT_LOADER = 0x11401d8` (:76) | boot loader | 0x12 (meta), 0x23 (code) | — | `acr/bl.bin` / `unload_bl.bin` |
+| `BUNDLE_IMAGE = 0x1141350` (acr_unload.rs:63) | unload image | 0x24/0x26 | 6144 B | — |
+
+Records are fetched by **(bundle, tag)** via `flcn::tagged()` (nvdec_hs_run.rs:783);
+the HS image is prepared by **`prepare_image()`** (acr_load.rs:644) →
+`flcn::prepare_tagged(pack, BUNDLE_HS, …)` (nvdec_hs_run.rs:924). **These are the
+redirect interception points.**
+
+**The pack≠stock divergence is already on the RE team's record.**
+`gpu-acr-decoded-installed-comparison.json` compared decoded-pack vs installed-stock
+across **120 candidate pairs**: BUNDLE_HS 0x24/0x26 ↔ `acr/ucode_load.bin` share
+**only a 512-byte region (offsets 14848–15360)**; `decoded_in_installed=-1`,
+`installed_in_decoded=-1` (neither contains the other). Their statement: *"Matching
+chunks do not prove full compatibility or signature validity; no match does not prove
+absent transformed content."* So the pack's ucode image and the stock file are
+**related-but-not-identical builds** — the "right family, wrong variant" shape, and
+the divergence was known. Decoded pack ucode = 18176 B vs stock = 18688 B (512 B apart).
+
+**`vbios_slot_238` answered:** not image sourcing — used only with
+`SCRATCH_PMU_REQUEST`/`SCRATCH_PMU_STATE` (acr_load.rs:1419/1440), a **PMU
+scratch-handoff** register access. It does not indicate card-specific image sourcing.
+
+**Redirect plan + the crux constraint.** Implement as a **loader redirect** (not a
+container rebuild, per lead): parameter-gated (default = pack, like the other five
+commits), intercepting `prepare_image`/`flcn::tagged` for the HS/ucode roles to source
+the stock files via `nv_rs_firmware_request()` → `request_firmware()`. **Crux:** stock
+≠ pack (only the 512 B region matches; sizes 18688 vs 18176), so signature/size
+verification will likely reject the stock bytes — per lead, capture the *exact* failing
+check + step rather than bypassing. A rejection would mean the images are bound to the
+container's signature scheme (→ pack-rebuild-with-correct-content is the only route).
+This is a careful change to the core load path, not a one-liner.
+
+### 3.28 Byte-diff profile — pack ucode vs stock (decisive: genuinely different builds)
+
+Positional byte-diff of the pack's decoded HS/ucode image (BUNDLE_HS 0x24, 18176 B) against
+the stock `acr/ucode_load.bin` payload (`stock[512:]`, 18176 B — same length under the
+container's "minus the 512-byte header" rule):
+
+- **11,802 of 18,176 bytes differ = 64.93%.**
+- First diff at offset 21, last at 15919; **54 contiguous diff runs** (largest 827 B @ 8405,
+  then 769 B @ 2650, 703 B @ 439, 667 B @ 6814…); **13 of 18 per-KB blocks** contain diffs.
+- Divergence is **scattered across the whole image, not confined to a signature/authentication
+  block** → genuinely different builds, not a same-image/signature delta. (The earlier "shared
+  512-byte region" at stock 14848–15360 was an all-zero block — a chunk-heuristic false friend.)
+
+### 3.29 Pack provenance — the images are the driver's own embedded firmware; redirect dropped
+
+`tools/extract_gv100_firmware.py` docstring (verbatim): *"Extract the packed GV100 firmware
+payloads from the user's **580.178.04** driver. The original driver carries its signed GPU
+firmware as packed descriptors in the kernel object's read-only data. This tool copies the
+selected descriptors' stored bytes, unchanged, into one container file that nvidia_rs loads with
+request_firmware… the payloads stay packed exactly as stored."* `reports/gv100-firmware-pack.json`:
+`source_sha256 = 5269a23f…`, scope = *"copied unchanged from the original kernel object's
+read-only data."*
+
+Source-level confirmation the **Debian path is never requested**: `grep -rn "nvidia/gv100\|gv100/acr\|gv100/sec2"`
+over `src/nvidia/` + `kernel-open/nvidia/` returns **zero hits**; the driver requests only
+`nvidia-rs/580.178.04/<family>.fw` (legacy_hal.rs:178-184), operator fallback "extract with
+tools/extract_gv100_firmware.py, copy target/firmware/nvidia-rs to /lib/firmware."
+
+**The chain (four lines):** (1) the 580.178.04 driver carries its firmware embedded in the kernel
+object's `.rodata`; (2) the pack (`gv100.fw`) is that embedded firmware extracted verbatim;
+(3) nvidia_rs loads only the pack, never `/lib/firmware/nvidia/gv100/`; (4) the Debian files
+(firmware-misc-nonfree, 65% divergent) are a separate package's images that no 580.178.04
+configuration loads. → The pack's images **are** the stock images; the image-source branch is
+closed; swapping in Debian files would test images the stock driver never used. **Redirect
+dropped** (lead ruling — "not an experiment, it's noise").
+
+### 3.30 Stock→pack size mapping (the "missing companion" check) — no gap found
+
+Mapped every stock `/lib/firmware/nvidia/gv100/` file to a pack record by decoded size (±512
+header rule). The hypothesized "image present, desc/sig companion missing" did **not** occur —
+it is the inverse:
+
+- `sec2/image.bin` (91136 B, payload 90624): **no pack record decodes to 90624** (checked all
+  27 distinct decoded sizes + the [90000,92000] range).
+- `sec2/desc.bin` (656) → pack 0x1140490/0x12; `sec2/sig.bin` (192) → pack 0x1140490/0x27
+  (the companions are present).
+- But pack bundle 0x1140490 is **complete + self-consistent**: image (0x23: 204544 decoded /
+  89890 stored) + desc (656) + sig (192). The pack's sig (`eac56ee8…`) ≠ Debian's (`571ee9c0…`)
+  → the pack carries its **own** desc+sig+image, not Debian companions on a foreign image.
+- Matched: `acr/ucode_load`→BUNDLE_HS 0x24/0x26, `acr/bl`+`unload_bl`→BUNDLE_BOOT_LOADER 0x23,
+  `nvdec/scrubber`→0x1146eb0/0x23. Unmatched (non-SEC2-critical): `acr/ucode_unload` (5888),
+  all `gr/*` engine images.
+
+→ The 204544-vs-90624 SEC2 image gap is **two different sources** (embedded vs
+firmware-misc-nonfree), not an inconsistent bundle. No missing-companion root cause.
+
+### 3.31 Healthy-trace provenance — the axis is host architecture; SKU question closed
+
+Where the working GV100 first-open was captured (`reports/hardware-first-open-b3-20261120T074603Z.json`),
+quoted fields:
+
+- `original_version` = "NVIDIA UNIX **x86_64** Kernel Module 580.178.04" — the only arch token
+  anywhere in the file.
+- `kernel` = `5.15.0-203-generic` (Ubuntu x86); `pci` = `0000:b3:00.0`.
+- Chip: inventory `088000: 1db510de` → device **1DB5 = Tesla V100**; stepping A1.0
+  (`000000: 140000a1` PMC_BOOT_0, `000a00: 140a1000` PMC_BOOT_42, `088008: 030200a1`).
+
+Our board (r1): `uname -m` = **aarch64**; kernel `6.6.10-cix-build-generic` (CIX); GPU
+`10de:1df0` = **Tesla V100S** rev a1; platform CIXTEK **SKY1 EDK**, ACPI + IORT, `arm-smmu-v3`
+active (cmdline already carries `arm-smmu-v3.disable_bypass=0`). PMC_BOOT_0/42 + stepping
+**match the healthy trace exactly**.
+
+**Isolation of the axis (keep close to verbatim):** *identical `PMC_BOOT_0` and `PMC_BOOT_42`,
+identical A1.0 stepping, same driver version — and the working run is x86_64 on an Ubuntu PC
+while ours is aarch64 behind `arm-smmu-v3` with an IORT.* The SKU-variant question is
+**formally closed**: 1DB5 (V100) vs 1DF0 (V100S) is **not** the lever — same die, same stepping,
+identical PMC_BOOT. The difference is the **host**: x86_64 PC vs aarch64 ARM board with an
+SMMU/IORT in the DMA+MSI path. The hunt belongs on our side of the wire.
+
+**Next lever (lead ruling):** do **not** run `arm-smmu-v3.disable=1` — root NVMe is in IOMMU
+group 0 behind the same SMMU, so it would yank the DMA driver from the boot device *and* take
+the ITS out from under MSI (two uncontrolled variables + a possible physical visit). Run
+**`iommu.passthrough=1`** in a GRUB experiment entry instead (SMMU driver stays + installs
+bypass; NVMe on identity DMA = normal supported operation; ITS untouched). Verify
+`iommu: Default domain type: Identity` in dmesg + group-1 `iommu_group/type` before touching
+the GPU; if the vendor kernel ignores the parameter, report **"not executed,"** not "tested, no
+effect." Decision tree: if passthrough-at-boot changes nothing → the remaining candidate is
+specifically **MSI/ITS translation**, not DMA domain; only then is `disable=1` worth its blast
+radius (and only after confirming someone can physically reach the box).

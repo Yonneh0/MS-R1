@@ -200,10 +200,12 @@ contention); canary ladder first; ≤2-min arms.
   a design choice**.
 - **GPU identity:** ARM Mali-G720 (Immortalis-G720) r0p0, 10 CUs (§1); vendor DDK r53p0 is
   the driver of record.
-- **Thermal:** the GPU has **no thermal protection in the OS** — the AML `TZGT` zone (sensor
-  0x0D, 85/98 °C trips, `_PSL { GPU }`) is inert in Linux, and the IPA power model that
-  could have read GPU temperature dies from the same binding. Sustained Mali compute is
-  unthermally characterised; gate any compute window.
+- **Thermal (corrected 2026-12-20):** the GPU thermal zone exists and is live —
+  `thermal_zone4` = `\_SB_.TZGT`, 39–40 °C idle, 85 °C passive / 98 °C critical trips —
+  but every AML zone registers as `type=acpitz` while kbase looks up `"tzgt"` by name:
+  only the name is missing, and the IPA power model that would consume the sensor dies
+  with it. Task-4 shim (`bench/mali-tzgt-shim`) closes the gap; until a verified IPA run,
+  any compute window logs `thermal_zone4` and aborts at 85 °C.
 - **Demonstrated safe path (2026-12-20):** explicit by-path load of the factory `.ko` with
   `enable_sky1_power_model=0` probes clean (`Probed as mali0`), OpenCL enumerates; the DSDT
   is still broken — the parameter only stops the fault. Not autoload; doctrine in the

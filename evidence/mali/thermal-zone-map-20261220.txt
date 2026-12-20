@@ -1,0 +1,83 @@
+=== thermal-map capture 2026-12-20T16:03:04Z on R1 ===
+--- kernel ---
+6.6.10-cix-build-generic
+--- lsmod mali ---
+(no mali modules loaded)
+
+--- per-zone: path / type / temp / mode / trips ---
+[/sys/class/thermal/thermal_zone0]
+  device/path : \_SB_.TZB0
+  type        : acpitz
+  temp        : 40000
+  mode        : enabled
+  trip[0]    : 98000 m°C  type=critical
+  trip[1]    : 85000 m°C  type=passive
+[/sys/class/thermal/thermal_zone1]
+  device/path : \_SB_.TZB1
+  type        : acpitz
+  temp        : 40000
+  mode        : enabled
+  trip[0]    : 98000 m°C  type=critical
+  trip[1]    : 85000 m°C  type=passive
+[/sys/class/thermal/thermal_zone2]
+  device/path : \_SB_.TZM0
+  type        : acpitz
+  temp        : 40000
+  mode        : enabled
+  trip[0]    : 98000 m°C  type=critical
+  trip[1]    : 85000 m°C  type=passive
+[/sys/class/thermal/thermal_zone3]
+  device/path : \_SB_.TZM1
+  type        : acpitz
+  temp        : 40000
+  mode        : enabled
+  trip[0]    : 98000 m°C  type=critical
+  trip[1]    : 85000 m°C  type=passive
+[/sys/class/thermal/thermal_zone4]
+  device/path : \_SB_.TZGT
+  type        : acpitz
+  temp        : 39000
+  mode        : enabled
+  trip[0]    : 98000 m°C  type=critical
+  trip[1]    : 85000 m°C  type=passive
+
+--- mali_kbase params (modinfo of the board copy) ---
+  fw_name:firmware image (string)
+  csf_firmware_boot_timeout_ms:Maximum time to wait for firmware to boot. (uint)
+  dump_oops_in_dmesg:On FIRMWARE_INTERNAL_ERROR dump the OOPs message to dmesg. (bool)
+  dump_ktrace_in_dmesg:On FIRMWARE_INTERNAL_ERROR dump the Ktrace message to dmesg. (bool)
+  csf_firmware_log_buf_size:Buffer size in bytes. It should be page size aligned and less than or equal to 32MB. (uint)
+  enable_sky1_power_model:Select whether to enable sky1 power model. (bool)
+  corestack_driver_control:Let the driver power on/off the GPU core stack independently without involving the Power Domain Controller. This should only be enabled on platforms for which integration of the PDC to the Mali GPU is known to be problematic. (bool)
+  mma_wa_id:PBHA ID for MMA workaround. Valid range is from 1 to 15. (uint)
+  gpu_req_timeout:On a virtualized platform, if the GPU is not granted within this time(ms) kbase will defer the probe (int)
+  gpu_metrics_tp_emit_interval_ns:Time interval in nano seconds at which GPU metrics tracepoints are emitted (ulong)
+  fully_backed_gpf_memory:Enable the full physical backing of all grow-on-GPU-page-fault allocations in the kernel.Note that this should only be enabled for testing worst case memory usage and should not be enabled in production (bool)
+  override_l2_size:Override L2 size config for testing (byte)
+  override_l2_hash:Override L2 hash config for testing (byte)
+  l2_hash_values:Override L2 hash values config for testing (array of uint)
+  kbase_page_migration_enabled:Explicitly enable or disable page migration with 1 or 0 respectively. (int)
+  kbase_disable_partial_page_allocation:Disable partial page allocation. (bool)
+  large_page_conf:User override for large page usage on supporting platforms. (charp)
+param count: 17
+
+--- build tree present? ---
+/lib/modules/6.6.10-cix-build-generic/build
+--- thermal registration symbols in Module.symvers ---
+  0x646cb609	thermal_zone_device_register_with_trips	vmlinux	EXPORT_SYMBOL_GPL	
+  0x94e7e84a	thermal_zone_get_zone_by_name	vmlinux	EXPORT_SYMBOL_GPL	
+  0x7324fcdc	thermal_zone_get_temp	vmlinux	EXPORT_SYMBOL_GPL	
+--- get_temp op signature in build tree ---
+75:	int (*get_temp) (struct thermal_zone_device *, int *);
+76-	int (*set_trips) (struct thermal_zone_device *, int, int);
+77-	int (*change_mode) (struct thermal_zone_device *,
+
+--- dmesg tail (mali/thermal lines, bounded) ---
+[12167.458978] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Continuing without devfreq
+[12167.467338] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: * MALI kbase_mmap_min_addr compiled to CONFIG_LSM_MMAP_MIN_ADDR, no runtime update possible! *
+[12167.467342] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Probed as mali0
+[12184.874046] [2026:12:20 15:37:51][pid:47242,cpu8,clinfo]mali CIXH5000:00: Loading Mali firmware 0x30d0000
+[12184.874532] [pid:47242,cpu8,clinfo]mali CIXH5000:00: Mali firmware git_sha: 17edf0fe034e91ac1779419ce5413342a2fb535e 
+[12184.876792] [pid:47242,cpu8,clinfo]mali CIXH5000:00: CSF_SCHED_PROTM_PROGRESS_TIMEOUT is capped from 36408ms to 4500ms
+[12184.908398] [pid:47242,cpu8,clinfo]mali CIXH5000:00: Clearing BASE_MEM_UNCACHED_GPU flag to avoid MMA violation
+[12236.522422] [2026:12:20 15:38:43][pid:47400,cpu1,rmmod]mali CIXH5000:00: sky1_gpu_detach_pd

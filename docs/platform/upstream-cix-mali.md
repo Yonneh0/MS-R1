@@ -11,7 +11,7 @@ any local workaround; we mitigated on our side because the defects are unfixed.
 
 ---
 
-## Defect 1 — Q3 firmware binds the GPU to a thermal zone Linux cannot resolve by name
+## Defect 1 — The GPU thermal zone is published under a name the kernel's zone lookup cannot resolve
 
 **What ships.** The Q3 DSDT gives the GPU device a `_DSD` containing both halves of a
 thermal binding:
@@ -25,15 +25,21 @@ thermal binding:
 carries a `Name (CLKT, …)` clock table at :13510–13548 — `gpu_clk_core`, `gpu_clk_stacks`,
 `gpu_clk_200M`, `gpu_clk_400M`. Clock configuration, unrelated to the thermal property.)
 
-`TZGT` is a genuine GPU thermal zone: its `_TMP` (:2303–2316) reads platform sensor 0x0D
-via `PMMX.SENG`; its `_PSL` (:2299–2302) names `GPU` — the GPU's own ACPI device
-(`Device (GPU)` :13339, `_HID "CIXH5000"` :13341); trips `_PSV` = 358.2 K (85 °C), `_CRT`
-= 371.2 K (98 °C). It is the only zone in the table with a passive list.
+`TZGT` is a complete, genuine GPU thermal zone: its `_TMP` (:2303–2316) reads platform
+sensor 0x0D via `PMMX.SENG`; its `_PSL` (:2299–2302) names `GPU` — the GPU's own ACPI
+device (`Device (GPU)` :13339, `_HID "CIXH5000"` :13341); trips `_PSV` = 358.2 K (85 °C),
+`_CRT` = 371.2 K (98 °C). It is the only zone in the table with a passive list.
 
-**Why it fails.** Linux registers every AML thermal zone with type `acpitz`; there is no
-zone *named* `tzgt` in the thermal class (verified live: all five registered zones read
-`acpitz`). The driver's by-name lookup therefore returns −ENODEV, and the driver logs,
-verbatim:
+**What is NOT broken: the zone itself.** Linux registers `TZGT` and it is live — measured
+2026-12-20: `/sys/class/thermal/thermal_zone4/device/path` = `\_SB_.TZGT`, temperature
+39–40 °C at idle, `trip_point_1` (passive) 85000 m°C and `trip_point_0` (critical) 98000
+m°C present in sysfs. The sensor reads; the trips exist; the ACPI plumbing works.
+
+**What IS broken: the name contract.** Every AML thermal zone registers with type
+`acpitz` — a string hardcoded by the in-tree ACPI thermal driver (`CONFIG_ACPI_THERMAL=y`).
+The DSDT publishes the binding name `"tzgt"`. `mali_kbase` resolves its zone with
+`thermal_zone_get_zone_by_name("tzgt")`, which compares the zone's *type* — and no zone of
+that type exists. −ENODEV → −517, and the driver logs, verbatim:
 
 ```
 Error -19 getting thermal zone 'tzgt', not yet ready?
@@ -42,42 +48,49 @@ mali CIXH5000:00: IPA initialization failed
 mali CIXH5000:00: Continuing without devfreq
 ```
 
+`mali_kbase` offers no zone-name parameter to work around this (17 module parameters total;
+`enable_sky1_power_model` is the only thermal-adjacent one).
+
 **What pre-Q3 shipped.** The same property bound as `Package { "thermal-zone", "" }`. With
 an empty name the driver takes a benign branch — `No thermal zone specified, will use the
 default temperature value of 55000` — and probes clean (factory `BIOS 1.0 10/25/2025`:
 2 h 20 m uptime, no −517, no crash). The Q3 change from `""` to `"tzgt"` is what turned a
-working path into a crash path (with defect 2).
+working path into a crash path (with defect 2) — but note the empty-string path is not a
+thermal fix either: it substitutes a fixed 55 °C default for a real reading.
 
-**The second half of the same defect — thermal oversight.** With the binding unresolvable,
-the IPA power model cannot initialise, and it was the only component that ever read GPU
-temperature. In Linux the `TZGT` zone is inert: it registers as unbound `acpitz`, the GPU
-platform device has no `thermal` directory, no zone or hwmon parent points at the GPU, and
-the `_PSL { GPU }` passive list does nothing because no cooling device is registered against
-the GPU. Net effect: **sustained GPU load has no thermal protection in the OS at all** —
-with the power model enabled the board crashes (defect 2), with it disabled the GPU runs
-thermally unmonitored. One firmware defect, both halves. (Whether firmware/SCP throttles
-the GPU independently of the OS is not visible from the DSDT; we do not assume it.)
+**Consequence, stated precisely.** The GPU temperature is readable in sysfs but consumed by
+nothing. The component designed to consume it — the IPA power model — cannot initialise
+because of the same name gap; with the model disabled the GPU runs with no consumer of its
+temperature, and with it enabled the board crashes (defect 2). (An earlier framing of ours
+said the GPU is "thermally unmonitored"; that was wrong — the sensor is live and readable.
+The defect is resolution, not sensing.)
 
 **Reproduce.** Flash `2026Q3-w20261116`; boot the vendor image; let the GPU stack load.
-The four-line preamble above appears in `dmesg`/journal on every boot. `grep -a tzgt
-/sys/firmware/acpi/tables/DSDT` shows the binding; `cat
-/sys/class/thermal/thermal_zone*/type` shows five `acpitz`, none `tzgt`.
+The four-line preamble above appears in `dmesg`/journal on every boot, while
+`cat /sys/class/thermal/thermal_zone4/device/path` shows `\_SB_.TZGT` registered and
+`thermal_zone4/temp` reading normally — the zone is there; the name lookup is not.
 
-**Ask.** One firmware change, either form:
+**Ask.** Make the published name resolvable, in whichever layer prefers:
 
-1. ship the empty string again (as pre-Q3 did), **and** document that with `""` the driver
-   runs thermally unmonitored — i.e. the binding must then be fixed properly before this
-   GPU is ever put under load; or
-2. make the binding resolvable: a zone the kernel can actually look up by the name the DSDT
-   publishes (or publish a name the driver can resolve), so the IPA/power-model path
-   initialises and GPU temperature reaches the framework.
+1. **Register ACPI thermal zones under their AML name** (or provide a name-/path-based zone
+   lookup API) so a by-name consumer can find `TZGT`. The upstream fix belongs in
+   `drivers/acpi/thermal.c`; we record it rather than attempt it — the driver is built into
+   the vendor kernel and we have headers only, no vendor source.
+2. **Or give `mali_kbase` a resolution fallback**: a zone-name module parameter, an
+   ACPI-path-based lookup, or resolution via the `_DSD` reference it is already handed.
+3. Firmware may keep publishing `"tzgt"` once (1) or (2) exists. Reverting to the pre-Q3
+   `""` avoids the crash but still provides no real thermal input; the complete fix is
+   resolvable naming, not the revert.
 
-If the GPU is load-bearing on any future product, option 2 is the only complete fix;
-option 1 restores bootability but leaves the thermal gap explicit.
+We closed the gap locally to prove the point: a shim module registers a zone named exactly
+`tzgt` backed by the same `_TMP` evaluation, and the vendor driver then works unmodified —
+the lookup succeeds, and the failure was never in the driver's use of the zone.
 
 **Evidence.** DSDT line cites above (live table, Q3 build); driver log verbatim (our board,
-2026-12-20); pre-Q3 benign-branch log (factory firmware, pstore capture); thermal-zone
-type reads. Internal decode: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`
+2026-12-20); pre-Q3 benign-branch log (factory firmware, pstore capture); the registered-zone
+map (`thermal_zone4` = `\_SB_.TZGT`, live temp, both trips in sysfs) and the shim that closes
+the gap (our repo: `evidence/mali/thermal-zone-map-20261220.txt`, `bench/mali-tzgt-shim/`).
+Internal decode: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`
 §7, `docs/platform/forensics/oops-decode-dec20.md`.
 
 ---
@@ -185,10 +198,12 @@ enumeration under the param-off load. Internal: `docs/platform/opencl-mali-on-th
 
 | # | Component | Ask |
 |---|---|---|
-| 1 | Q3 firmware / DSDT | Ship `""` (pre-Q3) with a documented thermally-unmonitored caveat, or publish a resolvable zone so the IPA/power-model path initialises. A GPU that can be loaded must not be thermally invisible. |
+| 1 | ACPI thermal / DSDT / `mali_kbase` | Resolve the zone-name contract: register AML thermal zones under their AML name (or provide name-/path-based lookup), or give `mali_kbase` a zone-name parameter / path-based fallback. The `TZGT` zone and sensor are live; only the name fails to resolve. Reverting to `""` avoids the crash but still provides no thermal input. |
 | 2 | `mali_kbase` | NULL/error guard in the sky1 power-model work path; abort probe on power-model init failure; revisit the `enable_sky1_power_model=on` default; fix or guard `check_gpu_driver.sh`'s bare `insmod`. |
 | 3 | `libOpenCL` / `libmali` | Return `CL_PLATFORM_NOT_FOUND_KHR` / no-device instead of SIGSEGV when the kernel driver is absent. |
 
 All three were observed on the same board in the same week; defects 1 and 2 are two halves
-of one failure (the unresolvable binding both crashes the driver and blinds it), and defect
-3 is what the userspace does while 1 and 2 leave the kernel side empty.
+of one failure (the unresolvable zone name both crashes the driver's power-model path and
+leaves the vendor thermal management uninitialised — the sensor itself is live and
+readable), and defect 3 is what the userspace does while 1 and 2 leave the kernel side
+empty.

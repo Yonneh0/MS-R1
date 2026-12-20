@@ -56,9 +56,12 @@ Permanent options, in order of preference:
    reload the module.
 4. If Mali compute is actually wanted, the only demonstrated safe path is the guarded one: factory
    `.ko` kept out of the module tree, loaded explicitly by path with `enable_sky1_power_model=0`
-   (`docs/platform/mali-kbase.md` §3–§5). **Gate:** with the power model off there is no IPA and no
-   thermal oversight of the GPU at all (§2.3 of that file) — sustained Mali load is
-   unthermally-characterised; do not run compute windows without an explicit risk decision.
+   (`docs/platform/mali-kbase.md` §3–§5). **Gate:** the GPU temperature is readable
+   (`thermal_zone4` = `\_SB_.TZGT`), but with the power model off nothing consumes it, and
+   sustained load is uncharacterised. Any compute window must log `thermal_zone4` and abort at
+   85 °C (the passive trip). Task-4's shim (`bench/mali-tzgt-shim`) closes the zone-name gap so
+   the vendor power model — and its thermal management — initialises; until that measured run is
+   verified, treat the gate as binding.
 
 `OCL_ICD_VENDORS` pointing at an empty directory does **not** help: the fault is inside `libmali`
 itself, which is loaded as the loader, not as an enumerated ICD. `[MEASURED]`

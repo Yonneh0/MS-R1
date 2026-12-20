@@ -14,7 +14,9 @@ userspace half: `docs/platform/opencl-mali-on-the-r1.md`. Line-cited crash decod
 **Board-safety rule (read first):** never load `mali_kbase` with default parameters on
 Q3-generation firmware — it panics the board deterministically (~4.2 s into boot). Any
 `mali_kbase.ko` reappearing in the module tree is a board-kill event. The layers below are
-a **mitigation for an unfixed defect, not a design choice**.
+a **mitigation for an unfixed defect, not a design choice**. (The §8 shim, once its
+measured run is verified, is the one exception — it makes the default-parameter load the
+vendor-intended path.)
 
 ## 1. Hardware identity
 
@@ -103,20 +105,36 @@ The guard's absence is `[INFERRED]` (DDK source not on the box); the −517 prea
 - Trips: `_PSV` 0x0DFE = 358.2 K = **85 °C**, `_CRT` 0x0E80 = 371.2 K = **98 °C** (:2264–2272);
   vendor extras `SWIT` 0x0D68, `SSTP` 0x3A98, `_TSP` 1. `[TRACED]`
 
-In Linux none of that reaches anything: the zone registers as unbound `acpitz`;
-`/sys/devices/platform/CIXH5000:00` has **no `thermal` directory**; no zone or hwmon parent
-points at the GPU (`hwmon0`=acpitz, `hwmon1`=WiFi, `hwmon2`=nvdriver on the V100).
-`[MEASURED]` (lead, 2026-12-20). The `_PSL { GPU }` is inert: no cooling device is registered
-against the GPU, and the one component that ever read GPU temperature — the IPA power model —
-is killed by the same bad binding.
+The zone **is registered in Linux, and alive**:
+`/sys/class/thermal/thermal_zone4/device/path` = `\_SB_.TZGT`, temp **39000 m°C** at idle
+(39–40 °C across checks), `trip_point_1` passive **85000 m°C**, `trip_point_0` critical
+**98000 m°C**. The other four zones map to `\_SB_.TZB0/TZB1/TZM0/TZM1` with the identical
+trip structure. `[MEASURED]` — `evidence/mali/thermal-zone-map-20261220.txt`.
 
-**Is sustained Mali load protected by anything? No.** With the power model on, the driver
-faults; with it off, the GPU runs with no thermal sensor in the kernel framework. The IPA
-model was the only GPU-temperature reader and it cannot initialise because of the very same
-broken binding — **one firmware defect causes both halves.** This is why `clpeak` and any
-GPU compute window stay gated (§6) until CIX fixes the binding or documents a fallback.
-Whether firmware/SCP throttles the GPU independently of the OS is not visible from the DSDT
-and not observable from Linux — do not assume it.
+So the failure is **not** a missing sensor and not a missing zone. It is the **name**:
+every AML thermal zone registers with type `acpitz` — the in-tree ACPI thermal driver
+(`CONFIG_ACPI_THERMAL=y`) hardcodes that string — while `mali_kbase` resolves its zone with
+`thermal_zone_get_zone_by_name("tzgt")`, which compares the zone *type*. `-ENODEV` →
+−517 → IPA init fails. `[MEASURED]` (sysfs) + `[SOURCE]` (hardcoded type; the lookup is
+evidenced by the driver's own error string and `nm -u`). `mali_kbase` has **no zone-name
+parameter**: 17 module params total (`modinfo -p`), `enable_sky1_power_model` is the only
+thermal-adjacent one. `[MEASURED]` — same evidence file.
+
+Two consequences, stated precisely:
+
+- The GPU temperature is **readable but consumed by nothing**: no cooling device is bound
+  to the zone (`_PSL { GPU }` is inert in Linux), no zone is bound to the GPU *platform*
+  device (expected — acpitz zones bind to their ACPI device, and kbase looks up by name,
+  not by device binding), and the component designed to consume the reading — the vendor
+  power model — cannot initialise because of the same name gap. One defect, two faces:
+  the crash *and* the unused sensor.
+- **Is sustained Mali load protected?** Not on the stock vendor stack: with the power
+  model on, the driver faults; with it off, nothing consumes the GPU temperature. The gap
+  is closable without a vendor fix — `bench/mali-tzgt-shim` (§8) registers a zone named
+  exactly `tzgt` backed by the same `_TMP`, so the vendor lookup succeeds unmodified.
+  Until a verified IPA run, compute windows stay gated, and while gated: **`thermal_zone4`
+  is the GPU — log it, abort at 85 °C (the passive trip).** Whether firmware/SCP throttles
+  the GPU independently of the OS remains unobservable from Linux; not assumed either way.
 
 ## 3. Current state (2026-12-20)
 
@@ -134,6 +152,9 @@ and not observable from Linux — do not assume it.
   (§6). "No panic seen on 2026-12-20" does not mean "panic disproven".
 - Q3 boots fine and the V100 works with all of this in force; the Mali iGPU is the only
   casualty (unused headless). `[MEASURED]`
+- **Task-4 in progress (2026-12-20):** the name gap is closable — shim source committed
+  at `bench/mali-tzgt-shim/` (§8); the measured load run waits for a lead-posted board
+  window. No module loads outside a posted window (nvdriver2 owns the box during E3).
 
 ## 4. The mitigation, layer by layer — and why each exists
 
@@ -197,8 +218,10 @@ the `.ko` out of the module tree, load explicitly by path with the parameter, an
   `[MEASURED]` — `dec18-ramoops.md`.
 - The switch default (`0x01`, on) and the module-internal lookup/power-model. `[MEASURED]`
 - Param-off load: no panic, `/dev/mali0`, OpenCL enumerates, clean unload. `[MEASURED]`
-- The GPU thermal zone exists in AML with GPU trips and a GPU passive list, and is inert in
-  Linux. `[TRACED]` + `[MEASURED]` (§2.3).
+- The GPU thermal zone exists in AML **and is registered in Linux** (`thermal_zone4` =
+  `\_SB_.TZGT`, 39–40 °C idle, 85/98 °C trips); what fails is only the by-name lookup
+  (`type=acpitz` vs the requested `"tzgt"`). `[TRACED]` + `[MEASURED]` — §2.3,
+  `evidence/mali/thermal-zone-map-20261220.txt`.
 
 **Unproven / open:**
 
@@ -210,8 +233,9 @@ the `.ko` out of the module tree, load explicitly by path with the parameter, an
   Oops **is** the param-on case. `[OPERATOR]`
 - Whether firmware/SCP throttles the GPU independently of Linux — not visible from the DSDT,
   not observable from the OS. Unknown, do not assume.
-- Sustained-load behaviour of the GPU with the model off: **unthermally characterised** —
-  no kernel thermal oversight exists (§2.3). Gate on any compute window.
+- Sustained-load behaviour with the model off: uncharacterised — nothing consumes the GPU
+  temperature in that configuration (§2.3). Gate any compute window; log `thermal_zone4`,
+  abort at 85 °C.
 - The DDK source is not on the box; the missing-guard reading is inference from the decode
   plus the param-off A/B. `[INFERRED]`
 
@@ -229,7 +253,32 @@ The exact factory module, recovered and hash-matched:
 - Dependencies `memory_group_manager.ko` / `protected_memory_allocator.ko` ship in the same
   `extra/` directory and are already present on the board (not blacklisted).
 
-## 8. Recovery path
+## 8. Closing the name gap — the tzgt shim (task-4, pending board window)
+
+`bench/mali-tzgt-shim/` — a ~100-line out-of-tree module (`tzgt_shim.c`, GPL, built
+against `/lib/modules/6.6.10-cix-build-generic/build`) that registers a thermal zone whose
+type is exactly `"tzgt"`, backed by `acpi_evaluate_integer` on `_TMP` of `\_SB_.TZGT`
+(handle resolved at init; deci-Kelvin → m°C conversion; sensor-failure returns rejected).
+API surface verified against the board's `Module.symvers`/headers 2026-12-20:
+`thermal_tripless_zone_device_register`, `thermal_zone_device_unregister`,
+`thermal_zone_get_zone_by_name`, `thermal_zone_get_temp` — all `EXPORT_SYMBOL_GPL`. The
+vendor kernel's register signature carries `tzp`/`passive_delay`/`polling_delay` (no
+parent-device arg) — the shim passes a zeroed `tzp` with `no_hwmon=true`, so it adds no
+governor and no hwmon entry.
+
+Design safety property: **init refuses to keep the zone unless a full end-to-end read
+succeeds** (lookup + `_TMP` + sanity bounds). A zone that exists but reads −EIO would fail
+mali's power-model recalculation exactly like the missing name does — same crash path — so
+a failed self-test unregisters and fails the load.
+
+Run procedure, success criteria, and unload order (`rmmod mali_kbase` **before**
+`rmmod tzgt_shim` — mali holds the zone pointer): `bench/mali-tzgt-shim/README.md`.
+Success = with default parameters (`enable_sky1_power_model` ships on): no `−19 tzgt`, no
+`−517`, no `IPA initialization failed`; `Probed as mali0` present; `/dev/mali0` exists.
+The measured run needs a lead-posted board window (pstore armed; must not overlap V100
+work). Status: **source committed; run pending.**
+
+## 9. Recovery path
 
 - `bench/mali-audit.sh` — read-only layer-by-layer verdict (L0–L7 + crash-precondition +
   canary grep). Exit 0 = neutralized. Run this after any change.
@@ -243,7 +292,7 @@ The exact factory module, recovered and hash-matched:
   before the record is lost; `journalctl --list-boots` — a 2–4 s boot lifetime is the
   micro-boot signature.
 
-## 9. Vendor report
+## 10. Vendor report
 
 Three defects, each reproducible with an artifact pointer, are written up for CIX/HeyMeco in
 **`docs/platform/upstream-cix-mali.md`**: (a) the unresolvable thermal-zone binding (with
@@ -261,6 +310,9 @@ evidence/field-report material, not competing reports.
   mali0` → `clinfo` firmware load → `rmmod`).
 - `reports/mali-clinfo-param-off.txt` — `clinfo` under the param-off load (lead's pull of
   `/root/mali-mod/clinfo-mali.txt`).
+- `evidence/mali/thermal-zone-map-20261220.txt` — all five zones' `device/path`, type,
+  temp, trips; the kbase param list (17); build-tree API verification (2026-12-20).
+- `bench/mali-tzgt-shim/` — the name-gap shim (task-4): source, Makefile, run recipe.
 - `docs/platform/forensics/oops-decode-dec20.md` — line-cited crash decode (the param-on
   case).
 - `docs/platform/forensics/dec18-ramoops.md` — factory-firmware control (benign branch).

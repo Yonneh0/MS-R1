@@ -208,16 +208,26 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
 
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
 
-- **V100 cooling: the dock fan was found DISCONNECTED (2026-12-20), now restored.** Duration
-  unknown. This is a live confounder over the whole GPU campaign and must be stated with any
-  number we publish from this board. Two consequences we can now test rather than speculate about:
-  (a) it is a candidate root cause for the stage-8 ACR timeout (`0x65 = NV_ERR_TIMEOUT`,
-  deterministic across two parameter sets — which is exactly the signature of a *card-level
-  protection state*, so my "residual state" ranking was wrong to place it last), now testable with
-  a cold, cooled retry; (b) it offers a simpler explanation for the old **"M.2 disappears when the
-  V100 is present"** symptom — a fanless card loading the dock's 12 V rail points at **brown-out**,
-  not the M.2 slot or PCIe. Check whether M.2 survives with the V100 loaded and running now that
-  cooling works; if it does, a months-old loose end closes.
+- **V100 cooling: the card has NEVER had a working fan until 2026-12-20.** The connector was
+  unplugged for the whole time the card has been attached to MS-R1 — the entire ~1-hour campaign —
+  and it is fixed only now. So this is the card's **first genuinely cooled bring-up**, which cuts
+  two ways:
+  - **Historical de-risk (major):** every pre-driver result — Q3 UEFI enumerating `c1:00.0`, the
+    64 G window, BAR1 32 G, link training at Gen3 x4 — involved a card that was **power-on but
+    compute-idle**, which is thermally trivial for a passive board. None of that work needs
+    re-testing on cooling grounds. Equally, we have **never** put real load on this card, so no
+    sustained-load number exists yet at all.
+  - **Stage-8 root cause (leading hypothesis, revised up):** a fanless card *did* run bring-up
+    stages 0–7, which include PGRAPH/PFIFO/NVDEC register work — non-trivial silicon activity with
+    zero cooling. A deterministic `0x65 = NV_ERR_TIMEOUT` on the PMU/ACR handshake fits a
+    thermally-compromised boot path better than a variant defect, and the just-completed cold cycle
+    plus restored fan is the first opportunity to test a healthy card. If stage 8 passes now,
+    **thermal state, not upstream code, is the finding.**
+  - **Still worth one check:** with cooling restored, does the old **"M.2 disappears when the V100
+    is present"** symptom still occur? A fanless card on the dock's 12 V rail is a brown-out
+    candidate for that symptom, and if it has cleared, a months-old loose end closes for free.
+  - **Standing rule:** every GPU number from this board carries a cooling-confidence line and a
+    temperature trace.
 - Card: **Tesla PG500-216 = 32 GB SXM2 HBM2 on a third-party PCIe adapter dock**, in the
   OCuLink slot (PRC0). Identity corrected twice mid-campaign (16 GB? → **32 GB, operator
   capacity correction CONFIRMED by PCI ID + BAR1 size**, commit ce7d7df/f2c403e).

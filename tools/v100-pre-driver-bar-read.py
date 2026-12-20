@@ -4,8 +4,10 @@
 #
 #  Running this against a cold, driver-less, UNPOWERED GPU REBOOTS THE HOST.
 #  Measured: on 2026-12-20 `python3 /root/nvdriver/pre_driver_bar_read.py`
-#  rebooted the box ~20 s in (uptime -s 00:25:58 board-local +08 at the time,
-#  = 2026-12-20 16:25:56 UTC after the RTC switch). No output file was written
+#  rebooted the box ~20 s in (uptime -s printed 00:25:58 board-local (UTC+8) on
+#  2026-12-21 = 2026-12-20 16:25:58 UTC; that boot's first journal entry is
+#  16:26:01 UTC, and the ~16:27 UTC RTC switch came after the boot had started).
+#  No output file was written
 #  (the script dumps at the end), /sys/fs/pstore was empty, and
 #  `journalctl -b -1` showed only ordinary PCIe probe traffic — no fault record
 #  survived. The access does not return garbage and does not hang quietly; it

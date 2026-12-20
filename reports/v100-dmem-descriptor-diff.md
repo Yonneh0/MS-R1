@@ -220,7 +220,7 @@ leaves only what the read-backs of the DMEM/IMEM windows show.
 `.kernel.a` + blob deleted, `make modules` rerun) reproduces both md5s
 byte-for-byte — the build is deterministic and faithful to the tree.
 
-**Run 1 (2026-12-20 23:26 board time, uptime ≈11542 s) — a VALID E3 test.**
+**Run 1 (2026-12-20 23:26 board-local time, uptime ≈11542 s) — a VALID E3 test.**
 The written-word notes (`1AB0..1AC4`, code = `0x1AB0 + word`) show the pushed
 descriptor is exactly the new (closed) layout:
 
@@ -261,7 +261,7 @@ falcon reads and *would* explain the timeout. Resolving read-back vs push offset
 is the next discriminator; it does not change the build-identity facts above.
 
 **Contamination window (disclosed by the other agent, 2026-12-20).** 23:21–23:26
-board time: heavy external I/O on the same board — a 4.46 GB LAN download
+board-local time: heavy external I/O on the same board — a 4.46 GB LAN download
 (23:21–23:24) and a 34.5 GiB image decode (23:24–23:26, multi-threaded CPU +
 ~34 GB disk writes), overlapping run 1. **Absolute timings from run 1 are
 suspect** (the ~4.3 s ACR wait, millisecond sequencing). The descriptor contents

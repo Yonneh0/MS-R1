@@ -1,7 +1,7 @@
 # CUDA build & benchmark — Tesla V100 (sm_70) on MS-R1 — Lane B
 
 **Owner:** llamacuda (Lane B). **Task:** shared board `task-2`. **Status:** build COMPLETE + verified; CPU control banked; **driver-blocked** on cuda:0 runs (Lane A fixing 580.159.03-module vs 580.178.04-userspace skew).
-**Last updated:** 2026-12-20 ~18:40 board time.
+**Last updated:** 2026-12-20 ~18:40 board-local time.
 
 Scope: compile llama.cpp with the CUDA backend tuned for this exact target (aarch64 / CIX CP8180 "sky1" /
 Tesla PG500-216, sm_70), prove the binary is real CUDA, prepare the bench ladder, and — once Lane A's
@@ -429,7 +429,7 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
 - Load probe (CPU, mmap): wall 1.15 s incl. 1 token; the `load time =` log line did not surface at
   default verbosity in this build — GPU-side load probe will grep the same pattern; if silent,
   fall back to wall-time deltas.
-- **Post-reboot verification** (board cold-rebooted ~19:13 board time during Lane A's driver work;
+- **Post-reboot verification** (board cold-rebooted ~19:13 board-local time during Lane A's driver work;
   bq run `20261220T114951Z-v100-cpu-verify-postreboot`, status=valid): pp512 **174.58 ± 0.45**,
   pp2048 **77.17 ± 0.09**, tg32 **62.17 ± 0.13**, tg128 **61.76 ± 0.05** — all within noise of the
   pre-reboot table (pp2048's pre-reboot ±4.31 was measurement scatter; post-reboot is the tighter

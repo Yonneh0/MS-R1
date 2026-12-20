@@ -114,7 +114,10 @@ Stock sequence for the same stage, from the trace, in order (`[TRACED]`,
 5. The image stream itself: **128 writes through `0x87184`** — a 512 B image (92 nonzero words,
    36 trailing zeros). `[TRACED]`
 6. `0x87040 = 0xfe`, `0x87104 = 0xfd00`, then **`0x87100 = 0x2`** (`CPUCTL` start).
-7. Segment 62: 5,923 reads of `0x87100` until the CPU halts.
+7. Segment 62: 5,923 reads of `0x87100` until the CPU halts — 5,922 returning `0x0`
+   (running, lines 141317–147238) + 1 returning `0x10` (halted, line 147239). The whole-trace
+   `0x87100` total is 5,926 accesses (5,925 reads + 1 write); the excess over segment 62 is a
+   pre-start halted read (line 141315) and a later post-boot `0x50` read (line 165075).
 
 Open items, in priority order:
 
@@ -144,15 +147,22 @@ Open items, in priority order:
    push misalignment** and the stage-8 timeout is not a DMEM-descriptor issue. (That run was a warm
    boot after a host fault, not a cold boot.) Build identity for the +4 run: `.ko` md5 `8f6d0657…`,
    srcversion `EB9713E6…` (artifact §8).
-2. Does our driver issue the command sequence and the image stream in the traced order? (Answered
-   by a write-order log of the `0x87000–0x87fff` window diffed against the list above, not by
-   inspection of values alone. The beats themselves are answered — see §3.)
+2. Does our driver issue the command sequence and the image stream in the traced order? The
+   write-order log of the `0x87000–0x87fff` window was built and run (2026-12-20, diagnostic `.ko`
+   `e8efce54…`): it confirms the poll behaviour (**3,805,708** `CPUCTL` reads vs the stock trace's
+   **5,923**) and that `IRQSTAT` stays `0` throughout, but its write coverage is incomplete (it did
+   not capture the start / `BOOTVEC` / `IMEMD` / `DMEMD` writes), so the traced-order diff is not yet
+   conclusive. Details: [reports/v100-sec2-mmiosnap-findings.md](../../reports/v100-sec2-mmiosnap-findings.md).
+   The beats themselves are answered — see §3.
 3. Pre-driver ACR / WPR state — **CLOSED, unobservable via BAR0 (2026-12-20).** The question was
    whether SEC2's write-protected region is established before the kernel driver loads, and by what.
    Sampling `0x100cd4` (indexed WPR region, `acr_wpr_region::INDEXED_REGISTER`, read by the production
    path via `acr_load::check_regions`) on a genuine cold boot before any driver attempt **reboots the
-   host**. The 2026-12-20 attempt died ~20 s in (`uptime -s` 00:25:58 board-local +08 =
-   2026-12-20 16:25:56 UTC after the RTC switch); no output file was written, `/sys/fs/pstore` is
+   host**. The attempt died ~20 s in. Journal anchors: the fault boot is boot −2,
+   **16:25:08 → 16:25:20 UTC** (a 12-second life); `uptime -s` was read in the next boot (boot −1,
+   first entry **16:26:01 UTC**), printing `00:25:58` board-local (UTC+8) on **2026-12-21** =
+   **2026-12-20 16:25:58 UTC**. The ~16:27 UTC RTC switch came after that boot had started, so the
+   reading was taken while the clock was still board-local; no output file was written, `/sys/fs/pstore` is
    empty, and `journalctl -b -1` shows only ordinary PCIe probe traffic — no fault record survived.
    The `0x100cd4` window is only safe once power and clocks are up: the vendor trace's burst sits at
    line 37715, *inside* driver init. On an unpowered card the BAR0 access faults the host — the §5
@@ -188,6 +198,16 @@ Open items, in priority order:
 | Boot variables are not safe for one-shot experiments here | `BootOrder: 0000 UiApp, 0003 UEFI Shell, 0001 NVMe` with a shell entry ahead of NVMe makes `BootNext` a park-at-shell risk. Kernel command-line changes must go through a temporary `GRUB.CFG` entry with the known-good entry untouched | `[MEASURED]` |
 | `dmidecode` fields are unverified boilerplate on this platform | Type 16 claims single-bit ECC on ECC-less LPDDR5; the DRAM rate it reports cannot be reconciled in-OS. Treat no SMBIOS field as evidence | `[MEASURED]` |
 | x86-shaped assumptions in a ported driver | Two found here: no ordering barriers anywhere in the Rust MMIO path (x86 TSO hides this), and unaligned access assumptions. Audit both when porting | `[SOURCE]` |
+
+**Do not read the PMU window in the failure path.** At the SEC2 ACR timeout the PMU never reaches a run
+state — its bring-up note is `STAGE_NOT_RUN` (`504d0001`, §2), i.e. the PMU falcon is not powered or
+clocked for this boot. Any read of a PMU register (PMU base `0x10a000`, including its `IRQSTAT`/`CPUCTL`)
+is therefore an access to a plausibly unpowered block. On this host that is not a benign no-op: reading a
+powered-down engine's window bus-hangs the machine (NMI backtrace, full reboot — the trap above,
+`[MEASURED]`). The PMU subsystem also carries burned hardware on record upstream, so it is the one engine
+that must not be poked speculatively. Any PMU-window read in a diagnostic must be gated behind a confirmed
+`PMC_ENABLE` PMU bit and a halted/running PMU, exactly as production does; an un-gated read risks the
+host, not just the driver.
 
 ## 6. Reproduction and artifacts
 

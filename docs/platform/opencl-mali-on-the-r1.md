@@ -39,11 +39,20 @@ solely through that shadowing `libOpenCL`. `clpeak`'s default backend is Vulkan,
 
 ## 3. Fix
 
-For diagnostics — run against the standard ICD loader (verified: exit 0, clean output):
+For diagnostics — run against the standard ICD loader. Its output through a pipe looks clean
+(`Number of platforms 0`), but **the exit code was never observed for this state** — the run
+was piped, and a pipe's exit status is not the program's:
 
 ```
-LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu clinfo          # → Number of platforms 0, exit 0
+LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu clinfo
 ```
+
+The verified exit 0 belongs to the **device-present** state (§2: param-off run — redirect to
+file, then `echo exit=$?` → 0, one platform enumerated; `reports/mali-clinfo-param-off.txt`).
+The no-device exit code is **pending re-measurement** — exact command, not yet run (no board
+window; audit S2-O): with Mali not loaded,
+`LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu timeout 60 clinfo > /tmp/clinfo-nodev.txt 2>&1; echo exit=$?`.
+Do not cite an exit code for the no-device state until that run exists.
 
 Permanent options, in order of preference:
 

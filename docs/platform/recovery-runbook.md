@@ -5,7 +5,14 @@ Ladder from least to most invasive. Every rung preserves the one above it. Stati
 
 ## Rung 0 — boot state
 - `/boot/efi/GRUB/GRUB.CFG` (plain text read by EDK2): `set default=1`, timeout 5; entry 2 = `linlon_dp.enable_fb=1`.
-- **No `grub-reboot` and no `grubenv`** — there is no GRUB-level one-shot. Never repoint `set default=` at an unproven kernel.
+- **GRUB-level one-shot: `grub-reboot 2`** — boots entry 2 (`linlon_dp.enable_fb=1`) once; the
+  next boot returns to the default entry because `set default=` is never repointed (a failed
+  one-shot self-reverts — Rung 1). `GRUB.CFG` is a plain text file on the ESP; `grub-reboot`
+  writes the one-shot entry selection. Never repoint `set default=` at an unproven kernel.
+  (An earlier revision of this line claimed no GRUB-level one-shot exists — retracted
+  2026-12-20, audit S2-H. The canonical bounce across the repo is `grub-reboot 2`:
+  `docs/llama-cpp/corrections-2026-12-19.md` H1, `FACTS.md` §7, `docs/platform/video-stack.md`
+  bounce checklist.)
 - ESP is mounted read-only; write boot files only via `/usr/local/sbin/msr1-esp-{rw,stage,ro,check}` (policy `/etc/msr1/boot-policy.md`). `msr1-esp-stage` accepts only its stock payload names (`Image`, `initrd.img-6.6.10-cix-build-generic`, `GRUB/GRUB.CFG`); anything else needs `msr1-esp-rw`.
 - Boot vars: `BootOrder: 0000 UiApp, 0003 UEFI Shell, 0001 NVMe` · `Boot0002* UEFI Shell` not in order · `BootCurrent: 0001` (≠ `BootOrder[0]` — firmware does not boot as printed).
 

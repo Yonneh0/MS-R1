@@ -31,38 +31,50 @@ Independent audit. Findings are stated as current conditions with `file:line`; f
 
 **S2-C. `docs/v100/volta-capability.md:31,40-41` — "weights ~20.5 GB per docs/llama-cpp/qwen4-gate.md" contradicts both the cited source and the artifact.** `qwen4-gate.md:4` says ~32 GB staged; the GGUF is 32,036,540,704 B / 2 shards (`cuda-build-bench.md` §4.6; `gap-analysis.md:9`: 29.83 GiB). `cuda-build-bench.md` §4.7 concludes full offload does NOT fit (~0 headroom); `volta-capability.md:40` concludes full offload is "the play". Same question, opposite conclusions. Also `:43` "Gen3 x8 ≈ 7.9 GB/s" vs the measured Gen3 x4 (~3.9 GB/s). *Fix:* reconcile to the GGUF-parsed sizes; the fit verdict belongs to `cuda-build-bench.md` §4.7.
 
+**STRIKE — fixed in `0c3e7d6` (A1/B); line-checked: desk anchors replaced with measured 37.23/33.69/11.31; 1380 MHz re-provenanced.**
 **S2-D. `docs/v100/volta-capability.md:47,53` — retracted desk bands survive as "measured anchors".** "pp512 should go from the measured ~40–60 t/s (CPU)" and "CPU baseline (12–19 t/s decode, pp 40–60) is the measured anchor": `qwen4-gate.md:12-13` explicitly retracted that desk band as optimistic vs measured 37.23 (median 37.26) / 11.31. `cuda-build-bench.md:629` also cites "CPU anchor: FACTS §5 pp 40–60 t/s"; FACTS §5 says 37.2/33.7 — the pointer does not resolve to the figure it cites.
 
+**STRIKE — fixed in `0c3e7d6` (B); line-checked: FACTS ×2 + cuda-build-bench §6.0 now read "UM780-recorded, same card model — our card has never run a driver and has never reported a clock".**
 **S2-E. "measured max SM 1380 MHz" attributed to this card — `FACTS.md:356` and `docs/v100/cuda-build-bench.md:585`.** Our card never ran a driver (no NVML, no `clocks.sm`); the 1380 figure comes from the UM780 record (a different, same-model card) or spec (`cuda-build-bench.md:561,566` say exactly that). Provenance chain broken: should read "UM780-recorded max, same model" or carry a `[SOURCE]`/`[OPERATOR]` class. `FACTS.md:362` ("may be unable to hold our card's rated 1380 MHz") inherits the same mislabel.
 
+**STRIKE — fixed in `0c3e7d6` (A3); line-checked: §6.0 now "20–47% of the measured-D2D ceiling" with its own back-computation (300×0.69/1018=20%, 700×0.69/1018=47%), matching §4.7.**
 **S2-F. `docs/v100/cuda-build-bench.md:623` vs `:370` — same 300–700 t/s band, two percentage labels.** §6.0 says "(25–65% of the measured ceiling)"; §4.7 says "(20–47% of measured D2D 1018 GB/s)". §6.0's own back-computation (`:618-619`: 25%→~370 t/s, 40%→~590) supports 20–47%. Fix §6.0 to match.
 
+**STRIKE (doc side) — fixed in `0c3e7d6` (C) + `21501de`; line-checked: both places now state the measured driverless BAR0 path; "lead directive honored" framing removed. Board sampler copy still stale — see Board-side follow-ups + S3-G.**
 **S2-G. `docs/v100/cuda-build-bench.md:140-142` + `:171-172` — "no register-level (BAR0) temperature path will be built … NVML-or-nothing on temperature" and "with NVML down there is currently no V100 temperature path" are contradicted by the project's own factbook.** `FACTS.md:434-437`: temperature IS readable with no driver (BAR0 `+0x020460`, nouveau `gp100_temp_get` covers Volta); `arm64-nvidia-bringup.md:63` records 52–53 °C measured over that very path. The board's `gpu-sampler.sh` implements the retracted view (NVML-only; `regmap` source a "placeholder … not yet wired"). Lead ruling 2026-12-20: correct the two doc places, re-point `gpu-sampler.sh` at the working path, and drop the "lead directive honored" framing (the directive it honors is contradicted by FACTS). Routed by lead; fix not yet landed at audit time.
 
+**STRIKE — fixed in the P1 pass (this commit); line-checked: recovery-runbook.md:8 now states the one canonical mechanism (`grub-reboot 2` one-shot, self-reverting, `set default=` never repointed) with the retraction noted; Rung 1 already agreed; `corrections-2026-12-19.md` H1 and `FACTS.md` §7 checked and agree.**
 **S2-H. Recovery mechanism described three different ways, one of them retracted.** `docs/platform/recovery-runbook.md:8`: "No `grub-reboot` and no `grubenv` — there is no GRUB-level one-shot" — contradicted by `docs/llama-cpp/corrections-2026-12-19.md` H1 (GRUB.CFG is a text file; bounce = `grub-reboot 2`), `FACTS.md` §7 ("one-shot via `grub-reboot 2`"), the runbook's own Rung 1 (`:52-55`, which describes using `grub-reboot`), and `arm64-nvidia-bringup.md` §5 trap ("temporary `GRUB.CFG` entry"). The canonical recovery doc self-contradicts and carries a retraction that never landed. Fix: one canonical description in recovery-runbook.md.
 
 **S2-I. (RESOLVED 2026-12-20 — process finding) The "bench ban" was never an operator order; it was agent-authored and acquired the appearance of operator authority purely by cross-referencing itself.** Origin: commit `c63848a` (2026-12-19) wrote "operator order stated four times" with no supporting artifact anywhere; every other citation (`bench/README.md:75-76`, `gap-analysis.md` queues, `strata-portability.md`, `needle-mtp-checkpoint.md`, `flash-event-2026-12-19.md:76`, `docs/meta/repo-qa-2026-12-19.md:26,60`, and this report's original S2-I) cited that commit or each other. The operator states they never set any ban. Fixed: `bench/README.md` now carries a plainly-labelled lead-authored board contention rule (`4a2a13a`); live-doctrine references updated to "no board window yet"; historical records (`repo-qa:26,60`, `flash-event:76`) carry dated bracketed corrections rather than rewrites. **Process rule (generalizes): our own documents are evidence of what we believed, not evidence of what the operator asked. A directive needs a source outside our writing — if the only citation for a policy is another file we authored, it is unverified no matter how many times it is cited.**
 
 **S2-J. `docs/v100/cuda-build-bench.md:549` — "ours is a 32 GB part on a third-party PCIe adapter" is leftover SXM2-era framing.** The card is a PCIe card in a Minisforum OCuLink dock; there is no adapter carrier. The repo-wide identity correction (`a154cbe`) missed this spot.
 
+**STRIKE — fixed in `0c3e7d6` (A6); line-checked: gap-analysis both lines rewritten (6400 achieved 2026-12-19, rolled back same day, 5500 stock, re-apply pending); the related missing DRAM-rate caveat added to the FACTS §5 baseline, gap-analysis, and cuda-build-bench §5.1/§5.1b.**
 **S2-K. `docs/llama-cpp/gap-analysis.md:15,40` — "our board: 6400 @ 49 °C peak … 6400@49°C remains the right configuration" is stale** vs `FACTS.md` §4 / `firmware/MEM-6400.md` (5500 stock; 6400 rolled back same day; re-apply pending operator go). Relatedly, the canonical CPU baselines (37.2/33.7/11.31; 62.5/61.9; 76.13/26.28) never record WHICH DRAM rate they were measured at, with 5500-vs-6400 deliberately unresolved. `cuda-build-bench.md` §5.1's standing caveat covers its own table; FACTS §5's canonical numbers should carry the same caveat or a per-run rate record.
 
 **S2-L. `FACTS.md:351` — pointer "see `hardware/UM780.md`" (issue-#76 / non-S-V100-PCIE-32GB context) does not resolve.** No `hardware/` dir in this repo; the fleet doc at `C:\Projects\docs\hardware\UM780.md` does not contain the claimed content. Either cite the real source or drop the pointer.
 
+**PARTIAL STRIKE (doc side) — fixed in `0c3e7d6` (A5); line-checked: §5.1 now "7 commits", §5.2 rewritten as five distinct cpu_capacity values / 8-core big band (four frequency points) + 4-core little tier. The fork-side `common.cpp:231-233` comment fix is claimed in the commit message (`249fd1f82`) but is NOT verifiable from this repo — that sub-item stays open until checked at the line in the fork.**
 **S2-M. `docs/llama-cpp/strata-portability.md` §5.1 — "6 commits" for `feat/strata-backport`; the branch has 7** (`742e0d80c`, `1277ba732`, `f5ef60bea`, `8eaa89309`, `73b6ffb44`, `499cd86e8`, `73af05c87`). §5.2 says "four capacity/frequency tiers" then enumerates five distinct values ({1024, 984, 905, 866, 279}); `common/common.cpp:231-233` has the same "four distinct tiers" vs `:427-428` five-distinct-values tension (bands vs values — say which). Lead ruling 2026-12-20: count fix accepted, goes in the fix batch.
 
+**STRIKE — fixed in `0c3e7d6` (A4); line-checked: expected-output row now binds tg128 ≥ 6 / pp512 ≥ 25 — the GO thresholds `gate-qwen4.sh` enforces — and says explicitly that the ~9/~30 pair is NOT what the script binds.**
 **S2-N. `docs/llama-cpp/qwen4-gate.md:41` vs `:53-54` — two threshold sets in one doc.** "healthy = tg128 ≥ ~9 / pp512 ≥ ~30" (expected-output row) vs the decision table's "GO: tg128 ≥ 6 and pp512 ≥ 25" (which the script binds: `GATE_TG_BATCH=6`, `GATE_PP512_GO=25`). Fix the expected-output row to the binding table.
 
+**STRIKE — fixed in the P1 pass (this commit); line-checked: §3 now attributes the verified exit 0 to the device-present (param-off) state only, states the no-device exit code was never observed (piped run), and carries the re-measurement as a named pending item with the exact command.**
 **S2-O. `docs/platform/opencl-mali-on-the-r1.md:42,45` — "verified: exit 0, clean output" was never verified; the exit code was taken through a pipe.** The clean exit-0 exists only for a *different* state: today's param-off run with Mali loaded (`timeout 60 clinfo > file 2>&1; echo exit=$?` → 0, one platform enumerated). The claim is true with a device present and unsupported with none. `:45`'s inline prediction "→ Number of platforms 0, exit 0" conflates the two states. Owner: the opencl/Mali-consolidation lane (`c3d90c3`). Fix: re-measure un-piped, or downgrade to unverified and state the device-present condition. (Lead self-reported 2026-12-20; the related `clpeak --backend OpenCL` "ran clean, platforms 0, exit 0" claim was also false — the patched fork rejected that invocation, usage + exit 255. What stands: `clpeak` on its default path SIGSEGVs (clean `PIPESTATUS` 139) and the vendor-`libOpenCL` no-device path is the cause — so the doc's segfault framing at `:1,28`, `upstream-cix-mali.md:160`, `FACTS.md:403` stays.)
 
 ---
 
 ## S3 — hygiene
 
+**STRIKE — fixed in `0c3e7d6` (F); line-checked: `set -o pipefail` added, so `rc=$?` after the pipe reflects cmake.**
 **S3-A. `bench/r1-build.sh:16-17` — `rc=$?` after `cmake --build … | tail -5` captures `tail`'s status, not cmake's**: build failures report `BUILD5 cmake-exit=0`. The configure line's pipe is unchecked too. Fix: `PIPESTATUS` or drop the pipe.
 
+**PARTIAL STRIKE — fixed in `0c3e7d6` (F): gate-wait now has a failure branch (exit 3 on timeout; no "gate passed" on a non-quiet board). STILL OPEN: the `p`/`tot` computation at :9 remains dead code.**
 **S3-B. `bench/r1-build.sh:7-12` — gate-wait prints "BUILD5 gate passed" unconditionally** after the 240×30 s timeout (no failure branch), and `:7` computes `p`/`tot` that are never used.
 
+**PARTIAL STRIKE — fixed in `0c3e7d6` (F): fetch rc-guard + empty-ref guard + checkout guard, all exit 78 with "NOT proceeding". STILL OPEN: `checkout -B r1-master` still force-moves without warning about dropped commits.**
 **S3-C. `bench/r1-sync.sh:7-9` — a failed `git fetch` is not detected**: the script proceeds on the stale `origin/master` ref and reports `R1-SYNC-OK`. Also `checkout -B r1-master` force-moves the branch without warning about commits it drops.
 
 **S3-D. `/root/b60/bench-cuda-v100.sh:157` — top-level `local PRE_T0`** (outside a function): stderr noise ("local: can only be used in a function") on every GPU-mode run; `PRE_T0` still gets set by the following statement, so harmless but confusing in logs.
@@ -75,6 +87,7 @@ Independent audit. Findings are stated as current conditions with `file:line`; f
 
 **S3-H. `/root/b60/ngl-ramp-35b.sh:5-6` — the operator gate is comment-only.** "Confirm operator OK before first run" is a comment; no confirmation flag/env exists; the script is executable and runs whenever invoked. (The script's own preflight aborts without a GPU, so it is currently blocked by the stage-8 failure — but the deferral is human discipline, not a gate.) If the deferral is to hold, add an explicit confirm token. *Provisional note: family-C arm tail (last ~10 lines) was read in a truncated window; re-verify after board power-on if this finding is acted on.*
 
+**STRIKE — fixed in `0c3e7d6` (A1); line-checked: the config-table "900 GB/s HBM2 peak" line is gone (replaced by the §4.7 arithmetic) and the reference list now states "This card is a V100S PCIe: rated 1134 GB/s … the 900 figure is not this card's".**
 **S3-I. `docs/v100/volta-capability.md:40,78` — "900 GB/s HBM2 peak"** is the base-V100 figure; this card's rated peak is ~1134 GB/s (1107 MHz, `FACTS.md` §8 clock-map). The doc's bandwidth math uses 900.
 
 **S3-J. `common/common.cpp:430` — comment says "any split threshold between about 9% and about 240% partitions this board identically"**; with the implemented formula (drop relative to the upper value) the range is ~8%..67.8%. Commit `73af05c87`'s message repeats the 240% figure.
@@ -196,3 +209,25 @@ The honest frontier — claims the audit could not settle from artifacts in hand
 - Board exec output truncation (~1500 chars) made whole-file reads expensive; `ngl-ramp-35b.sh` family-C tail and `load-probe.sh:40-60` were not fully displayed — re-verify after board power-on if those sections matter to a fix.
 - Two lanes edited concurrently during the audit (Mali docs uncommitted; driver lane mid-E3 with commits landing as work proceeded). All findings are point-in-time at the commits named in the header; text rewritten underneath was not re-audited, per the lead's instruction.
 - `docs/b60/audit/*` was not trusted (per instruction) and its files were not defect-audited; their consolidation dispositions are provisional.
+
+---
+
+## Board-side follow-ups (named list)
+
+Carried here so they survive the lane that found them. Neither item justifies a board window
+on its own; both are opportunistic-capture items for whenever someone is on the box anyway.
+
+1. **`/root/b60/halt-benches.sh` header sync.** The board copy may still carry the withdrawn
+   "operator-ordered" bench-ban attribution. The local `bench/halt-benches.sh:2` is corrected
+   ("lead-authored; the 'operator-ordered' attribution was withdrawn 2026-12-20 — no operator
+   order exists; see bench/README.md"). Sync the board copy at the next board touch; until
+   then the board header is stale. (Board file; no repo action possible.)
+2. **`scripts/kconfig/conf` md5 (kconfig packaging defect, vendor-report item 5).** The
+   x86-64 `conf` binary from `linux-headers-6.6.10-cix-build-generic` is identified by
+   BuildID `b3a63db68d5d850f1a63ec83f39fd6365c4ef815` + 151048 bytes + `file(1)` output
+   (recorded in `docs/platform/upstream-cix-mali.md` defect 5), but its **md5 was never
+   recorded**. The board copy is preserved at
+   `/usr/src/linux-headers-6.6.10-cix-build-generic/scripts/kconfig/conf.x86-64.bak`
+   (moved aside during the 2026-12-20 build-env repair). Capture
+   `md5sum .../conf.x86-64.bak` opportunistically and add it to defect 5. Nice-to-have; do
+   NOT arrange a board window for it.

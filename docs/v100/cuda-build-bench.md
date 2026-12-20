@@ -350,6 +350,48 @@ would make the link matter (35B, KV spill, weight spill) is either out of scope 
 negative control. The benchmark's honest scope statement: *steady-state decode on this card is
 a compute/HBM story; PCIe matters exactly twice — model load, and (hypothetically) spill.*
 
+## 4.7 Per-model prediction table — pre-registered, arithmetic only
+
+> Same label rule as §4.6: predictions, not measurements. Mechanisms from §4.6 + GGUF-parsed
+> architectures; **provenance for every architecture claim: `/root/b60/ggparse.py`** (GGUF v3
+> header parse — note the parser desyncs at the tokenizer special-tokens array, but all
+> `llama.*`/`qwen4exp.*` keys are captured before that point, so no number here is affected).
+
+**Headline, stated before results land:** the GPU wins **decisively on 1B and 2B** — it holds
+the whole model plus gigabytes of KV room, and the CPU control is DRAM-bandwidth-bound. On
+**35B it is neutral-to-negative as a full-offload citizen** (29.84 GiB of weights leaves zero
+KV headroom; the hybrid path is bandwidth-bound by construction) — but the commissioned
+n-gpu-layers ramp (§4.7 arm below) turns that into an honest quantitative sentence: **the V100
+helps the 35B by roughly 2–3× via partial offload, peaking near ngl≈20–24, and can never be a
+full-offload device for it on 32 GB.**
+
+| model | mechanism | predicted decode band | predicted winner | basis / confidence |
+|---|---|---|---|---|
+| 1B Q4_K_M (0.688 GB) | GPU-resident, -ngl 99 | **300–700 t/s** (§5.2 band = 20–47% of measured D2D 1018 GB/s); pp512 5–15k t/s | **GPU, 5–11× over measured CPU control** (tg 62.5/61.9 t/s, pp 174.9) | high — HBM read is 0.7–0.8 ms/token; band is latency-bound, already pre-registered in §5.2 |
+| 2B Q4_K_M (1.561 GB) | GPU-resident, -ngl 99 | **~130–310 t/s** (same 20–47%-of-D2D logic at 2.27× the bytes); pp ~2.2–6.6k | **GPU ~5–10× over CPU** — but CPU number is an *estimate*: DRAM-scaling 62.5 × (0.688/1.561) ≈ **27 t/s** | medium — band scales cleanly; CPU estimate unmeasured. If lead wants a measured control: add 2B to the `--cpu` matrix |
+| 35B-A3B IQ4_XS, ngl=0 | CPU-only, experts in place | **~12–22 t/s** (ceiling 27.5 = 1.6 GB active ÷ 44 GB/s; gap-analysis measured 11–19 on the same path) | internal control for the ramp arm | medium-high — the 44 GB/s fabric wall and 1.6 GB/token are both established |
+| 35B, ramp ngl 8→32 | partial offload; experts split GPU/host by layer | **rise ~27 → ~50–60 t/s peaking ngl≈20–24, gentle decline after, CLIFF at 41** | ramp optimum beats CPU-only **~2–3×** | mechanism: per-token time ≈ max(CPU-expert time (1−N/41)·1.6 GB ÷ 44 GB/s, GPU HBM weight-read (N/41)·29.84 GiB ÷ ~0.95 TB/s). Crossover at N≈24 where HBM-read (~18 ms) overtakes CPU-expert (~15 ms). Cliff: 29.84 GiB + KV + buffers > ~30 GiB usable → expect clean OOM at 41, log it, don't fight it |
+| 35B, attn-heavy (-ngl 41 + all routed experts→CPU) | attention/dense/shared on GPU (~2–3 GiB), experts in place on CPU | **flat ~18–27 t/s at any context** | ties CPU-only on throughput; **wins on context capacity** (only config with no HBM cliff) | experts never cross PCIe (§4.6 P2-C rule); GPU side is tiny; 32K KV = 2.75 GB fits with room |
+| 35B Q4_K_M (32.77 GiB) | — | — | **dead on arrival for any ngl>0** (weights alone exceed HBM); CPU-only possible but pointless here | out of scope; noted for completeness |
+
+**The one regime where x4 bites** (§4.6 P3, restated as a design rule): 35B-class × long
+context × host-side KV — 82 KiB/token (256-dim K/V) makes attention PCIe-bound at any practical
+context (1.2 t/s at 32K, 0.31 t/s at 128K) and it cannot be fixed by KV-in-HBM either (P4).
+The ngl-ramp arm never enters this regime (llama.cpp splits residency, it never streams
+experts), which is exactly why the arm is safe to run and why its numbers mean what they mean.
+
+**Arm (built, held):** `/root/b60/ngl-ramp-35b.sh` — family A: plain ramp {0,8,16,24,32,41},
+llama-bench `-p 2048 -n 128 -r 2 -t 8` (**ctx ≈ 2.2K stated** — the 4096-class protocol; at
+this ctx the cliff is weight-driven, not KV-driven, and the script says so); family B: attn-heavy
+`-ot ".ffn_(gate|up|down)_exps=CPU"` (tensor names verified from the GGUF: routed experts are
+`ffn_{gate,up,down}_exps`, shared are `*_shexp` and stay on GPU); family C: KV-reservation
+probes via llama-cli `-c 32768 -n 64` at ngl {24,32,41,B} — the 2.2K protocol cannot show the
+KV-pressure regime, so C states a 32K reservation explicitly. Same telemetry conventions as the
+ladder (sampler + WINDOW markers + link_health/temp_probe per arm). Preflight aborts on: no GPU,
+missing shards, MemAvailable < 36 GiB (CPU-resident experts need ~30 GiB; box has 61 GiB today).
+**Scope flag:** 35B is operator-excluded from the headline ladder; this arm exists because the
+lead commissioned it as a design-rule experiment — operator OK to be confirmed before first run.
+
 ## 5. Results
 
 ### 5.1 CPU control (MiniCPM5-1B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T101103Z-v100-cpu-ctrl2`, status=valid

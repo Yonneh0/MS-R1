@@ -380,7 +380,9 @@ contention); canary ladder first; ≤2-min arms.
   their README calls "opt-in tuned" is simply **our factory baseline**, because their test vehicle
   was a low-power SXM2 module and ours is the PCIe V100S. Their HBM "unlock" (1107 MHz) is our
   stock; their *defaults* (877.5 MHz HBM, 1290 MHz GPC) are a **derate on both axes** relative to
-  this card (UM780-recorded max SM **1380 MHz**, same card model — our card has never run a
+  this card (max SM **1380 MHz** per `../docs/hardware/UM780.md` — the fleet-docs repo, local-only;
+  contributed by us as `patches/msr1/0010-docs-UM780-backport-proof-record-environment-method-.patch`;
+  same card model, and our card has never run a
   driver and has never reported a clock). So "bench at driver defaults" is not a fair stock
   comparison — it would silently lose ~26 % memory bandwidth and ~6.5 % SM clock.
 - **Divider map** (from their parameter docs; arithmetic checks out on both published points):

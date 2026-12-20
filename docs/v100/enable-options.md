@@ -51,12 +51,18 @@ layout); cix_flash_all2 = image container tool. `PcbId` lives in the MemConfig C
 0x3F8000) — memory training, not PCIe SKU.
 
 ### 4. Abandon-what-is-known — FALLBACK
-The slot's _STA is link-up-gated BY DESIGN on every CIX board; without solving the pre-OS hang
-(no UART = no forensics; cix-linux-main #103 AER/strap family; V100 250W passive + OCuLink power
-delivery unverified), no firmware lever guarantees success. Keep as fallback if option 1 still hangs.
+The slot's _STA is link-up-gated BY DESIGN on every CIX board. **Re-scoped 2026-12-20:** this
+fallback was originally justified as "without solving the pre-OS hang", which rests on the retracted
+premise (`FACTS.md` §8) — there was no pre-existing hang; the boot failures were our own 2026-12-19
+bifurcation / lane-training misconfiguration, and the card now enumerates with Q3 firmware plus the
+`mali_kbase` blacklist. What is still legitimately unknown about this fallback is power delivery
+(V100 250 W passive through the OCuLink dock, unverified) and cix-linux-main #103 (AER/strap family)
+as a **load-time** risk — not a pre-OS mystery, and no firmware lever guarantees a load-time result.
 
 ## What remains UNKNOWN
-(a) WHY the V100 hung pre-OS (training? power? PERST?) — UART is the only evidence channel;
+(a) ~~WHY the V100 hung pre-OS (training? power? PERST?)~~ — **withdrawn 2026-12-20:** it did not
+hang pre-OS as a property of the hardware (`FACTS.md` §8). Genuinely still unknown: training vs power
+vs PERST behaviour **under load**. UART remains the only evidence channel for any real pre-OS failure.
 (b) whether the SHIPPED image's setup menu has the PCIe form (option 2 answers);
 (c) whether the closed retail trainer honors PcieRpEnable[0] identically to Q3 source;
 (d) whether Gen3 x8 link actually trains with V100 (strap-failure family); (e) V100 aux-power
@@ -72,9 +78,12 @@ path used by the owner.
 ## Verdict
 **GO (plausible, not guaranteed) without vendor help** — the gate is link-up, not a SKU lock; Port0
 is already config-enabled; HeyMeco 2026Q3 removes both provable firmware blockers (16G BAR window,
-I/O-window bridge drop) and has community-verified MS-R1 boots. The unexplained pre-OS hang with
-the card present is the residual risk; UART capture or a card-in test on the new image is the
-decisive next step.
+I/O-window bridge drop) and has community-verified MS-R1 boots. ~~The unexplained pre-OS hang with
+the card present is the residual risk~~ — **corrected 2026-12-20:** that hang was our own
+bifurcation / lane-training misconfiguration on 2026-12-19, never a pre-existing risk
+(`FACTS.md` §8). The card-in test on the Q3 image that this verdict called decisive has since been
+done and the card enumerates (`c1:00.0`); the live residual risk is **load-time** — dock power
+delivery (250 W passive) and the AER/strap family.
 ## BANDWIDTH ACCEPTANCE BAR (operator, 2026-12-19)
 Usable = sustained >= Gen3-x4 (~3.5 GB/s). V100 is PCIe3-only; below x4 nothing is usable.
 Full-model stream math (20.5 GB): x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s one-time loads; expert-offload configs pay per token.

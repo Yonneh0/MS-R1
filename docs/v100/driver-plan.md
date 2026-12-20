@@ -129,9 +129,12 @@ table above is the direct proof the branch we need still has aarch64 binaries.
 > the "SKU-gated OFF" premise below is RETRACTED. 0xFFFE000D is byte 0x0D of the RAM-side ARV/GPNV
 > link-status table rebuilt every boot (0 = empty slot = normal), not a factory SKU byte; Port0 is
 > enabled-by-default (`PcdPcieRootPort0Enable=TRUE`, x8) in both the retail and HeyMeco trees
-> (MGP1WSB.dsc:371/381). The slot is enabled-by-default (link-status gated); the real, sole blocker
-> is the unexplained pre-OS hang with a card present. Keep the sequencing below — read step 1 as
-> "resolve the pre-OS hang / confirm link-up", not "unlock a SKU byte".
+> (MGP1WSB.dsc:371/381). The slot is enabled-by-default (link-status gated). ~~the real, sole blocker
+> is the unexplained pre-OS hang with a card present~~ — **corrected 2026-12-20:** that "sole blocker"
+> was fabricated provenance; the card-present boot failures were our own 2026-12-19 bifurcation /
+> lane-training misconfiguration, and the card has since enumerated (`FACTS.md` §8). This document's
+> sequencing is superseded regardless of the premise: stock NVIDIA is structurally dead on this host
+> and `nvdriver` / `nvidia_rs` is the path (FACTS §Driver).
 
 PRC0 (the x8 RC behind the OCuLink slot) is **SKU-gated OFF on this unit** (GETV(0x0D)=0 — see
 PCIe-TOPOLOGY.md). Installing the driver is only meaningful **after** the slot is exposed by

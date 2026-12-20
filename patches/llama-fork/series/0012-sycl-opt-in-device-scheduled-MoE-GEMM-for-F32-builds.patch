@@ -1,0 +1,110 @@
+From 5c62e8b5699bb59eed5c5843fd7d51763f1d9c9d Mon Sep 17 00:00:00 2001
+From: yonneh <yonneh@r9>
+Date: Sat, 19 Dec 2026 05:31:35 +0000
+Subject: [PATCH 12/13] sycl: opt-in device-scheduled MoE GEMM for F32 builds
+ (b60-eff T6a, AUDIT-9)
+
+GGML_SYCL_MMID_SCHED gains bit 2 (GGML_SYCL_MMID_SCHED_F32): the
+device-scheduled, sync-free MUL_MAT_ID path stays available when dynamic
+precision is F32, running with the combo picker's bf16/tf32 operands.
+Default off = byte-identical behavior.
+
+The F32 dynamic-precision policy keeps the library GEMM in f32 and turns
+the XMX fused paths off; the XMX combo table has no fp32 operand (DPAS has
+no fp32 mode), so a true-f32 device schedule would need a new non-XMX
+kernel family. Lifting the policy for the device-scheduled path only
+removes the mul_mat_id host wait and stops check_graph_compatibility from
+declining the whole cgraph, so the remaining nodes can replay under SYCL
+graphs.
+
+Scope: device-scheduled path only; the fused-dequant and host-scheduled
+grouped GEMM gates keep the f32 policy. Opt-in because the operand
+precision is a behavior change (same class as GGML_SYCL_F16).
+
+Assisted-by: impl7
+---
+ ggml/src/ggml-sycl/common.hpp     | 12 ++++++++++++
+ ggml/src/ggml-sycl/fused-gemm.cpp |  4 +++-
+ ggml/src/ggml-sycl/ggml-sycl.cpp  |  7 +++----
+ 3 files changed, 18 insertions(+), 5 deletions(-)
+
+diff --git a/ggml/src/ggml-sycl/common.hpp b/ggml/src/ggml-sycl/common.hpp
+index 86b742cb7..4f59b9e9a 100644
+--- a/ggml/src/ggml-sycl/common.hpp
++++ b/ggml/src/ggml-sycl/common.hpp
+@@ -115,6 +115,10 @@ extern int g_ggml_sycl_xmx_gather_types;
+ enum ggml_sycl_mmid_sched_bit {
+     GGML_SYCL_MMID_SCHED_DEVICE    = 1 << 0,
+     GGML_SYCL_MMID_SCHED_UNBOUNDED = 1 << 1,
++    // Run the device-scheduled MoE GEMM even when dynamic precision is F32. The F32 policy keeps
++    // the library GEMM in f32 and turns the XMX fused paths off; with this bit the device schedule
++    // runs with the combo picker's bf16/tf32 operands instead - a precision change, so opt-in.
++    GGML_SYCL_MMID_SCHED_F32       = 1 << 2,
+ };
+ extern int g_ggml_sycl_mmid_sched;
+ // Which joint_matrix combinations the XMX dequant-GEMM paths may use, one bit each (see xmx.hpp).
+@@ -148,6 +152,14 @@ extern int g_ggml_sycl_dynamic_precision;
+ // (TF32, or BF16 which also allows tf32). F32 (default): none. F16: src1 requests are ignored.
+ extern int g_ggml_sycl_dynamic_required_precision;
+ 
++// True when the device-scheduled MoE GEMM may run under the current dynamic-precision policy:
++// always, except that an F32 build keeps the library GEMM in f32 and turns the XMX fused paths
++// off unless GGML_SYCL_MMID_SCHED_F32 opts the device schedule back in (bf16/tf32 operands).
++static inline bool ggml_sycl_mmid_device_path_allowed() {
++    return g_ggml_sycl_dynamic_precision != GGML_SYCL_DYNAMIC_PRECISION_F32 ||
++           (g_ggml_sycl_mmid_sched & GGML_SYCL_MMID_SCHED_F32) != 0;
++}
++
+ // [TAG_GGML_PREC] src1 precision request of the MUL_MAT/MUL_MAT_ID op dst
+ static inline int32_t ggml_sycl_src1_prec(const ggml_tensor * dst) {
+     return g_ggml_sycl_dynamic_required_precision == GGML_SYCL_DYNAMIC_PRECISION_F16 ? GGML_PREC_UNDEFINED :
+diff --git a/ggml/src/ggml-sycl/fused-gemm.cpp b/ggml/src/ggml-sycl/fused-gemm.cpp
+index de18e62b2..5847815e0 100644
+--- a/ggml/src/ggml-sycl/fused-gemm.cpp
++++ b/ggml/src/ggml-sycl/fused-gemm.cpp
+@@ -1332,7 +1332,9 @@ bool ggml_sycl_grouped_dequant_gemm_device_supported(ggml_type src0_type, bool r
+     }
+     const int64_t total_rows = n_ids * n_tokens;
+     // The active expert count is unknown until the GPU builds the schedule.
+-    if (g_ggml_sycl_dynamic_precision == GGML_SYCL_DYNAMIC_PRECISION_F32 ||
++    // GGML_SYCL_MMID_SCHED_F32 lifts the F32 policy for this path only (bf16/tf32 operands);
++    // the fused-dequant and host-scheduled grouped GEMM gates keep the f32 library policy.
++    if (!ggml_sycl_mmid_device_path_allowed() ||
+         !ggml_sycl_xmx_gather_type_enabled(src0_type) || !fg_visit_type(src0_type, reordered, [](auto) {}) ||
+         !ggml_sycl_grouped_dequant_gemm_shape_ok(src0_type, M, K, total_rows, std::min(n_as, total_rows),
+                                                 (g_ggml_sycl_mmid_sched & GGML_SYCL_MMID_SCHED_UNBOUNDED) != 0)) {
+diff --git a/ggml/src/ggml-sycl/ggml-sycl.cpp b/ggml/src/ggml-sycl/ggml-sycl.cpp
+index eeed919b4..25166e595 100644
+--- a/ggml/src/ggml-sycl/ggml-sycl.cpp
++++ b/ggml/src/ggml-sycl/ggml-sycl.cpp
+@@ -472,7 +472,7 @@ static void ggml_check_sycl() try {
+         g_ggml_sycl_graph_eviction_timeout = ggml_sycl_get_env("GGML_SYCL_GRAPH_EVICTION_TIMEOUT", 10);
+         g_ggml_sycl_graph_record_threshold = std::max(1, ggml_sycl_get_env("GGML_SYCL_GRAPH_RECORD_THRESHOLD", 8));
+         g_ggml_sycl_xmx_gather_types = ggml_sycl_get_env("GGML_SYCL_XMX_GATHER_TYPES", GGML_SYCL_XMX_GATHER_TYPES_DEFAULT);
+-        g_ggml_sycl_mmid_sched = ggml_sycl_get_env("GGML_SYCL_MMID_SCHED", GGML_SYCL_MMID_SCHED_DEVICE) & 3;
++        g_ggml_sycl_mmid_sched = ggml_sycl_get_env("GGML_SYCL_MMID_SCHED", GGML_SYCL_MMID_SCHED_DEVICE) & 7;
+         g_ggml_sycl_xmx_gather_shapes = ggml_sycl_get_env("GGML_SYCL_XMX_GATHER_SHAPES", GGML_SYCL_XMX_GATHER_SHAPES_DEFAULT);
+         g_ggml_sycl_xmx_emulated_hw = ggml_sycl_get_env("GGML_SYCL_XMX_EMULATED_HW", 0);
+         if (g_ggml_sycl_xmx_emulated_hw != 0 && !ggml_sycl_xmx::emulated) {
+@@ -6059,8 +6059,7 @@ static void ggml_sycl_mul_mat_id(ggml_backend_sycl_context & ctx,
+     }
+ 
+     if (ggml_sycl_mul_mat_id_device_sched_eligible(dst)) {
+-        if (g_ggml_sycl_dynamic_precision != GGML_SYCL_DYNAMIC_PRECISION_F32 &&
+-            ggml_sycl_xmx_gather_type_enabled(src0->type)) {
++        if (ggml_sycl_mmid_device_path_allowed() && ggml_sycl_xmx_gather_type_enabled(src0->type)) {
+             opt_for_reorder_id(&ctx, src0);
+         }
+         const bool reordered = src0->extra && ((const ggml_tensor_extra_gpu *) src0->extra)->optimized_feature.reorder;
+@@ -7382,7 +7381,7 @@ static bool mul_mat_id_reorders_src0(const ggml_tensor * dst) {
+         return true;
+     }
+     return ggml_sycl_mul_mat_id_device_sched_eligible(dst) &&
+-           g_ggml_sycl_dynamic_precision != GGML_SYCL_DYNAMIC_PRECISION_F32 &&
++           ggml_sycl_mmid_device_path_allowed() &&
+            ggml_sycl_xmx_gather_type_enabled(src0->type);
+ }
+ 
+-- 
+2.55.0
+

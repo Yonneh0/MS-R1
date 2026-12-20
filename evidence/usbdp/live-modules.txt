@@ -1,0 +1,381 @@
+﻿Module                  Size  Used by
+gnss                   16384  0
+btusb                  69632  0
+btrtl                  32768  1 btusb
+btintel                57344  1 btusb
+btbcm                  24576  1 btusb
+btmtk                  12288  1 btusb
+amvx                  258048  0
+rtl_wlan             4947968  0
+rtl_btusb              69632  0
+mt7921e                16384  0
+mt7921_common          65536  1 mt7921e
+mt792x_lib             61440  2 mt7921e,mt7921_common
+mt76_connac_lib        81920  3 mt792x_lib,mt7921e,mt7921_common
+mt76                  110592  4 mt792x_lib,mt7921e,mt7921_common,mt76_connac_lib
+mac80211             1036288  4 mt792x_lib,mt76,mt7921_common,mt76_connac_lib
+snd_hda_codec_realtek   188416  1
+snd_hda_codec_generic    77824  1 snd_hda_codec_realtek
+ledtrig_audio          12288  1 snd_hda_codec_generic
+cfg80211              983040  5 mt76,rtl_wlan,mac80211,mt7921_common,mt76_connac_lib
+snd_soc_hdmi_codec     24576  3
+mali_kbase           1146880  0
+snd_hda_cix_ipbloq     20480  0
+snd_hda_codec         163840  3 snd_hda_codec_generic,snd_hda_codec_realtek,snd_hda_cix_ipbloq
+protected_memory_allocator    16384  1
+snd_hda_core          118784  4 snd_hda_codec_generic,snd_hda_codec,snd_hda_codec_realtek,snd_hda_cix_ipbloq
+snd_soc_sky1_sound_card    32768  0
+snd_soc_cdns_i2s_mc    24576  6
+cix_dsp_rproc          24576  0
+aipu                   98304  0
+memory_group_manager    20480  1
+snd_soc_rt5682s        86016  0
+arm_dma350             45056  3
+uas                    28672  2
+usb_storage            81920  1 uas
+r8127                 180224  0
+reset_sky1_audss       12288  7
+clk_sky1_audss         32768  15
+pwm_bl                 20480  0
+trilin_dpsub          106496  0
+drm_display_helper    184320  1 trilin_dpsub
+linlon_dp             110592  0
+--- PARAMS ---
+-- linlon_dp
+=enable_fbN
+
+-- mali_kbase
+=corestack_driver_controlN
+
+=csf_firmware_boot_timeout_ms
+
+=csf_firmware_log_buf_size
+
+=dump_ktrace_in_dmesgN
+
+=dump_oops_in_dmesgN
+
+=enable_sky1_power_modelY
+
+=fully_backed_gpf_memoryN
+
+=fw_namemali_csffw.bin
+
+=gpu_metrics_tp_emit_interval_ns5
+
+=gpu_req_timeout1
+
+=kbase_disable_partial_page_allocationN
+
+=kbase_page_migration_enabled-1
+
+=kbase_unprivileged_global_profiling
+
+=large_page_confoff
+
+=mma_wa_id
+
+-- trilin_dpsub
+=aux_timeout_ms5
+
+=power_on_delay_ms4
+
+-- xhci_hcd
+=link_quirk
+
+=quirks
+
+--- platform drivers ---
+ARM-CCI
+Hi-HNS_MDIO
+PCCT
+acpi-fan
+acpi-ged
+acpi_resource_lookup
+agilex-clkmgr
+ahci
+ahci-ceva
+alarmtimer
+altera-msi
+altera-pcie
+altr,system_manager
+amvx_dev
+apple-admac
+apple-dart
+apple-mailbox
+apple-mca
+apple-nco
+apple-pmgr-pwrstate
+apple-sart
+apple_efuses
+arm-cmn
+arm-dma350
+arm-scmi
+arm-smmu
+arm-smmu-v3
+arm_dsu_pmu
+arm_smc_wdt
+arm_spe_pmu
+armchina
+axp20x-regulator
+basic-mmio-gpio
+bcm-pmb
+bcm4908-pinctrl
+bcm4908_enet
+bcm_iproc
+bd718xx-pmic
+bd9571mwv-regulator
+bdc
+brcm-sata-phy
+brcmstb-i2c
+brcmstb-usb-phy
+brcmstb_qspi
+cadence-qspi
+cadence-xspi
+cdns-csi2rx
+cdns-gpio
+cdns-i2c
+cdns-i2s-mc
+cdns-i3c-master
+cdns-mipi-dphy-rx
+cdns-spi
+cdns-usbssp
+cdnsp-sky1
+chipidea-usb2
+ci_hdrc
+cix,sky1-usb2-phy
+cix-bus
+cix-dsp-rproc
+cix-ec-battery
+cix-ec-charge
+cix-ec-gpio
+cix-ec-keyboard-backlight
+cix-ec-lid
+cix-ec-light
+cix-edp-panel
+cix-ipbloq-hda
+cix-pcie-phy
+cix-pmu
+cix-se-pm-crash
+cix-usb3-phy
+cix-usbdp-phy
+cix-virtual-display
+cix_acpi_clk
+cix_mbox
+cix_se2ap_mbox
+cpufreq-dt
+cros-ec-debugfs
+cros-ec-dev
+cros-ec-i2c-tunnel
+cros-ec-keyb
+cros-ec-lightbar
+cros-ec-pchg
+cros-ec-pwm
+cros-ec-regulator
+cros-ec-rtc
+cros-ec-sensorhub
+cros-ec-sysfs
+cros-ec-vbc
+cros-usbpd-notify
+cros-usbpd-notify-acpi
+ddr exception
+denali-nand-dt
+dma-owl
+dsu_pctrl
+dummy
+dw-apb-uart
+dw_mmc
+dw_wdt
+dwc2
+dwc3
+dwc3-of-simple
+dwmmc_exynos
+dwmmc_hi3798cv200
+dwmmc_k3
+efi-framebuffer
+ehci-platform
+extcon-usb-gpio
+extcon-usbc-cros-ec
+f_sdh30
+fsl-16550-uart
+fsl-edma
+fsl-linflexuart
+fsl-lpuart
+gpio-clk
+gpio-dwapb
+gpio-keys
+gpio-regulator
+gpio-syscon
+hdmi-audio-codec
+hi6421_pmic
+hi6421v530-regulator
+hidma
+hidma-mgmt
+hisi-gmac
+hisi-pcie-almost-ecam
+hisi_cpa_pmu
+hisi_ddrc_pmu
+hisi_hha_pmu
+hisi_l3c_pmu
+hisi_pa_pmu
+hisi_sas_v1_hw
+hisi_sas_v2_hw
+hisi_sllc_pmu
+hisi_uc_pmu
+hns-nic
+hns_dsaf
+i2c-apple
+i2c_designware
+imx_usb
+isp1760
+iwdg
+kirin-pcie
+leds-bcm63xxx
+leds-gpio
+leds-syscon
+leds_pwm
+linlondp
+ma35d1-clk
+ma35d1-reset
+mali
+max77620-gpio
+max77620-pinctrl
+max77620-pmic
+max77686-rtc
+mb86s70-gpio
+mdio-gpio
+mdio-mux-mmioreg
+mdio-mux-multiplexer
+mmio-mux
+msm_hsusb
+mt6357-regulator
+mt6358-regulator
+mt6359-regulator
+mt6360-regulator
+mt6397
+mt6397-regulator
+mtk-msdc
+musb-hdrc
+mv_xor_v2
+npcm-reset
+npcm-wdt
+npcm7xx-ehci
+of_fixed_clk
+of_fixed_factor_clk
+of_serial
+ohci-platform
+optee
+owl-i2c
+owl-sps
+owl-uart
+owl_mmc
+pata_of_platform
+pata_platform
+pci-host-generic
+pci_thunder_ecam
+pci_thunder_pem
+phram
+physical-memory-group-manager
+physmap-flash
+pinctrl-s700
+pinctrl-s900
+pinctrl-single
+platform-mhu
+psci-cpuidle
+psci-cpuidle-domain
+pwm-backlight
+pwm-clock
+pwm-fan
+pwm-regulator
+pwm-sky1
+pwrseq_emmc
+pwrseq_simple
+qcom-spmi-regulator
+qcom_glink_rpm
+ramoops
+rcpm
+rdr ap driver
+rdr driver
+rdr exception trace driver
+reg-dummy
+reg-fixed-voltage
+reset_sky1
+reset_sky1_audss
+rfkill_wlan
+rk3x-i2c
+rk808-clkout
+rk808-regulator
+rproc-virtio
+rtd1295-rtc
+rtd1295-watchdog
+s2mps11-clk
+s2mps11-pmic
+s500-cmu
+s5m-rtc
+s700-cmu
+s900-cmu
+samsung-uart
+samsung-usb2-phy
+sbsa-gwdt
+sbsa-uart
+scpi-cpufreq
+scpi-hwmon
+scpi_clocks
+scpi_power_domain
+scpi_protocol
+sdei
+sdhci-acpi
+sdhci-am654
+sdhci-arasan
+sdhci-cdns
+sdhci-dwcmshc
+sdhci-sparx5
+serial8250
+simple-pm-bus
+simple-reset
+simple_protected_memory_allocator
+sky1-asoc-card
+sky1-audss-clk
+sky1-nvmem
+sky1-pcie
+sky1-pdc
+sky1-pinctrl
+sky1-wdt
+sky1_exception_core_cache
+sky1_exception_dsu_cache
+sky1_hwspinlock
+sky1_timer
+smc91x
+snd-soc-dummy
+snps-udc-plat
+soc-audio
+sparx5-clk
+sram
+stm32-usart
+stm32mp257-pinctrl
+stratix10-clkmgr
+syscon
+syscon-poweroff
+syscon-reboot
+syscon-reboot-mode
+tegra-usb
+tps65219-gpio
+tps65219-pmic
+trilin-dptx-cix
+unimac-mdio
+usb-conn-gpio
+usb3503
+usb_phy_generic
+usbmisc_imx
+vexpress-osc
+vexpress-syscfg
+vexpress-sysreg
+virtio-mmio
+wake-gpio
+xenon-sdhci
+xgene-gpio
+xgene-msi
+xgene-pcie
+xgene-reboot
+xhci-hcd
+xuartps

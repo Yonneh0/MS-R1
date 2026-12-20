@@ -1,0 +1,7 @@
+--- STEP 4: SUSTAINED 12-MIN COMBINED LOAD @ 6400 ---
+Load: stress-ng --vm 4 --vm-bytes 2G -t 720s (usual vm params) + memtester 2G x2 alongside. Window 09:55:20 -> 10:09:53 UTC.
+Results: stress-ng RC=0 (56.38M bogo-ops, 720.05s); memtester 2G x2 RC=0, 0 fail/corrupt lines.
+Peak temps per zone (sustained window): zone0=49.0C zone1=48.0C zone2=47.0C zone3=45.0C. (Whole-log peak: 49/48/47/47.) ALL << 75C cap.
+Throttling: NONE. Governor=performance; scaling_cur_freq reached 2600000 kHz (2.6 GHz = A720 max); no throttle/freq events in dmesg; fan=normal (auto policy, temps low).
+dmesg -T scan (error/mce/panic/edac/watchdog/thermal): CLEAN - only benign boot msgs (thermal-zone registration, EDAC banner, SBSA watchdog detect, mali default-temp note, hard-watchdog-disabled). No runtime errors/MCE/EDAC/thermal events.
+VERDICT: 6400 MT/s handles sustained combined memory load with huge thermal headroom (peak 49C vs 75C cap). No throttling, no errors.

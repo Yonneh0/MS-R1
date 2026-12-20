@@ -1,0 +1,244 @@
+﻿===== history-wide: any DP/EDID activity in ALL journalled boots =====
+-- boots journalled: 59
+Alt Mode:DP                          618
+hpd event received                   336
+set dp phy mode                      2752
+trinlin_dp_panel_read_sink_caps      359
+edid                                 0
+link train                           48
+
+===== BEFORE: connector state + log mark =====
+card0-DP-1 status=connected modes='' edid=0
+card1-DP-2 status=disconnected modes='' edid=0
+card3-DP-3 status=disconnected modes='' edid=0
+card4-DP-4 status=disconnected modes='' edid=0
+
+===== modetest (list only, no commit) =====
+trying to open device 'i915'...failed
+trying to open device 'amdgpu'...failed
+trying to open device 'radeon'...failed
+trying to open device 'nouveau'...failed
+trying to open device 'vmwgfx'...failed
+trying to open device 'omapdrm'...failed
+trying to open device 'exynos'...failed
+trying to open device 'tilcdc'...failed
+trying to open device 'msm'...failed
+trying to open device 'sti'...failed
+trying to open device 'tegra'...failed
+trying to open device 'imx-drm'...failed
+trying to open device 'rockchip'...failed
+trying to open device 'atmel-hlcdc'...failed
+trying to open device 'fsl-dcu-drm'...failed
+trying to open device 'vc4'...failed
+trying to open device 'virtio_gpu'...failed
+trying to open device 'mediatek'...failed
+trying to open device 'meson'...failed
+trying to open device 'pl111'...failed
+trying to open device 'stm'...failed
+trying to open device 'sun4i-drm'...failed
+trying to open device 'armada-drm'...failed
+trying to open device 'komeda'...failed
+trying to open device 'linlondp'...done
+Encoders:
+id	crtc	type	possible crtcs	possible clones	
+157	0	Virtual	0x00000001	0x00000001
+165	0	Virtual	0x00000002	0x00000002
+170	0	TMDS	0x00000001	0x00000004
+172	0	DPMST	0x00000003	0x00000008
+173	0	DPMST	0x00000003	0x00000010
+
+Connectors:
+id	encoder	status		name		size (mm)	modes	encoders
+171	0	connected	DP-1           	1420x800		27	170
+  modes:
+	index name refresh (Hz) hdisp hss hse htot vdisp vss vse vtot
+  #0 1920x1080 60.00 1920 2008 2052 2200 1080 1084 1089 1125 148500 flags: phsync, pvsync; type: preferred, driver
+  #1 1920x1080 59.94 1920 2008 2052 2200 1080 1084 1089 1125 148352 flags: phsync, pvsync; type: driver
+  #2 1920x1080 50.00 1920 2448 2492 2640 1080 1084 1089 1125 148500 flags: phsync, pvsync; type: driver
+  #3 1920x1080 30.00 1920 2008 2052 2200 1080 1084 1089 1125 74250 flags: phsync, pvsync; type: driver
+  #4 1920x1080 29.97 1920 2008 2052 2200 1080 1084 1089 1125 74176 flags: phsync, pvsync; type: driver
+  #5 1920x1080 25.00 1920 2448 2492 2640 1080 1084 1089 1125 74250 flags: phsync, pvsync; type: driver
+  #6 1920x1080 24.00 1920 2558 2602 2750 1080 1084 1089 1125 74250 flags: phsync, pvsync; type: driver
+  #7 1920x1080 23.98 1920 2558 2602 2750 1080 1084 1089 1125 74176 flags: phsync, pvsync; type: driver
+  #8 1600x1200 60.00 1600 1664 1856 2160 1200 1201 1204 1250 162000 flags: phsync, pvsync; type: driver
+  #9 1680x1050 59.95 1680 1784 1960 2240 1050 1053 1059 1089 146250 flags: nhsync, pvsync; type: driver
+  #10 1280x1024 60.02 1280 1328 1440 1688 1024 1025 1028 1066 108000 flags: phsync, pvsync; type: driver
+  #11 1440x900 74.98 1440 1536 1688 1936 900 903 909 942 136750 flags: nhsync, pvsync; type: driver
+  #12 1440x900 59.89 1440 1520 1672 1904 900 903 909 934 106500 flags: nhsync, pvsync; type: driver
+  #13 1280x960 60.00 1280 1376 1488 1800 960 961 964 1000 108000 flags: phsync, pvsync; type: driver
+  #14 1280x800 59.81 1280 1352 1480 1680 800 803 809 831 83500 flags: nhsync, pvsync; type: driver
+  #15 1152x864 75.00 1152 1216 1344 1600 864 865 868 900 108000 flags: phsync, pvsync; type: driver
+  #16 1280x720 60.00 1280 1390 1430 1650 720 725 730 750 74250 flags: phsync, pvsync; type: driver
+  #17 1280x720 59.94 1280 1390 1430 1650 720 725 730 750 74176 flags: phsync, pvsync; type: driver
+  #18 1280x720 50.00 1280 1720 1760 1980 720 725 730 750 74250 flags: phsync, pvsync; type: driver
+  #19 1024x768 60.00 1024 1048 1184 1344 768 771 777 806 65000 flags: nhsync, nvsync; type: driver
+  #20 800x600 60.32 800 840 968 1056 600 601 605 628 40000 flags: phsync, pvsync; type: driver
+  #21 800x600 56.25 800 824 896 1024 600 601 603 625 36000 flags: phsync, pvsync; type: driver
+  #22 720x576 50.00 720 732 796 864 576 581 586 625 27000 flags: nhsync, nvsync; type: driver
+  #23 720x480 60.00 720 736 798 858 480 489 495 525 27027 flags: nhsync, nvsync; type: driver
+  #24 720x480 59.94 720 736 798 858 480 489 495 525 27000 flags: nhsync, nvsync; type: driver
+  #25 640x480 60.00 640 656 752 800 480 490 492 525 25200 flags: nhsync, nvsync; type: driver
+  #26 640x480 59.94 640 656 752 800 480 490 492 525 25175 flags: nhsync, nvsync; type: driver
+  props:
+	1 EDID:
+		flags: immutable blob
+		blobs:
+
+		value:
+			00ffffffffffff001e76000101000000
+			081c0104c58e50781a23ada4544d9926
+			0f474a230800714f8100814081809500
+			950fb300a940023a801871382d40582c
+			4500501d7400001e011d007251d01e20
+			6e285500c48e2100001e000000fd0018
+			3d878717010a202020202020000000fc
+			004753562048444d49322e312020013c
+			020359f24d101f041305142021220312
+			0716320f04011507503d1fc05704035f
+			7e00675403835f00006a030c00100030
+			2d0f0800ed1a0000020100ff00000000
+			0000e200ffe305e300e3060f01eb0146
+			d000450b908660768f023a801871382d
+			40582c4500501d7400001e011d007251
+			d01e206e285500c48e2100001e000031
+	2 DPMS:
+		flags: enum
+		enums: On=0 Standby=1 Suspend=2 Off=3
+		value: 0
+	5 link-status:
+		flags: enum
+		enums: Good=0 Bad=1
+		value: 0
+	6 non-desktop:
+		flags: immutable range
+		values: 0 1
+		value: 0
+	4 TILE:
+		flags: immutable blob
+		blobs:
+
+		value:
+	174 Colorspace:
+		flags: enum
+		enums: Default=0 BT709_YCC=2 XVYCC_601=3 XVYCC_709=4 SYCC_601=5 opYCC_601=6 opRGB=7 BT2020_CYCC=8 BT2020_RGB=9 BT2020_YCC=10 DCI-P3_RGB_D65=11 RGB_WIDE_FIXED=13 RGB_WIDE_FLOAT=14 BT601_YCC=15
+		value: 0
+	7 HDR_OUTPUT_METADATA:
+		flags: blob
+		blobs:
+
+		value:
+	175 max bpc:
+		flags: range
+		values: 8 10
+		value: 10
+	176 subconnector:
+		flags: immutable enum
+		enums: Unknown=0 VGA=1 DVI-D=3 HDMI=11 DP=10 Wireless=18 Native=15
+modetest exit: 0
+
+===== kernel messages produced BY the reprobe =====
+[ 2163.454856] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2163.454857] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0): alt mode(Alt Mode:DP) 
+                oritation(oritation normal)
+                power role(power source), hpd_state(128)
+[ 2163.456236] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[ 2163.456239] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2163.456240] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2170.501960] [2026:12:18 14:01:39][pid:165,cpu7,kworker/7:2]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+[ 2170.502000] [pid:165,cpu7,kworker/7:2]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 0
+[ 2170.502063] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x51, 0x5, 0x1, 0x0, 0x0
+[ 2170.502072] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[ 2170.502075] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[ 2170.502078] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 6
+[ 2170.502081] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2170.502083] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 6
+[ 2170.502085] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2170.502088] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0): alt mode(Alt Mode:DP) 
+                oritation(oritation normal)
+                power role(power source), hpd_state(0)
+[ 2170.503490] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[ 2170.503498] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2170.503501] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2170.504903] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x51, 0x5, 0x1, 0x0, 0x0
+[ 2170.504906] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[ 2170.504907] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[ 2170.504909] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 6
+[ 2170.504911] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2170.504913] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 6
+[ 2170.504914] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2170.506299] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[ 2170.506302] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2170.506304] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2171.292477] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+[ 2171.292481] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[ 2171.292482] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[ 2171.292485] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 6
+[ 2171.292487] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2171.292489] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 6
+[ 2171.292492] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2171.292493] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0): alt mode(Alt Mode:DP) 
+                oritation(oritation normal)
+                power role(power source), hpd_state(128)
+[ 2171.293882] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[ 2171.293886] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2171.293888] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2171.295292] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+[ 2171.295295] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[ 2171.295296] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[ 2171.295298] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 6
+[ 2171.295299] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2171.295301] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 6
+[ 2171.295302] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: set dp phy mode: 19
+[ 2171.296682] [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[ 2171.296684] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2171.296687] [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[ 2171.300286] [pid:165,cpu7,kworker/7:2]trilin-dptx-cix CIXH502F:00: [drm:trinlin_dp_panel_read_sink_caps][info]vsc=1, vscext=0, vscext_chaining=0 vs=0
+[ 2171.304711] [pid:165,cpu7,kworker/7:2]trilin-dptx-cix CIXH502F:00: [drm:trinlin_dp_panel_read_sink_caps][info]mst cap 0 rlen=4 max_lanes=4 max_rate=540000 sink_count=1 tps3_supported=1, tps4_supported=0 vrr=0 arr=0
+[ 2171.304718] [pid:165,cpu7,kworker/7:2]trilin-dptx-cix CIXH502F:00: [MST:trilin_dp_display_mst_init][info]sink doesn't support mst
+[ 2171.304722] [pid:165,cpu7,kworker/7:2]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+[ 2171.304740] [pid:165,cpu7,kworker/7:2]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 1
+
+===== AFTER: connector state =====
+card0-DP-1 status=connected modes='1920x1080
+1920x1080
+1920x1080
+1920x1080
+1920x1080
+1920x1080
+1920x1080
+1920x1080
+1920x1080
+1600x1200
+1680x1050
+1280x1024
+1440x900
+1440x900
+1280x960
+1280x800
+1152x864
+1280x720
+1280x720
+1280x720
+1280x720
+1024x768
+800x600
+800x600
+720x576
+720x480
+720x480
+640x480
+640x480' edid=0
+card1-DP-2 status=disconnected modes='' edid=0
+card3-DP-3 status=disconnected modes='' edid=0
+card4-DP-4 status=disconnected modes='' edid=0
+
+===== DPTX link registers after reprobe =====
+ssh : head: error reading '/sys/kernel/debug/dri/1/DP-2/register_info': No such device
+At line:34 char:1
++ ssh @opts "echo $b64 | base64 -d | bash -s" 2>&1 | Out-File "$out\mod ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: error rea... No such device:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+-- output_bpc:
+cat: /sys/kernel/debug/dri/1/DP-2/output_bpc: No such device

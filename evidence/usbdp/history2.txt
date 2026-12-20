@@ -1,0 +1,148 @@
+﻿===== boots containing 'main link training done' =====
+     47 --
+     25 CIXH502F:00 rate:162000 lanes:4
+      8 CIXH502F:03 rate:540000 lanes:2
+      6 14064000.dp rate:162000 lanes:4
+      2 CIXH502F:01 rate:540000 lanes:4
+      1 CIXH502F:03 rate:540000 lanes:4
+      1 CIXH502F:01 rate:540000 lanes:1
+      1 CIXH502F:01 rate:162000 lanes:4
+      1 CIXH502F:00 rate:540000 lanes:4
+      1 CIXH502F:00 rate:540000 lanes:2
+      1 CIXH502F:00 rate:540000 lanes:1
+      1 141b4000.dp rate:540000 lanes:2
+
+-- boot ids with link training:
+boot -57 Sep 23 17:29:24   link_trains=3  by=[none-logged]
+boot -56 Sep 23 18:34:53   link_trains=1  by=[none-logged]
+boot -55 Dec 16 12:06:52   link_trains=1  by=[none-logged]
+boot -54 Dec 16 12:36:11   link_trains=1  by=[none-logged]
+boot -53 Dec 16 12:55:21   link_trains=2  by=[none-logged]
+boot -52 Dec 17 11:24:46   link_trains=2  by=[none-logged]
+boot -50 Dec 17 15:03:13   link_trains=3  by=[none-logged]
+boot -49 Dec 17 15:12:42   link_trains=1  by=[none-logged]
+boot -41 Dec 17 18:20:16   link_trains=1  by=[none-logged]
+boot -40 Dec 17 18:22:38   link_trains=1  by=[none-logged]
+boot -39 Dec 17 18:24:04   link_trains=1  by=[none-logged]
+boot -38 Dec 17 18:43:01   link_trains=1  by=[none-logged]
+boot -37 Dec 17 19:06:17   link_trains=1  by=[none-logged]
+boot -36 Dec 17 19:19:06   link_trains=1  by=[none-logged]
+boot -35 Dec 17 22:53:32   link_trains=1  by=[none-logged]
+boot -34 Dec 17 22:56:23   link_trains=1  by=[none-logged]
+boot -33 Dec 17 23:15:13   link_trains=1  by=[none-logged]
+boot -32 Dec 17 23:25:21   link_trains=1  by=[none-logged]
+boot -31 Dec 17 23:28:48   link_trains=1  by=[none-logged]
+boot -30 Dec 17 23:30:29   link_trains=1  by=[none-logged]
+boot -29 Dec 17 23:35:57   link_trains=1  by=[none-logged]
+boot -28 Dec 17 23:41:27   link_trains=1  by=[none-logged]
+boot -27 Dec 17 23:43:02   link_trains=1  by=[none-logged]
+boot -26 Dec 17 23:44:23   link_trains=1  by=[none-logged]
+boot -25 Dec 17 23:49:13   link_trains=1  by=[none-logged]
+boot -24 Dec 17 23:56:00   link_trains=1  by=[none-logged]
+boot -23 Dec 18 00:00:16   link_trains=1  by=[none-logged]
+boot -22 Dec 18 00:04:59   link_trains=1  by=[none-logged]
+boot -21 Dec 18 00:14:11   link_trains=1  by=[none-logged]
+boot -20 Dec 18 00:38:27   link_trains=1  by=[none-logged]
+boot -19 Dec 18 00:41:16   link_trains=1  by=[none-logged]
+boot -18 Dec 18 00:49:20   link_trains=1  by=[none-logged]
+boot -17 Dec 18 00:53:34   link_trains=1  by=[none-logged]
+boot -16 Dec 18 00:55:49   link_trains=1  by=[none-logged]
+boot -15 Dec 18 01:12:58   link_trains=1  by=[none-logged]
+boot -14 Dec 18 01:17:42   link_trains=1  by=[none-logged]
+boot -13 Dec 18 01:24:49   link_trains=1  by=[none-logged]
+boot -12 Dec 18 01:27:53   link_trains=1  by=[none-logged]
+boot -9 Dec 18 09:15:04   link_trains=1  by=[none-logged]
+boot -8 Dec 18 09:47:53   link_trains=1  by=[none-logged]
+boot -7 Dec 18 09:54:22   link_trains=1  by=[none-logged]
+boot -6 Dec 18 11:24:17   link_trains=1  by=[none-logged]
+
+===== graphical stack: what is installed / enabled =====
+lrwxrwxrwx 1 root root 37 Dec 17 15:09 /etc/systemd/system/default.target -> /lib/systemd/system/multi-user.target
+Unknown command verb is-default.
+gdm                    enabled=masked active=inactive
+gdm3                   enabled=masked active=inactive
+lightdm                enabled=disabled active=inactive
+sddm                   enabled=Failed to get unit file state for sddm.service: No such file or directory active=inactive
+plymouth-start         enabled=static active=active
+plymouth-read-write    enabled=static active=active
+display-manager        enabled=masked active=inactive
+-- gnome-shell / plymouth present:
+/usr/bin/gnome-shell
+/usr/sbin/plymouthd
+/usr/bin/kmscube
+-- history: which boots had gnome-shell logging:
+boot -57 gnome_lines=146 Sep 23 17:29:24 
+boot -56 gnome_lines=61 Sep 23 18:34:53 
+boot -55 gnome_lines=99 Dec 16 12:06:52 
+boot -54 gnome_lines=83 Dec 16 12:36:11 
+boot -53 gnome_lines=102 Dec 16 12:55:21 
+boot -52 gnome_lines=245 Dec 17 11:24:46 
+boot -50 gnome_lines=164 Dec 17 15:03:13 
+boot -49 gnome_lines=2 Dec 17 15:12:42 
+boot -48 gnome_lines=2 Apr 28 03:48:55 
+boot -47 gnome_lines=2 Dec 17 15:33:36 
+boot -46 gnome_lines=2 Dec 17 16:43:02 
+boot -45 gnome_lines=2 Dec 17 17:31:05 
+boot -44 gnome_lines=2 Dec 17 17:33:25 
+boot -43 gnome_lines=2 Dec 17 17:38:51 
+boot -42 gnome_lines=2 Dec 17 17:58:47 
+boot -41 gnome_lines=2 Dec 17 18:20:16 
+boot -40 gnome_lines=2 Dec 17 18:22:38 
+boot -39 gnome_lines=2 Dec 17 18:24:04 
+boot -38 gnome_lines=2 Dec 17 18:43:01 
+boot -37 gnome_lines=2 Dec 17 19:06:17 
+boot -36 gnome_lines=2 Dec 17 19:19:06 
+boot -35 gnome_lines=2 Dec 17 22:53:32 
+boot -34 gnome_lines=2 Dec 17 22:56:23 
+boot -33 gnome_lines=2 Dec 17 23:15:13 
+boot -32 gnome_lines=2 Dec 17 23:25:21 
+boot -31 gnome_lines=2 Dec 17 23:28:48 
+boot -30 gnome_lines=2 Dec 17 23:30:29 
+boot -29 gnome_lines=2 Dec 17 23:35:57 
+boot -28 gnome_lines=2 Dec 17 23:41:27 
+boot -27 gnome_lines=2 Dec 17 23:43:02 
+boot -26 gnome_lines=2 Dec 17 23:44:23 
+boot -25 gnome_lines=2 Dec 17 23:49:13 
+boot -24 gnome_lines=2 Dec 17 23:56:00 
+boot -23 gnome_lines=2 Dec 18 00:00:16 
+boot -22 gnome_lines=2 Dec 18 00:04:59 
+boot -21 gnome_lines=2 Dec 18 00:14:11 
+boot -20 gnome_lines=2 Dec 18 00:38:27 
+boot -19 gnome_lines=2 Dec 18 00:41:16 
+boot -18 gnome_lines=2 Dec 18 00:49:20 
+boot -17 gnome_lines=2 Dec 18 00:53:34 
+boot -16 gnome_lines=2 Dec 18 00:55:49 
+boot -15 gnome_lines=2 Dec 18 01:12:58 
+boot -14 gnome_lines=2 Dec 18 01:17:42 
+boot -13 gnome_lines=2 Dec 18 01:24:49 
+boot -12 gnome_lines=2 Dec 18 01:27:53 
+boot -11 gnome_lines=2 Dec 18 01:48:07 
+boot -10 gnome_lines=2 Dec 18 01:57:39 
+boot -9 gnome_lines=2 Dec 18 09:15:04 
+boot -8 gnome_lines=2 Dec 18 09:47:53 
+boot -4 gnome_lines=1 Dec 18 14:24:05 
+
+===== current flap state (last 90s) =====
+20
+Dec 18 22:03:46 R1 kernel: [2026:12:18 14:03:46][pid:72,cpu11,kworker/11:0]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+Dec 18 22:03:47 R1 kernel: [pid:72,cpu11,kworker/11:0]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+Dec 18 22:03:54 R1 kernel: [2026:12:18 14:03:54][pid:72,cpu11,kworker/11:0]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+Dec 18 22:03:55 R1 kernel: [pid:72,cpu11,kworker/11:0]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+Dec 18 22:04:03 R1 kernel: [2026:12:18 14:04:03][pid:72,cpu11,kworker/11:0]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+Dec 18 22:04:04 R1 kernel: [pid:72,cpu11,kworker/11:0]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+Dec 18 22:04:12 R1 kernel: [2026:12:18 14:04:12][pid:72,cpu11,kworker/11:0]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+Dec 18 22:04:13 R1 kernel: [pid:72,cpu11,kworker/11:0]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+-- connector now:
+card0-DP-1 connected modes=29 enabled=disabled
+card1-DP-2 disconnected modes=0 enabled=disabled
+-- DPTX0 link cfg regs (0x0/0x4/0x8) :
+0x0 : 0x0
+0x4 : 0x0
+0x8 : 0x1
+
+===== EDID: monitor identity from the blob =====
+-- first 128B of live EDID via modetest (already cached):
+	1 EDID:
+		flags: immutable blob
+		blobs:
+

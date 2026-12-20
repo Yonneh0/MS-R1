@@ -1,0 +1,370 @@
+﻿===== full kernel log 1260s -> now (monotonic, filtered) =====
+1946:[ 1261.766032] R1 kernel: [2026:12:18 13:46:30][pid:57,cpu8,kworker/8:0]usb usb16-port1: Cannot enable. Maybe the USB cable is bad?
+1947:[ 1265.846021] R1 kernel: [2026:12:18 13:46:35][pid:57,cpu8,kworker/8:0]usb usb16-port1: Cannot enable. Maybe the USB cable is bad?
+1948:[ 1269.710420] R1 kernel: [2026:12:18 13:46:38][pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+1949:[ 1269.710431] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+1950:[ 1269.710434] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+1951:[ 1269.710438] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+1952:[ 1269.710441] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+1953:[ 1269.711835] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+1954:[ 1269.711841] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+1955:[ 1269.711843] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+1957:[ 1269.711852] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cdns-usbssp CIXH2031:01: usb set role end
+1958:[ 1269.711880] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): disconnect state 
+1959:[ 1269.711882] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): unregister partner
+1960:[ 1269.711934] R1 kernel: [pid:179,cpu0,kworker/0:3]cdns-usbssp CIXH2031:01: usb role switch work queue start
+1961:[ 1269.711961] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: remove, state 1
+1962:[ 1269.711968] R1 kernel: [pid:179,cpu0,kworker/0:3]usb usb16: USB disconnect, device number 1
+1963:[ 1269.713314] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+1964:[ 1269.713317] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+1965:[ 1269.713318] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+1966:[ 1269.713320] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+1967:[ 1269.713322] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+1968:[ 1269.714745] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+1969:[ 1269.714752] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+1970:[ 1269.714754] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+1971:[ 1269.716147] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+1972:[ 1269.716150] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+1973:[ 1269.716152] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+1974:[ 1269.716155] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+1975:[ 1269.716157] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+1976:[ 1269.717540] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+1977:[ 1269.717542] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+1978:[ 1269.717545] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+1979:[ 1269.718215] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: USB bus 16 deregistered
+1980:[ 1269.718225] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: remove, state 4
+1981:[ 1269.718229] R1 kernel: [pid:179,cpu0,kworker/0:3]usb usb15: USB disconnect, device number 1
+1982:[ 1269.718447] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: USB bus 15 deregistered
+1983:[ 1269.719640] R1 kernel: [pid:179,cpu0,kworker/0:3]cdns-usbssp CIXH2031:01: usb role switch work queue end
+1984:[ 1329.461497] R1 kernel: [2026:12:18 13:47:38][pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+1985:[ 1329.461512] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+1986:[ 1329.461515] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+1987:[ 1329.461520] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+1988:[ 1329.461524] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+1989:[ 1329.462923] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+1990:[ 1329.462927] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+1991:[ 1329.462929] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+1992:[ 1329.462932] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+1993:[ 1329.462934] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+1995:[ 1329.462944] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cdns-usbssp CIXH2031:01: usb set role end
+1996:[ 1329.462969] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:USB) 
+1999:[ 1329.462972] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): register partner
+2000:[ 1329.463023] R1 kernel: [pid:179,cpu0,kworker/0:3]cdns-usbssp CIXH2031:01: usb role switch work queue start
+2003:[ 1329.463867] R1 kernel: [pid:179,cpu0,kworker/0:3]cix-usbdp-phy CIXH2033:01: sky1_udphy_init: typec dir= 0x0
+2004:[ 1329.464177] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: xHCI Host Controller
+2005:[ 1329.464185] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: new USB bus registered, assigned bus number 15
+2006:[ 1329.464233] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: hcc params 0x08007f0d hci version 0x110 quirks 0x0001002020000010
+2007:[ 1329.464249] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: irq 93, io mem 0x09088000
+2008:[ 1329.464325] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: xHCI Host Controller
+2009:[ 1329.464329] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: new USB bus registered, assigned bus number 16
+2010:[ 1329.464332] R1 kernel: [pid:179,cpu0,kworker/0:3]xhci-hcd xhci-hcd.12.auto: Host supports USB 3.1 Enhanced SuperSpeed
+2011:[ 1329.464411] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2012:[ 1329.464415] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2013:[ 1329.464417] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2014:[ 1329.464418] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2015:[ 1329.464420] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2016:[ 1329.464560] R1 kernel: [pid:179,cpu0,kworker/0:3]hub 15-0:1.0: USB hub found
+2017:[ 1329.464571] R1 kernel: [pid:179,cpu0,kworker/0:3]hub 15-0:1.0: 1 port detected
+2018:[ 1329.464672] R1 kernel: [pid:179,cpu0,kworker/0:3]usb usb16: We don't know the algorithms for LPM for this host, disabling LPM.
+2019:[ 1329.464770] R1 kernel: [pid:179,cpu0,kworker/0:3]hub 16-0:1.0: USB hub found
+2020:[ 1329.464778] R1 kernel: [pid:179,cpu0,kworker/0:3]hub 16-0:1.0: 1 port detected
+2021:[ 1329.464835] R1 kernel: [pid:179,cpu0,kworker/0:3]cdns-usbssp CIXH2031:01: usb role switch work queue end
+2022:[ 1329.465808] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2023:[ 1329.465811] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2024:[ 1329.465813] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2025:[ 1329.465815] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+2026:[ 1329.465817] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+2027:[ 1330.170552] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2028:[ 1330.170558] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2029:[ 1330.170560] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2030:[ 1330.170563] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2031:[ 1330.170565] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2032:[ 1330.171956] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x0, 0x1, 0x0, 0x0
+2033:[ 1330.171960] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+2034:[ 1330.171961] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+2035:[ 1330.171964] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): disconnect state 
+2036:[ 1330.173357] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2037:[ 1330.173360] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2038:[ 1330.173362] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2039:[ 1330.173364] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2040:[ 1330.173367] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2041:[ 1330.174752] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x0, 0x1, 0x0, 0x0
+2042:[ 1330.174755] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+2043:[ 1330.174757] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+2044:[ 1330.205582] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2045:[ 1330.205587] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2046:[ 1330.205589] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2047:[ 1330.205592] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2048:[ 1330.205594] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2049:[ 1330.206972] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x5, 0x1, 0x0, 0x0
+2050:[ 1330.206976] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2051:[ 1330.206978] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2052:[ 1330.206980] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2053:[ 1330.206982] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2054:[ 1330.206984] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2055:[ 1330.206985] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2059:[ 1330.206998] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cdns-usbssp CIXH2031:01: usb set role end
+2060:[ 1330.207010] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:DP) 
+2063:[ 1330.207024] R1 kernel: [pid:179,cpu0,kworker/0:3]cdns-usbssp CIXH2031:01: usb role switch work queue start
+2065:[ 1330.207027] R1 kernel: [pid:179,cpu0,kworker/0:3]cdns-usbssp CIXH2031:01: usb role switch work queue end
+2066:[ 1330.208412] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2067:[ 1330.208415] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2068:[ 1330.208417] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2069:[ 1330.208420] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2070:[ 1330.208422] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2071:[ 1330.209816] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x5, 0x1, 0x0, 0x0
+2072:[ 1330.209818] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2073:[ 1330.209820] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2074:[ 1330.209822] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2075:[ 1330.209823] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2076:[ 1330.209825] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2077:[ 1330.209826] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2078:[ 1331.231105] R1 kernel: [2026:12:18 13:47:40][pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2079:[ 1331.231109] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2080:[ 1331.231110] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2081:[ 1331.231112] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2082:[ 1331.231114] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2083:[ 1331.232506] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x5, 0x1, 0x0, 0x0
+2084:[ 1331.232508] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2085:[ 1331.232511] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2086:[ 1331.232512] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2087:[ 1331.232515] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2088:[ 1331.232517] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2089:[ 1331.232519] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2090:[ 1331.233917] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2091:[ 1331.233920] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2092:[ 1331.233922] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2093:[ 1331.233924] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2094:[ 1331.233925] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2095:[ 1331.235301] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x5, 0x1, 0x0, 0x0
+2096:[ 1331.235302] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2097:[ 1331.235304] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2098:[ 1331.235307] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2099:[ 1331.235309] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2100:[ 1331.235310] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2101:[ 1331.235312] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2102:[ 1335.971149] R1 kernel: [2026:12:18 13:47:45][pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2103:[ 1335.971155] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2104:[ 1335.971157] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2105:[ 1335.971160] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2106:[ 1335.971162] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2107:[ 1335.972554] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+2108:[ 1335.972558] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2109:[ 1335.972560] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2110:[ 1335.972562] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2111:[ 1335.972564] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2112:[ 1335.972566] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2113:[ 1335.972569] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2114:[ 1335.972571] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:DP) 
+2117:[ 1335.973970] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2118:[ 1335.973973] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2119:[ 1335.973975] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2120:[ 1335.973977] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2121:[ 1335.973979] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2122:[ 1335.975370] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+2123:[ 1335.975373] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2124:[ 1335.975375] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2125:[ 1335.975376] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2126:[ 1335.975378] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2127:[ 1335.975380] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2128:[ 1335.975381] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2129:[ 1335.978884] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]vsc=1, vscext=0, vscext_chaining=0 vs=0
+2130:[ 1335.983311] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]mst cap 0 rlen=4 max_lanes=4 max_rate=540000 sink_count=1 tps3_supported=1, tps4_supported=0 vrr=0 arr=0
+2131:[ 1335.983317] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [MST:trilin_dp_display_mst_init][info]sink doesn't support mst
+2132:[ 1335.983323] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+2133:[ 1335.983348] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 1
+2137:[ 1336.455442] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2138:[ 1336.455448] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2139:[ 1336.455450] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2140:[ 1336.455453] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2141:[ 1336.455455] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2142:[ 1336.456846] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+2143:[ 1336.456849] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2144:[ 1336.456851] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2145:[ 1336.456853] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2146:[ 1336.456856] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2147:[ 1336.456858] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2148:[ 1336.456859] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2149:[ 1336.458251] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2150:[ 1336.458254] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2151:[ 1336.458256] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2152:[ 1336.458258] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2153:[ 1336.458261] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2154:[ 1336.459649] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+2155:[ 1336.459651] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2156:[ 1336.459654] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2157:[ 1336.459656] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2158:[ 1336.459657] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2159:[ 1336.459659] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2160:[ 1336.459660] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2161:[ 1336.941363] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2162:[ 1336.941366] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2163:[ 1336.941369] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2164:[ 1336.941372] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2165:[ 1336.941373] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2166:[ 1336.942763] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0xc5, 0x1, 0x0, 0x0
+2167:[ 1336.942766] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2168:[ 1336.942768] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2169:[ 1336.942770] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2170:[ 1336.942773] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2171:[ 1336.942774] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2172:[ 1336.942777] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2173:[ 1336.942779] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:DP) 
+2176:[ 1336.944667] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2177:[ 1336.944671] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2178:[ 1336.944673] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2179:[ 1336.944676] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2180:[ 1336.944678] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2181:[ 1336.946068] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+2182:[ 1336.946071] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2183:[ 1336.946072] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2184:[ 1336.946075] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2185:[ 1336.946077] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2186:[ 1336.946078] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2187:[ 1336.946080] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2188:[ 1336.946082] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:DP) 
+2191:[ 1336.947478] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2192:[ 1336.947481] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2193:[ 1336.947482] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2194:[ 1336.947483] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2195:[ 1336.947485] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2196:[ 1336.948873] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+2197:[ 1336.948877] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2198:[ 1336.948879] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2199:[ 1336.948881] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2200:[ 1336.948883] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2201:[ 1336.948885] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2202:[ 1336.948887] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2203:[ 1344.056610] R1 kernel: [2026:12:18 13:47:53][pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+2204:[ 1344.056639] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 0
+2205:[ 1344.056762] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2206:[ 1344.056769] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2207:[ 1344.056771] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2208:[ 1344.056773] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2209:[ 1344.056775] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2210:[ 1344.058178] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x5, 0x1, 0x0, 0x0
+2211:[ 1344.058184] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2212:[ 1344.058186] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2213:[ 1344.058189] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2214:[ 1344.058191] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2215:[ 1344.058192] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2216:[ 1344.058194] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+
+===== histogram: per-minute counts of key events =====
+usbdp_typec_mux_set      m0:36 m21:12 m22:216 m23:244 m24:256 m25:260 m26:256 m27:236 m28:236 m29:256 m30:264 m31:256 m32:36 
+set dp phy mode          m0:1 m22:100 m23:122 m24:128 m25:130 m26:128 m27:118 m28:118 m29:128 m30:132 m31:128 m32:18 
+orientation switch       m0:26 m21:6 m22:212 m23:244 m24:256 m25:260 m26:256 m27:236 m28:236 m29:256 m30:264 m31:256 m32:36 
+data status              m0:16 m21:6 m22:108 m23:122 m24:128 m25:130 m26:128 m27:118 m28:118 m29:128 m30:132 m31:128 m32:18 
+hpd event received       m22:10 m23:13 m24:14 m25:14 m26:14 m27:14 m28:12 m29:14 m30:14 m31:14 m32:2 
+Cannot enable            m0:10 m1:15 m2:14 m3:15 m4:15 m5:15 m6:14 m7:15 m8:15 m9:14 m10:15 m11:15 m12:14 m13:15 m14:15 m15:15 m16:14 m17:15 m18:15 m19:14 m20:15 m21:2 
+register partner         m0:4 m21:1 m22:1 
+unregister partner       m0:1 m21:1 
+disconnect state         m0:1 m21:1 m22:1 
+
+===== link training / AUX / EDID errors =====
+28:Dec 18 21:25:57 R1 kernel: [pid:0,cpu0,swapper]NUMA: Failed to initialise from firmware
+214:Dec 18 21:25:57 R1 kernel: [pid:1,cpu0,swapper/0]CPU features: detected: WFx with timeout
+333:Dec 18 21:25:57 R1 kernel: [pid:1,cpu0,swapper/0]Error: Driver 'sdei' is already registered, aborting...
+590:Dec 18 21:25:57 R1 kernel: [pid:1,cpu0,swapper/0]rts5453h i2c-CIXH200D:00: USB role switch handle is error.
+595:Dec 18 21:25:57 R1 kernel: [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:01: USB role switch handle is error.
+599:Dec 18 21:25:57 R1 kernel: [pid:103,cpu7,kworker/u24:2]GPT: Use GNU Parted to correct GPT errors.
+606:Dec 18 21:25:57 R1 kernel: [pid:1,cpu0,swapper/0]sbsa-gwdt sbsa-gwdt.0: Initialized with 10s timeout @ 1000000000 Hz, action=0.
+878:Dec 18 21:25:57 R1 kernel: [pid:57,cpu8,kworker/8:0]usb 13-1: device descriptor read/64, error -71
+891:Dec 18 21:25:57 R1 kernel: [pid:57,cpu8,kworker/8:0]usb 13-1: device descriptor read/64, error -71
+931:Dec 18 21:25:57 R1 kernel: [pid:259,cpu11,partprobe]GPT: Use GNU Parted to correct GPT errors.
+968:Dec 18 21:25:57 R1 kernel: [pid:57,cpu8,kworker/8:0]usb 13-1: device descriptor read/64, error -71
+971:Dec 18 21:25:57 R1 kernel: [pid:57,cpu8,kworker/8:0]usb 13-1: device descriptor read/64, error -71
+1180:Dec 18 21:25:57 R1 kernel: [pid:57,cpu8,kworker/8:0]usb 13-1: device not accepting address 4, error -71
+1184:Dec 18 21:25:57 R1 kernel: [pid:57,cpu8,kworker/8:0]usb 13-1: device not accepting address 5, error -71
+1462:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: CSF_FIRMWARE_TIMEOUT is capped from 6000ms to 4500ms
+1463:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: CSF_PM_TIMEOUT is capped from 5000ms to 4500ms
+1464:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: CSF_GPU_RESET_TIMEOUT is capped from 62000ms to 4500ms
+1465:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: CSF_GPU_SUSPEND_TIMEOUT is capped from 31000ms to 4500ms
+1466:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: CSF_FIRMWARE_PING_TIMEOUT is capped from 6000ms to 4500ms
+1467:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: KCPU_FENCE_SIGNAL_TIMEOUT is capped from 10000ms to 4500ms
+1468:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: KBASE_PRFCNT_ACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+1469:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: KBASE_AS_INACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+1470:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: IPA_INACTIVE_TIMEOUT is capped from 10000ms to 4500ms
+1471:Dec 18 21:25:57 R1 kernel: [pid:105,cpu7,kworker/u24:3]mali CIXH5000:00: CSF_FIRMWARE_STOP_TIMEOUT is capped from 120000ms to 4500ms
+
+===== dptx instance <-> connector mapping in dmesg =====
+Dec 18 21:25:57 R1 kernel: [pid:1,cpu2,swapper/0]ACPI: bus type drm_connector registered
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:300,cpu8,(udev-worker)]linlondp_platform_probe enter to add connector.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm]     output_link[0]: DP00.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm]     output_link[0]: DP00.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm]     output_link[0]: DP01.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm]     output_link[0]: DP01.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm]     output_link[0]: DP02.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm]     output_link[0]: DP02.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)][drm]     output_link[0]: DP03.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)][drm]     output_link[0]: DP03.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@1
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)][drm]     output_link[0]: DP04.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)][drm]     output_link[0]: DP04.
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)][drm] CRTC-0: master(pipe-0) slave(pipe-1) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu7,(udev-worker)][drm] CRTC-1: master(pipe-1) slave(pipe-0) sbs(Off).
+Dec 18 21:25:57 R1 kernel: [pid:298,cpu1,(udev-worker)]cix_virtual.drm_acpi_crtc_port_mask, port=port@0
+
+===== display manager state =====
+○ gdm.service
+     Loaded: masked (Reason: Unit gdm.service is masked.)
+     Active: inactive (dead)
+
+○ gdm.service
+     Loaded: masked (Reason: Unit gdm.service is masked.)
+     Active: inactive (dead)
+masked
+masked
+--- load-modules.service ---
+# /etc/systemd/system/load-modules.service
+[Unit]
+Description=Load custom kernel modules
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/load-modules.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target
+● load-modules.service - Load custom kernel modules
+     Loaded: loaded (/etc/systemd/system/load-modules.service; enabled; preset: enabled)
+     Active: active (exited) since Fri 2026-12-18 21:26:13 CST; 31min ago
+    Process: 962 ExecStart=/usr/bin/load-modules.sh (code=exited, status=0/SUCCESS)
+   Main PID: 962 (code=exited, status=0/SUCCESS)
+        CPU: 181ms
+
+Dec 18 21:26:13 R1 load-modules.sh[1103]: insmod: ERROR: could not load module /lib/modules/6.6.10-cix-build-generic/kernel/net/ipv4/netfilter/ip_tables.ko: No such file or directory
+Dec 18 21:26:13 R1 load-modules.sh[1108]: insmod: ERROR: could not load module /lib/modules/6.6.10-cix-build-generic/kernel/net/ipv4/netfilter/iptable_nat.ko: No such file or directory
+Dec 18 21:26:13 R1 load-modules.sh[1110]: insmod: ERROR: could not load module /lib/modules/6.6.10-cix-build-generic/kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko: No such file or directory
+Dec 18 21:26:13 R1 load-modules.sh[1112]: insmod: ERROR: could not load module /lib/modules/6.6.10-cix-build-generic/kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko: No such file or directory
+Dec 18 21:26:13 R1 load-modules.sh[1113]: insmod: ERROR: could not load module /lib/modules/6.6.10-cix-build-generic/kernel/lib/libcrc32c.ko: No such file or directory
+Dec 18 21:26:13 R1 load-modules.sh[1114]: insmod: ERROR: could not load module /lib/modules/6.6.10-cix-build-generic/kernel/net/netfilter/nf_conntrack.ko: No such file or directory
+Dec 18 21:26:13 R1 load-modules.sh[1115]: insmod: ERROR: could not load module /lib/modules/6.6.10-cix-build-generic/kernel/net/netfilter/nf_nat.ko: No such file or directory
+Dec 18 21:26:13 R1 load-modules.sh[1119]: insmod: ERROR: could not load module /lib/modules/6.6.10-cix-build-generic/kernel/net/netfilter/xt_MASQUERADE.ko: No such file or directory
+Dec 18 21:26:13 R1 load-modules.sh[1123]: modprobe: ERROR: could not insert 'ice': Exec format error
+Dec 18 21:26:13 R1 systemd[1]: Finished load-modules.service - Load custom kernel modules.

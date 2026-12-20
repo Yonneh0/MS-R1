@@ -3,18 +3,22 @@
 ref/
 
 # Vendor-FIRMWARE binaries stay out of this public repo (proprietary code + our
-# NVRAM lives inside the SPI dump). Integrity anchors — verify your own copies:
+# NVRAM lives inside the SPI dump). Integrity anchors ? verify your own copies:
 #   r1-spi-backup.bin          8388608 B  md5 8f5ac3871a99bf7a92f637f76f64d8e5
 #   r1-uefi-factory-entry.bin  2101950 B  (extractable from r1-spi-backup.bin at 0x3FE000 len 0x2012BE)
 # What DOES commit are OUR artifacts: the memconfig pair (stock-trained + 6400-patched),
 # post-OC evidence, decoded-format docs, tooling, patches.
 firmware/r1-spi-backup.bin
 firmware/r1-uefi-factory-entry.bin
+firmware/ms-r1_2026Q3.bin
+
+# Reference trees with their own git history (see reference/*
+!reference/README.mdREADME.md)
+reference/*
+!reference/README.md
 
 # Scratch
 *.tmp
 *.log
-
-staging/nvidia/_research/
-
 *.iso
+

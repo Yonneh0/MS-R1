@@ -1,0 +1,246 @@
+﻿===== /usr/local/sbin listing =====
+total 44
+drwxr-xr-x  2 root root 4096 Dec 18 20:58 .
+drwxr-xr-x 11 root root 4096 Dec 17 12:44 ..
+-rwxr-xr-x  1 root root 2225 Dec 18 19:30 cix-fan-policy.sh
+-rwxr-xr-x  1 root root 1041 Dec 17 19:24 cix-fan-policy.sh.bak-20261218-192933
+-rwxr-xr-x  1 root root 1264 Dec 18 09:46 msr1-esp-check
+-rwxr-xr-x  1 root root   85 Dec 18 09:46 msr1-esp-ro
+-rwxr-xr-x  1 root root  264 Dec 18 09:46 msr1-esp-rw
+-rwxr-xr-x  1 root root 2394 Dec 18 20:57 msr1-esp-stage
+-rwxr-xr-x  1 root root  918 Dec 18 21:00 msr1-pd-watch.sh
+-rwxr-xr-x  1 root root 2710 Dec 18 19:30 r1-power.sh
+-rwxr-xr-x  1 root root 1092 Dec 18 09:42 r1-power.sh.bak-20261218-192933
+===== pd-watch running? =====
+===== timers / services referencing dp/typec/usb =====
+NEXT                        LEFT          LAST                        PASSED        UNIT                         ACTIVATES
+Sat 2026-12-19 00:00:00 CST 2h 3min left  -                           -             dpkg-db-backup.timer         dpkg-db-backup.service
+Sat 2026-12-19 00:00:00 CST 2h 3min left  Fri 2026-12-18 00:00:18 CST 21h ago       logrotate.timer              logrotate.service
+Sat 2026-12-19 04:48:59 CST 6h left       Fri 2026-12-18 00:16:30 CST 21h ago       man-db.timer                 man-db.service
+Sat 2026-12-19 06:32:46 CST 8h left       Fri 2026-12-18 09:42:31 CST 12h ago       apt-daily-upgrade.timer      apt-daily-upgrade.service
+Sat 2026-12-19 06:32:47 CST 8h left       Fri 2026-12-18 13:39:13 CST 8h ago        apt-daily.timer              apt-daily.service
+Sat 2026-12-19 21:40:38 CST 23h left      Fri 2026-12-18 21:40:38 CST 15min ago     systemd-tmpfiles-clean.timer systemd-tmpfiles-clean.service
+Sun 2026-12-20 03:10:39 CST 1 day 5h left Wed 2026-12-16 12:07:53 CST 2 days ago    e2scrub_all.timer            e2scrub_all.service
+Mon 2026-12-21 01:30:34 CST 2 days left   Thu 2026-12-17 11:32:10 CST 1 day 10h ago fstrim.timer                 fstrim.service
+-                           -             Fri 2026-12-18 21:27:29 CST 29min ago     msr1-esp-check.timer         msr1-esp-check.service
+
+9 timers listed.
+NetworkManager-wait-online.service
+S30tee-supplicant.service
+bluetooth.service.wants
+bluetooth.target.wants
+cix-fan-policy.service
+cix-network-recovery.service
+ctrl-alt-del.target
+dbus-fi.w1.wpa_supplicant1.service
+dbus-org.bluez.service
+dbus-org.freedesktop.Avahi.service
+dbus-org.freedesktop.ModemManager1.service
+dbus-org.freedesktop.network1.service
+dbus-org.freedesktop.nm-dispatcher.service
+dbus-org.freedesktop.timesync1.service
+default.target
+dhcpcd.service
+display-manager.service
+gdm.service
+getty.target.wants
+getty@tty1.service.d
+graphical.target.wants
+ip6tables.service
+iperf3.service
+iptables.service
+load-modules.service
+lvm-bigvg-activate.service
+mnt-STOR.mount.d
+msr1-esp-check.service
+msr1-esp-check.timer
+multi-user.target.wants
+network-online.target.wants
+r1-performance.service
+r1-performance.service.d
+remote-fs.target.wants
+smartd.service
+sockets.target.wants
+sshd.service
+sysinit.target.wants
+systemd-networkd-wait-online.service
+timers.target.wants
+vsftpd.service
+===== cron =====
+/etc/cron.d/:
+total 28
+drwxr-xr-x   2 root root  4096 Dec 18 14:35 .
+drwxr-xr-x 130 root root 12288 Dec 18 21:26 ..
+-rw-r--r--   1 root root   102 Mar  2  2023 .placeholder
+-rw-r--r--   1 root root   202 Mar  5  2023 e2scrub_all
+-rw-r--r--   1 root root   396 Dec  5  2022 sysstat
+
+/var/spool/cron/crontabs/:
+total 8
+drwx-wx--T 2 root root 4096 Mar  2  2023 .
+drwxr-xr-x 3 root root 4096 May 29  2025 ..
+17 *	* * *	root	cd / && run-parts --report /etc/cron.hourly
+25 6	* * *	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.daily; }
+47 6	* * 7	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.weekly; }
+52 6	1 * *	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.monthly; }
+#
+===== who / last =====
+root     tty1         Dec 18 21:26
+yonneh   pts/0        Dec 18 21:26 (10.255.0.3)
+yonneh   pts/0        10.255.0.3       Fri Dec 18 21:26   still logged in
+root     tty1                          Fri Dec 18 21:26   still logged in
+reboot   system boot  6.6.10-cix-build Fri Dec 18 21:25   still running
+yonneh   pts/0        10.255.0.3       Fri Dec 18 20:26 - 21:25  (00:58)
+root     tty1                          Fri Dec 18 20:26 - down   (00:58)
+reboot   system boot  6.6.10-cix-build Fri Dec 18 20:25 - 21:25  (00:59)
+yonneh   pts/0        10.255.0.3       Fri Dec 18 18:05 - crash  (02:19)
+root     tty1                          Fri Dec 18 18:04 - crash  (02:20)
+reboot   system boot  6.6.10-cix-build Fri Dec 18 18:04 - 21:25  (03:20)
+yonneh   pts/0        10.255.0.3       Fri Dec 18 16:21 - 17:05  (00:43)
+root     tty1                          Fri Dec 18 16:21 - down   (00:44)
+reboot   system boot  6.6.10-cix-build Fri Dec 18 16:21 - 17:05  (00:44)
+
+wtmp begins Wed Sep 23 17:29:23 2026
+===== journal this boot: usbdp phy events (first 40) =====
+[    0.184607] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:00: phy init default mode 03
+[    0.184620] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:00: get phy-status:[0]0
+[    0.184622] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:00: phy reset
+[    0.184796] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:01: phy init default mode 03
+[    0.184803] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:01: get phy-status:[1]0
+[    0.184806] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:01: phy reset
+[    0.184930] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:02: phy init default mode 02
+[    0.184936] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:02: get phy-status:[2]0
+[    0.184939] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:02: phy reset
+[    0.184986] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:02: set dp phy mode: 19
+[    0.185048] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:03: phy init default mode 01
+[    0.185056] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:03: get phy-status:[3]0
+[    0.185058] R1 kernel: [pid:1,cpu8,swapper/0]cix-usbdp-phy CIXH2033:03: phy reset
+[    0.667403] R1 kernel: [pid:1,cpu0,swapper/0]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[    0.667407] R1 kernel: [pid:1,cpu0,swapper/0]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[    0.676766] R1 kernel: [pid:1,cpu10,swapper/0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[    0.684847] R1 kernel: [pid:1,cpu10,swapper/0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[    0.823266] R1 kernel: [pid:116,cpu6,kworker/u24:4]cix-usbdp-phy CIXH2033:03: sky1_udphy_init: typec dir= 0x0
+[    0.831126] R1 kernel: [pid:116,cpu6,kworker/u24:4]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[    0.831129] R1 kernel: [pid:116,cpu6,kworker/u24:4]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[    0.831132] R1 kernel: [pid:116,cpu6,kworker/u24:4]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[    0.831134] R1 kernel: [pid:116,cpu6,kworker/u24:4]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[    0.831950] R1 kernel: [pid:47,cpu6,kworker/6:0]cix-usbdp-phy CIXH2033:00: sky1_udphy_init: typec dir= 0x0
+[    0.832197] R1 kernel: [pid:116,cpu0,kworker/u24:4]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[    0.832200] R1 kernel: [pid:116,cpu0,kworker/u24:4]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+[    0.832202] R1 kernel: [pid:116,cpu0,kworker/u24:4]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[    0.832205] R1 kernel: [pid:116,cpu0,kworker/u24:4]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+[    0.833044] R1 kernel: [pid:8,cpu0,kworker/0:0]cix-usbdp-phy CIXH2033:01: sky1_udphy_init: typec dir= 0x0
+[   43.047517] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[   43.047526] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[   43.047535] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[   43.047543] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[   43.048941] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[   43.048944] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[   43.050402] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[   43.050408] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+[   43.050414] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[   43.050421] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+[   43.051814] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+[   43.051816] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 0
+===== journal this boot: rts5453 events (first 40) =====
+[    0.650917] R1 kernel: [pid:1,cpu0,swapper/0]rts5453h i2c-CIXH200D:00: USB role switch handle is error.
+[    0.659378] R1 kernel: [pid:1,cpu0,swapper/0]rts5453h i2c-CIXH200D:00: No switch control for port 
+[    0.668237] R1 kernel: [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:01: USB role switch handle is error.
+[    0.676763] R1 kernel: [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:01: No switch control for port 
+[    0.831118] R1 kernel: [pid:116,cpu6,kworker/u24:4]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[    0.831149] R1 kernel: [pid:116,cpu6,kworker/u24:4]rts5453h i2c-CIXH200D:00: typec port(0): alt mode(Alt Mode:USB) 
+[    0.831152] R1 kernel: [pid:116,cpu6,kworker/u24:4]rts5453h i2c-CIXH200D:00: typec port(0): register partner
+[    0.832192] R1 kernel: [pid:116,cpu0,kworker/u24:4]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[    0.832231] R1 kernel: [pid:116,cpu0,kworker/u24:4]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:USB) 
+[    0.832236] R1 kernel: [pid:116,cpu0,kworker/u24:4]rts5453h i2c-CIXH200D:01: typec port(1): register partner
+[    0.858634] R1 kernel: [pid:140,cpu0,kworker/0:2]rts5453h i2c-CIXH200D:01: irq 139 already registerd
+[   43.047499] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[   43.048935] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[   43.048970] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): disconnect state 
+[   43.048972] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): unregister partner
+[   43.050394] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[   43.051811] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[   43.053199] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[   43.054607] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[   56.073126] R1 kernel: [2026:12:18 13:26:25][pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[   56.074546] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x73, 0x0, 0x1, 0x0, 0x0
+[   56.074591] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:USB) 
+[   56.074595] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): register partner
+[   56.076035] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[   56.077441] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x73, 0x0, 0x1, 0x0, 0x0
+[   56.205730] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[   56.207130] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x73, 0x0, 0x1, 0x6, 0x0
+[   56.208530] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[   56.209930] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x73, 0x0, 0x1, 0x6, 0x0
+[ 1269.710420] R1 kernel: [2026:12:18 13:46:38][pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[ 1269.711835] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[ 1269.711880] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): disconnect state 
+[ 1269.711882] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): unregister partner
+[ 1269.713314] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[ 1269.714745] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[ 1269.716147] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[ 1269.717540] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+[ 1329.461497] R1 kernel: [2026:12:18 13:47:38][pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[ 1329.462923] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+[ 1329.462969] R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:USB) 
+===== journal this boot: trilin dptx events (first 60) =====
+[    2.653472] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_probe][info]end
+[    2.653477] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_drm_init][info]begin
+[    2.656701] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_edp_phy_register][info]end
+[    2.656844] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_host_init][info][OK.]
+[    2.656924] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:00: succeed register hdcp misc device.
+[    2.657033] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_init_config][info]init hpd high is 0
+[    2.657048] R1 kernel: [pid:298,cpu1,(udev-worker)]linlondp CIXH5010:00: bound CIXH502F:00 (ops trilin_dptx_cix_ops [trilin_dpsub])
+[    2.659199] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_probe][info]end
+[    2.659202] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_drm_init][info]begin
+[    2.659653] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_edp_phy_register][info]end
+[    2.659744] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_host_init][info][OK.]
+[    2.659780] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:01: succeed register hdcp misc device.
+[    2.659868] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_init_config][info]init hpd high is 0
+[    2.659883] R1 kernel: [pid:298,cpu1,(udev-worker)]linlondp CIXH5010:01: bound CIXH502F:01 (ops trilin_dptx_cix_ops [trilin_dpsub])
+[    2.661470] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: trilin_dp_probe, edp-panel CIXH5040:00 is found
+[    2.661563] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_probe][info]end
+[    2.661567] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_drm_init][info]begin
+[    2.662031] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_register_phy][warn]no dp_phy
+[    2.662035] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_edp_phy_register][info]end
+[    2.847054] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_host_init][info][OK.]
+[    2.847194] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: succeed register hdcp misc device.
+[    2.847396] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:02: [drm:trilin_dp_init_config][info]init hpd high is 0
+[    2.847485] R1 kernel: [pid:298,cpu7,(udev-worker)]linlondp CIXH5010:02: bound CIXH502F:02 (ops trilin_dptx_cix_ops [trilin_dpsub])
+[    2.849469] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_probe][info]end
+[    2.849477] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_drm_init][info]begin
+[    2.850219] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_edp_phy_register][info]end
+[    2.850420] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_host_init][info][OK.]
+[    2.850494] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:03: succeed register hdcp misc device.
+[    2.850691] R1 kernel: [pid:298,cpu7,(udev-worker)]trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_init_config][info]init hpd high is 0
+[    2.850730] R1 kernel: [pid:298,cpu7,(udev-worker)]linlondp CIXH5010:03: bound CIXH502F:03 (ops trilin_dptx_cix_ops [trilin_dpsub])
+[    2.852368] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_probe][info]end
+[    2.852373] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_drm_init][info]begin
+[    2.853023] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_edp_phy_register][info]end
+[    2.853133] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_host_init][info][OK.]
+[    2.853239] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:04: succeed register hdcp misc device.
+[    2.853439] R1 kernel: [pid:298,cpu1,(udev-worker)]trilin-dptx-cix CIXH502F:04: [drm:trilin_dp_init_config][info]init hpd high is 0
+[    2.853483] R1 kernel: [pid:298,cpu1,(udev-worker)]linlondp CIXH5010:04: bound CIXH502F:04 (ops trilin_dptx_cix_ops [trilin_dpsub])
+[    2.853993] R1 kernel: [pid:298,cpu1,(udev-worker)]<dst::do_boottime_initcall:99> initcall trilin_dp_driver_init+0x0/0x1000 [trilin_dpsub] returned 0 after 203641 usecs
+[ 1335.978884] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]vsc=1, vscext=0, vscext_chaining=0 vs=0
+[ 1335.983311] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]mst cap 0 rlen=4 max_lanes=4 max_rate=540000 sink_count=1 tps3_supported=1, tps4_supported=0 vrr=0 arr=0
+[ 1335.983317] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [MST:trilin_dp_display_mst_init][info]sink doesn't support mst
+[ 1335.983323] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+[ 1335.983348] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 1
+[ 1344.056610] R1 kernel: [2026:12:18 13:47:53][pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+[ 1344.056639] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 0
+[ 1344.723928] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]vsc=1, vscext=0, vscext_chaining=0 vs=0
+[ 1344.728356] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]mst cap 0 rlen=4 max_lanes=4 max_rate=540000 sink_count=1 tps3_supported=1, tps4_supported=0 vrr=0 arr=0
+[ 1344.728361] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [MST:trilin_dp_display_mst_init][info]sink doesn't support mst
+[ 1344.728367] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+[ 1344.728385] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 1
+[ 1352.883452] R1 kernel: [2026:12:18 13:48:02][pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+[ 1352.883479] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 0
+[ 1353.473296] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]vsc=1, vscext=0, vscext_chaining=0 vs=0
+[ 1353.477723] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]mst cap 0 rlen=4 max_lanes=4 max_rate=540000 sink_count=1 tps3_supported=1, tps4_supported=0 vrr=0 arr=0
+[ 1353.477728] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [MST:trilin_dp_display_mst_init][info]sink doesn't support mst
+[ 1353.477738] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Plugged
+[ 1353.477756] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 1
+[ 1361.706529] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp hpd event received: Unplugged
+[ 1361.706558] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_hpd_event_work_func][info]dp audio plugin status = 0
+[ 1362.226861] R1 kernel: [pid:159,cpu9,kworker/9:1]trilin-dptx-cix CIXH502F:01: [drm:trinlin_dp_panel_read_sink_caps][info]vsc=1, vscext=0, vscext_chaining=0 vs=0

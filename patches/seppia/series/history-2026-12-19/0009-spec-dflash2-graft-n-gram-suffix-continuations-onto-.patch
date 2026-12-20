@@ -1,0 +1,163 @@
+From e8b8d54c72afef97fc1dcab11c3de599b133b72b Mon Sep 17 00:00:00 2001
+From: yonneh <yonneh@localhost>
+Date: Fri, 18 Dec 2026 20:27:57 +0000
+Subject: [PATCH 09/10] spec dflash2: graft n-gram suffix continuations onto
+ the draft chain
+
+Backport of the seppia DFlash2+Suffix hybrid idea, adapted to chain verification:
+an n-gram cache per slot (suffix matches of length 6..10 over the live context)
+provides continuation candidates anchored at the last verified token. The graft
+replaces an empty draft (fallback) or extends a chain only when the suffix
+corroborates it across its full length, so appended tokens are positionally
+valid predictions instead of guaranteed rejects. Controlled by
+--spec-draft-suffix (default off).
+---
+ common/arg.cpp         |  9 +++++
+ common/common.h        |  1 +
+ common/speculative.cpp | 78 ++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 88 insertions(+)
+
+diff --git a/common/arg.cpp b/common/arg.cpp
+index a3cab6a44..869db817c 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -4401,6 +4401,15 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+             params.speculative.draft.adaptive = value;
+         }
+     ).set_spec().set_examples({LLAMA_EXAMPLE_SPECULATIVE, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_SPEC_DRAFT_ADAPTIVE"));
++    add_opt(common_arg(
++        {"--spec-draft-suffix"},
++        {"--no-spec-draft-suffix"},
++        string_format("graft n-gram suffix continuations onto the draft chain (default: %s)",
++                      params.speculative.draft.suffix ? "enabled" : "disabled"),
++        [](common_params & params, bool value) {
++            params.speculative.draft.suffix = value;
++        }
++    ).set_spec().set_examples({LLAMA_EXAMPLE_SPECULATIVE, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_SPEC_DRAFT_SUFFIX"));
+     add_opt(common_arg(
+         {"--spec-draft-sampling"}, "{greedy,probabilistic}",
+         string_format("how the draft is sampled: greedy takes its argmax, probabilistic samples it and has "
+diff --git a/common/common.h b/common/common.h
+index 25979aecf..e7a551c9e 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -359,6 +359,7 @@ struct common_params_speculative_draft {
+     bool probabilistic = false; // sample the draft and verify by rejection, instead of argmax and match
+ 
+     bool adaptive = false; // adapt the draft block width to the recently observed acceptance length
++    bool suffix   = false; // graft n-gram suffix continuations onto the draft chain (DFlash2)
+ 
+     common_params_model mparams;
+ 
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index 0295af72c..59f8fb552 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -1,4 +1,5 @@
+ #include "speculative.h"
++#include "ngram-cache.h"
+ 
+ #include "common.h"
+ #include "ggml.h"
+@@ -1006,7 +1007,71 @@ struct common_speculative_impl_draft_eagle3 : public common_speculative_impl {
+ };
+ 
+ // DFlash: block-diffusion drafting with a draft-side KV cache injection
++
++// graft n-gram suffix continuations onto a drafted chain (seppia SuffixHint-style, adapted to
++// chain verification): continuations are anchored at the last verified token, so they replace an
++// empty chain or extend a chain only when they corroborate it over the chain's full length - a
++// mismatching tail would merely verify as rejected tokens and slow every round down.
++static void common_speculative_suffix_graft(
++        common_ngram_cache & cache, size_t & cache_size,
++        const llama_tokens & prompt, const llama_token id_last,
++        llama_tokens & chain, const int n_budget, const int suffix_min, const int suffix_max) {
++    if (n_budget <= 0) {
++        return;
++    }
++
++    std::vector<llama_token> inp(prompt);
++    inp.push_back(id_last);
++
++    if (cache_size < inp.size()) {
++        common_ngram_cache_update(cache, suffix_min, suffix_max, inp, (int) inp.size() - (int) cache_size, false);
++        cache_size = inp.size();
++    }
++
++    std::vector<llama_token> cand;
++    cand.push_back(id_last);
++
++    common_ngram_cache_draft(inp, cand, n_budget, suffix_min, suffix_max, cache, cache, cache);
++
++    llama_tokens cont(cand.begin() + 1, cand.end());
++    if (cont.empty()) {
++        return;
++    }
++
++    if (chain.empty()) {
++        for (const auto t : cont) {
++            chain.push_back(t);
++            if ((int) chain.size() >= n_budget) {
++                break;
++            }
++        }
++        return;
++    }
++
++    size_t agree = 0;
++    while (agree < chain.size() && agree < cont.size() && chain[agree] == cont[agree]) {
++        ++agree;
++    }
++
++    if (agree == chain.size()) {
++        for (size_t i = agree; i < cont.size(); ++i) {
++            chain.push_back(cont[i]);
++            if ((int) chain.size() >= n_budget) {
++                break;
++            }
++        }
++    }
++}
+ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
++    // suffix graft state (see common_speculative_suffix_graft); enabled by DFlash2 when requested
++    struct suffix_state_t {
++        common_ngram_cache cache;
++        size_t cache_size = 0;
++    };
++    bool suffix_enabled = false;
++    std::vector<suffix_state_t> suffix_states;
++    static constexpr int suffix_min = 6;
++    static constexpr int suffix_max = 10;
+     common_params_speculative_draft params;
+ 
+     common_batch batch;        // noise tokens
+@@ -1704,6 +1769,14 @@ public:
+             if (result.size() < (size_t) params.n_min) {
+                 result.clear();
+             }
++            if (suffix_enabled) {
++                if (suffix_states.size() < n_seq) {
++                    suffix_states.resize(n_seq);
++                }
++                auto & sst = suffix_states[seq_id];
++                common_speculative_suffix_graft(sst.cache, sst.cache_size, *dp.prompt, dp.id_last,
++                        result, params.n_max - (int) result.size(), suffix_min, suffix_max);
++            }
+         }
+     }
+ };
+@@ -1728,6 +1801,11 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+             SPC_INF("%s: adaptive draft width enabled: width = clamp(round(accepted_ema + 1), n_min, n_max), n_max=%d\n",
+                     __func__, params.draft.n_max);
+         }
++        if (params.draft.suffix) {
++            suffix_enabled = true;
++            SPC_INF("%s: suffix graft enabled: n-gram continuations (len %d..%d) extend or replace the DFlash2 chain\n",
++                    __func__, suffix_min, suffix_max);
++        }
+ 
+         // DFlash2 reads its selector lattice from h_nextn and never consumes raw logits
+         init({
+-- 
+2.56.0.windows.4
+

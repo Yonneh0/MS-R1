@@ -1,0 +1,43 @@
+F1-TRANSFER CHECKPOINT STATE — 2026-12-19 09:19 ET (board UTC 14:19)
+======================================================================
+PAUSE REASON: lead — board reboot imminent (V100/BIOS flash, deadman).
+
+TRANSFER STATUS: BOTH SHARDS COMPLETE + VERIFIED. Nothing partial. No local scp processes running. Board alive at probe time.
+
+shard1: D:\models\Qwen4-35B-A3B\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+  -> /root/b60/models/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+  size: 23,664,328,800 B exact (local == board)
+  MD5 local  17BE63240BD30FE9F3B8AB8586126898
+  MD5 board  17be63240bd30fe9f3b8ab8586126898  MATCH
+  transfer completed 09:06 ET; done before pause, no resume needed.
+
+shard2: D:\models\Qwen4-35B-A3B\Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf
+  -> /root/b60/models/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf
+  size: 11,520,258,240 B exact (local == board)
+  MD5 local  9F97738645271FC9AB2123CAADFA0266
+  MD5 board  9f97738645271fc9ab2123caadfa0266  MATCH
+  transfer completed 09:09 ET; done before pause, no resume needed.
+
+NOTE: shard2 was NOT on the board despite lead's initial claim; lead
+authorized sending it 09:07 ET; it landed + verified. IQ4_XS-00002 was
+NOT touched/renamed/reused (both IQ4_XS shards pre-existed, untouched).
+
+READY-ON-BOARD (for phase 2 after reboot):
+  /root/b60/f1bench.sh  (4 arms via bq, taskset -c 0,1,6-11, -ngl 0 -p 512 -n 128 -r 2, t8/t7 x Q4_K_M/IQ4_XS; exit75 -> 2min wait x3)
+  /root/b60/f1gate.sh   (prints VERDICT / llama proc counts / build5 tail)
+
+GATE STATUS AT PAUSE (last check 09:10-09:17 ET):
+  /root/b60/needle/verdict.txt: ABSENT
+  pgrep: llama-cli=0, llama-server=1 (foreign, appeared ~09:09), llama-bench=0
+  build-b5.log: 'BUILD5 gate-wait start' only (still gate-wait, not compiling)
+  => benches were NOT started; zero bench runs happened.
+
+RESUME PROCEDURE (on lead RESUMED msg):
+  1. re-verify sizes + md5 of both Q4_K_M shards (should pass unchanged; board FS was up)
+  2. re-run f1gate.sh; wait for verdict.txt + zero llama procs + build5 state per lead rules
+     (gate-wait OK; if compiling -> wait BUILD5-DONE; if build fails -> still run on build-b1)
+  3. bash /root/b60/f1bench.sh, then extract tg/pp medians from /root/b60/f1out/*.bq.out
+     + registry /root/benchruns (bq history) for valid-status confirmation.
+
+ANOMALY NOTE: gate-poll loop 09:10-09:17 ET got EMPTY ssh output (5 consecutive),
+while direct probe at 09:19 worked — board may have been degrading/pre-flash.

@@ -1,0 +1,13 @@
+=== 6400 PHASE === (lead BIOS/mem work: config-only memconfig MaxFreq 2750->3200MHz via RE'd CDCB blob + official update driver; board now 6400 MT/s; BIOS still 1.0; boot order temp 0002,0001,0000)
+Confirmed: dmidecode Configured Memory Speed = 6400 MT/s (all channels). Idle temp 40-41C. Fan: cix-fan-policy svc auto (manual perf echo reverts to normal; auto-perf kicks in >55C).
+
+--- STEP 2: STREAM BASELINE @ 6400 (same tools as 5500 baseline) ---
+C OpenMP triad (3x256MiB f32, a=b+0.5c, best-of-20) [THE apples-to-apples tool; gave big8=42.68 @5500]:
+  omp1  cpu0 : 23.02 GB/s  (5500: 22.99)  ~flat, single-core not BW-bound
+  omp8  big8 : 44.22 GB/s  (5500: 42.68)  +1.54 GB/s (+3.6%)
+  omp12 all  : 43.59 GB/s  (5500: 41.85)  +1.74 GB/s (+4.2%)
+numpy triad (3x512MiB f32, single-thread elementwise) [reference; ~flat vs 5500]:
+  single cpu0: 24.42 best  (5500: 24.05)
+  big8       : 25.31 best  (5500: 24.98)
+  all12      : 25.17 best  (5500: 23.91)
+VERDICT: 6400 OC gives +1.5-1.7 GB/s on multithread triad (big8 42.68 -> 44.22). Single-core/numpy unchanged (not BW-bound). big8 remains best config.

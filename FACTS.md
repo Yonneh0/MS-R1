@@ -1,0 +1,221 @@
+# MS-R1 FACTS — consolidated factbook (everything verified through last contact 2026-12-20)
+
+This file replaces the scattered progress logs/diaries. Each section is **organized facts**,
+each with where the evidence lives. Claims inherited from campaign prose are kept only where
+independently anchored (bench run-ids, pstore, dmidecode, git commits, source reads); the
+flash-related ones carry evidence classes — see `firmware/FLASH-HISTORY.md` §4 for the
+poisoned-claims register. Diaries themselves preserved under `evidence/diaries/` (read them
+with the corrections applied).
+
+**Last-contact board state (2026-12-19 ~14:1x EST = Dec 20 CST):** Q3 BIOS
+(`2026Q3-w20261116`) + `mali_kbase` blacklisted → **Tesla V100 enumerated at `c1:00.0`**,
+BAR1 (32 GiB) pending the 64 G window setup change; memory at **5500 MT/s** (6400 OC
+side-erased by an `-f` event; re-apply pending operator go); systems currently unreachable —
+no probing until the operator is at the bench.
+
+---
+
+## 1. The board — Minisforum MS-R1 (CIX CP8180 "Sky1", aarch64)
+
+- CPU: 8×Cortex-A720 (Linux CPU 0,1,6–11; domains 2.6/2.5/2.3/2.2 GHz) + 4×A520
+  (CPU 2–5, ≤1.8 GHz). SVE2 + SVE-i8mm + SVE-BF16 + I8MM on **all** cores.
+- Memory: 62 GiB LPDDR5, **no ECC**, no swap configured.
+- GPU: Mali "CIXH5000" (`mali_kbase` vendor module) — see §6 crash class.
+- NPU: present, idle/broken upstream — irrelevant to our work.
+- NICs: 2×RTL8127 2.5G/10GbE-class (in-tree r8169-ish; link-loss after warm reboot ~30 s
+  power-cut workaround). Connectivity: wired SSH `root@10.255.0.2` (fleet LAN 10.255.0.0/24),
+  Wi-Fi 192.168.1.209 fallback; SSH key `id_ai`. Wired SSH works whenever the OS is up.
+- Firmware: UEFI EDK2 + **ACPI** (no DT), SystemReady-ish; headless: iGPU HDMI only (video
+  disabled by default, §7), serial `ttyAMA0` 115200, no POST codes, no speaker; EC does not
+  auto-power after AC loss (someone presses the button).
+- Kernel: vendor 6.6.10-cix-build-generic on Debian 12. Vendor updates are NOT coming (CIX
+  won't support MGP1WSB boards; intel-audit bios#1).
+- Board work root on disk: `/root/b60/` (never the home root); models sha-verified.
+- ESP policy: `/etc/msr1/boot-policy.md` on board; tools `msr1-esp-rw/-ro/-stage/-check`;
+  ESP mounted RO by default.
+- Second machine in the fleet: **"R9" (x86, Intel Arc Pro B60 24G ×2)** — hosts the B60
+  efficiency campaign (§5). Not the R1.
+
+## 2. PCIe topology & bifurcation (deep RE)
+
+- 5 Gen4 root complexes over 16 physical lanes (Cadence host-PCI-adapter + uDSL PHY):
+  **PRC0 x8** = the OCuLink "x16-length" slot (ECAM 0x2C000000, buses C0-FF, 16 GiB 64-bit
+  window at 0x18_0000_0000, slot-class resources, dualmode) — the V100 dock lives here;
+  PRC1 x4 = boot NVMe (Gen4 live); PRC2 x2 = Wi-Fi; PRC3/PRC4 x1 = the NICs.
+- **Width is strap-only** — no runtime bifurcation (DLUC disabled, I_CFG_5=0x1F000000).
+- `_STA` visibility is **link-status-gated** (GPNV RAM-table byte 0x0D = RP0 link status).
+  The earlier "SKU gate" theory is **RETRACTED** (source-verified, commit fa386e0);
+  Port0 is **enabled by default** (`PcdPcieRootPort0Enable` TRUE, x8). Authority:
+  `docs/v100/enable-options.md`; banner on `docs/v100/boot-survival-kit.md`.
+- MCFG table has a 4-entry base-aliasing bug (all 0x20000000) — Linux tolerates it; note it
+  when reading `/proc/iomem`.
+- Docs: `docs/pcie/bifurcation.md`, `docs/v100/pcie-topology.md` (with correction banner),
+  `docs/v100/enable-options.md`.
+
+## 3. Firmware / flashing (pointer — the authoritative file is separate)
+
+- **Everything about flashing → `firmware/FLASH-HISTORY.md`** (event ledger E0–E15 with
+  evidence classes, the ★ verified surgical `-s <pkg> 7` procedure, the `-mem` flow, failure
+  taxonomy, poisoned-claims register, standing rules). Read before touching firmware. Raw
+  unedited event log: `docs/firmware/flash-event-2026-12-19.md`.
+- Container RE: header @0x100000; type 1=BL1, 2=BL2FIP, **3=MemConfig (CDCB)**, 4=CSU_PM,
+  **7=BL33 UEFI**, 100=NVRAM. Open FlashUpdate (HeyMeco) CLI: `-dump / -i / -r / -s pkg 7 /
+  -mem / -pm / -f`. **`-f` rewrites NVRAM defaults + memconfig** (two documented incidents —
+  flash history E6/E7). Format doc: `firmware/FLASH-SPEC.md`; open-source tool + rebuilt
+  variants: `firmware/tools/open-flashupdate/`.
+- Version-string truth: vendor brands everything `Beta2-<build>`: factory
+  `Beta2-W43M251025052445N` (1.0, 10/25/2025), 2026-03-12 `Beta2-W11M260312071405N`,
+  2026-04-29 `Beta2-W18M260429130207N`, Q3 `2026Q3-w20261116` (11/17/2026). "Beta2" on the
+  setup screen identifies NOTHING — tail only. Identify firmware by full string.
+- Firmware matrix (kbase behavior): factory 10/25/2025 = clean; **Q3-generation = poisoned**
+  (ACPI missing 'tzgt' → power-model −517 → NULL-deref crash, §6); **0429 = clean**
+  (probe-level, commit a94d18e). For the V100: Q3(+blacklist) is the GPU-capable config;
+  0429's 16 GiB window can't host 32 GiB BAR1.
+- Images on disk (gitignored): `firmware/r1-spi-backup.bin` (md5 8f5ac387…, the factory SPI),
+  `firmware/r1-uefi-factory-entry.bin`, `firmware/ms-r1_2026Q3.bin`, `reference/firmware-builds/`
+  (fw-20251115/20260312/20260429) + `ref/` vendor corpus (BIOS zips + fs archives + ACPI DSL
+  dumps + dtbs, 21.9 GB).
+
+## 4. Memory overclock (first public MS-R1 6400)
+
+- Live now: **5500 stock**. 6400 achieved 2026-12-19 and rolled back same day (an `-f`
+  factory-side-event wiped the profile); re-apply = `FU.efi -mem` flow, 90 s, operator go.
+- Method: CDCB memconfig blob (container type 3, @0x3F8000); 12-byte patch = 4×u16 MaxFreq
+  0x0ABE→0x0C80 at CONF+16 + 4 checksums; flash `FU.efi -mem r1-mem-6400.bin`, ~90 s, 2 reboots.
+- **6400 is the wall:** vendor BCL5/PADC training tables end at 3200 MHz; 7500/8533 do not
+  exist — attempts forbidden. Related clocks follow (dficlk 800 MHz, aclk 1067).
+- Measured: STREAM big8 42.68 GB/s @5500 → 44.22 @6400; the ~44 GB/s wall is `ci700_gclk0`
+  fabric @1.5 GHz (bios#3: 1.7 GHz → 48). Thermal fine: 49 °C sustained peak (1.7/1.8 GHz
+  GPU-load-only watchdog qualifier noted; CPU-only survived).
+- **First documented stable 6400 on MS-R1 with stock cooling**; the only other known
+  stable-6400 unit adds a heatsink; nothing above 6400 reported anywhere. Our data IS the
+  public dataset. ECC off/no-op on LPDDR5.
+- Evidence: `firmware/MEM-6400.md`, `firmware/post-oc/`, `evidence/bench/bench1_6400_*.txt`,
+  harnesses `bench/oc/`.
+
+## 5. llama.cpp performance on the R1 (CPU side) — the numbers that matter
+
+Canonical unit: `qwen4exp-35B-A3B IQ4_XS`, big8 taskset, t8, batch 1, KleidiAI OFF, b13501
+build line. Policy: every number = `bq` run-id + `status=valid` (valid ⇔ exit 0 + no
+contention); canary ladder first; ≤2-min arms.
+
+- Baseline (valid, bq): **pp512 37.2 / pp2048 33.7 / tg128 11.31 t/s**. Sibling reports of
+  32/40 MTP-hot units ⇒ the decode gap is software, not silicon.
+- **Spec decode (the 3× decode lever):** our build line had ZERO spec-decode support
+  (strings-verified) while the GGUFs already carry the parts: nextn/MTP tensors inside the
+  IQ4_XS + a valid 395M DFlash2 drafter. **MTP +24 % (→12.89)**; **suffix-graft (n-gram) +8 %
+  (→13.93, graph-replay)**; **DFlash2 on this target = −32 % dead-end on prose** (missing
+  #33695 attn_mix tap fix — ancestry later CONFIRMED present in b1; the −32 % is
+  workload-shape, PSHAPE: general prose AL ~1.0–1.2 ⇒ spec OFF for prose; **code AL 3.57** ⇒
+  spec ON). AL 4.3 on BW-bound CPU math ⇒ 28–35+ t/s realistic ceiling.
+- **F1 (SVE q4_K GEMV patch, b60 series 0001):** validated on the B60 host: pp512 96.6 → 276.2
+  (+186 %) across 4 runs. On the R1 the same idea is `44907cc3`, likely already in-base
+  (expected +0 — A/B still owed).
+- `taskset` big8 beats all12 for decode (+11–24 % tg); t12 decode collapse −42 % = big.LITTLE
+  scheduling. KleidiAI: helps prefill +7–9 %, hurts tg −1–7 % (build fix: `-f-tree-vectorize`
+  off on GCC13; SVE2 kept; runtime switch flag built).
+- q8_0 KV adopted (prefill +2.2–3× #33664; decode +15–20 % = **unverified hypothesis**).
+- Cold long-context ladder (prod config, `:8081`, `-sm layer`): prefill 377 @32K → 234 @262K;
+  decode **63.9 → 18.8 @196K collapse** — open axis. `-sm tensor` = 3× CPU penalty; t32 rejected.
+- Upstream/Strata: Strata is NOT a llama.cpp fork (independent engine, x86-only); port verdicts
+  R1+R7 worth-try (conditional), R2 conditional, R4/R5/R8 no-port. Patch stacks:
+  `patches/msr1/` (0001–0007 Belokopytov base + 0008–0014 on 79513e8fb), `patches/platform/`
+  (KleidiAI/runtime-switch), full final series incl. T6a + buffer-reset in
+  `patches/llama-fork/series/` (0001–0013). **All fork branches + tags live and verified on
+  `https://github.com/Yonneh0/llamap.cpp`** (b60-cap/b60-eff/b60-eff-t6a/master etc.).
+- Docs: `docs/llama-cpp/` — gap-analysis (the master ledger), corrections log (audit-2/3 —
+  READ IT; it's the self-correction trail), spec-decode-reference, upstream-delta,
+  strata-portability, qwen4-gate, needle-mtp-checkpoint.
+
+## 6. The kbase crash class (Q3-generation poison) — one bug, many faces
+
+Q3 ACPI lacks/mismatches the 'tzgt' thermal zone → mali power-model recalc returns −517 →
+IPA init fails → ~8 ms later `sky1_power_model_work_handler` → `kbase_get_real_power_locked+0xc8`
+executes `LDR x2,[x22,#0x10]` with x22=0 → NULL-deref Oops → panic → `dst` forced reboot (0x61)
+→ 2–4 s micro-boot loop, journal/pstore-only witness. ONE bug class (the earlier
+"console-deadlock" reading was corrected: NMI bystander — oops-decode §6). The Dec-19
+micro-boot storm on factory firmware was a SEPARATE class (console-deadlock in `vt_ioctl`
+in-irq) — don't merge them.
+- **Fix = blacklist `mali_kbase`:** ko-rename on all rootfs + `modules-load.d` purge + ESP
+  `module_blacklist` cmdline; rollback-proof script `mali-recover.sh` (commit 56a16f6). With
+  the blacklist, Q3 boots fine and the V100 works (the Mali GPU is the only casualty — unused
+  headless anyway).
+- Hard lockup detector is dead on this kernel (−19) — the watchdog is never the actor;
+  pstore/ramoops is the only capture (`evidence/pstore/`).
+- Docs: `docs/platform/forensics/crash-2026-12-19.md`, `oops-decode-dec20.md`,
+  `dec18-ramoops.md`; maintainer-ready package `docs/v100/maintainer-package/` (+
+  `heymeco-field-report-draft.md`).
+
+## 7. Video / display (mostly: don't)
+
+- `rmmod linlon_dp` = **guaranteed oops** (`__clk_put` double-put in remove) → forced reboot
+  (pstore-proven 2026-12-18 20:24 CST). NEVER.
+- Video was "never enabled, not disabled": `enable_fb=N` default; warm-plug Type-C EQ fails
+  (`chanel_eq_ok[0]`); BIOS HDMI-only. Safe path to try framebuffer: GRUB entry 2
+  (`linlon_dp.enable_fb=1`) via one-shot `grub-reboot 2`. ESP GRUB.CFG default=1; recovery
+  ladder `docs/platform/recovery-runbook.md`.
+- Audit: `docs/platform/video-stack.md` (+ probes `evidence/video-audit/`, EDID/framebuffer
+  captures incl. `evidence/pstore/fb0-shot.png`).
+
+## 8. The V100 chapter (summary — dossier lives in docs/v100/)
+
+- Card: **Tesla PG500-216 = 32 GB SXM2 HBM2 on a third-party PCIe adapter dock**, in the
+  OCuLink slot (PRC0). Identity corrected twice mid-campaign (16 GB? → **32 GB, operator
+  capacity correction CONFIRMED by PCI ID + BAR1 size**, commit ce7d7df/f2c403e).
+- Months-long "pre-OS hang with card present" mystery: never definitively proven; blocker
+  classes mined & ranked in `docs/v100/blockers-mine.md` (OpROM-x86 REFUTED via source;
+  power-sequencing class-3; window class-2…). **Resolution 2026-12-19: Q3 firmware trains the
+  link (fixes the two allocator blockers: 16G BAR resize + legacy I/O) + `mali_kbase`
+  blacklist kills the crash loop → `c1:00.0 GV100GL [Tesla PG500-216]` enumerated exactly
+  where predicted (PRC0 buses C0-FF).** Two predicted mechanisms confirmed on hardware.
+- **Pending next step (staged, `docs/v100/q3-playbook.md` §2.4/§5):** setup "PCIe 64-bit
+  Window" = 64 G (BAR1 32 GiB won't fit the 16 G default; no ReBAR on GV100 so Auto can't
+  key off) → reboot → `sudo lspci -vv -s c1:00.0` (expect 32 G assignment + LnkSta) → then
+  driver install per `docs/v100/driver-plan.md` (580.x proprietary; Volta is NOT in the open
+  kernel modules; ARM64 driver build chain documented, commit 514e79b).
+- Volta capability for llama.cpp (`docs/v100/volta-capability.md`): sm_70 supported in CUDA
+  backend (CUDA 12.x toolkit); FA has Volta branches (untuned); FP16-TC ~125 TF but **no
+  int8-TC** (DP4A present ⇒ Q4/Q8 fine), no BF16 ⇒ full offload of Q4/Q8 is the play (~60–120
+  t/s estimated vs CPU 12–19); no display outputs; HBM2 ECC on + `nvidia-persistenced`.
+- eGPU alternatives: **dead** — board has no USB4/TB (DSDT: DWC3 10 Gbps Type-C + TCPC only);
+  TB-chip chains 2.2–2.8 GB/s fail the ≥3.5 GB/s bar; M.2/PRC1 riser marginal-pass (weights
+  resident only). `docs/v100/usb4-egpu.md`.
+
+## 9. The B60 chapter (Intel Arc Pro B60 24 G ×2 on R9, llama.cpp SYCL)
+
+- Campaign night 2026-12-18/19, fully documented `docs/b60/` (REPORT.md = master). Core
+  finding: workloads were **host-submission-starved** (3.67 µs submit vs 1.2 µs kernel);
+  command-graph replay won 175× but upstream gates it (GGML_SYCL_ENABLE_GRAPH=0, multi-device
+  hard block ggml-sycl:7323, MoE host-wait :7356, HC-prefill off :1804).
+- Wins: **F1 SVE q4_K GEMV +186 % pp512** (validated 4 runs); HC fused pre/comb/post ENGAGED
+  (0 WARN); **T6a device-scheduled MoE +5.4–8.8 %**; T6b per-device graph capture; ladder
+  513→1292→2130 t/s on the needle; tg128 ~43–45 (decode ceiling ~93 GB/s); DFlash2
+  draft p-tuning +0–20 % (p=0.3 sweet, AL~2); FA-over-K/V-rows falls to CPU (missing
+  top_k_rows, upstream #33487 open); F32 build — F16 not live (root-caused, AUDIT-11).
+- Everything shipped: 13-patch series `patches/llama-fork/series/` + branches on the fork
+  (verified live on `Yonneh0/llamap.cpp`, incl. `feat/b60-eff-t6a`); audit trail
+  `docs/b60/audit/` (11 AUDITs + PATCH-AUDIT-01..10 + RANKED-BACKPORTS).
+
+## 10. Known issues catalog (pointers)
+
+`docs/platform/known-issues.md` is the catalog; headline items: RAM byte-18 corruption saga
+(other units; **this unit screened clean**; ipbloq RSVL-DMA fix merged Armbian; bios#5/#81),
+bios#7 A720 voltage margins, #70 panthor PM stray DMA, AER storm PR#103 (LTSSM latch
+unmasked), #106 NVMe handoff, NIC link loss after warm reboot, CPPC AE_NOT_FOUND (governors
+decorative), no vendor BIOS updates coming. The two **board-safety** items: kbase crash class
+(§6) and `rmmod linlon_dp` (§7) — plus the entire flashing doctrine (§3 pointer).
+
+## 11. Provenance & what happened to the old files
+
+- Full event timeline = 46-commit git log (Dec 17–19) + `docs/firmware/flash-event-2026-12-19.md`.
+- Diaries kept (with corrections applied): `evidence/diaries/` (impl10_state.md — read its
+  "intentional cycles" claims as **wrong**, see FLASH-HISTORY §4; STATE10.txt; f1-transfer-state.txt).
+- Raw benchmark transcripts kept: `evidence/bench/`. pstore captures: `evidence/pstore/`.
+  USB-DP forensics: `evidence/usbdp/`. Video probes: `evidence/video-audit/`.
+- Repo layout migration + casualties (one unrecoverable untracked doc: `ABI-GUARD-6610.md`,
+  never committed — subject reconstructed in driver-plan/q3-kernel-paths):
+  `docs/meta/migration-2026-12-20.md`.
+- Quarantine (deletion-pending, outside repo): `C:\Projects\_msr1-quarantine-2026-12-20\`
+  (37.5 GB vendor sdcard extraction + two tiny scratch dirs; RESTORE-NOTES.txt inside).
+- ~47 GB of re-downloadable corpora and build trees deleted after proving every commit tip
+  lives on the fork/tags and every fact these docs cite is preserved here or in `docs/`.

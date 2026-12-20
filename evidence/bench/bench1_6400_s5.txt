@@ -1,0 +1,6 @@
+--- STEP 5: BENCH DELTA — MiniCPM5-2B all12 Kleidi-ON (build-b2) @ 6400 ---
+Config: llama-bench -m MiniCPM5-2B-Q4_K_M.gguf -p 512,2048 -n 32,128 -t 12 (build-b2 = KleidiAI ON), 12 threads all cores. Model 2.52B params, 1.45 GiB Q4_K_M, build 76559a2.
+PREFILL: pp512 = 83.18 +/- 0.20 t/s | pp2048 = 42.72 +/- 0.11 t/s
+DECODE:  tg32  = 20.95 +/- 0.32 t/s | tg128 = 20.44 +/- 0.10 t/s
+5500 COMPARISON: NO clean 5500 baseline exists for this exact config (2B all12 Kleidi-ON) - the pre-OC canary matrix died before completing ANY 2B run. Closest 5500 reference (DIFFERENT model, Kleidi-OFF, 1B all12): pp512=173.02 pp2048=81.57 tg32=51.01 tg128=48.69. A true 5500->6400 delta comes from STEP 6 (1B Kleidi-OFF @6400 vs those 5500 numbers).
+NOTE: 2B is ~2.3x the 1B params, so ~half the t/s is expected (pp512 83 vs 173; tg32 21 vs 51). Decode ~20 t/s on 2B is the mission-relevant number for larger-model planning.

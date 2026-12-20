@@ -1,0 +1,44 @@
+﻿===== which disk has the GPT CRC mismatch =====
+Dec 18 21:25:57 R1 kernel: [pid:103,cpu7,kworker/u24:2]GPT:partition_entry_array_crc32 values don't match: 0xd7cb6317 != 0xab54d286
+Dec 18 21:25:57 R1 kernel: [pid:103,cpu7,kworker/u24:2]GPT: Use GNU Parted to correct GPT errors.
+Dec 18 21:25:57 R1 kernel: [pid:259,cpu11,partprobe]GPT:partition_entry_array_crc32 values don't match: 0xd7cb6317 != 0xab54d286
+Dec 18 21:25:57 R1 kernel: [pid:259,cpu11,partprobe]GPT: Use GNU Parted to correct GPT errors.
+-- live: disks and their GPT state:
+NAME          SIZE TYPE MOUNTPOINT VENDOR   MODEL
+sda             0B disk            Glinet   Flash Drive
+nvme0n1     953.9G disk                     KINGSTON OM8TAP41024K1-A00
+|-nvme0n1p1   500M part /boot/efi           
+`-nvme0n1p2 953.4G part /                   
+-- gpt check on nvme root (read-only via sgdisk/fdisk if present):
+Warning! Main and backup partition tables differ! Use the 'c' and 'e' options
+on the recovery & transformation menu to examine the two tables.
+
+Warning! One or more CRCs don't match. You should repair the disk!
+Main header: OK
+Backup header: OK
+Main partition table: OK
+Backup partition table: ERROR
+
+****************************************************************************
+Caution: Found protective or hybrid MBR and corrupt GPT. Using GPT, but disk
+verification and recovery are STRONGLY recommended.
+Disklabel type: gpt
+
+===== 'Cannot enable' identity per boot (which socket) =====
+   1224 usb usb14-port1
+    339 usb usb16-port1
+      1 Dec 18 19:13:47 R1 kernel: [pid:12039,cpu8,bash]cpufreq: store_boost: Cannot enable BOOST!
+      1 Dec 18 19:13:47 R1 kernel: [pid:12039,cpu8,bash]cpufreq: cpufreq_boost_trigger_state: Cannot enable BOOST
+-- this boot:
+    306 usb usb16-port1
+-- last occurrence this boot (monotonic s):
+[ 1261.766032] R1 kernel: [2026:12:18 13:46:30][pid:57,cpu8,kworker/8:0]usb usb16-port1: Cannot enable. Maybe the USB cable is bad?
+[ 1265.846021] R1 kernel: [2026:12:18 13:46:35][pid:57,cpu8,kworker/8:0]usb usb16-port1: Cannot enable. Maybe the USB cable is bad?
+
+===== current SS state of both Type-C sockets =====
+usb13 speed=480 maxchild=1 orphans=159
+usb14 speed=10000 maxchild=1 orphans=15
+usb15 absent
+usb16 absent
+-- current kernel tail (are usbdp lines still flowing?):
+336

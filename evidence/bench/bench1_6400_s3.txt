@@ -1,0 +1,4 @@
+--- STEP 3: OC STABILITY SCREEN (memtester 4G x1 full pass) @ 6400 ---
+RESULT: CLEAN. memtester 4G 1-pass completed, MEM_RC=0, 0 fail/corrupt lines in log.
+Window: 09:41:35 -> 09:52:53 UTC (~11.3 min). Peak temp during run: 46C (zone0), well under 75C cap.
+VERDICT: 6400 MT/s OC is STABLE under memtester. No rollback needed.

@@ -1,0 +1,263 @@
+﻿===== irq 139 rate over 10s =====
+before: 139:        799          0          0          0          0          0          0          0          0          0          0          0  cdns-gpio   7 Level     i2c-CIXH200D:00
+after : 139:        813          0          0          0          0          0          0          0          0          0          0          0  cdns-gpio   7 Level     i2c-CIXH200D:00
+-- total irq lines mentioning i2c:
+139:        813          0          0          0          0          0          0          0          0          0          0          0  cdns-gpio   7 Level     i2c-CIXH200D:00
+
+===== HPD event intervals (this boot) =====
+9.00 s  Unplugged
+0.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+0.00 s  Plugged
+9.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+0.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+0.00 s  Plugged
+9.00 s  Unplugged
+0.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+8.00 s  Unplugged
+1.00 s  Plugged
+-- interval histogram:
+     76 8
+     65 1
+     21 0
+      8 9
+      2 7
+
+===== debugfs /dri/1/DP-2 =====
+total 0
+drwxr-xr-x  2 root root 0 Dec 19  2026 .
+drwxr-xr-x 11 root root 0 Dec 19  2026 ..
+-rw-r--r--  1 root root 0 Dec 19  2026 edid_override
+-rw-r--r--  1 root root 0 Dec 19  2026 force
+-r--r--r--  1 root root 0 Dec 19  2026 mst_topology
+-r--r--r--  1 root root 0 Dec 19  2026 output_bpc
+-r--r--r--  1 root root 0 Dec 19  2026 register_info
+-r--r--r--  1 root root 0 Dec 19  2026 vrr_range
+## /sys/kernel/debug/dri/1/DP-2/edid_override
+## /sys/kernel/debug/dri/1/DP-2/force
+unspecified
+## /sys/kernel/debug/dri/1/DP-2/mst_topology
+## /sys/kernel/debug/dri/1/DP-2/output_bpc
+ssh : head: error reading '/sys/kernel/debug/dri/1/DP-2/mst_topology': No such device
+At line:26 char:1
++ ssh @opts "echo $b64 | base64 -d | bash -s" 2>&1 | Out-File "$out\irq ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: error rea... No such device:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Maximum: 0
+## /sys/kernel/debug/dri/1/DP-2/register_info
+----link configuration----
+0x0 : 0x0
+0x4 : 0x0
+0x8 : 0x1
+0xc : 0x0
+0x10 : 0x0
+0x14 : 0x0
+0x18 : 0x0
+0x1c : 0x0
+0x20 : 0x0
+0x24 : 0x12
+0x28 : 0x0
+0x2c : 0x0
+0x30 : 0x0
+0x34 : 0x0
+0x38 : 0x0
+----core enables----
+0x80 : 0x1
+0x90 : 0x0
+0x94 : 0x0
+0x98 : 0x0
+----misc control(scrambler_reset/core_features/core_revision)----
+0xc0 : 0x0
+0xf8 : 0x1221f04
+0xfc : 0xa0509
+----AUX channel----
+0x100 : 0x900
+0x104 : 0x0
+0x108 : 0x200
+0x10c : 0xc8
+0x110 : 0x190
+0x128 : 0x1
+0x12c : 0x0
+0x130 : 0x0
+0x134 : 0x14
+0x138 : 0x0
+0x13c : 0x14
+0x140 : 0x0
+0x144 : 0x1c
+0x148 : 0x1
+## /sys/kernel/debug/dri/1/DP-2/vrr_range
+Min: 0
+Max: 0
+
+===== debugfs /dri/1/state (atomic state) =====
+plane[31]: LPU0_LAYER0
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=0
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+plane[46]: LPU0_LAYER1
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=1
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+plane[61]: LPU0_LAYER2
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=2
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+plane[76]: LPU0_LAYER3
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=3
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+plane[91]: LPU1_LAYER0
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=0
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+plane[106]: LPU1_LAYER1
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=1
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+plane[121]: LPU1_LAYER2
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=2
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+plane[136]: LPU1_LAYER3
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=3
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+crtc[151]: crtc-0
+	enable=0
+	active=0
+	self_refresh_active=0
+	planes_changed=0
+	mode_changed=0
+	active_changed=0
+	connectors_changed=0
+
+===== vendor linlondp1 debug node =====
+total 0
+drwxr-xr-x  2 root root 0 Dec 19  2026 .
+drwx------ 62 root root 0 Jan  1  1970 ..
+-rw-rw-r--  1 root root 0 Dec 19  2026 err_verbosity
+-r--r--r--  1 root root 0 Dec 19  2026 register
+## /sys/kernel/debug/linlondp1/err_verbosity
+0x0001
+## /sys/kernel/debug/linlondp1/register
+
+====== Linlondp register dump =========
+
+------ GCU ------
+GLB_ARCH_ID:		0x44500000
+GLB_CORE_ID:		0x600000
+GLB_CORE_INFO:		0x227
+GLB_IRQ_STATUS:		0x0
+GCU_IRQ_RAW_STATUS:	0x0
+GCU_IRQ_CLEAR:		0xDEADDEAD
+GCU_IRQ_MASK:		0x813
+GCU_IRQ_STATUS:		0x0
+GCU_STATUS:		0x0
+GCU_CONTROL:		0x0
+GCU_CONFIG_VALID0:	0x0
+GCU_CONFIG_VALID1:	0x0
+
+======== Pipeline-0 ==========
+
+------ LPU0 ------
+BLOCK_INFO:		0x105
+PIPELINE_INFO:		0x0
+LPU_IRQ_RAW_STATUS:	0x0
+LPU_IRQ_CLEAR:		0xDEADDEAD
+LPU_IRQ_MASK:		0x1C00
+LPU_IRQ_STATUS:		0x0
+LPU_STATUS:		0x0
+LPU_TBU_STATUS:		0x0
+LPU_INFO:		0x0
+LPU_RAXI_CONTROL:	0xF102020
+LPU_WAXI_CONTROL:	0xF100010
+LPU_TBU_CONTROL:	0x8
+
+------ DOU0 ------
+BLOCK_INFO:		0x303
+PIPELINE_INFO:		0x0
+DOU_IRQ_RAW_STATUS:	0x0
+DOU_IRQ_CLEAR:		0xDEADDEAD
+DOU_IRQ_MASK:		0x900
+DOU_IRQ_STATUS:		0x0
+DOU_STATUS:		0x0
+
+------LPU0_LAYER0------
+BLOCK_INFO:		0x21000
+PIPELINE_INFO:		0x1
+OUTPUT_ID0:		0x1000
+LR_LAYER_INFO:		0x8000001
+LR_CONTROL:		0x30000000
+LR_RICH_CONTROL:	0x0
+LR_FORMAT:		0x0
+LR_IT_COEFFTAB:		0x51
+LR_IN_SIZE:		0x0
+LR_PALPHA:		0x0
+LR_P0_PTR_LOW:		0x0
+LR_P0_PTR_HIGH:		0x0
+LR_P0_STRIDE:		0x0
+LR_P1_PTR_LOW:		0x0
+LR_P1_PTR_HIGH:		0x0
+LR_P1_STRIDE:		0x0
+LR_P2_PTR_LOW:		0x0

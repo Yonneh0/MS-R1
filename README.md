@@ -5,78 +5,96 @@ formats, board dumps, kernel/llama patches, and the end state of every investiga
 
 | | |
 |---|---|
-| Board | Minisforum **MS-R1**, CIX **CP8180** (Sky1): 4×A720 clusters + 4×A520 (Linux: big=CPU 0,1,6-11 @2.6/2.5/2.3/2.2 GHz, small=2-5 @1.8), SVE2+SVEi8mm+SVEBF16+I8MM+BF16 on **all** cores, NPU (idle, driver broken upstream), 2×RTL8127 10GbE, PCIe x16 slot (x8 elect.), ARM SystemReady UEFI |
-| State NOW | **5500 MT/s stock** — the 6400 OC of 2026-12-19 was rolled back the same day (the `-f` restore wiped memconfig; re-apply pending operator go — [firmware/MEM-6400.md](firmware/MEM-6400.md)); BIOS **factory 1.0** `Beta2-W43M251025052445N` (release 10/25/2025) — re-confirmed 2026-12-19 evening after the failed `cix_flash_all2_MGP1WSB_20260429.bin` update attempt wiped NVRAM boot vars ([staging/nvidia/FLASH-EVENT-2026-12-19.md](staging/nvidia/FLASH-EVENT-2026-12-19.md) second event); kernel 6.6.10-cix-build-generic (Debian 12 vendor); 62 GiB RAM; SSH `root@10.255.0.2` (key `id_ai`; fleet-direct LAN is 10.255.0.0/24; wired SSH works whenever the OS is up — Wi-Fi 192.168.1.209 fallback) |
-| Distinction | **First documented stable 6400 MT/s on MS-R1 with stock cooling** (49 °C sustained peak). The one other stable-6400 MS-R1 report known adds a heatsink; nothing above 6400 reported anywhere. Our thermal/oc data IS the public dataset; long-run validation ongoing |
+| Board | Minisforum **MS-R1**, CIX **CP8180** (Sky1): 8×A720 (CPU 0,1,6-11 @2.6/2.5/2.3/2.2 GHz) + 4×A520 (2-5 @1.8), SVE2+SVEi8mm+SVEBF16+I8MM+BF16 on **all** cores, Mali CIXH5000, NPU (idle, driver broken upstream), 2×RTL8127 10GbE, OCuLink slot = PCIe PRC0 x8, ARM SystemReady UEFI+ACPI |
+| State NOW (last contact 2026-12-19 ~14:1x EST) | **Q3 BIOS `2026Q3-w20261116` + `mali_kbase` blacklisted → V100 ENUMERATED at `c1:00.0` (Tesla PG500-216, 32 GB SXM2 dock)**; BAR1 32 GiB pending setup 64G-window step ([docs/v100/q3-playbook.md](docs/v100/q3-playbook.md) §2.4/§5). Mem **5500 stock** (6400 OC side-erased by an `-f` event; re-apply pending operator go — [firmware/MEM-6400.md](firmware/MEM-6400.md)); kernel 6.6.10-cix-build-generic (Debian 12 vendor); 62 GiB RAM; SSH `root@10.255.0.2` (key `id_ai`; LAN 10.255.0.0/24; Wi-Fi 192.168.1.209 fallback). **Systems currently unreachable — no probing; leave the board as-is until the operator is at the bench** |
+| ★ Flash doctrine | **READ [firmware/FLASH-HISTORY.md](firmware/FLASH-HISTORY.md) before touching firmware.** Ledger of every flash/brick (this board was bricks-and-manual-recovered ~14×, operator-reported — reflashing is NOT routine), the ★ verified successful procedure (surgical `-s pkg 7` + re-arm kit + postflash read-only suite), failure taxonomy, and the register of corrected/poisoned claims. Raw event log preserved: [docs/firmware/flash-event-2026-12-19.md](docs/firmware/flash-event-2026-12-19.md) |
+| Factbook | **[FACTS.md](FACTS.md)** — every consolidated fact (platform, PCIe, firmware, 6400 OC, llama.cpp perf numbers, kbase crash class, video, V100, B60, known issues) in one organized file, evidence-classed |
+| Distinction | **First documented stable 6400 MT/s on MS-R1 with stock cooling** (49 °C sustained peak). The one other stable-6400 report adds a heatsink; nothing above 6400 exists (training tables end at 3200 MHz). Our thermal/OC data IS the public dataset |
 | Work root on board | `/root/b60/` (never the home root); models staged sha-verified |
 | ESP policy | `/etc/msr1/boot-policy.md` on board — read before touching boot files; tools `msr1-esp-rw/-ro/-stage/-check`; ESP mounted RO by default |
-| Work discipline | live box: verify before any restart; log temps/screens before trusting results; durable tooling over disposable scripts; nothing on the ESP is replaced, only added alongside |
-| Related repos | llama.cpp fork with all engine patches: https://github.com/Yonneh0/llamap.cpp (branches `feat/b60-cap`, `review-hardening`) |
+| Related repos | llama.cpp fork with all engine patches: **https://github.com/Yonneh0/llamap.cpp** — branch heads + pre/post-sync tags verified live 2026-12-20 (`feat/b60-cap`, `feat/b60-eff`, `feat/b60-eff-t6a`, `feat/gguf-sampling-defaults`, `feat/review-hardening`, `feat/spec-suffix-graft`, `master`) |
 
-## File tree
+## File tree (migrated 2026-12-20 — [docs/meta/migration-2026-12-20.md](docs/meta/migration-2026-12-20.md))
 
 ```
 MS-R1/
 ├── README.md                      ← you are here (end-state hub)
-├── pcie-bifurcation.md            PCIe dossier: 5 RCs, strap-only widths, DLUC, R1 slot reality
-├── firmware/                      🔬 reverse-engineered firmware layer (NEW)
-│   ├── FLASH-SPEC.md              CIX flash container + CDCB memconfig format (full spec + commands)
-│   ├── MEM-6400.md                memory overclock end-state: the 12-byte patch, validation, rollback
-│   ├── r1-memlive.bin             live memory_config entry @0x3F8000 (stock-trained, 5500 — rollback source)
-│   ├── r1-mem-6400.bin            patched entry (6400 — flashed 2026-12-19, rolled back to stock same day; re-apply source; 12 bytes differ)
-│   ├── post-oc/                   dated post-OC evidence: dmidecode(6400), clk_summary, BENCH1.txt
-│   └── tools/memconfig-cdcb.ps1   verify/patch tool for CDCB blobs (checksums per FLASH-SPEC)
-├── serve/                         Qwen4-35B first-trial gate: QWEN4-GATE.md, gate-qwen4.sh, gen-needle.sh
-├── intel/                         dated community-intel digests, URL-backed: 2026-12-19 (fabric wall, AER patch, ipbloq fix)
-├── llama-patches/                 R1-side llama.cpp work: KleidiAI build fix, SVE2 keep,
-│   │                              runtime-switch flag (+ b60/ SYCL graph-capture/prof pair)
-│   └── b60/ (+history/)           B60-flavored SYCL patches, historical revisions preserved
-├── port/                          B60/Qwen4-DFlash2 port artifacts: canonical patch series 0001-0014,
-│   ├── branch/, branch2/          conversion/headers snapshots of the R9 branch stack
-│   └── history/ (+b60-subset/)    superseded patch generations (kept for archaeology)
-└── ref/                           vendor/community reference corpus (⚠ several GB, do not git-pack carelessly)
-    ├── MS-R1-2025101202-0003301.7z            vendor OS image (factory, mini/mini creds)
-    ├── 2025101202-0003301 Image.zip           same image, zip form
-    ├── 2025-11-15-PowerSAVE/                  idle-power BIOS (1115) + OS fs
-    ├── 20250312-ARM-SystemReady/              SystemReady BIOS (20260312) + generic fs
-    ├── 20260419-UpdateNPUSupport/             ⭐ BIOS 20260429 (sha256-verified vs community post) + fs
-    ├── extract/                               unpacked: 1115 kit (FlashUpdate.efi+bin+README), 0429 bin
-    ├── cix-genksyms.deb                       vendor kbuild helper
-    ├── acpi/                                  all live ACPI tables decompiled (.dsl, from board)
-    └── dtbs/                                  27 CIX EVB device trees + dumps + PCIe variant summaries
+├── FACTS.md                       ★ consolidated factbook (logs/diaries → organized facts)
+├── LICENSE
+├── docs/
+│   ├── platform/                  recovery-runbook · known-issues · video-stack ·
+│   │   └── forensics/             crash-2026-12-19 · oops-decode-dec20 · dec18-ramoops (kbase/crash dossiers)
+│   ├── firmware/                  flash-event-2026-12-19 (raw log) · firmware-menu-diff (setup surface ×3 BIOSes)
+│   ├── pcie/                      bifurcation.md (5 RCs, strap-only widths, DLUC, slot reality)
+│   ├── v100/                      the GPU dossier shelf: pcie-topology · enable-options (★ PRC0 correction) ·
+│   │                              q3-playbook · q3-kernel-paths · driver-plan · abi-guard-6610(pointer, see migration) ·
+│   │                              volta-capability · blockers-mine · boot-survival-kit (retraction banner) ·
+│   │                              armbian-session-pack · usb4-egpu · heymeco-field-report-draft ·
+│   │                              package-ready-checklist · maintainer-package/ (HeyMeco submission) · _ref/
+│   ├── llama-cpp/                 gap-analysis (master perf ledger) · corrections-2026-12-19 · spec-decode-reference ·
+│   │                              upstream-delta-2026-12 · strata-portability · qwen4-gate · needle-mtp-checkpoint
+│   ├── b60/                       Intel Arc Pro B60×2 (host R9) campaign: REPORT (master) · CAPSTONE-RUNBOOK ·
+│   │   └── audit/                 FEASIBILITY-TP · IMPL-REPORT · RESEARCH-FINDINGS · 11 AUDITs · PATCH-AUDIT-01..10
+│   └── meta/                      repo-qa-2026-12-19 · migration-2026-12-20
+├── firmware/                      ★ FLASH-HISTORY.md (flash doctrine) · FLASH-SPEC (container+CDCB) · MEM-6400 (the OC)
+│   │                              r1-memlive.bin + r1-mem-6400.bin (our artifacts) · ms-r1_2026Q3.bin (gitignored)
+│   │                              r1-spi-backup.bin + r1-uefi-factory-entry.bin (gitignored recovery kit, anchors in .gitignore)
+│   ├── post-oc/                   dated post-OC evidence (dmidecode 6400, clk_summary, BENCH1)
+│   └── tools/                     memconfig-cdcb.ps1 · open-flashupdate/ (open FU v2.00 source + rebuilt EFI variants)
+├── bench/                         on-board harnesses: bq (policy-enforced runner) · boardcheck · postflash-check ·
+│   ├── flash-kit/                 rearm-flash.ps1 + flash-uefi.nsh (★ working kit) + FAILED-parse-edition (evidence) +
+│   │                              Armbian preset/burn scripts + shellaa64.efi
+│   ├── oc/                        6400 OC + thermal harnesses · bootfix/  boot-variable recovery probe battery
+├── serve/                         llama.cpp serving ops on-board (scripts, research harvests)
+├── pcie/                          aer-port materials (probeable artifacts for PR#103 class work)
+├── patches/
+│   ├── msr1/                      R1 patch series 0001–0014 (two bases — never apply serially) + archaeology
+│   ├── platform/                  KleidiAI build fix · SVE2 keep · runtime-switch (+ SYCL graph pair)
+│   ├── seppia/                    seppia backport series
+│   └── llama-fork/series/         final shipped 0001–0013 (+ TIP) — all mirrored on the fork
+├── evidence/                      raw captures kept as proof: pstore/ (oops+ramoops+fb0) · bench/ (6400 transcripts)
+│                                  · diaries/ (impl10 etc. — read WITH FLASH-HISTORY §4 corrections)
+│                                  · video-audit/ · usbdp/ (USB-DP forensics session)
+├── ref/                           ⚠ 21.9 GB vendor/community corpus (gitignored): BIOS zips 1115/0312/0429 + OS fs
+│                                  archives, live ACPI .dsl dumps, 27 CIX dtbs — sha anchors per dir
+└── reference/                     working reference trees (gitignored, see reference/README.md):
+    ├── strata/                    full Strata clone (12,696 commits; its docs/ = valuable NVIDIA/V100/intel corpus)
+    ├── q3-research/               Q3 edk2 patches + cix.config + wdt-Kconfig extracts
+    └── firmware-builds/           fw-20251115 / fw-20260312 / fw-20260429 vendor builds
 ```
 
 ## Explored — end states
 
 | # | Rabbit hole | End state | Where |
 |---|---|---|---|
-| 1 | **Memory speed push** | ✅ **6400 MT/s achieved & validated — rolled back to 5500 stock 2026-12-19** (the `-f` restore wiped memconfig; re-apply = `FU.efi -mem mem6400.bin`, pending operator go): 12-byte CDCB patch (CONF `MaxFreq` 0x0ABE→0x0C80), first-boot, memtester 4G clean ×2, 12-min sustained soak = **0 errors, 49 °C peak, zero throttling (2.6 GHz held)**, STREAM big8 44.22 (from 42.68). dficlk re-trained 687.5→**800 MHz**, aclk 916→1067. Above 6400: NO — firmware profiles (BCL5/PADC) end at 3200 MHz; inventing electricals = corruption roulette | [firmware/MEM-6400.md](firmware/MEM-6400.md) |
-| 2 | **ECC** | already **OFF** (IEcc/WrLEcc/RdLEcc = 0, DMI confirms; capacity unclipped). No bandwidth to reclaim; enabling costs ~1/9 BW + 8 GiB → not a lever | FLASH-SPEC notes |
-| 3 | **BIOS code update** | fully feasible headless (`-s pkg 7` = UEFI-only, keeps NVRAM; rollback entry built) — **deferred**: factory 1.0 trains 6400 fine; revisit if V100 fix needs it | firmware/FLASH-SPEC.md |
-| 4 | **BIOS setup knobs (no console)** | efivars: ZERO setup/MRC vars (config = raw SPI only); EFI-shell `startup.nsh` automation = proven headless control channel (7+ boot cycles); `dmpstore` cannot write firmware globals (BootNext re-arm dead → OS-side re-arm) | REPORT §21 |
-| 5 | **RAM corruption reports** | platform open issue (byte-18 slice, ECC→SEA panic) documented; **this unit screened CLEAN** (pre-OC memtester+stress gate, post-OC pass, soak). 2026-12-19: first real upstream FIX exists — Armbian merged the ipbloq RSVL-DMA-pool patch (root cause: driver DMA pool on unreserved "usable" RAM); watch bios#5/#81 | [intel digest](intel/2026-12-19-community-intel.md) |
-| 6 | **PCIe bifurcation / V100 hang** | dossier complete: widths strap-only, Gen4 port + Gen3 device; AER storm named (PR#103 portable, PR#112 strap guard, PR#106 NVMe handoff); Slot-RC mapping **RESOLVED = PRC0** (5 numbered local-dump evidence items, PCIe-TOPOLOGY.md; no SKU gate — `0xFFFE000D` is link-status). OPEN: the pre-OS hang with card in — fix package identified (HeyMeco 2026Q3: 16 GB BAR window + I/O placeholder + SMMU-in-IORT + `_CCA=0`), staged, card-out flash armed → in-slot test LIVE 2026-12-19 | pcie-bifurcation.md + staging/nvidia/ENABLE-OPTIONS.md + [intel digest](intel/2026-12-19-community-intel.md) |
-| 7 | **NPU** | `/dev/aipu` exists, driver upstreaming stalled (issue #24, no CP8180 dtb path) → CPU-only mission stands | REPORT |
-| 8 | **KleidiAI on R1** | **CLOSED**: env-var `GGML_CPU_KLEIDIAI=0/1` is a measured no-op (±1% full matrix — flag is compile-time); community big.LITTLE reports regress; SVE kernels gated to 256-bit VL (A720 = 128-bit), IQ types uncovered. Build-fix patches remain useful | llama-patches/ + serve/GAP-ANALYSIS.md matrix |
-| 9 | **Qwen4/DFlash2 port** | B60 lineage sealed; **push-verified = 0008–0014 only** (B60 subset) — 0001–0014 span two incompatible bases, never apply serially; superseded on the mission line by b-class builds + upstream spec-decode; ⚠ R9's local shard-00001 is a stale HF rev vs board — never LAN that file | port/ + REPORT §22 |
-| 10 | **Small-core disable** | vendor-documented perf knob (BIOS setup, BaseGuide) — **not needed blind**: we taskset big-8 instead (big8 ≥ all12 at each rate: 42.68 vs 41.85 @5500, 44.22 vs 43.59 @6400; the 42.68→44.22 delta itself is the 5500→6400 OC gain); physical setup visit = optional future +core-clock | ref + playbook |
-| 11 | **Generic/newer kernels** | 7.3.9 attempt once broke boot (0-byte initrd) → ESP tooling born; Armbian ships official MS-R1 images (6.18/7.3 lineage incl. `cix` patches) when vendor kernel blocks us | boot-policy.md |
-| 12 | **Thermals/fans** | `/sys/cix_fan/mode` {normal,performance}, 4× acpitz passive@85; sustained combined OC load = **49 °C peak** (46 °C was memtester-only) → cooling is NOT our constraint (other unit's 6400-cook was that unit's problem) | BENCH1.txt temp logs |
-| 13 | **Firmware format RE** | solved end-to-end: 0x55AA55AA container @0x100000, typed entries, CDCB block format + `~sum` checksums — validated 15/15 against live flash; open tool (v2.00, CI-built) + C sources in kit | firmware/FLASH-SPEC.md |
-| 14 | **Qwen4-35B-A3B serving (mission endgame)** | **measured 2026-12-19:** base tg128 **11.31** / pp2048 **33.69** (k0t8, 3-run medians; t12 = dead-end −42%); **spec-decode WORKS and is workload-shaped**: json+`dflash2 n3` **14.9 (+32%)**, code+`dflash n3` +15%, story+`MTP n3` +24%; **n3 ≫ n7 everywhere** (#34109 confirmed); the n7 −32% detour fully explained (low prose accept × CPU verify cost — tap fix #33695 CONFIRMED present in-tree, no missing-patch story). MTP temp-0 identity diff → needle gate in progress (upstream #31472: breaks temp-0 identity on qwen35moe targets, GDN recurrent-state suspect). Engram-Q8 = plain `--ple` flag (the `--ple-*` sub-flags do NOT exist in b1; `--fit off` + `-ot per_layer_token_embd=CPU` traps documented). Serving posture: **t8 · KV F16 · cache_prompt off for >40K (#34331) · spec chosen per workload shape (dflash-n3 structured / MTP-n3 prose, pending needle)**; next levers: F1 quant-kernel A/B (IQ4_XS lacks ARM SVE kernels), F3 ISA-flag forensics, build-b5 (master-tip) | serve/GAP-ANALYSIS.md |
-| 15 | **Bandwidth, next lever: FABRIC clock** | the ≈44 GB/s STREAM wall is the **ci700 fabric** (`ci700_gclk0 = 1.5 GHz` — measured on this board; clk_summary artifact NOT yet archived — re-grab into firmware/post-oc/ before re-quoting; DRAM at 6400 is above it; corrects the earlier "86% efficiency" note). Sibling OPi6 (cixtech/bios#3): 1.7 GHz fabric → **48 GB/s**; ≥1.8 GHz → watchdog resets **under GPU load** (CPU-only survived 1.8 GHz — our case is CPU-only, extra headroom). PLAN (after Qwen4 gate): staged 1.6→1.7 GHz via clk debugfs, STREAM re-measure each step, restore on any anomaly — nobody re-explore blindly | [intel digest](intel/2026-12-19-community-intel.md) |
+| 1 | **Memory speed push** | ✅ **6400 MT/s achieved & validated — live config back to 5500** (the `-f` restore wiped memconfig; re-apply = `FU.efi -mem mem6400.bin`, 90 s, pending operator go): 12-byte CDCB patch (MaxFreq 0x0ABE→0x0C80), memtester 4G clean ×2, 12-min soak 0 errors, 49 °C peak, STREAM big8 44.22 (from 42.68), dficlk 800 MHz, aclk 1067. Above 6400: forbidden — profiles end at 3200 MHz | [firmware/MEM-6400.md](firmware/MEM-6400.md) |
+| 2 | **ECC** | already OFF (IEcc/WrLEcc/RdLEcc=0, DMI confirms); enabling costs ~1/9 BW + 8 GiB → not a lever | FLASH-SPEC notes |
+| 3 | **BIOS code update** | ✅ **DONE & REPEATEDLY PROVEN**: surgical `-s <pkg> 7` applies UEFI region only, keeps NVRAM — successful verified flash to 0429 (commit a94d18e), plus Q3 applies; the ONE working procedure + rules in [firmware/FLASH-HISTORY.md](firmware/FLASH-HISTORY.md) ★. **Current GPU-capable baseline = Q3 + mali blacklist** (0429 = clean-for-CPU, wrong window for the V100) | firmware/FLASH-HISTORY.md |
+| 4 | **BIOS setup knobs (no console)** | efivars: ZERO setup/MRC vars (config = raw SPI only); EFI-shell `startup.nsh` = proven headless control channel **if byte-exact + single-line dialect** (two corruption lessons logged); `dmpstore` can't write firmware globals | FLASH-HISTORY §2/§3 |
+| 5 | **RAM corruption reports** | platform open issue (byte-18 slice); **this unit screened CLEAN**. First real upstream FIX: Armbian merged ipbloq RSVL-DMA patch; watch bios#5/#81 | [intel digest](docs/platform/community-intel-2026-12-19.md) |
+| 6 | **PCIe / V100** | ✅ **V100 ENUMERATED** (Q3 + mali blacklist, 2026-12-19: `c1:00.0 GV100GL [Tesla PG500-216]`, 32 GB SXM2 dock, in predicted PRC0 range). PRC0 = link-status-gated (NOT SKU — retracted theory), Port0 default-enabled. **Pending:** 64G window → BAR1 32 GiB → lspci -vv → 580.x driver. Pre-OS-hang era (blockers mine, Q3 playbook) documents the hunt | docs/v100/ (q3-playbook ★, enable-options, pcie-topology) |
+| 7 | **NPU** | `/dev/aipu` exists, upstreaming stalled → CPU+GPU mission stands | FACTS §1 |
+| 8 | **KleidiAI on R1** | **CLOSED**: env flag is compile-time (±1 % no-op); SVE kernels gated 256-bit VL vs A720's 128-bit; IQ types uncovered. Build-fix patches still useful | patches/platform/ + [gap-analysis](docs/llama-cpp/gap-analysis.md) |
+| 9 | **Qwen4/DFlash2 port** | sealed; final series on the fork (`patches/llama-fork/series/`); ⚠ R9's local shard-00001 stale HF rev — never LAN that file | docs/llama-cpp/ + fork |
+| 10 | **Small-core disable** | not needed: taskset big8 ≥ all12 everywhere (measured); setup visit = optional future core-clock work | FACTS §5 |
+| 11 | **Generic/newer kernels** | 7.3.9 attempt once broke boot (0-byte initrd) → ESP tooling born; Armbian MS-R1 (6.18 `cix-acpi`) is the staged generation-matched OS path for Q3 | [docs/v100/q3-kernel-paths.md](docs/v100/q3-kernel-paths.md) |
+| 12 | **Thermals/fans** | `/sys/cix_fan/mode` {normal,performance}, 4× acpitz passive@85; sustained OC load 49 °C peak → cooling is not the constraint | firmware/post-oc/ |
+| 13 | **Firmware format RE** | solved end-to-end: 0x55AA55AA container @0x100000, typed entries, CDCB + `~sum` checksums, validated 15/15 vs live flash; open tool + rebuilt variants committed | [firmware/FLASH-SPEC.md](firmware/FLASH-SPEC.md) |
+| 14 | **Qwen4-35B serving (mission endgame)** | base tg128 **11.31** / pp2048 **33.69** (bq-valid); spec-decode workload-shaped: code/dflash-n3 +15-32 %, prose needs MTP-n3 +24 %; n3≫n7 (#34109); -32 % prose detour fully explained (#33695 present); serving posture t8 · q8-KV · cache off >40K; next: F1 quant-kernel A/B, ISA-flag forensics, 64G-window→V100 CUDA offload (~60-120 t/s est) | [docs/llama-cpp/gap-analysis.md](docs/llama-cpp/gap-analysis.md) |
+| 15 | **Bandwidth next lever: FABRIC clock** | ≈44 GB/s wall = ci700 fabric @1.5 GHz; sibling data 1.7 GHz→48; ≥1.8 GHz watchdog resets under GPU load (CPU-only survived). PLAN: staged 1.6→1.7 GHz clk-debugfs steps, STREAM each step — staged, not blind | [intel digest](docs/platform/community-intel-2026-12-19.md) |
 
 ## Kit inventory (never delete)
 
-- **On board** `/boot/efi/EFI/UPD/`: `FU.efi` (open FlashUpdate v2.00), `backup.bin` (full 8 MiB SPI dump — the ultimate rollback, kept off-repo: contains vendor firmware + this board's NVRAM; integrity anchor `md5 8f5ac3871a99bf7a92f637f76f64d8e5`), `memlive.bin` (stock), `mem6400.bin` (current), `pmlive.bin`, vendor `cix_flash_all2_MGP1WSB_20260429.bin`
-- **Here** `firmware/`: our own artifacts (memconfig pair + evidence + spec + tool); vendor-derived binaries intentionally not published (`.gitignore` documents anchors)
-- Board-side rollback = 2 reboots (BootNext one-shot → `-mem`/`-s`); ultimate = reprogram the SPI dump via 1.8 V clip (never needed)
+- **On board** `/boot/efi/EFI/UPD/`: `FU.efi` (open FlashUpdate v2.00), `backup.bin` (full 8 MiB SPI dump — ultimate rollback; off-repo, anchor `md5 8f5ac3871a99bf7a92f637f76f64d8e5`), `memlive.bin`, `mem6400.bin`, `pmlive.bin`, `preflash.bin` (Q3-state dump kept), vendor `cix_flash_all2_MGP1WSB_20260429.bin`
+- **Here** `firmware/`: our artifacts (memconfig pair + post-oc evidence + specs + open tool) + gitignored vendor binaries (anchors documented in `.gitignore`)
+- **Flash kit** `bench/flash-kit/`: the ★ working re-arm flow (`rearm-flash.ps1` + `flash-uefi.nsh`), the preserved FAILED-parse edition (evidence), Armbian burn/provision scripts, genuine `shellaa64.efi`
+- Board-side rollback = BootNext one-shot (`-mem`/`-s`); ultimate = SPI clip **1.8 V** (a 3.3 V CH341A kills the chip — never done, never needed)
 
 ## Community & vendor sources
 
 `minisforum-docs/MS-R1-Docs` (playbooks; issues #11 flash howto, #14, #31 corruption) ·
-`cixtech/bios` (2026Q3 RC2.3) · **`HeyMeco/edk2-cix-sky1`** (open Sky1 firmware: FlashUpdate source/spec,
-MGP1WSB mem_config headers = *our format bible*, CI-built tool) · Armbian MS-R1 board page ·
-`cixtech/tools__cix_binary` (Q4-2025 release parts).
+`cixtech/bios` (2026Q3 RC2.3; issues #1/#3/#5/#7/#81) · **`HeyMeco/edk2-cix-sky1`** (open Sky1 firmware:
+FlashUpdate source/spec, MGP1WSB mem_config headers = *our format bible*, CI-built tool) · Armbian MS-R1 board page ·
+`cixtech/tools__cix_binary` · community: R1.md lineage + forum harvests (URL-cited inside the digests).
 
-*Last sweep: 2026-12-19 (post-rollback + evening firmware event). Keep this file honest — update the row, don't append the drama.*
+*Last sweep: 2026-12-20 (repo consolidation + flash-history correction). Keep this file honest — update the row, don't append the drama.*

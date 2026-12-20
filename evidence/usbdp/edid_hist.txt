@@ -1,0 +1,377 @@
+﻿===== connector attrs card1-DP-2 =====
+total 0
+drwxr-xr-x 3 root root    0 Dec 19  2026 .
+drwxr-xr-x 6 root root    0 Dec 19  2026 ..
+-r--r--r-- 1 root root 4096 Dec 18 21:59 connector_id
+lrwxrwxrwx 1 root root    0 Dec 18 21:59 device -> ../../card1
+-r--r--r-- 1 root root 4096 Dec 18 21:55 dpms
+-r--r--r-- 1 root root    0 Dec 18 21:59 edid
+-r--r--r-- 1 root root 4096 Dec 18 21:26 enabled
+-r--r--r-- 1 root root 4096 Dec 18 21:55 modes
+drwxr-xr-x 2 root root    0 Dec 18 21:55 power
+-rw-r--r-- 1 root root 4096 Dec 18 21:31 status
+lrwxrwxrwx 1 root root    0 Dec 19  2026 subsystem -> ../../../../../../class/drm
+-rw-r--r-- 1 root root 4096 Dec 19  2026 uevent
+-- edid size:
+/sys/class/drm/card0-DP-1/edid : 0 bytes
+/sys/class/drm/card0-Writeback-1/edid : 0 bytes
+/sys/class/drm/card0-Writeback-2/edid : 0 bytes
+/sys/class/drm/card1-DP-2/edid : 0 bytes
+/sys/class/drm/card1-Writeback-3/edid : 0 bytes
+/sys/class/drm/card1-Writeback-4/edid : 0 bytes
+/sys/class/drm/card2-Writeback-5/edid : 0 bytes
+/sys/class/drm/card2-Writeback-6/edid : 0 bytes
+/sys/class/drm/card2-eDP-1/edid : 0 bytes
+/sys/class/drm/card3-DP-3/edid : 0 bytes
+/sys/class/drm/card3-Writeback-7/edid : 0 bytes
+/sys/class/drm/card3-Writeback-8/edid : 0 bytes
+/sys/class/drm/card4-DP-4/edid : 0 bytes
+/sys/class/drm/card4-Writeback-10/edid : 0 bytes
+/sys/class/drm/card4-Writeback-9/edid : 0 bytes
+-- edid hexdump of any present:
+
+===== debugfs dri =====
+total 0
+drwxr-xr-x 12 root root 0 Jan  1  1970 .
+drwx------ 62 root root 0 Jan  1  1970 ..
+drwxr-xr-x 11 root root 0 Dec 19  2026 0
+drwxr-xr-x 11 root root 0 Dec 19  2026 1
+drwxr-xr-x  2 root root 0 Dec 19  2026 128
+drwxr-xr-x  2 root root 0 Dec 19  2026 129
+drwxr-xr-x  2 root root 0 Dec 19  2026 130
+drwxr-xr-x  2 root root 0 Dec 19  2026 131
+drwxr-xr-x  2 root root 0 Dec 19  2026 132
+-- /sys/kernel/debug/dri/0/
+DP-1
+Writeback-1
+Writeback-2
+bridge_chains
+clients
+crtc-0
+crtc-1
+framebuffer
+gem_names
+internal_clients
+name
+plane-0
+plane-1
+plane-4
+plane-5
+state
+-- /sys/kernel/debug/dri/1/
+DP-2
+Writeback-3
+Writeback-4
+bridge_chains
+clients
+crtc-0
+crtc-1
+framebuffer
+gem_names
+internal_clients
+name
+plane-0
+plane-1
+plane-4
+plane-5
+state
+-- /sys/kernel/debug/dri/128/
+bridge_chains
+clients
+framebuffer
+gem_names
+internal_clients
+name
+state
+-- /sys/kernel/debug/dri/129/
+bridge_chains
+clients
+framebuffer
+gem_names
+internal_clients
+name
+state
+-- /sys/kernel/debug/dri/130/
+bridge_chains
+clients
+framebuffer
+gem_names
+internal_clients
+name
+state
+-- /sys/kernel/debug/dri/131/
+bridge_chains
+clients
+framebuffer
+gem_names
+internal_clients
+name
+state
+-- /sys/kernel/debug/dri/132/
+bridge_chains
+clients
+framebuffer
+gem_names
+internal_clients
+name
+state
+-- /sys/kernel/debug/dri/2/
+Writeback-5
+Writeback-6
+bridge_chains
+clients
+crtc-0
+crtc-1
+eDP-1
+framebuffer
+gem_names
+internal_clients
+name
+plane-0
+plane-1
+plane-4
+plane-5
+state
+-- /sys/kernel/debug/dri/3/
+DP-3
+Writeback-7
+Writeback-8
+bridge_chains
+clients
+crtc-0
+crtc-1
+framebuffer
+gem_names
+internal_clients
+name
+plane-0
+plane-1
+plane-4
+plane-5
+state
+-- /sys/kernel/debug/dri/4/
+DP-4
+Writeback-10
+Writeback-9
+bridge_chains
+clients
+crtc-0
+crtc-1
+framebuffer
+gem_names
+internal_clients
+name
+plane-0
+plane-1
+plane-4
+plane-5
+state
+-- any dp/dptx debug nodes:
+/sys/kernel/debug/linlondp4
+/sys/kernel/debug/linlondp3
+/sys/kernel/debug/linlondp2
+/sys/kernel/debug/linlondp1
+/sys/kernel/debug/linlondp0
+/sys/kernel/debug/clk/dpu0_pixel0
+/sys/kernel/debug/clk/dpu0_pixel1
+/sys/kernel/debug/clk/dpu1_pixel0
+/sys/kernel/debug/clk/dpu1_pixel1
+/sys/kernel/debug/clk/dpu2_pixel0
+/sys/kernel/debug/clk/dpu2_pixel1
+/sys/kernel/debug/clk/dpu3_pixel0
+/sys/kernel/debug/clk/dpu3_pixel1
+/sys/kernel/debug/clk/dpu4_pixel0
+/sys/kernel/debug/clk/dpu4_pixel1
+/sys/kernel/debug/clk/dpuclk
+/sys/kernel/debug/clk/dpu0_aclk
+/sys/kernel/debug/clk/dpu1_aclk
+/sys/kernel/debug/clk/dpu2_aclk
+/sys/kernel/debug/clk/dpu3_aclk
+/sys/kernel/debug/clk/dpu4_aclk
+/sys/kernel/debug/clk/dpc0_vidclk0
+/sys/kernel/debug/clk/dpc0_vidclk1
+/sys/kernel/debug/clk/dpc1_vidclk0
+/sys/kernel/debug/clk/dpc1_vidclk1
+/sys/kernel/debug/clk/dpc2_vidclk0
+/sys/kernel/debug/clk/dpc2_vidclk1
+/sys/kernel/debug/clk/dpc3_vidclk0
+/sys/kernel/debug/clk/dpc3_vidclk1
+/sys/kernel/debug/clk/dpc4_vidclk0
+
+===== tools available =====
+drm_info     -
+modetest     /usr/share/cix/bin/modetest
+proptest     -
+kmscube      /usr/bin/kmscube
+weston       -
+cage         -
+Xorg         /usr/bin/Xorg
+ffmpeg       /usr/bin/ffmpeg
+v4l2-ctl     /usr/bin/v4l2-ctl
+i2cdetect    /usr/share/cix/bin/i2cdetect
+i2cget       /usr/share/cix/bin/i2cget
+
+===== ALSA / DP audio =====
+**** List of PLAYBACK Hardware Devices ****
+card 0: cixipbloqhda [cix-ipbloq-hda], device 0: ALC269VC Analog [ALC269VC Analog]
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+card 1: cixsky1 [cix,sky1], device 0: soc:i2s5-dp0 i2s-hifi-0 [soc:i2s5-dp0 i2s-hifi-0]
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+card 1: cixsky1 [cix,sky1], device 1: soc:i2s6-dp1 i2s-hifi-1 [soc:i2s6-dp1 i2s-hifi-1]
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+card 1: cixsky1 [cix,sky1], device 2: soc:i2s8-dp3 i2s-hifi-2 [soc:i2s8-dp3 i2s-hifi-2]
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+-- snd hdmi:
+ 0 [cixipbloqhda   ]: cix-ipbloq-hda - cix-ipbloq-hda
+                      cix-ipbloq-hda at 0x70c0000 irq 36
+ 1 [cixsky1        ]: cix_sky1 - cix,sky1
+                      MeigaoInnovationTechnologyShenzhenCo.Ltd-MS_R1-1.0-P1WSB
+
+===== msr1-pd-watch.sh content =====
+#!/bin/bash
+# Live Type-C PD watch: tail the RT5453H status decode as the driver reads it.
+#   rts5453h i2c-CIXH200D:00: typec port(0):data status = 0xb0 , 0xb1, 0xb2, 0xb3, 0xb4, 0xb5
+#     [1] USB2(BIT4) USB3(BIT5) orientation(BIT1) data-role(BIT7)
+#     [2] DP_CONNECTION(BIT0) DP_SOURCE_SINK(BIT1) HPD_IRQ(BIT6) HPD_STATE(BIT7)  <-- DP gate
+#     [3] power role (BIT0 source / BIT1 sink)
+# The regmap debugfs file caches only byte[0] (register 5f), so the journal is the live source.
+# Run:  nohup /usr/local/sbin/msr1-pd-watch.sh [minutes] >/var/log/msr1-pd-watch.log 2>&1 &
+# Stop: kill $(cat /run/msr1-pd-watch.pid)
+min=${1:-180}
+echo $$ > /run/msr1-pd-watch.pid
+timeout -k 5 $((min * 60)) journalctl -k -f --no-pager -o short-precise 2>/dev/null |
+  awk '
+    /data status/ { k = $0; sub(/.*data status = /, "", k); if (k == p) next; p = k }
+    /data status|typec port|mux|Cannot enable/ { print; fflush() }'
+
+===== last 3 minutes of kernel log =====
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1): alt mode(Alt Mode:DP) 
+                                     oritation(oritation normal)
+                                     power role(power source), hpd_state(128)
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:00: typec port(0):data status = 0x5 , 0x71, 0x0, 0x1, 0x0, 0x0
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: typec orientation switch: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:00: usbdp_typec_mux_set mode: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]rts5453h i2c-CIXH200D:01: typec port(1):data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: typec orientation switch: 1
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 6
+2026-12-18T21:59:14+0800 R1 kernel: [pid:163,cpu0,irq/139-i2c-CIX]cix-usbdp-phy CIXH2033:01: set dp phy mode: 19
+
+===== cross-boot history =====
+### boot 0 (2026-12-18T21:25:57 .. 2026-12-18T21:59:14)
+   hpd event received: Plugged        79
+   hpd event received: Unplugged      78
+   alt mode(Alt Mode:DP)              316
+   set dp phy mode                    1453
+   Cannot enable                      306
+   usb role switch work queue start   7
+### boot -1 (2026-12-18T20:25:27 .. 2026-12-18T21:25:02)
+   hpd event received: Plugged        0
+   hpd event received: Unplugged      0
+   alt mode(Alt Mode:DP)              0
+   set dp phy mode                    1
+   Cannot enable                      879
+   usb role switch work queue start   12
+### boot -2 (2026-12-18T18:04:28 .. 2026-12-18T20:24:42)
+   hpd event received: Plugged        0
+   hpd event received: Unplugged      0
+   alt mode(Alt Mode:DP)              0
+   set dp phy mode                    1
+   Cannot enable                      119
+   usb role switch work queue start   2
+### boot -3 (2026-12-18T16:21:37 .. 2026-12-18T17:05:48)
+   hpd event received: Plugged        0
+   hpd event received: Unplugged      0
+   alt mode(Alt Mode:DP)              0
+   set dp phy mode                    1
+   Cannot enable                      0
+   usb role switch work queue start   2
+### boot -4 (2026-12-18T14:24:05 .. 2026-12-18T16:21:16)
+   hpd event received: Plugged        0
+   hpd event received: Unplugged      0
+   alt mode(Alt Mode:DP)              0
+   set dp phy mode                    1
+   Cannot enable                      261
+   usb role switch work queue start   23
+### boot -5 (2026-12-18T14:22:10 .. 2026-12-18T14:23:44)
+   hpd event received: Plugged        0
+   hpd event received: Unplugged      0
+   alt mode(Alt Mode:DP)              0
+   set dp phy mode                    1
+   Cannot enable                      0
+   usb role switch work queue start   0
+
+===== tail of previous (crashed) boot -1 =====
+2026-12-18T21:25:02+0800 R1 systemd[1]: Unmounting run-credentials-systemd\x2dsysusers.service.mount - /run/credentials/systemd-sysusers.service...
+2026-12-18T21:25:02+0800 R1 systemd[1]: Unmounting run-credentials-systemd\x2dtmpfiles\x2dsetup.service.mount - /run/credentials/systemd-tmpfiles-setup.service...
+2026-12-18T21:25:02+0800 R1 systemd[1]: Unmounting run-credentials-systemd\x2dtmpfiles\x2dsetup\x2ddev.service.mount - /run/credentials/systemd-tmpfiles-setup-dev.service...
+2026-12-18T21:25:02+0800 R1 umount[11924]: umount: /run/credentials/systemd-tmpfiles-setup.service: no mount point specified.
+2026-12-18T21:25:02+0800 R1 systemd[1]: run-credentials-systemd\x2dtmpfiles\x2dsetup.service.mount: Mount process exited, code=exited, status=32/n/a
+2026-12-18T21:25:02+0800 R1 systemd[1]: run-credentials-systemd\x2dtmpfiles\x2dsetup.service.mount: Mount disappeared even though umount process failed, continuing.
+2026-12-18T21:25:02+0800 R1 systemd[1]: run-credentials-systemd\x2dtmpfiles\x2dsetup.service.mount: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Unmounted run-credentials-systemd\x2dtmpfiles\x2dsetup.service.mount - /run/credentials/systemd-tmpfiles-setup.service.
+2026-12-18T21:25:02+0800 R1 systemd[1]: run-credentials-systemd\x2dtmpfiles\x2dsetup\x2ddev.service.mount: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Unmounted run-credentials-systemd\x2dtmpfiles\x2dsetup\x2ddev.service.mount - /run/credentials/systemd-tmpfiles-setup-dev.service.
+2026-12-18T21:25:02+0800 R1 systemd[1]: run-credentials-systemd\x2dsysusers.service.mount: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Unmounted run-credentials-systemd\x2dsysusers.service.mount - /run/credentials/systemd-sysusers.service.
+2026-12-18T21:25:02+0800 R1 systemd[1]: boot-efi.mount: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Unmounted boot-efi.mount - /boot/efi.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Stopped target local-fs-pre.target - Preparation for Local File Systems.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Reached target umount.target - Unmount All Filesystems.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Stopping lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+2026-12-18T21:25:02+0800 R1 systemd[1]: systemd-tmpfiles-setup-dev.service: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Stopped systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev.
+2026-12-18T21:25:02+0800 R1 systemd[1]: systemd-sysusers.service: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Stopped systemd-sysusers.service - Create System Users.
+2026-12-18T21:25:02+0800 R1 systemd[1]: systemd-remount-fs.service: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Stopped systemd-remount-fs.service - Remount Root and Kernel File Systems.
+2026-12-18T21:25:02+0800 R1 systemd[1]: lvm2-monitor.service: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Stopped lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Reached target shutdown.target - System Shutdown.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Reached target final.target - Late Shutdown Services.
+2026-12-18T21:25:02+0800 R1 systemd[1]: systemd-reboot.service: Deactivated successfully.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Finished systemd-reboot.service - System Reboot.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Reached target reboot.target - System Reboot.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Shutting down.
+2026-12-18T21:25:02+0800 R1 systemd[1]: Using hardware watchdog 'SBSA Generic Watchdog', version 0, device /dev/watchdog0
+2026-12-18T21:25:02+0800 R1 systemd[1]: Watchdog running with a hardware timeout of 10min.
+2026-12-18T21:25:02+0800 R1 kernel: [pid:1,cpu6,systemd]watchdog: watchdog0: watchdog did not stop!
+2026-12-18T21:25:02+0800 R1 [pid:1,cpu6,systemd-shutdow]systemd-shutdown[1]: Using hardware watchdog 'SBSA Generic Watchdog', version 0, device /dev/watchdog0
+2026-12-18T21:25:02+0800 R1 [pid:1,cpu6,systemd-shutdow]systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+2026-12-18T21:25:02+0800 R1 [pid:1,cpu6,systemd-shutdow]systemd-shutdown[1]: Syncing filesystems and block devices.
+2026-12-18T21:25:02+0800 R1 [pid:1,cpu6,systemd-shutdow]systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+2026-12-18T21:25:02+0800 R1 [pid:424,cpu2,systemd-journal]systemd-journald[424]: Received SIGTERM from PID 1 (systemd-shutdow).
+2026-12-18T21:25:02+0800 R1 systemd-journald[424]: Journal stopped
+
+===== pstore / ramoops =====
+total 0
+drwxr-x--- 2 root root 0 Dec 18 21:25 .
+drwxr-xr-x 9 root root 0 Dec 19  2026 ..
+total 576
+drwxr-xr-x  8 root root   4096 Dec 18 21:25 .
+drwxr-xr-x 12 root root   4096 Sep 23 17:29 ..
+drwxr-xr-x  2 root root   4096 Dec 17 23:44 179752204
+drwxr-xr-x  2 root root   4096 Dec 17 23:56 179752251
+drwxr-xr-x  2 root root   4096 Dec 18 00:14 179752317
+drwxr-xr-x  2 root root   4096 Dec 18 00:41 179752546
+drwxr-xr-x  2 root root   4096 Dec 18 00:53 179752612
+drwxr-xr-x  2 root root   4096 Dec 18 01:17 179752651
+-rw-------  1 root root  65524 Dec 18 21:25 console-ramoops-0

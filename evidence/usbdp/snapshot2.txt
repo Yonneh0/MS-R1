@@ -1,0 +1,150 @@
+﻿===== NOW: Fri Dec 18 22:02:54 CST 2026 uptime: up 37 minutes =====
+-- typec:
+port0: data=[host] power=[source] partner=present
+port0-partner: data= power= partner=none
+port1: data=[host] power=[source] partner=none
+-- mux modes:
+CIXH2033:00-mux
+CIXH2033:00-switch
+CIXH2033:01-mux
+CIXH2033:01-switch
+-- usb role:
+CIXH2031:00-role-switch=host
+CIXH2031:01-role-switch=none
+-- usb buses 13-16:
+usb13 present prod=xHCI Host Controller
+usb14 present prod=xHCI Host Controller
+usb15 GONE
+usb16 GONE
+-- drm connectors:
+  card0-DP-1 connected modes=29 enabled=disabled
+  card0-Writeback-1 unknown modes=0 enabled=disabled
+  card0-Writeback-2 unknown modes=0 enabled=disabled
+  card1-DP-2 disconnected modes=0 enabled=disabled
+  card1-Writeback-3 unknown modes=0 enabled=disabled
+  card1-Writeback-4 unknown modes=0 enabled=disabled
+  card2-Writeback-5 unknown modes=0 enabled=disabled
+  card2-Writeback-6 unknown modes=0 enabled=disabled
+  card2-eDP-1 disconnected modes=0 enabled=disabled
+  card3-DP-3 disconnected modes=0 enabled=disabled
+  card3-Writeback-7 unknown modes=0 enabled=disabled
+  card3-Writeback-8 unknown modes=0 enabled=disabled
+  card4-DP-4 disconnected modes=0 enabled=disabled
+  card4-Writeback-10 unknown modes=0 enabled=disabled
+  card4-Writeback-9 unknown modes=0 enabled=disabled
+-- lsusb:
+Bus 011 Device 002: ID 0e8d:c616 MediaTek Inc. Wireless_Device
+Bus 013 Device 003: ID 38eb:0006 Glinet Glinet Composite Device
+
+===== card0 (DPTX:00) link registers =====
+----link configuration----
+0x0 : 0x0
+0x4 : 0x0
+0x8 : 0x1
+0xc : 0x0
+0x10 : 0x0
+0x14 : 0x0
+0x18 : 0x0
+0x1c : 0x0
+0x20 : 0x0
+0x24 : 0x12
+0x28 : 0x0
+0x2c : 0x0
+0x30 : 0x0
+0x34 : 0x0
+0x38 : 0x0
+----core enables----
+0x80 : 0x1
+0x90 : 0x0
+0x94 : 0x0
+-- output_bpc:
+Maximum: 12
+-- crtc enable state:
+crtc[151]: crtc-0
+	enable=0
+	active=0
+	self_refresh_active=0
+--
+crtc[154]: crtc-1
+	enable=0
+	active=0
+	self_refresh_active=0
+
+===== AUX / EDID errors across ALL journalled history =====
+(none above = no AUX/EDID errors ever logged)
+
+===== the 48 'link train' lines =====
+     16 trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_core_on][info]main link training done! rate:162000 lanes:4
+      9 trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_core_on][info]main link training done! rate:162000 lanes:4 
+      8 trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:2
+      5 trilin-dptx-cix 14064000.dp: [drm:trilin_dp_core_on][info]main link training done! rate:162000 lanes:4
+      2 trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:4
+      1 trilin-dptx-cix CIXH502F:03: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:4
+      1 trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:1
+      1 trilin-dptx-cix CIXH502F:01: [drm:trilin_dp_core_on][info]main link training done! rate:162000 lanes:4
+      1 trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:4
+      1 trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:2
+      1 trilin-dptx-cix CIXH502F:00: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:1
+      1 [pid:356,cpu7,plymouthd]trilin-dptx-cix 14064000.dp: [drm:trilin_dp_core_on][info]main link training done! rate:162000 lanes:4
+      1 [pid:1133,cpu11,gnome-shell]trilin-dptx-cix 141b4000.dp: [drm:trilin_dp_core_on][info]main link training done! rate:540000 lanes:2
+-- which boots had them:
+
+===== per-boot history: DP/alt-mode/flap/SS-fail =====
+boot -57  Sep 23 17:29:24   plugged=3    dp_alt=8     phy_mode=27    ss_fail=0
+boot -56  Sep 23 18:34:53   plugged=1    dp_alt=3     phy_mode=7     ss_fail=0
+boot -55  Dec 16 12:06:52   plugged=1    dp_alt=0     phy_mode=1     ss_fail=0
+boot -54  Dec 16 12:36:11   plugged=1    dp_alt=0     phy_mode=0     ss_fail=0
+boot -53  Dec 16 12:55:21   plugged=2    dp_alt=0     phy_mode=1     ss_fail=0
+boot -52  Dec 17 11:24:46   plugged=2    dp_alt=1     phy_mode=5     ss_fail=0
+boot -51  Dec 17 14:58:36   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -50  Dec 17 15:03:13   plugged=3    dp_alt=12    phy_mode=59    ss_fail=0
+boot -49  Dec 17 15:12:42   plugged=1    dp_alt=4     phy_mode=21    ss_fail=0
+boot -48  Apr 28 03:48:55   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -47  Dec 17 15:33:36   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -46  Dec 17 16:43:02   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -45  Dec 17 17:31:05   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -44  Dec 17 17:33:25   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -43  Dec 17 17:38:51   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -42  Dec 17 17:58:47   plugged=34   dp_alt=134   phy_mode=633   ss_fail=0
+boot -41  Dec 17 18:20:16   plugged=10   dp_alt=38    phy_mode=177   ss_fail=0
+boot -40  Dec 17 18:22:38   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -39  Dec 17 18:24:04   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -38  Dec 17 18:43:01   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -37  Dec 17 19:06:17   plugged=1    dp_alt=1     phy_mode=5     ss_fail=0
+boot -36  Dec 17 19:19:06   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -35  Dec 17 22:53:32   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -34  Dec 17 22:56:23   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -33  Dec 17 23:15:13   plugged=1    dp_alt=1     phy_mode=1     ss_fail=0
+boot -32  Dec 17 23:25:21   plugged=6    dp_alt=21    phy_mode=41    ss_fail=0
+boot -31  Dec 17 23:28:48   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -30  Dec 17 23:30:29   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -29  Dec 17 23:35:57   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -28  Dec 17 23:41:27   plugged=1    dp_alt=1     phy_mode=1     ss_fail=0
+boot -27  Dec 17 23:43:02   plugged=1    dp_alt=1     phy_mode=1     ss_fail=0
+boot -26  Dec 17 23:44:23   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -25  Dec 17 23:49:13   plugged=1    dp_alt=1     phy_mode=1     ss_fail=0
+boot -24  Dec 17 23:56:00   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -23  Dec 18 00:00:16   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -22  Dec 18 00:04:59   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -21  Dec 18 00:14:11   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -20  Dec 18 00:38:27   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -19  Dec 18 00:41:16   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -18  Dec 18 00:49:20   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -17  Dec 18 00:53:34   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -16  Dec 18 00:55:49   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -15  Dec 18 01:12:58   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -14  Dec 18 01:17:42   plugged=1    dp_alt=1     phy_mode=2     ss_fail=0
+boot -13  Dec 18 01:24:49   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -12  Dec 18 01:27:53   plugged=1    dp_alt=1     phy_mode=3     ss_fail=0
+boot -11  Dec 18 01:48:07   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -10  Dec 18 01:57:39   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -9   Dec 18 09:15:04   plugged=1    dp_alt=0     phy_mode=1     ss_fail=0
+boot -8   Dec 18 09:47:53   plugged=1    dp_alt=0     phy_mode=1     ss_fail=0
+boot -7   Dec 18 09:54:22   plugged=1    dp_alt=0     phy_mode=1     ss_fail=0
+boot -6   Dec 18 11:24:17   plugged=1    dp_alt=0     phy_mode=1     ss_fail=0
+boot -5   Dec 18 14:22:10   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -4   Dec 18 14:24:05   plugged=0    dp_alt=0     phy_mode=1     ss_fail=261
+boot -3   Dec 18 16:21:37   plugged=0    dp_alt=0     phy_mode=1     ss_fail=0
+boot -2   Dec 18 18:04:28   plugged=0    dp_alt=0     phy_mode=1     ss_fail=119
+boot -1   Dec 18 20:25:27   plugged=0    dp_alt=0     phy_mode=1     ss_fail=879
+boot 0    Dec 18 21:25:57   plugged=104  dp_alt=417   phy_mode=1887  ss_fail=306

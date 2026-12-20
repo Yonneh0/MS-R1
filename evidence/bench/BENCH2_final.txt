@@ -1,0 +1,10 @@
+BENCH2 - MS-R1 Phase-2 FINAL (impl10) - board @ 6400 MT/s OC (config-only, BIOS 1.0)
+1. CORRUPTION: CLEAN. 5500 gate (memtester 4Gx2 + stress-ng vm4x2G) RC=0; 6400 OC re-screen (memtester 4Gx1 + 12-min combined stress-ng+memtester2G) RC=0, 0 err/corrupt, dmesg clean, peak 49C (cap 75), no throttle (freq hit 2.6GHz).
+2. BANDWIDTH C-triad GB/s (1c/big8/all12): 5500 = 22.99/42.68/41.85; 6400 = 23.02/44.22/43.59. OC = +1.5-1.7 GB/s multithread (+3.6%). numpy single-thread ~24 both (not the BW meter).
+3. 1B KleidiOFF all12 @6400: pp512=172.6 pp2048=81.5 tg32=50.4 tg128=49.0 (== @5500; 1B compute-bound, mem OC no effect).
+4. 1B KleidiOFF big8 @6400: pp512=176.1 pp2048=77.4 tg32=62.3 tg128=61.6.
+5. KLEIDIAI DELTA: ON boosts prefill (pp512 +7-9%, pp2048 +3-4%) but hurts decode (tg -1..-7%). Trade-off; pick by workload.
+6. TASKSET big-vs-all: big8 WINS decode (+11-24% tg32/tg128); all12 slightly better pp2048. Little A520 cores hurt token gen.
+7. 2B all12 KleidiON @6400: pp512=83.1 pp2048=42.7 tg32=20.7 tg128=20.4. 2B big8 KleidiOFF best decode: tg32=26.3 tg128=26.1.
+8. BEST ARM CONFIG: decode = big8 + KleidiOFF (1B tg32=62.3, 2B tg32=26.3); prefill = big8/full12 + KleidiON (1B pp512=187.7, pp2048=83.8). HEADLINE: big8 > all12 for decode.
+9. MISSION NOTE: Qwen4-35B-A3B decode expected memory-BW-bound (unlike compute-bound 1B) -> 6400 OC (+3.6% BW) should modestly help 35B decode; big8 taskset advised. Awaiting GO + serve/gate-qwen4.sh (board handed off after this).

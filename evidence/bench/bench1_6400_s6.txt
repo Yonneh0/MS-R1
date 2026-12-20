@@ -1,0 +1,15 @@
+--- STEP 6: FULL 8-CONFIG CANARY MATRIX @ 6400 (llama-bench -p 512,2048 -n 32,128) ---
+b1 = KleidiAI OFF, b2 = KleidiAI ON. full12 = all 12 cores. big8 = taskset 0,1,6-11 (8 A720 big cores). Units: t/s.
+RAW TABLE (pp512 / pp2048 / tg32 / tg128):
+  b1 1B full12: 172.56 /  81.51 / 50.38 / 49.04
+  b1 1B big8  : 176.07 /  77.39 / 62.33 / 61.63
+  b1 2B full12:  77.01 /  40.94 / 21.49 / 20.18
+  b1 2B big8  :  76.63 /  38.83 / 26.30 / 26.08
+  b2 1B full12: 184.37 /  83.84 / 49.71 / 47.31
+  b2 1B big8  : 187.69 /  79.41 / 58.13 / 57.43
+  b2 2B full12:  83.13 /  42.65 / 20.71 / 20.44
+  b2 2B big8  :  83.55 /  40.52 / 24.92 / 24.74
+KLEIDIAI DELTA (ON vs OFF): prefill UP (pp512 +6.6..+9.0%, pp2048 +2.6..+4.4%); decode DOWN (tg32/tg128 -1..-7%, except 2B-full12-tg128 +1.3%). => Kleidi = prefill accelerator, slight decode regression.
+TASKSET big8 vs all12: big8 WINS decode decisively (1B tg32 62.3 vs 50.4 OFF / 58.1 vs 49.7 ON; 2B tg32 26.3 vs 21.5 OFF / 24.9 vs 20.7 ON = +11..+24%). pp2048 slightly favors all12; pp512 ~tie/slight big8. => little A520 cores HURT decode (thread migration/scheduling); big8 best for token gen.
+5500 -> 6400 (1B KleidiOFF all12): pp512 173.02->172.56, pp2048 81.57->81.51, tg32 51.01->50.38, tg128 48.69->49.04 = FLAT (1B compute-bound; memory OC does not move inference, unlike +3.6% raw BW).
+BEST ARM CONFIG: decode-centric = big8 + KleidiOFF (1B tg32=62.3, 2B tg32=26.3 = highest decode). prefill-centric = big8/full12 + KleidiON (1B pp512=187.7, pp2048=83.8). HEADLINE: big8 > all12 for decode.

@@ -1,0 +1,329 @@
+﻿===== date/uptime =====
+Fri Dec 18 21:55:51 CST 2026
+ 21:55:51 up 30 min,  2 users,  load average: 1.12, 1.23, 1.47
+
+===== TYPEC class tree =====
+--- /sys/class/typec/port0
+  data_role = [host]
+  port0-partner/ -> platform/CIXH200B:07/i2c-6/i2c-CIXH200D:00/typec/port0/port0-partner
+  power_operation_mode = default
+  power_role = [source]
+  preferred_role = 
+  supported_accessory_modes = none
+  uevent = DEVTYPE=typec_portTYPEC_PORT=port0
+  usb_power_delivery_revision = 0.0
+  usb_typec_revision = 0.0
+  vconn_source = yes
+  waiting_for_supplier = 0
+--- /sys/class/typec/port0-partner
+  accessory_mode = none
+  supports_usb_power_delivery = no
+  uevent = DEVTYPE=typec_partner
+  usb_power_delivery_revision = 0.0
+--- /sys/class/typec/port1
+  data_role = [host]
+  port1-partner/ -> platform/CIXH200B:07/i2c-6/i2c-CIXH200D:01/typec/port1/port1-partner
+  power_operation_mode = default
+  power_role = [source]
+  preferred_role = 
+  supported_accessory_modes = none
+  uevent = DEVTYPE=typec_portTYPEC_PORT=port1
+  usb_power_delivery_revision = 0.0
+  usb_typec_revision = 0.0
+  vconn_source = yes
+  waiting_for_supplier = 0
+--- /sys/class/typec/port1-partner
+  accessory_mode = none
+  supports_usb_power_delivery = no
+  uevent = DEVTYPE=typec_partner
+  usb_power_delivery_revision = 0.0
+
+===== TYPEC partner =====
+--- /sys/class/typec/port0-partner
+  accessory_mode = none
+  supports_usb_power_delivery = no
+  uevent = DEVTYPE=typec_partner
+  usb_power_delivery_revision = 0.0
+--- /sys/class/typec/port1-partner
+  accessory_mode = none
+  supports_usb_power_delivery = no
+  uevent = DEVTYPE=typec_partner
+  usb_power_delivery_revision = 0.0
+
+===== TYPEC_MUX class =====
+--- /sys/class/typec_mux/CIXH2033:00-mux
+  firmware_node/ -> LNXSYSTM:00/LNXSYBUS:00/CIXH2033:00
+  uevent = DEVTYPE=mode_switch
+  waiting_for_supplier = 0
+--- /sys/class/typec_mux/CIXH2033:00-switch
+  firmware_node/ -> LNXSYSTM:00/LNXSYBUS:00/CIXH2033:00
+  uevent = DEVTYPE=orientation_switch
+  waiting_for_supplier = 0
+--- /sys/class/typec_mux/CIXH2033:01-mux
+  firmware_node/ -> LNXSYSTM:00/LNXSYBUS:00/CIXH2033:01
+  uevent = DEVTYPE=mode_switch
+  waiting_for_supplier = 0
+--- /sys/class/typec_mux/CIXH2033:01-switch
+  firmware_node/ -> LNXSYSTM:00/LNXSYBUS:00/CIXH2033:01
+  uevent = DEVTYPE=orientation_switch
+  waiting_for_supplier = 0
+
+===== USB_ROLE class =====
+--- CIXH2031:00-role-switch: role=host dev=platform/CIXH2030:00/CIXH2031:00
+--- CIXH2031:01-role-switch: role=host dev=platform/CIXH2030:01/CIXH2031:01
+
+===== USB root hub buses =====
+usb1 bus=1 prod=xHCI Host Controller  ctrl=CIXH2030:02/CIXH2031:02/xhci-hcd.3.auto/usb1/device
+usb10 bus=10 prod=xHCI Host Controller  ctrl=CIXH2030:07/CIXH2031:07/xhci-hcd.8.auto/usb10/device
+usb11 bus=11 prod=xHCI Host Controller  ctrl=CIXH2030:08/CIXH2031:08/xhci-hcd.9.auto/usb11/device
+usb12 bus=12 prod=xHCI Host Controller  ctrl=CIXH2030:09/CIXH2031:09/xhci-hcd.10.auto/usb12/device
+usb13 bus=13 prod=xHCI Host Controller  ctrl=CIXH2030:00/CIXH2031:00/xhci-hcd.11.auto/usb13/device
+usb14 bus=14 prod=xHCI Host Controller  ctrl=CIXH2030:00/CIXH2031:00/xhci-hcd.11.auto/usb14/device
+usb15 bus=15 prod=xHCI Host Controller  ctrl=CIXH2030:01/CIXH2031:01/xhci-hcd.12.auto/usb15/device
+usb16 bus=16 prod=xHCI Host Controller  ctrl=CIXH2030:01/CIXH2031:01/xhci-hcd.12.auto/usb16/device
+usb2 bus=2 prod=xHCI Host Controller  ctrl=CIXH2030:02/CIXH2031:02/xhci-hcd.3.auto/usb2/device
+usb3 bus=3 prod=xHCI Host Controller  ctrl=CIXH2030:03/CIXH2031:03/xhci-hcd.4.auto/usb3/device
+usb4 bus=4 prod=xHCI Host Controller  ctrl=CIXH2030:03/CIXH2031:03/xhci-hcd.4.auto/usb4/device
+usb5 bus=5 prod=xHCI Host Controller  ctrl=CIXH2030:04/CIXH2031:04/xhci-hcd.5.auto/usb5/device
+usb6 bus=6 prod=xHCI Host Controller  ctrl=CIXH2030:04/CIXH2031:04/xhci-hcd.5.auto/usb6/device
+usb7 bus=7 prod=xHCI Host Controller  ctrl=CIXH2030:05/CIXH2031:05/xhci-hcd.6.auto/usb7/device
+usb8 bus=8 prod=xHCI Host Controller  ctrl=CIXH2030:05/CIXH2031:05/xhci-hcd.6.auto/usb8/device
+usb9 bus=9 prod=xHCI Host Controller  ctrl=CIXH2030:06/CIXH2031:06/xhci-hcd.7.auto/usb9/device
+
+===== lsusb -t =====
+/:  Bus 16.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 10000M
+/:  Bus 15.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+    |__ Port 1: Dev 3, If 0, Class=Human Interface Device, Driver=usbhid, 480M
+    |__ Port 1: Dev 3, If 1, Class=Human Interface Device, Driver=usbhid, 480M
+    |__ Port 1: Dev 3, If 2, Class=Human Interface Device, Driver=usbhid, 480M
+    |__ Port 1: Dev 3, If 3, Class=Human Interface Device, Driver=usbhid, 480M
+    |__ Port 1: Dev 3, If 4, Class=Mass Storage, Driver=usb-storage, 480M
+/:  Bus 14.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 10000M
+    |__ Port 1: Dev 2, If 0, Class=Hub, Driver=hub/4p, 10000M
+        |__ Port 1: Dev 3, If 0, Class=Hub, Driver=hub/4p, 10000M
+            |__ Port 2: Dev 7, If 0, Class=Mass Storage, Driver=uas, 5000M
+        |__ Port 2: Dev 4, If 0, Class=Mass Storage, Driver=uas, 10000M
+        |__ Port 3: Dev 5, If 0, Class=Mass Storage, Driver=uas, 10000M
+        |__ Port 4: Dev 6, If 0, Class=Mass Storage, Driver=uas, 10000M
+/:  Bus 13.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+/:  Bus 12.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+/:  Bus 11.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+    |__ Port 1: Dev 2, If 0, Class=Wireless, Driver=btusb, 480M
+    |__ Port 1: Dev 2, If 1, Class=Wireless, Driver=btusb, 480M
+    |__ Port 1: Dev 2, If 2, Class=Wireless, Driver=, 480M
+/:  Bus 10.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+/:  Bus 09.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+/:  Bus 08.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 10000M
+/:  Bus 07.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+/:  Bus 06.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 10000M
+/:  Bus 05.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+/:  Bus 04.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 10000M
+/:  Bus 03.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+/:  Bus 02.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 10000M
+/:  Bus 01.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
+
+===== all usb devices (name + speed + status) =====
+11-1             bus=11 dev=2 spd=480 st= man=MediaTek Inc. prod=Wireless_Device
+14-1             bus=14 dev=2 spd=10000 st= man=ASMedia prod=AS2107
+14-1.1           bus=14 dev=3 spd=10000 st= man=ASMedia prod=AS2107
+14-1.1.2         bus=14 dev=7 spd=5000 st= man=JMicron prod=JMS56x Series
+14-1.2           bus=14 dev=4 spd=10000 st= man=JMicron prod=USB to PCIE Bridge
+14-1.3           bus=14 dev=5 spd=10000 st= man=JMicron prod=USB to PCIE Bridge
+14-1.4           bus=14 dev=6 spd=10000 st= man=JMicron prod=USB to PCIE Bridge
+15-1             bus=15 dev=3 spd=480 st= man=Glinet prod=Glinet Composite Device
+usb1             bus=1 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb10            bus=10 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb11            bus=11 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb12            bus=12 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb13            bus=13 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb14            bus=14 dev=1 spd=10000 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb15            bus=15 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb16            bus=16 dev=1 spd=10000 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb2             bus=2 dev=1 spd=10000 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb3             bus=3 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb4             bus=4 dev=1 spd=10000 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb5             bus=5 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb6             bus=6 dev=1 spd=10000 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb7             bus=7 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb8             bus=8 dev=1 spd=10000 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+usb9             bus=9 dev=1 spd=480 st= man=Linux 6.6.10-cix-build-generic xhci-hcd prod=xHCI Host Controller
+
+===== usb ports (all, with connect_type / role) =====
+
+===== DRM connectors (status/enabled/modes) =====
+card0-DP-1                   status=disconnected enabled=disabled,      dpms=On,      modes=
+card0-Writeback-1            status=unknown   enabled=disabled,      dpms=On,      modes=
+card0-Writeback-2            status=unknown   enabled=disabled,      dpms=On,      modes=
+card1-DP-2                   status=connected enabled=disabled,      dpms=On,      modes=
+card1-Writeback-3            status=unknown   enabled=disabled,      dpms=On,      modes=
+card1-Writeback-4            status=unknown   enabled=disabled,      dpms=On,      modes=
+card2-Writeback-5            status=unknown   enabled=disabled,      dpms=On,      modes=
+card2-Writeback-6            status=unknown   enabled=disabled,      dpms=On,      modes=
+card2-eDP-1                  status=disconnected enabled=disabled,      dpms=On,      modes=
+card3-DP-3                   status=disconnected enabled=disabled,      dpms=On,      modes=
+card3-Writeback-7            status=unknown   enabled=disabled,      dpms=On,      modes=
+card3-Writeback-8            status=unknown   enabled=disabled,      dpms=On,      modes=
+card4-DP-4                   status=disconnected enabled=disabled,      dpms=On,      modes=
+card4-Writeback-10           status=unknown   enabled=disabled,      dpms=On,      modes=
+card4-Writeback-9            status=unknown   enabled=disabled,      dpms=On,      modes=
+
+===== DRM cards + drivers =====
+total 0
+drwxr-xr-x 2 root root        240 Dec 18 21:55 by-path
+crw-rw---- 1 root video  226,   0 Dec 18 21:25 card0
+crw-rw---- 1 root video  226,   1 Dec 18 21:55 card1
+crw-rw---- 1 root video  226,   2 Dec 18 21:25 card2
+crw-rw---- 1 root video  226,   3 Dec 18 21:25 card3
+crw-rw---- 1 root video  226,   4 Dec 18 21:25 card4
+crw-rw---- 1 root render 226, 128 Dec 18 21:25 renderD128
+crw-rw---- 1 root render 226, 129 Dec 18 21:25 renderD129
+crw-rw---- 1 root render 226, 130 Dec 18 21:25 renderD130
+crw-rw---- 1 root render 226, 131 Dec 18 21:25 renderD131
+crw-rw---- 1 root render 226, 132 Dec 18 21:25 renderD132
+card0 driver=linlondp dev=CIXH5010:00
+card1 driver=linlondp dev=CIXH5010:01
+card2 driver=linlondp dev=CIXH5010:02
+card3 driver=linlondp dev=CIXH5010:03
+card4 driver=linlondp dev=CIXH5010:04
+
+===== /dev/fb* =====
+ls: cannot access '/dev/fb*': No such file or directory
+fbcon
+
+===== platform devices of interest =====
+CIXH1003:00                  driver=cdns-gpio
+CIXH1003:01                  driver=cdns-gpio
+CIXH1003:02                  driver=cdns-gpio
+CIXH1003:03                  driver=cdns-gpio
+CIXH1003:04                  driver=cdns-gpio
+CIXH1003:05                  driver=cdns-gpio
+CIXH1003:06                  driver=cdns-gpio
+CIXH1006:00                  driver=arm-dma350
+CIXH1007:00                  driver=sky1_timer
+CIXH2001:00                  driver=cdns-spi
+CIXH2001:01                  driver=cdns-spi
+CIXH200B:00                  driver=cdns-i2c
+CIXH200B:01                  driver=cdns-i2c
+CIXH200B:02                  driver=cdns-i2c
+CIXH200B:03                  driver=cdns-i2c
+CIXH200B:04                  driver=cdns-i2c
+CIXH200B:05                  driver=cdns-i2c
+CIXH200B:07                  driver=cdns-i2c
+CIXH2011:00                  driver=pwm-sky1
+CIXH2020:01                  driver=sky1-pcie
+CIXH2020:02                  driver=sky1-pcie
+CIXH2020:03                  driver=sky1-pcie
+CIXH2020:04                  driver=sky1-pcie
+CIXH2023:01                  driver=cix-pcie-phy
+CIXH2023:02                  driver=cix-pcie-phy
+CIXH2030:00                  driver=cdnsp-sky1
+CIXH2030:01                  driver=cdnsp-sky1
+CIXH2030:02                  driver=cdnsp-sky1
+CIXH2030:03                  driver=cdnsp-sky1
+CIXH2030:04                  driver=cdnsp-sky1
+CIXH2030:05                  driver=cdnsp-sky1
+CIXH2030:06                  driver=cdnsp-sky1
+CIXH2030:07                  driver=cdnsp-sky1
+CIXH2030:08                  driver=cdnsp-sky1
+CIXH2030:09                  driver=cdnsp-sky1
+CIXH2031:00                  driver=cdns-usbssp
+CIXH2031:01                  driver=cdns-usbssp
+CIXH2031:02                  driver=cdns-usbssp
+CIXH2031:03                  driver=cdns-usbssp
+CIXH2031:04                  driver=cdns-usbssp
+CIXH2031:05                  driver=cdns-usbssp
+CIXH2031:06                  driver=cdns-usbssp
+CIXH2031:07                  driver=cdns-usbssp
+CIXH2031:08                  driver=cdns-usbssp
+CIXH2031:09                  driver=cdns-usbssp
+CIXH2032:00                  driver=cix,sky1-usb2-phy
+CIXH2032:01                  driver=cix,sky1-usb2-phy
+CIXH2032:02                  driver=cix,sky1-usb2-phy
+CIXH2032:03                  driver=cix,sky1-usb2-phy
+CIXH2032:04                  driver=cix,sky1-usb2-phy
+CIXH2032:05                  driver=cix,sky1-usb2-phy
+CIXH2032:06                  driver=cix,sky1-usb2-phy
+CIXH2032:07                  driver=cix,sky1-usb2-phy
+CIXH2032:08                  driver=cix,sky1-usb2-phy
+CIXH2032:09                  driver=cix,sky1-usb2-phy
+CIXH2033:00                  driver=cix-usbdp-phy
+CIXH2033:01                  driver=cix-usbdp-phy
+CIXH2033:02                  driver=cix-usbdp-phy
+CIXH2033:03                  driver=cix-usbdp-phy
+CIXH2034:00                  driver=cix-usb3-phy
+CIXH3010:00                  driver=amvx_dev
+CIXH3020:00                  driver=driver
+CIXH3021:00                  driver=driver
+CIXH3025:00                  driver=driver
+CIXH3026:00                  driver=driver
+CIXH4000:00                  driver=armchina
+CIXH5000:00                  driver=mali
+CIXH5001:00                  driver=driver
+CIXH5010:00                  driver=linlondp
+CIXH5010:01                  driver=linlondp
+CIXH5010:02                  driver=linlondp
+CIXH5010:03                  driver=linlondp
+CIXH5010:04                  driver=linlondp
+CIXH502F:00                  driver=trilin-dptx-cix
+CIXH502F:01                  driver=trilin-dptx-cix
+CIXH502F:02                  driver=trilin-dptx-cix
+CIXH502F:03                  driver=trilin-dptx-cix
+CIXH502F:04                  driver=trilin-dptx-cix
+CIXH5040:00                  driver=cix-edp-panel
+CIXH5041:00                  driver=pwm-backlight
+CIXH6000:00                  driver=cix-dsp-rproc
+CIXH6011:02                  driver=cdns-i2s-mc
+CIXH6011:03                  driver=cdns-i2s-mc
+CIXH6011:05                  driver=cdns-i2s-mc
+CIXH6020:00                  driver=cix-ipbloq-hda
+CIXH6060:00                  driver=driver
+CIXH6061:00                  driver=sky1-audss-clk
+CIXH6062:00                  driver=reset_sky1_audss
+CIXH6070:00                  driver=sky1-asoc-card
+CIXHA000:00                  driver=driver
+CIXHA001:00                  driver=cix_mbox
+CIXHA001:01                  driver=cix_mbox
+CIXHA001:04                  driver=cix_mbox
+CIXHA001:05                  driver=cix_mbox
+CIXHA001:06                  driver=cix_mbox
+CIXHA001:07                  driver=cix_mbox
+CIXHA004:00                  driver=driver
+CIXHA005:00                  driver=driver
+CIXHA006:00                  driver=arm-scmi
+CIXHA012:00                  driver=simple_protected_memory_allocator
+CIXHA013:00                  driver=physical-memory-group-manager
+CIXHA014:00                  driver=arm-dma350
+CIXHA016:00                  driver=sky1-pinctrl
+CIXHA017:00                  driver=sky1-pinctrl
+CIXHA018:00                  driver=syscon
+CIXHA018:01                  driver=syscon
+CIXHA018:02                  driver=syscon
+CIXHA018:03                  driver=syscon
+CIXHA018:04                  driver=syscon
+CIXHA019:00                  driver=sky1-pdc
+CIXHA020:00                  driver=reset_sky1
+CIXHA021:00                  driver=reset_sky1
+CIXHA022:00                  driver=optee
+CIXHA024:00                  driver=driver
+
+===== i2c drivers (PD) =====
+-- rts5453h
+     i2c-CIXH200D:00 uevent=MODALIAS=acpi:CIXH200D:1
+     i2c-CIXH200D:01 uevent=MODALIAS=acpi:CIXH200D:2
+
+===== fwnode/typec connector devices =====
+/sys/devices/platform/CIXH5010:04/drm/card4/card4-Writeback-10/connector_id
+/sys/devices/platform/CIXH5010:04/drm/card4/card4-Writeback-9/connector_id
+/sys/devices/platform/CIXH5010:04/drm/card4/card4-DP-4/connector_id
+/sys/devices/platform/CIXH5010:02/drm/card2/card2-Writeback-6/connector_id
+/sys/devices/platform/CIXH5010:02/drm/card2/card2-Writeback-5/connector_id
+/sys/devices/platform/CIXH5010:02/drm/card2/card2-eDP-1/connector_id
+/sys/devices/platform/CIXH5010:00/drm/card0/card0-Writeback-2/connector_id
+/sys/devices/platform/CIXH5010:00/drm/card0/card0-Writeback-1/connector_id
+/sys/devices/platform/CIXH5010:00/drm/card0/card0-DP-1/connector_id
+/sys/devices/platform/CIXH5010:03/drm/card3/card3-Writeback-7/connector_id
+/sys/devices/platform/CIXH5010:03/drm/card3/card3-DP-3/connector_id
+/sys/devices/platform/CIXH5010:03/drm/card3/card3-Writeback-8/connector_id
+/sys/devices/platform/CIXH5010:01/drm/card1/card1-DP-2/connector_id
+/sys/devices/platform/CIXH5010:01/drm/card1/card1-Writeback-3/connector_id
+/sys/devices/platform/CIXH5010:01/drm/card1/card1-Writeback-4/connector_id

@@ -1,0 +1,99 @@
+﻿===== who has the DRM cards open =====
+-- /dri/0/clients:
+             command  tgid dev master a   uid      magic
+-- /dri/1/clients:
+             command  tgid dev master a   uid      magic
+-- /dri/2/clients:
+             command  tgid dev master a   uid      magic
+-- /dri/3/clients:
+             command  tgid dev master a   uid      magic
+-- /dri/4/clients:
+             command  tgid dev master a   uid      magic
+-- plymouth status:
+Splash control client
+USAGE: plymouth [OPTION...] [COMMAND [OPTION...]...]
+
+Options:
+  --help                         This help message
+  --debug                        Enable verbose debug logging
+
+===== USB error sweep across ALL journalled history =====
+   1554 kernel: [N:N:N N:N:N][pid:N,cpuN,kworker/N:N]usb usbN-portN: Cannot enable. Maybe the USB cable is bad?
+    126 kernel: [pid:N,cpuN,swapper/N]cix-usbdp-phy CIXHN:N: phy reset
+     90 kernel: cix,skyN-usbN-phy CIXHN:N: cix_usbNphy_probe: failed to get preset
+     52 kernel: [pid:N,cpuN,kworker/N:N]usb usbN: USB disconnect, device number N
+     39 kernel: [pid:N,cpuN,insmod]rtk_btusb: Realtek Bluetooth USB driver ver N.N.NdN.N-N
+     36 kernel: cix-usbdp-phy CIXHN:N: phy reset
+     36 kernel: [pid:N,cpuN,usb-storage]sd N:N:N:N: Power-on or device reset occurred
+     22 kernel: [pid:N,cpuN,kworker/N:N]usb N-N: device descriptor read/N, error -N
+     21 kernel: [N:N:N N:N:N][pid:N,cpuN,kworker/N:N]usb N-N: USB disconnect, device number N
+     15 kernel: [pid:N,cpuN,kworker/N:N]usb N-N.N: USB disconnect, device number N
+     12 kernel: [pid:N,cpuN,kworker/uN:N]cix-usbdp-phy N.usb-phy: phy reset
+      9 load-modules.sh[N]: insmod: ERROR: could not insert module /lib/modules/N.N.N-cix-build-generic/extra/rtl_btusb.ko: Invalid module format
+      9 kernel: [pid:N,cpuN,kworker/N:N]usb usbN-portN: Cannot enable. Maybe the USB cable is bad?
+      9 kernel: [pid:N,cpuN,kworker/N:N]usb N-N: device not accepting address N, error -N
+      9 Dec N N:N:N mini-localhost kernel: [pid:N,cpuN,swapper/N]cix-usbdp-phy CIXHN:N: phy reset
+      6 kernel: [pid:N,cpuN,kworker/uN:N]cix-usbdp-phy NaN.usb-phy: phy reset
+      6 kernel: [pid:N,cpuN,kworker/N:N]usb N-N: USB disconnect, device number N
+      6 Sep N N:N:N mini-localhost kernel: [pid:N,cpuN,swapper/N]cix-usbdp-phy CIXHN:N: phy reset
+      5 Sep N N:N:N mini-localhost kernel: [N:N:N N:N:N][pid:N,cpuN,kworker/N:N]usb N-N: USB disconnect, device number N
+      4 gsd-usb-protect[N]: Failed to fetch USBGuard parameters: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.usbguardN was not provided by any .service files
+      4 Dec N N:N:N mini-localhost gsd-usb-protect[N]: Failed to fetch USBGuard parameters: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.usbguardN was not provided by any .service files
+      3 kernel: [N:N:N N:N:N][pid:N,cpuN,insmod]rtk_btusb: Realtek Bluetooth USB driver ver N.N.NdN.N-N
+      3 Dec N N:N:N mini-localhost kernel: [pid:N,cpuN,insmod]rtk_btusb: Realtek Bluetooth USB driver ver N.N.NdN.N-N
+      2 kernel: [pid:N,cpuN,modprobe]Modules linked in: gnss btusb btrtl btintel btbcm btmtk amvx(O) rtl_wlan(O) rtl_btusb(O) mtNe mtN_common mtNx_lib mtN_connac_lib mtN macN snd_hda_codec_realtek snd_hda_codec_generic ledtrig_audio cfgN mali_kbase(O) snd_soc_hdmi_codec snd_hda_cix_ipbloq snd_hda_codec protected_memory_allocator(O) snd_soc_skyN_sound_card snd_hda_core snd_soc_cdns_iNs_mc cix_dsp_rproc aipu(O) memory_group_manager(O) snd_soc_rtNs arm_dmaN uas usb_storage rN clk_skyN_audss reset_skyN_audss trilin_dpsub pwm_bl drm_display_helper linlon_dp(-)
+      2 kernel: [pid:N,cpuN,kworker/N:N]usb N-N.N.N: USB disconnect, device number N
+      2 Sep N N:N:N mini-localhost kernel: [pid:N,cpuN,kworker/N:N]usb usbN: USB disconnect, device number N
+      2 Sep N N:N:N mini-localhost kernel: [pid:N,cpuN,insmod]rtk_btusb: Realtek Bluetooth USB driver ver N.N.NdN.N-N
+      2 Sep N N:N:N mini-localhost kernel: [N:N:N N:N:N][pid:N,cpuN,kworker/N:N]xhci-hcd xhci-hcd.N.auto: Timeout while waiting for setup device command
+      2 Sep N N:N:N mini-localhost kernel: [N:N:N N:N:N][pid:N,cpuN,kworker/N:N]usb N-N.N: USB disconnect, device number N
+      2 Sep N N:N:N mini-localhost gsd-usb-protect[N]: Failed to fetch USBGuard parameters: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.usbguardN was not provided by any .service files
+
+===== this boot: every distinct USB-class line (non-usbdp) =====
+    304 [pid:N,cpuN,kworker/N:N]usb usbN-portN: Cannot enable. Maybe the USB cable is bad?
+     23 hub N-N:N.N: USB hub found
+     22 xhci-hcd xhci-hcd.N.auto: xHCI Host Controller
+     22 xhci-hcd xhci-hcd.N.auto: new USB bus registered, assigned bus number N
+     22 hub N-N:N.N: N port detected
+     13 xhci-hcd xhci-hcd.N.auto: hcc params NxNfNd hci version NxN quirks NxN
+     10 input: Glinet Glinet Composite Device as /devices/platform/CIXHN:N/CIXHN:N/xhci-hcd.N.auto/usbN/N-N/N-N:N.N/N:NEB:N.N/input/inputN
+      9 xhci-hcd xhci-hcd.N.auto: Host supports USB N.N Enhanced SuperSpeed
+      9 usb usbN: We don't know the algorithms for LPM for this host, disabling LPM.
+      8 xhci-hcd xhci-hcd.N.auto: remove, state N
+      8 xhci-hcd xhci-hcd.N.auto: irq N, io mem NxN
+      8 usb usbN: USB disconnect, device number N
+      7 xhci-hcd xhci-hcd.N.auto: USB bus N deregistered
+      4 xhci-hcd xhci-hcd.N.auto: USBN root hub has no ports
+      4 usb-storage N-N:N.N: USB Mass Storage device detected
+      4 usb N-N.N: new SuperSpeed Plus Gen NxN USB device number N using xhci-hcd
+      4 sd N:N:N:N: Power-on or device reset occurred
+      4 scsi hostN: usb-storage N-N:N.N
+      4 scsi hostN: uas
+      4 hid-generic N:NEB:N.N: input,hidrawN: USB HID vN.N Mouse [Glinet Glinet Composite Device] on usb-xhci-hcd.N.auto-N/inputN
+      4 [pid:N,cpuN,kworker/N:N]usb N-N: new high-speed USB device number N using xhci-hcd
+      3 hid-generic N:NEB:N.N: input,hidrawN: USB HID vN.N Keyboard [Glinet Glinet Composite Device] on usb-xhci-hcd.N.auto-N/inputN
+      3 hid-generic N:NEB:N.N: input,hidrawN: USB HID vN.N Device [Glinet Glinet Composite Device] on usb-xhci-hcd.N.auto-N/inputN
+      2 xhci-hcd xhci-hcd.N.auto: irq N, io mem NxNfN
+      2 usb usbN-portN: Cannot enable. Maybe the USB cable is bad?
+
+===== disk health hint: GPT errors =====
+Dec 18 21:25:57 R1 kernel: [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:01: USB role switch handle is error.
+Dec 18 21:25:57 R1 kernel: [pid:103,cpu7,kworker/u24:2]GPT:partition_entry_array_crc32 values don't match: 0xd7cb6317 != 0xab54d286
+Dec 18 21:25:57 R1 kernel: [pid:1,cpu10,swapper/0]rts5453h i2c-CIXH200D:01: No switch control for port 
+Dec 18 21:25:57 R1 kernel: [pid:1,cpu10,swapper/0]cix-usbdp-phy CIXH2033:01: usbdp_typec_mux_set mode: 1
+Dec 18 21:25:57 R1 kernel: [pid:103,cpu7,kworker/u24:2]GPT: Use GNU Parted to correct GPT errors.
+--
+Dec 18 21:25:57 R1 kernel: [pid:105,cpu8,kworker/u24:3]pcieport 0000:00:00.0: AER: enabled with IRQ 157
+Dec 18 21:25:57 R1 kernel: [pid:105,cpu8,kworker/u24:3]sky1-pcie CIXH2020:04: sky1_pcie_really_probe end!
+Dec 18 21:25:57 R1 kernel: [pid:232,cpu3,umount]EXT4-fs (nvme0n1p2): unmounting filesystem 754e6091-36f3-43a3-b6dd-0fd3e7d7e31a.
+Dec 18 21:25:57 R1 kernel: [pid:259,cpu11,partprobe]GPT:partition_entry_array_crc32 values don't match: 0xd7cb6317 != 0xab54d286
+Dec 18 21:25:57 R1 kernel: [pid:259,cpu11,partprobe]GPT: Use GNU Parted to correct GPT errors.
+
+===== current: is the flap still alive, and rate per minute =====
+last 3 min: 40 hpd events
+last 2 min: 26 hpd events
+last 1 min: 14 hpd events
+-- current mux/DP state:
+data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0
+data status = 0x5 , 0x51, 0x85, 0x1, 0x0, 0x0
+data status = 0x5 , 0x0, 0x0, 0x0, 0x0, 0x0

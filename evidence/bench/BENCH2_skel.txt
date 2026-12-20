@@ -1,0 +1,15 @@
+BENCH2 - MS-R1 Phase-2 summary (impl10, $(date))
+
+CORRUPTION SCREEN (gate):
+- memtester 4G x2 passes: PENDING
+- stress-ng --vm 4 --vm-bytes 2G -t 120s: PENDING (note: 120s not 180s, predecessor choice)
+- dmesg: clean (EDAC banner only, no errors)
+
+BANDWIDTH (numpy triad a=b*c, 2x512MiB f32, best-of-3 runs x best-of-5 inner):
+- single core (taskset -c 0): PENDING
+- big-8 (taskset -c 0,1,6-11): PENDING
+- all 12: PENDING
+- theoretical ceiling: 44 GB/s (LPDDR5-5500)
+
+CANARY MATRIX (llama-bench -p 512,2048 -n 32,128):
+PENDING

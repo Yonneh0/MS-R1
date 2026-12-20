@@ -1,0 +1,53 @@
+From c897a7270c691e6bf5bd9f7097ba684dcb2ed96c Mon Sep 17 00:00:00 2001
+From: Nicolas Mowen <nickmowen213@gmail.com>
+Date: Fri, 18 Dec 2026 09:35:30 -0700
+Subject: [PATCH 13/13] sycl : remove the buffer reset hook
+
+Only the graph allocator resets a buffer, and SYCL compute buffers hold no tensor extras. With the hook set, each graph allocation in compute buffers shared with a draft context made the other context rebuild its graph.
+
+Assisted-by: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ ggml/src/ggml-sycl/ggml-sycl.cpp | 20 +++-----------------
+ 1 file changed, 3 insertions(+), 17 deletions(-)
+
+diff --git a/ggml/src/ggml-sycl/ggml-sycl.cpp b/ggml/src/ggml-sycl/ggml-sycl.cpp
+index 25166e595..373bd45a1 100644
+--- a/ggml/src/ggml-sycl/ggml-sycl.cpp
++++ b/ggml/src/ggml-sycl/ggml-sycl.cpp
+@@ -1269,22 +1269,6 @@ static void ggml_backend_sycl_buffer_memset_tensor(ggml_backend_buffer_t buffer,
+     SYCL_CHECK(CHECK_TRY_ERROR((*stream).wait()));
+ }
+ 
+-static void ggml_backend_sycl_buffer_reset(ggml_backend_buffer_t buffer) {
+-    GGML_SYCL_DEBUG("[SYCL] call %s\n", __func__);
+-    if (buffer == nullptr) {
+-        return;
+-    }
+-
+-    ggml_backend_sycl_buffer_context * ctx = (ggml_backend_sycl_buffer_context *) buffer->context;
+-
+-    if (ctx != nullptr) {
+-        for (ggml_tensor_extra_gpu * extra : ctx->tensor_extras) {
+-            release_extra_gpu(extra);
+-        }
+-        ctx->tensor_extras.clear();  // reset the tensor_extras vector
+-    }
+-}
+-
+ static const ggml_backend_buffer_i ggml_backend_sycl_buffer_interface = {
+     /* .free_buffer     = */ ggml_backend_sycl_buffer_free_buffer,
+     /* .get_base        = */ ggml_backend_sycl_buffer_get_base,
+@@ -1296,7 +1280,9 @@ static const ggml_backend_buffer_i ggml_backend_sycl_buffer_interface = {
+     /* .get_tensor_2d   = */ NULL,
+     /* .cpy_tensor      = */ ggml_backend_sycl_buffer_cpy_tensor,
+     /* .clear           = */ ggml_backend_sycl_buffer_clear,
+-    /* .reset           = */ ggml_backend_sycl_buffer_reset,
++    // no reset: only compute buffers are reset and they hold no tensor extras.
++    // a reset hook also stops graph reuse in shared compute buffers
++    /* .reset           = */ NULL,
+     /* .set_tensor_n    = */ NULL,
+     /* .get_tensor_n    = */ NULL,
+     /* .cpy_tensor_n    = */ NULL,
+-- 
+2.55.0
+

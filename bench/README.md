@@ -56,7 +56,7 @@ nothing else running, `bq precheck` first is still mandatory discipline.
 
 ## Runs of record (as of 2026-12-19 late)
 - **Canonical matrix** (b1, manual-solo provenance, pgrep-verified at launch — predates bq; cited
-  with that note): k0t8 pp512 37.26 med / pp2048 33.69 / **tg128 11.31** — see serve/GAP-ANALYSIS.md.
+  with that note): k0t8 pp512 37.26 med / pp2048 33.69 / **tg128 11.31** — see docs/llama-cpp/gap-analysis.md.
 - **bq-era**: ladder m1/m2 arms; spec arms (`20261219T133*` re-runs after five `131x/132x` IDs were
   INVALIDATED for hollow capture — the invalidations are in the registry, reason-cited); PSHAPE
   battery (psh-*). Anything citing a `1316*/1325*` ID is citing a dead run: values were rescued

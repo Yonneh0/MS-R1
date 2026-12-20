@@ -1,16 +1,17 @@
 # DRIVER-ADAPT — NVIDIA 580 kernel driver for V100 on MS-R1 (Lane A working log)
 
 Owner: nvdriver (Lane A). Board: MS-R1 / 192.168.1.209, kernel `6.6.10-cix-build-generic`,
-Debian 12, gcc 12.2.0, aarch64, 12 cores. GPU: Tesla V100 SXM2 32 GB on PCIe dock
-(`0000:c1:00.0`, `10de:1df0` GV100GL, rev a1), Gen3 x4 via 2-port OCuLink splitter (expected,
+Debian 12, gcc 12.2.0, aarch64, 12 cores. GPU: Tesla V100S PCIe 32 GB on PCIe dock
+(`0000:c1:00.0`, `10de:1df0` GV100GL, model string "Tesla PG500-216", rev a1), Gen3 x4 via 2-port OCuLink splitter (expected,
 not a defect — lead 2026-12-20). BAR1 32 GiB @ `0x1800000000`, host window
 `0x1800000000-0x27ffffffff` already in firmware; `[disabled]` decode bit flips on driver bind.
 
 ## 0. What `/root/nvdriver` on the board actually is (established 2026-12-20)
 
 Not a clone of NVIDIA's tree and **not a git repo** (no `.git`). It is the
-**`nvdriver` project** (`nvidia_rs.ko`): a clean-room `#![no_std]` Rust rewrite of the
-NVIDIA kernel driver. Key facts from README + `docs/FIELD-REPORT-v100-sxm2.md` + `HANDOFF.md`:
+**`nvdriver` project** (`nvidia_rs.ko`): an open-source `#![no_std]` Rust kernel
+driver for NVIDIA GPUs. Key facts from README +
+`docs/FIELD-REPORT-v100-sxm2.md` + `HANDOFF.md`:
 
 - Covers pre-GSP GPUs (Maxwell/Pascal/**Volta**) and GSP GPUs (Turing+). V100-specific
   features: VBIOS-driven PMU VOLT scaling, power-cap governor, P8 idle, HBM2 clock unlock.
@@ -26,8 +27,10 @@ NVIDIA kernel driver. Key facts from README + `docs/FIELD-REPORT-v100-sxm2.md` +
   on GV100 have burned hardware before. Avoid touching PMU/voltage features.
 - `/root/donor-x86_64-580.178.04.run` on the board = x86_64 donor for that project.
 
-**Verdict:** viable *fallback* (proven on the exact GPU model, but kernel 7.0, not this
-vendor 6.6.10). Primary path per `docs/v100/driver-plan.md`: proprietary 580.x .run modules.
+**Verdict (superseded 2026-12-20):** was assessed as viable *fallback* — proven on
+V100-SXM2-32GB (`10de:1db5`), a DIFFERENT variant from ours (`10de:1df0` V100S-PCIe),
+on kernel 7.0, not this vendor 6.6.10. Stock-580 path was then ruled out by the
+operator (RM rejects the CIX root complex); nvdriver became the primary path.
 
 ## 1. Environment checks (2026-12-20, all measured)
 
@@ -180,7 +183,9 @@ DMA on ARM). CIX CP8180 coherency status unknown to RM (see "Chipset not recogni
   `545445863f84183f4d4769bd35cc00dde269d97f7923d6dff2031b7b52a907d8`.
 - The nvdriver project ALSO staged on this board: `/lib/firmware/nvidia-rs/580.178.04/`
   (gv100.fw) — their proven stack = nvidia_rs.ko + stock 580.178.04 userspace,
-  field-proven on V100-SXM2-32GB PG500-216 (kernel 7.0/x86 hosts).
+  field-proven on V100-SXM2-32GB (`10de:1db5`, kernel 7.0/x86 hosts). NOTE: that is a
+  DIFFERENT variant from ours (`10de:1df0` V100S-PCIe, model string "Tesla PG500-216");
+  same GV100 silicon and 32 GB HBM2 class, not the same part.
 
 Decision paused pending lead: version-skew fix direction (downgrade userspace to
 159.03 vs build 178.04 modules vs pivot to nvdriver stack) interacts with the
@@ -211,10 +216,10 @@ Evidence chain (all measured 2026-12-20):
    by `NVRM: Chipset not recognized (vendor ID 0x1f6c, device ID 0x0001)` — RM's
    platform table does not know the CIX CP8180 root complex. The latency profile fits
    a timeout inside host-level init, not a card fault.
-4. Operator ruling (via lead, 2026-12-20): **stock NVIDIA drivers do not work on this
-   board.** The supported path is the nvdriver project (github.com/nvdriver/nvdriver,
-   `nvidia_rs.ko`) — a clean-room driver whose whole purpose includes not carrying
-   NVIDIA's platform/restriction gates.
+ 4. Operator ruling (via lead, 2026-12-20): **stock NVIDIA drivers do not work on this
+    board.** The supported path is the nvdriver project (github.com/nvdriver/nvdriver,
+    `nvidia_rs.ko`) — an open driver whose feature set includes not carrying NVIDIA's
+    platform/restriction gates.
 
 The built stock trees are retained as diagnostic artifacts:
 `/root/nvdriver/nv580/` (580.159.03) and `/root/nvdriver/nv580-178/` (580.178.04,
@@ -318,11 +323,20 @@ just nvdriver.
   `BIND_DEV_NODES=1` publishes device nodes.
 - `uvm_pma_window=0` is the default fail-closed on GV100/pre-GSP: if
   `nvidia_rs_uvm_bridge` is ever loaded and UVM allocations fail, that flag is why.
-- `v100_hbm_ndiv=0` (stock 877.5 MHz) for ALL bring-up/bench: upstream issue #76
-  has a V100-PCIe-32GB hang/NaN report at 1107/1053 MHz while stock ran clean; our
-  card is a worse case (SXM2 module on third-party adapter, dock we cannot
-  power-cycle remotely). Any future unlock = operator-approved, single-step,
-  `v100_hbm_ndiv_map` scoped to our BDF, never global.
+- Clocks — CORRECTED per operator (2026-12-20): our card is V100S-PCIe (`10de:1df0`);
+  **1107 MHz HBM is its RATED spec**, not an unlock. nvdriver's `v100_hbm_ndiv=0`
+  (877.5 MHz) is a family-wide safety default aimed at low-power SXM2 parts — a ~26%
+  derate on this card. Upstream #76's hang/NaN report is against a NON-S
+  V100-PCIE-32GB (clocks above spec there) — does not automatically indict 1107 on
+  the S. Divider arithmetic: GPC MHz = ndiv×7.5 (184→1380 = measured max SM);
+  HBM MHz = ndiv×13.5 (82→1107 = rated). CONSEQUENCE: bring-up keeps driver
+  defaults (working driver first, no v100_* overrides), but benching at defaults is
+  NOT a stock-equivalent baseline and must be labeled as such; the card-at-spec
+  measurement happens post-bring-up with operator sign-off. Whether nvidia_rs can
+  hold 1380 MHz GPC at all is a separate post-NVML question (above 1290 needs PMU
+  VOLT V/F, which their field report says answers NV_ERR_NOT_SUPPORTED — if
+  unreachable it is a driver delta, distinguished by the `GV100 P0 GPC NDIV request
+  capped` dmesg line). No clock moves without operator approval.
 - `v100_pmu_volt=1` default (VBIOS-driven auto V/F, leave it); `v100_p0_volt_uv`
   NOT set; expect `v100_p0_gpc_ndiv=511` → P0 capped 1290 MHz with
   `GV100 P0 GPC NDIV request capped` in dmesg — capture that line (it is the
@@ -429,21 +443,60 @@ register traces → **4.0 s poll stall** → register `0x41430030` reads
 **`0x00000065`** → more traces (`41430034 1fec9ff1`, `41430001 ffff0004`)
 → EIO. No oops, no SMMU fault, no AER; PCI stable (Mem+ BusMaster-, 8GT/s x4).
 
-**Root cause (documented, not speculative):** this is the project's own
+**Root-cause hypothesis (tested — see §3.15 for the result):** the project's own
 **#160 "SXM2 0x65"** issue class. FIELD-REPORT-v100-sxm2.md:179: *"`nvlink=0`
 and `enable_resizable_bar=0` are from the #160 workaround set; on a single GPU
-without NVLink peers they are the conservative choice."* Their working config on
-the same card family (V100-SXM2-32GB) ran `nvlink=0 enable_resizable_bar=0`.
-My ladder runs used module DEFAULTS — modinfo confirms `enable_resizable_bar`
-defaults to **1** (BAR1 ReBAR resize at probe) and `nvlink` defaults to **1**
-(GV100 NVLink 2.0 MINION+AN0 discovery). Our card is a single SXM2 module on a
-third-party dock — NVLink unconnected, ReBAR resize is what #160 disables on
-SXM2. The 0x65-after-4 s stall fits the family.
+without NVLink peers they are the conservative choice."* Their working config ran
+on V100-SXM2-32GB (`10de:1db5`) — a DIFFERENT variant from ours (`10de:1df0`
+V100S-PCIe). My ladder runs used module DEFAULTS — modinfo confirms
+`enable_resizable_bar` defaults to **1** (BAR1 ReBAR resize at probe) and `nvlink`
+defaults to **1** (GV100 NVLink 2.0 MINION+AN0 discovery). Our card is a single
+GPU on a third-party dock with no NVLink peers. Hypothesis: the 0x65-after-4 s
+stall belongs to the #160 family and the workaround pair fixes it. **Result:
+DISPROVEN for this instance — see §3.15.**
 
 **Proposed retry (pending lead GO):** `rmmod` (refcnt was 1 after the failed
 open — if busy, STOP and report, never force) then
 `insmod ... bringup=8 runtime_engines=0 nvlink=0 enable_resizable_bar=0`
 (stock clocks otherwise: no v100_hbm_ndiv / v100_p0_gpc_ndiv / v100_p0_volt_uv).
+
+### 3.15 Stage-8 retry with #160 pair: IDENTICAL FAILURE; 0x65 decoded as NV_ERR_TIMEOUT
+
+Recovery first: `rmmod` refused (refcnt 1, no userspace holders). sysfs unbind —
+first attempt with value `1` failed `ENODEV` (wrong value: `drivers/base/bus.c:242`
+`unbind_store` looks the device up BY NAME; the write never reached teardown).
+Corrected write `echo 0000:c1:00.0 > .../driver/unbind` (20 s guard): detach OK,
+**refcnt 1→0** — the leaked reference was tied to bind state; detach released it.
+`rmmod` then clean. (So: a failed stage-8 open IS recoverable via unbind; the
+leak is "reference held until detach", not permanent — but it does mean rmmod
+alone can never clear it.)
+
+Retry: `insmod ... bringup=8 runtime_engines=0 nvlink=0 enable_resizable_bar=0`
+→ **identical failure**: `41430024 007fdf79` → `41430025 007fdf78` → **4.0007 s
+stall** → `41430030 00000065` → same terminal sequence (`41430034 1fec9ff1`,
+`41430001 ffff0004`, …) → open errno 5 (EIO). Module re-stuck (refcnt 1).
+**The #160 workaround pair changes nothing for this instance.**
+
+Decode: **0x65 = NV_ERR_TIMEOUT** in their source (`gpu/fake_gsp.rs:31`
+`NV_ERR_TIMEOUT = NvStatus(0x65)`; also `gr_golden.rs:80`, `falcon_ls_start.rs:94`,
+`gr_load_sequence.rs:27`; `acr_unload.rs:696` explicitly handles 0x65 in the ACR
+path). NOT_SUPPORTED is **0x56** — a different value. So stage 8 = the ACR/OBJACR
+load handshake on SEC2/PMU TIMED OUT (4 s poll window; firmware never completed).
+Deterministic across two parameter sets → systematic mismatch or missing
+prerequisite, not random bad state.
+
+Assessment: their validated vehicle is `10de:1db5` (V100-SXM2); ours is
+`10de:1df0` (V100S-PCIe) — same GV100 silicon, different variant; the #160
+workarounds were derived from the SXM2 cases and do not cover this instance.
+Candidate causes (prials order): (1) ACR image/selection mismatch for the 1df0
+variant (`acr_image.rs`/`acr_load.rs` pick the image per chip); (2) SEC2/PMU
+power/rail prerequisite unmet on the dock; (3) residual card state (least likely
+given determinism; only hardware-side variable untested).
+
+Options sent to lead: (a) operator power-cycle + one stage-8 retry; (b) offline
+source diagnosis of the ACR path (no board risk); (c) both in parallel (lead's
+likely pick); (d) upstream report — new data: ACR timeout on 1df0 unaffected by
+#160 set, plus the stuck-refcount defect (second upstream issue drafted).
 
 **BAR1-resizable answer (provisional):** with default `enable_resizable_bar=1`,
 BAR1 came up at 32G @ `0x1800000000` (ReBAR aperture) — yes, resizable by
@@ -454,3 +507,40 @@ default; #160's SXM2 workaround disables it. Final confirmation via
 smmu3.0x000000000b1b0000: IOMMU driver was not able to establish FW requested
 direct mapping` (t=2.6 s, second SMMU controller). GPU's iommu group (1, DMA
 type) created fine. Noted for the record.
+
+### 3.13 CORRECTION: card identity and clock baseline (operator, via lead)
+
+`10de:1df0` = **Tesla V100S PCIe 32 GB** (not a generic V100/SXM2 part):
+- **1107 MHz HBM is the RATED memory clock** — spec, not an unlock. nvdriver's
+  `v100_hbm_ndiv=0` → 877.5 MHz is a family-wide safety default aimed at the
+  low-power SXM2 parts: a **~26% derate on this card**.
+- Measured max SM **1380 MHz**; nvdriver's default open-loop GPC cap is 1290 MHz.
+  Their "tuned" column is largely our factory baseline; their defaults understate
+  this card on both axes.
+- Issue #76's hang/NaN report at 1053/1107 MHz is against a **non-S**
+  V100-PCIE-32GB (clocks genuinely above spec there) — does not automatically
+  indict 1107 on a V100S.
+- Divider arithmetic (verified against both published points): GPC MHz =
+  ndiv × 7.5 → **184 = 1380**; HBM MHz = ndiv × 13.5 → **82 = 1107**.
+- Consequences: bring-up keeps driver defaults (no v100_* overrides — working
+  driver first); **benching at defaults is NOT a stock-equivalent baseline** and
+  must be labeled as such; whether nvidia_rs can hold 1380 MHz GPC at all is a
+  post-NVML experiment (above 1290 needs PMU VOLT V/F, which their field report
+  says answers NV_ERR_NOT_SUPPORTED — if unreachable it is a DRIVER delta, and
+  the `GV100 P0 GPC NDIV request capped` dmesg line distinguishes it from a dock
+  problem). No clock moves without operator sign-off.
+
+### 3.14 Stuck-module state after stage-8 failure (pending lead decision)
+
+`rmmod nvidia_rs` → "Module in use". refcnt = 1 with **no userspace holders**
+(fuser clean; /proc/*/fd scan clean; initstate=live) — the failed stage-8 open
+left a kernel-internal reference (error-path artifact of the partial ACR load).
+Board otherwise healthy: no oops, no SMMU fault, no AER, PCI stable
+(Mem+ BusMaster-, 8GT/s x4).
+
+Recovery options presented to lead: (a) sysfs driver **unbind** (their
+GPU_BRINGUP_GUIDE's documented stop request; software detach only — no FLR, no
+bus reset, no reboot), (b) board reboot (operator window), (c) leave stuck.
+Recommended (a), fallback (b). After recovery: retry stage 8 with the #160
+workaround set (`nvlink=0 enable_resizable_bar=0` — NOT clock overrides), then
+9, then runtime_engines=1, then nvidia-smi.

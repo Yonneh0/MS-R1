@@ -9,9 +9,11 @@ forensics only — NO board, NO ssh, NO benchmarks.** Every claim carries a URL 
 - Board: Minisforum MS-R1, CIX CP8180 ("Sky1") aarch64, UEFI EDK2/ACPI. Firmware **0429 vendor
   build** (`Beta2-W18M260429130207N`, `ref/extract/MS-R1-BIOS-20260429/cix_flash_all2_MGP1WSB_20260429.bin`;
   menu surface tabulated in `docs/firmware/firmware-menu-diff.md`).
-- Card: Tesla V100 **SXM2 module on a third-party PCIe adapter dock**, in the OCuLink "x8" slot.
-  Identity confirmed by concurrent work: **32 GB SXM2, board PG500-216** (PCI-ID-verified, commit
-  `f2c403e` "operator capacity correction confirmed by PCI ID") → **BAR1 = 32 GiB**.
+- Card: **PCIe Tesla V100S 32 GB (`10de:1df0`, board PG500-216)** in a **Minisforum OCuLink dock**,
+  in the OCuLink "x8" slot. PCI-ID-verified (commit `f2c403e`) → **BAR1 = 32 GiB**. **There is no
+  SXM2 module on this board and there never has been**; the identity question settled in favour of a
+  genuine PCIe part. Where this file reasons about SXM2 modules it is quoting other people's
+  hardware, and that reasoning does not transfer — see Class 5.
   Slot = **PRC0** (x8 RC, ctrl-id 0, ECAM 0x2C000000, buses C0–FF, 16 GiB 64-bit window
   0x18_0000_0000–0x1B_FFFF_FFFF) — `docs/v100/pcie-topology.md:9-31`.
 - Slot `_STA` is **link-up gated**: PRC0/PCP0/PCI0 appear only when ARV byte 0x0D (RP_00 link-up,
@@ -79,11 +81,11 @@ to hang on, in either upstream EDK2 or this board's firmware fork.**
    the *driver* stage fails later on BAR1 allocation — no firmware hang
    (https://forums.developer.nvidia.com/t/tesla-v100-16g-pcie-on-dell-precision-7920t/351568).
    Tesla/datacenter cards are headless compute devices; EDK2 enumerates them without any OpROM.
-4. **VBIOS identity on this card:** the SXM2 variant's VBIOS (e.g. 88.00.80.00.01 on a 32GB SXM2
-   module, InfoROM G503.0203.00.05) is a datacenter VBIOS; the device identity (10DE:1DB5 = SXM2)
-   is a hardware strap read at config level, not VBIOS-set
+4. **VBIOS identity:** do not touch it. Third-party reports describe V100 variants whose device
+   identity is a config-level hardware strap rather than VBIOS-set, and document cross-flashing
+   between variants as bricking
    (https://forums.developer.nvidia.com/t/tesla-v100-32gb-pcie-detected-as-sxm2-original-vbios-verification/390481).
-   Cross-flashing SXM2↔PCIe VBIOS is documented to brick the card (same thread) — do not attempt.
+   Not a live question here: our part reports `10de:1df0`, its own PCIe identity, unambiguously.
 
 ### ARM-platform + Minisforum/CIX community reports (what is retrievable; see §7 for gaps)
 
@@ -130,7 +132,7 @@ to hang on, in either upstream EDK2 or this board's firmware fork.**
    `docs/architecture.md:125-133`). A Resizable BAR must align to its own size, so **a 16 GB BAR1
    can only sit at the window base, leaving zero room for the device's other BARs or the bridge
    window — "GPUs with 16 GB of VRAM fail to resize and 24 GB cards (32 GB BAR) cannot be placed
-   at all"** (patch 0010:7-11). This card's BAR1 is **32 GiB** (32 GB SXM2, PG500-216, PCI-ID
+   at all"** (patch 0010:7-11). This card's BAR1 is **32 GiB** (32 GB V100S PCIe, PG500-216, PCI-ID
    verified — `f2c403e`; BAR1 = full VRAM per `docs/v100/volta-capability.md:27-29`) → it
    **cannot be placed at all** in the stock 16 GiB window; the 64G layout is the minimum that
    houses it (`V100-Q3-PLAYBOOK.md:80`: "64G suits 24 GB GPUs" i.e. 32 GiB BARs). **V100 (Volta) has no
@@ -207,7 +209,7 @@ to hang on, in either upstream EDK2 or this board's firmware fork.**
 
 ---
 
-## Class 3 — PCIe link-training / PERST / power-sequencing hang (SXM2 dock / riser / OCuLink)
+## Class 3 — PCIe link-training / PERST / power-sequencing hang (external dock / riser / OCuLink)
 
 ### This is the leading class for our exact symptom — multiple independent primary sources
 
@@ -221,7 +223,7 @@ to hang on, in either upstream EDK2 or this board's firmware fork.**
    Three facts from that thread map directly onto our case:
    - **Cards that fail to train fail gracefully** ("Device found, but not active" → boot continues)
      — a clean link-down is NOT a hang; the hang needs a card that *half-responds* (electrical/
-     behavioral quirk), exactly what a non-standard SXM2-on-adapter dock can present.
+     behavioral quirk), exactly what a non-standard external dock can present.
    - **It is card-specific**, not SoC-specific: six other cards + NVIDIA Quadro P400/T400 were fine
      on the same port.
    - **The vendor kernel survived the same card** ("Phy link never came up" → boots) because it
@@ -270,13 +272,13 @@ to hang on, in either upstream EDK2 or this board's firmware fork.**
    stable, ≥100 ms per the PCIe base spec) is what a compliant dock must implement; the Spacemit
    vendor driver's instrumented sequence shows the expected shape ("assert PERST# + 100 ms" then
    clock enable — lore thread above). The OCuLink spec itself carries power appendices for
-   hot-plug power control (https://pcisig.com/specification-overview/oculink). **A third-party
-   SXM2 adapter that does not hold PERST until the module's rails are sequenced/stable, or back-powers
-   the module through the lanes, is precisely the "half-responding card" the Spacemit thread shows
-   can wedge a host controller.** No public SXM2 baseboard sequencing spec exists (NVIDIA does not
-   publish it) — adapter behavior is documented only via community threads (Class 5 below). [Spec
-   fact from PCIe base spec is not publicly citable; the driver sequence + OCuLink spec page are
-   the citable proxies.]
+    hot-plug power control (https://pcisig.com/specification-overview/oculink). **A third-party
+    dock that does not hold PERST until the card's rails are sequenced/stable, or back-powers
+    the card through the lanes, is precisely the "half-responding card" the Spacemit thread shows
+    can wedge a host controller.** No sequencing spec is published for this dock — its behaviour is
+    documented only via community threads (Class 5 below). [Spec
+    fact from PCIe base spec is not publicly citable; the driver sequence + OCuLink spec page are
+    the citable proxies.]
 
 ### Distinguishing signature / 30-second test / fix
 
@@ -362,26 +364,23 @@ to hang on, in either upstream EDK2 or this board's firmware fork.**
 
 ---
 
-## Class 5 — V100 SXM2-on-dock quirks (identity, power, cooling, no display)
+## Class 5 — dock and card-integration quirks (power, cooling, no display)
 
-These are the V100-specific flavors that feed Classes 2/3; listed separately because the dock itself
-is a first-class suspect.
+These are the V100-specific flavours that feed Classes 2/3; listed separately because the dock is a
+first-class suspect. **Scope note:** an earlier version of this class assumed an SXM2 module on a
+third-party adapter carrier. That hardware is not here and never was — the card is a standard PCIe
+Tesla V100S in a Minisforum OCuLink dock — so SXM2 baseboard power-sequencing arguments do not apply
+and have been removed rather than restated. What survives is what applies to a 250–300 W PCIe card
+behind a dock.
 
-1. **Identity is a hardware strap, not the VBIOS:** 10DE:1DB5 = V100 SXM2 32GB; 1DB4 = V100 PCIe
-   16GB; 1DB6 = V100 PCIe 32GB. An SXM2 module on a third-party PCIe adapter carrier **correctly
-   identifies as SXM2** (InfoROM-read name) — that is normal for the common eBay configuration, not
-   a fake card
-   (https://forums.developer.nvidia.com/t/tesla-v100-32gb-pcie-detected-as-sxm2-original-vbios-verification/390481).
-   Consequence for us: the card will present as 1DB5/SXM2 — do not "fix" it by flashing (cross-flash
-   SXM2↔PCIe VBIOS = brick, same thread).
-2. **The adapter carrier is the risk surface:** the carrier "provides the PCIe edge connector,
-   mounting bracket, power connectors, and fan cooling" — and the two documented risks are
-   "**Cooling: SXM2 modules are designed for chassis airflow** … **Power delivery: ensure your
-   adapter can provide sufficient and stable power**" (same thread). A 250–300 W module
-   (`VOLTA-CAPABILITY.md:30`; 300 W default power limit per the thread) on a carrier of unknown
-   quality = the power-sequencing/inrush suspect of Class 3. The SXM2 module expects baseboard
-   power delivery + rail sequencing that a third-party adapter may not fully implement [INFERRED —
-   no public SXM2 spec; community-documented only].
+1. **Power and inrush through the dock:** a 250–300 W card
+   (`VOLTA-CAPABILITY.md:30`; 300 W default power limit) fed through a dock rather than a PSU rail
+   direct is the power-sequencing/inrush suspect of Class 3 [INFERRED]. The card had **no working
+   fan for its entire life on this board until 2026-12-20**, which is measured, not inferred, and is
+   sufficient on its own to explain thermal collapse under load.
+2. **Dock as signal-integrity surface:** OCuLink is a passive external link with no retimer budget
+   for a marginal lane; Gen3 ×4 trained (measured), and AER counters are clean, so this is a standing
+   suspect rather than an evidenced one.
 3. **No display outputs:** pure compute card (`VOLTA-CAPABILITY.md:65-66`) — display always comes
    from the iGPU (HDMI); a "black screen" with the card seated is therefore **not** explained by
    the card lacking outputs (the iGPU should still paint); black-screen-before-logo points at the
@@ -409,19 +408,25 @@ is a first-class suspect.
 
 ## 6. Ranked probability for OUR exact case
 
-Given: pre-OS hang only · card-present only · firmware 0429 · SXM2-on-PCIe-adapter dock · OCuLink
-x8 slot on PRC0 · link-status byte visible in ARV table · M.2 disappears with V100 present.
+**Historical** — written before the 2026-12-19 Q3 resolution and kept for the reasoning behind each
+class. It assumed an SXM2 module on an adapter carrier; the hardware is a PCIe Tesla V100S in a
+Minisforum OCuLink dock, which removes the carrier power-sequencing argument that weighted class 3+5
+highest. Read the weights as indicative of the surviving classes, not as a current assessment.
+
+Given: pre-OS hang only · card-present only · firmware 0429 · PCIe Tesla V100S in a Minisforum
+OCuLink dock · OCuLink x8 slot on PRC0 · link-status byte visible in ARV table · M.2 disappears with
+V100 present.
 
 | # | Class | P(hang cause) | Why |
 |---|---|---|---|
-| 1 | **Class 3+5 fused — power/PERST/link-training on the SXM2 dock** | **~55–65%** | Only class whose signature matches *pre-OS + card-present-only*: the closed trainer runs with the card present regardless of gates (`PCIe-TOPOLOGY.md:46-50`). The **M.2-disappears** live fact is a power/brownout or system-destabilization signature with no firmware-level explanation (`FIRMWARE-MENU-DIFF.md` §4b,e). The Spacemit thread proves the exact physics on an ARM-class SoC (endpoint wedges controller register access → silent hang, no completion timeout; clean link-downs fail gracefully; card-specific) (lore URL above). The sky1 PHY/LTSSM error-latch family is documented on this SoC (cix#103 — post-OS, but proves the hardware family; **correction:** it is not itself a pre-OS cause). DLUC-off + strap-fixed width = no recovery from a marginal link (`pcie-bifurcation.md:52-66`). SXM2-on-adapter power sequencing is non-standard and community-documented as a risk surface (NVIDIA thread). Sub-split [INFERRED]: power/brownout ~30%, link/PERST trainer wedge ~25%, card/dock fault ~10%. |
+| 1 | **Class 3+5 fused — power/PERST/link-training on the external dock** | **~55–65%** | Only class whose signature matches *pre-OS + card-present-only*: the closed trainer runs with the card present regardless of gates (`PCIe-TOPOLOGY.md:46-50`). The **M.2-disappears** live fact is a power/brownout or system-destabilization signature with no firmware-level explanation (`FIRMWARE-MENU-DIFF.md` §4b,e). The Spacemit thread proves the exact physics on an ARM-class SoC (endpoint wedges controller register access → silent hang, no completion timeout; clean link-downs fail gracefully; card-specific) (lore URL above). The sky1 PHY/LTSSM error-latch family is documented on this SoC (cix#103 — post-OS, but proves the hardware family; **correction:** it is not itself a pre-OS cause). DLUC-off + strap-fixed width = no recovery from a marginal link (`pcie-bifurcation.md:52-66`). Power delivery through an external dock rather than a PSU rail direct is not standardised and is community-documented as a risk surface. Sub-split [INFERRED]: power/brownout ~30%, link/PERST trainer wedge ~25%, card/dock fault ~10%. |
 | 2 | **Class 2 — MMIO/BAR exhaustion** | **~15–20% as hang cause; ~100% as usability blocker once the hang is fixed** | The 16 GiB-window-vs-BAR1 conflict on 0429 is **proven and unfixable on 0429** (no window item; patch 0010 math; V100 lacks ReBAR so even Q3 Auto picks Stock — `FIRMWARE-MENU-DIFF.md` §2a, patch 0010:7-11, `V100-Q3-PLAYBOOK.md:94`). BUT this platform's allocator **skips** on failure, it does not hang (`PciLib.c:720-733,863-874`; HeyMeco #7) — so Class 2 predicts "boots but invisible," not "hangs." The x86 precedent shows both signatures exist (BAR1-0M boots vs 32GB-POST-hang, Dell thread) — firmware-dependent, and this firmware's source says skip. Rank 2 because it is the *next* wall, and because the Dell 32GB POST-hang keeps a nonzero "some firmware hangs on big BAR" prior. |
 | 3 | **Class 4 — UEFI-level ASPM** | **~10–15%** | 0429 carries a real ASPM knob (single item, {Disable, Enable, L0sL1} — `FIRMWARE-MENU-DIFF.md` §2b) and ASPM L1 entrance latency is a documented ARM-controller hazard (Tegra194 patch; Spacemit vendor `disable_aspm_l1` workaround — lore URLs above). But source-tree defaults are ASPM=Disabled per-port, and ASPM acts post-training; the trainer would have to enable L1 for this to bite. **Cheapest class to rule out: free setup test, no flash.** |
 | 4 | **Class 1 — VBIOS/OpROM** | **<5% — source-refuted as a hang cause** | No x86 OpROM execution exists in EDK2 (upstream or this fork): PCAT OpROMs are load-only; EFI OpROMs dispatch via LoadImage/StartImage and x64 images fail closed on arm64 (Class 1 §1–2, URLs above). The only stall vector is the ROM-BAR MMIO read on an unresponsive card = Class 3. Listed so the team does **not** chase VBIOS flashing (brick risk documented). |
 | 5 | Unexplained residual | ~5–10% | Board-level hardware (OCuLink connector/riser fault, board rail), EC power-state quirk (`docs/platform/known-issues.md:16`), or closed-trainer behavior invisible in any source (the trainer is closed-source — `docs/closed-firmware.md`). UART capture from power-on is the only way to convert this residual (`boot-survival-kit.md:34-35`). |
 
 **Postscript — concurrent data point (commit `f2c403e`, landed during this research):** "V100 ALIVE
-on Q3+blacklist: c1:00.0 PG500-216 (32GB SXM2 …) enumerated in predicted PRC0 range; BAR1 32GiB
+on Q3+blacklist: c1:00.0 PG500-216 (32 GB V100S PCIe …) enumerated in predicted PRC0 range; BAR1 32GiB
 pending 64G window menu." Implications: (a) the pre-OS hang **did not reproduce on Q3 firmware** in
 that test — consistent with the hang being **0429-specific or state-dependent** (dock power/
 sequencing state at test time), which *strengthens* the Class 3+5 ranking (a state-dependent hang
@@ -477,7 +482,7 @@ setup hunting — no such item exists in any image (`FIRMWARE-MENU-DIFF.md` §2a
 - https://raw.githubusercontent.com/tianocore/edk2/master/MdeModulePkg/Bus/Pci/PciBusDxe/PciOptionRomSupport.c
   — upstream OpROM: EFI-image-only LoadImage/StartImage (:79-81, :741-756); no x86 execution.
 - https://forums.developer.nvidia.com/t/tesla-v100-32gb-pcie-detected-as-sxm2-original-vbios-verification/390481
-  — SXM2 identity strap (1DB5), adapter carrier power/cooling risks, no VBIOS cross-flash.
+  — third-party identity-strap lore (not our part: ours reports `10de:1df0`), dock power/cooling risks, no VBIOS cross-flash.
 - https://forums.developer.nvidia.com/t/tesla-v100-16g-pcie-on-dell-precision-7920t/351568 —
   "BAR1 is 0M @ 0x0" skip signature; steve396 32GB POST hang ("errors out on CPU0 pcie and hangs
   up on CPU1"); liamerskine91 fix PDF (image-only).
@@ -523,7 +528,7 @@ setup hunting — no such item exists in any image (`FIRMWARE-MENU-DIFF.md` §2a
    Asahi/Apple-Silicon eGPU reports, Ampere/ThunderX2-with-NVIDIA reports, Qualcomm-laptop reports.
    This is an environment limitation, **not** evidence of absence in the wild; the verdicts that
    rest on source code (Classes 1, 2 allocator behavior, 4 defaults) do not depend on those.
-3. **No public SXM2 baseboard sequencing spec** (NVIDIA unpublished); adapter sequencing claims
+3. **No published sequencing spec for this dock** (Minisforum OCuLink); dock sequencing claims
    are community-documented + PCIe-convention inference, labelled as such.
 4. **0429 WDT period/disarm behavior** not in local sources — the ~20 s loop prediction is
    [INFERRED] from patch 0004's "raises 20 s→90 s" framing; verify on bench.

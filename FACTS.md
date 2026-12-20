@@ -275,9 +275,11 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   `/dev/nvme0` with the V100 installed and idle and the fan connected — the "M.2 disappears with
   the V100 present" symptom does **not** reproduce at idle. The decisive recheck is **under GPU
   load**, which we cannot do until stage 8 passes.
-- Card: **Tesla PG500-216 = 32 GB SXM2 HBM2 on a third-party PCIe adapter dock**, in the
-  OCuLink slot (PRC0). Identity corrected twice mid-campaign (16 GB? → **32 GB, operator
-  capacity correction CONFIRMED by PCI ID + BAR1 size**, commit ce7d7df/f2c403e).
+- Card: **Tesla PG500-216 = PCIe Tesla V100S 32 GB** (`10de:1df0`) in a **Minisforum OCuLink dock**
+  on the board's OCuLink slot (PRC0). **It is a PCIe card; there is no SXM2 module here and there
+  never has been.** Older notes in this repo call it an SXM2 module on an adapter carrier — that was
+  pre-PCI-ID guesswork, corrected wherever it still appears. Capacity corrected once
+  mid-campaign (16 GB? → **32 GB**, CONFIRMED by PCI ID + BAR1 size, commit ce7d7df/f2c403e).
 - Months-long "pre-OS hang with card present" mystery: never definitively proven; blocker
   classes mined & ranked in `docs/v100/blockers-mine.md` (OpROM-x86 REFUTED via source;
   power-sequencing class-3; window class-2…). **Resolution 2026-12-19: Q3 firmware trains the

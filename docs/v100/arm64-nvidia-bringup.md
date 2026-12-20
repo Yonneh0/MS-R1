@@ -18,7 +18,7 @@ Related: [driver-adapt.md](driver-adapt.md) (lane record) ·
 | GPU | `10de:1df0` Tesla PG500-216 (V100S PCIe 32 GB), PCI rev a1 | `[MEASURED]` |
 | Silicon stepping | A1.0 — `PMC_BOOT_0 = 0x140000a1`, `PMC_BOOT_42 = 0x140a1000` | `[MEASURED]` |
 | Driver | `nvidia_rs` (Rust out-of-tree), fork branch `msr1-acr-optional` off `e4159100` | `[SOURCE]` |
-| Link | Gen3 ×4 (card is a Gen3 device; dock/slot Gen3-capable, OCuLink splitter) | `[MEASURED]` |
+| Link | Gen3 ×4 (card is a Gen3 device; dock/slot Gen3-capable, Minisforum OCuLink dock) | `[MEASURED]` |
 | BAR1 | 32 GiB at `0x18_0000_0000`, firmware-assigned at cold boot | `[MEASURED]` |
 | Expansion ROM | No ROM BAR exposed → VBIOS not ROM-readable on this platform | `[MEASURED]` |
 | Working reference | Same driver version, same card family, **x86_64** Ubuntu, `0000:b3:00.0`, stepping A1.0, identical `PMC_BOOT_0/42` | `[MEASURED]` |
@@ -75,6 +75,7 @@ failed bring-up: the next person should not spend a day on any of them.
 | Engine needs a full reset-and-reconfigure cycle, not one pulse | Closed | `slot_c8` patched to emit the traced three beats with the traced intervening config values (`0x87040`, `0x87084`, `0x87014`), confined to `0x87000–0x87fff`: byte-identical failure, same timeout, `CPUCTL` still 0. Verified compiled (`.ko` md5 `72785069…`) |
 | Falcon is never told to start | Closed | `acr_load.rs:1124-1127` writes `CPUCTL_STARTCPU` (=2) to `CPUCTL` or `CPUCTL_ALIAS` per `CPUCTL_ALIAS_EN`, ahead of the timing-out wait `[SOURCE]` |
 | Image reaches the engine by a different transport than the vendor's | Closed | Image path writes IMEMC/IMEMT/IMEMD at `0x87180/0x87188/0x87184` and descriptor DMEMC/DMEMD at `0x871c0/0x871c4` — the same falcon register interface the stock trace shows `[SOURCE]` `[TRACED]` |
+| Firmware pack content (this board runs a container no known-good run ever used) | Closed as a cause | The historically-validated container was regenerated — `tools/extract_gv100_firmware.py` at `4526e6a8`, input verified against `source_sha256 5269a23f…`, output byte-equal to `ff0f4eaa…` (81 records, 408,304 B) — and run as the single variable against the same `.ko`. **Byte-identical failure**: `41430030=0x65`, `41430023=0`, `1a2a…1a2f=0` (`1a2b=008e003f`), same terminal `41430034/41430001`, and no record-lookup error on the 4-record-smaller container. A container with a passing history on another host fails identically here `[MEASURED]` |
 
 ## 4. What is still open
 
@@ -98,32 +99,37 @@ Stock sequence for the same stage, from the trace, in order (`[TRACED]`,
 
 Open items, in priority order:
 
-1. Does our driver issue the start write, the three reset beats, and the command sequence at all —
-   and in that order? (Answered by a write-order log of the `0x87000–0x87fff` window diffed against
-   the list above, not by inspection of values alone.)
-2. **Transport.** In the trace the image reaches the engine as a stream of writes through
+1. **Does the start write land, or does the falcon block swallow it?** The code writes
+   `CPUCTL (0x87100) = 2` before the timing-out wait, and the stock trace's segment 62 is a long poll
+   on that same register — yet our failure note reads `CPUCTL = 0`. Those are not compatible unless
+   either the write never reaches the block, or the note samples a different offset than the write
+   targets (real aliasing hazard here: `CPUCTL` vs `CPUCTL_ALIAS` at `0x87130`, selected by
+   `CPUCTL_ALIAS_EN`). Printing the offset written, the value written, and an immediate read-back of
+   **both** offsets at that one instrumentation point costs one run and settles which of the three it
+   is. If reads of the block return 0 where writes were just made, "the engine was told to start" is
+   false regardless of what the source line says, and the investigation moves to why that block
+   swallows writes rather than what image we handed it.
+2. Does our driver issue the command sequence and the image stream in the traced order? (Answered by
+   a write-order log of the `0x87000–0x87fff` window diffed against the list above, not by inspection
+   of values alone. The beats themselves are answered — see §3.)
+3. **Transport.** In the trace the image reaches the engine as a stream of writes through
    `0x87184`. If a port writes the image into framebuffer memory instead, "we wrote the image and it
    never ran" is not the same operation as the vendor's, and no register-value comparison would
    reveal it.
-3. **Firmware pack identity — currently the leading candidate.** The pack installed here
-   (`/usr/lib/firmware/nvidia-rs/580.178.04/gv100.fw`, `681b0cee…`, 472,613 B, 85 records) is **not
-   the pack any known-good run used.** All twenty `hardware-first-open-b3-*` reference reports —
-   including `level8-pass-analysis.json`, where this stage passed — record
-   `firmware_container_sha256 = ff0f4eaa…`, which the pack history ties to commit `4526e6a8`
-   ("Baseline: validated 30/30 tree with passing Level 7 hardware regression", 81 records).
-   Ours comes from `ea605a10` (NVLink 2.0 bring-up, 85 records); `4b6a77d9` is the intermediate
-   `bf94f3c2`, 83 records. Records are **appended by their own tooling** (NVDEC HS/LS, PMU LS,
-   SEC2 LS, WPR image builder, ACR unload boot-loader header), so the container is partly built and
-   insertion shifts record offsets. Consequence: the pack we run has never been demonstrated to work
-   on any platform, and the pack that works has never been run here. Test: regenerate the
-   `4526e6a8` container, accept only byte-equality with `ff0f4eaa…`, swap it as the single
-   variable. `[MEASURED]`
 4. Pre-driver ACR / WPR state. Whether SEC2's write-protected region is expected to be established
    before the kernel driver loads, and by what. This platform exposes no Expansion ROM BAR, so the
    POST-time VBIOS execution a normal x86 machine performs may not happen here at all — and on
    Volta only the PMU can perform a full GPU reset, which is exactly the engine ACR gates.
    `0x100cd4` (indexed WPR region, read by the production path via `acr_load::check_regions`) is the
    register to sample on a genuine cold boot before any driver attempt.
+5. **Firmware pack identity — tested and closed** (§3); recorded here because two facts survive it
+   and belong in the upstream report rather than in our diagnosis. Current `main` builds a *different*
+   container (`681b0cee…`, 85 records, from the NVLink-era `ea605a10`) than the one their own level-8
+   pass used (`ff0f4eaa…`, 81 records, from `4526e6a8`), and the container is partly assembled by
+   their tooling — records are appended, so insertion shifts offsets. Anyone rebuilding the pack from
+   HEAD inherits that silently. All three artifacts are held on the board:
+   `/usr/lib/firmware/nvidia-rs/580.178.04/gv100.fw` (`681b0cee…`, in use), `/tmp/gv100_regen.fw`
+   (`ff0f4eaa…`), and `/root/gv100_pack_681b0cee.fw` as the restore source.
 
 ## 5. Platform traps worth knowing before you start
 

@@ -258,6 +258,98 @@ overhead, not configuration."
    a different story than clean counters — and could explain a throughput cap nobody can
    account for on a splitter-fed link.
 
+## 4.6 Predictions — arithmetic only, NOT measurements
+
+> **Label rule:** everything in this section is computed from file sizes and GGUF metadata,
+> not from runs. It exists so that when `load-probe` / sweep / ladder numbers arrive they can
+> be compared against a pre-registered expectation instead of being fitted after the fact.
+> Do not cite any number here as evidence of performance.
+
+**Model metadata (read from GGUF headers — this part IS fact, not prediction):**
+
+| model | file (B) | layers | emb | FFN | heads | kv-heads | K/V dim | vocab | ctx | KV/token (fp16) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| MiniCPM5-1B Q4_K_M | 688,067,168 | 24 | 1536 | 4608 | 16 | 2 | 128 | 130560 | 131072 | 2×24×2×128×2 B = **24 KiB** |
+| MiniCPM5-2B Q4_K_M | 1,561,318,368 | 42 | 2048 | 6144 | 16 | 2 | 128 | 130560 | 131072 | 2×42×2×128×2 B = **42 KiB** |
+| Qwen4-35B-A3B IQ4_XS (ref) | 32,036,540,704 (2 shards) | 41 | 2048 | — (256 experts, 8 used, ffn 512) | 16 | 2 | **256** | — | **1,048,576** | 2×41×2×256×2 B = **82 KiB** |
+
+KV/token formula: 2 (K+V) × layers × kv-heads × head-dim × 2 B (fp16).
+
+### P1. Predicted model-load times (wire-bound assumption)
+
+load ≈ size ÷ bandwidth. Rates: **3.4 GB/s** = measured effective link; **3.94 GB/s** = Gen3×4 raw ceiling.
+
+| model | size (GB) | @3.4 | @3.94 |
+|---|---|---|---|
+| 1B Q4_K_M | 0.688 | **0.202 s** | 0.175 s |
+| 2B Q4_K_M | 1.561 | **0.459 s** | 0.396 s |
+| 35B IQ4_XS (ref, out of ladder) | 32.04 | 9.42 s | 8.13 s |
+
+Cold-cache caveat: GGUF is read from NVMe; a Gen4×4 drive does ~3.5–6 GB/s effective, i.e. the
+same order as the link, and llama.cpp pipelines read→copy, so predicted load ≈ max(disk, link)
+≈ link-bound either way. Warm page-cache: purely link-bound.
+**Interpretation guide for load-probe results:** measured ≈ predicted → wire-bound, as modeled;
+measured < predicted → staging effects (pinned/concurrent) beat the wire — report the delta;
+measured ≫ predicted → something else dominates (cold disk, per-tensor sync, init) — do NOT
+attribute to the link without checking.
+
+### P2. Steady-state PCIe traffic per generated token
+
+**Case A — weights + KV resident in HBM (the ladder's operating point, -ngl 99):**
+host↔device traffic per token ≈ logits copy only: vocab 130560 × 4 B (fp32) ≈ **0.52 MB/token**
+(less if fp16/top-k sampling path). At 3.4 GB/s that is **0.15 ms/token** — under 1% of a 16.7 ms
+(60 t/s) token budget. Decode is HBM-read + kernel-overhead bound, **not link bound**.
+→ The published expectation for the benchmark is therefore: **link-insensitive after load.**
+The one user-visible link number is load time (P1). This is the "say it plainly" statement.
+
+**Case B — KV spilled to host, weights resident (attention streams K+V for the whole context
+every token; no caching possible):** PCIe/token ≈ (L+1) × KV/token; time = bytes ÷ 3.4 GB/s.
+
+| context L | 1B (24 KiB/tok) | → ceiling | 2B (42 KiB/tok) | → ceiling |
+|---|---|---|---|---|
+| 2 048 | 50 MB | 14.8 ms → **67 t/s** | 88 MB | 25.9 ms → **39 t/s** |
+| 8 192 | 201 MB | 59 ms → **17 t/s** | 352 MB | 104 ms → **9.7 t/s** |
+| 32 768 | 805 MB | 237 ms → **4.2 t/s** | 1.41 GB | 414 ms → **2.4 t/s** |
+| 131 072 | 3.22 GB | 948 ms → **1.1 t/s** | 5.63 GB | 1.66 s → **0.6 t/s** |
+
+**Crossover** (spill cost = HBM-resident decode budget ≈ 16.7 ms/token): 1B stays free to
+**L ≈ 2 300**, 2B to **L ≈ 1 300**. Beyond that, KV spill degrades decode in inverse proportion
+to context. (Upper bound on tolerance — real spill also pays kernel-side inefficiency.)
+
+**Case C — weights/experts also spill (partial offload):** spilled bytes re-cross PCIe every
+token. Half the 1B (~0.34 GB) → 101 ms/token → 9.9 t/s ceiling; half the 2B (~0.78 GB) →
+230 ms → 4.3 t/s. For the 35B-A3B MoE: active experts ≈ 3B params × ~4.25 bpw ≈ **1.6 GB/token
+if streamed** → 470 ms/token → **2.1 t/s — catastrophic**. Computed in place on CPU DRAM
+(~44 GB/s) the same 1.6 GB is 36 ms → ~27 t/s ceiling (measured 11–19 t/s in the gap analysis —
+consistent). **Rule: MoE experts must be computed where they live; never stream them over x4.**
+
+### P3. The regime where the constrained link actually bites (identified pre-benchmark)
+
+**35B-class × long context × host KV** is the one regime in this program where x4 materially
+matters, and it bites hard: qwen4exp KV/token = 82 KiB (256-dim K/V!), so at L=32K the attention
+stream is 2.75 GB/token → 0.81 s/token → **1.2 t/s**; at L=128K → 0.31 t/s. And it cannot be
+fixed by keeping KV on the GPU either (see P4). This regime is **out of ladder scope** (35B is
+operator-excluded) but is flagged here so nobody "discovers" it in results: if a 35B-class run
+ever appears on this box, its numbers will be link-dominated, not compute-dominated.
+
+### P4. Fit in 32 GB HBM, with usable KV room
+
+Usable budget: 32 GiB physical − ~1.5–2.5 GiB (CUDA context, compute buffers, driver) ≈
+**29.5–30.5 GiB** for weights+KV.
+
+| model | weights (GiB) | KV room left | full-ctx (131072) sequences | verdict |
+|---|---|---|---|---|
+| 1B Q4_K_M | 0.64 | ~29 GiB ≈ 1.25M KV slots | ~9.5 | fits with huge room — meaningful pure-GPU runs |
+| 2B Q4_K_M | 1.45 | ~28 GiB ≈ 680k slots | ~5.2 | fits with room — meaningful pure-GPU runs |
+| 35B IQ4_XS | **29.84** | **≈ 0** | 0 | **does not fit** — hybrid mandatory → P3 regime |
+| 35B Q4_K_M | 32.77 | negative | 0 | does not fit at all |
+
+**Implication for which runs are meaningful:** the 1B/2B ladder measures the link-insensitive
+regime (P2-A) — their GPU numbers say nothing about the link except load time. Any run that
+would make the link matter (35B, KV spill, weight spill) is either out of scope or a deliberate
+negative control. The benchmark's honest scope statement: *steady-state decode on this card is
+a compute/HBM story; PCIe matters exactly twice — model load, and (hypothetically) spill.*
+
 ## 5. Results
 
 ### 5.1 CPU control (MiniCPM5-1B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T101103Z-v100-cpu-ctrl2`, status=valid

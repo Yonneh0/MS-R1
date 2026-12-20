@@ -85,19 +85,102 @@ boot writes. Instrumenting both lowest entry points (`nv_rs_pci_access` = BAR0,
    no process holds an fd on any `/dev/nvidia-rs*` node. The stuck module reference reproduces on
    this board, so a reboot is needed between runs. `[MEASURED]`
 
+## The ordered sequence and the descriptor comparison (run 3, 21:24 UTC)
+
+Run 3 (fixed print trigger, `.ko` `f7ac1907…`, boot 21:17:31 UTC) captured the ordered 318-event
+BAR0 sequence. RLE-compressed against the stock reference
+(`nvdriver/reports/original-mmiotrace-b3-first/b3-bar0.txt`, the original driver on a working
+V100), the command sequence **matches stock order**: the three ENGINE_RESET/MAILBOX rounds, the
+`087004/048/604/090/0a4/058` register walk, DMEM (`W0871c0` + `W0871c4`×21), IMEM
+(`W087180`, `W087188`, `W087184`×64, `W087188`, `W087184`×64), MAILBOX0, BOOTVEC, start write —
+all in the same order as the working card. Differences: one extra leading read (`R087240`, value
+`0x3000`, unknown register), `R087108`×2 vs ×1, an extra `R087008/R0870dc` pair mid-walk, poll
+counts 29 vs 9/10 (`0x8710c` reads, value `7` each), and the post-start tail is our timeout/cleanup
+path (`R087000/R087040/R087048/R087004/R0870dc`×10) instead of stock's success path
+(`W087004`×2, `R087040`, `R087044`). Order is not the cause. `[MEASURED]`
+
+**The DMEM descriptor comparison is the finding.** Word-for-word against the stock trace's
+21 DMEMD writes (b3-bar0.txt:141159+):
+
+- **IMEM: 128/128 words identical.** The ACR image we push is byte-identical to what the original
+  driver pushes on a working card. The image is not the cause. `[MEASURED]`
+- **DMEM: every one of our payload values sits exactly one word (4 bytes) late**, and stock has a
+  non-zero u64 at words [2..3] (`0xffff8c8f482c0008`, a host-style address on the traced machine)
+  that we push as zero. Full words, stock vs ours:
+
+  ```
+  stock: 0 0 482c0008 ffff8c8f 0 0 0 0 | 1 1000 0 0 100 100 2e00 0 3f00 0 1000 0 0
+  ours:  0 0 0 0 0 0 0 0 0 | 1 1000 0 0 100 100 2e00 0 3f00 0 1000 0
+  ```
+
+  The 12-word payload tail (`1 1000 0 0 100 100 2e00 0 3f00 0 1000`) is identical in both; ours
+  starts at word 9 instead of 8, and the u64 at words 2..3 is absent. `[MEASURED]`
+
+The repo's own canonical field map for this exact 84-byte struct — `build_pmu_bl_desc` in
+`vbios_devinit.rs:600` (`_nv000286rm`, `RM_FLCN_BL_DMEM_DESC`): `0x20` u32 (PMU writes 4, the
+vendor SEC2 stream writes 1), `0x24` u64 code_dma, `0x2c` non_sec_code_off, `0x30`
+non_sec_code_size, `0x34` sec_code_off, `0x38` sec_code_size, `0x3c` 0, `0x40` u64 data_dma,
+`0x48` data_buf_size — **matches the vendor's working stream word-for-word**. E3's
+"+4 bytes from ctxDma" shift (commit `7ff449dd`, inferred from implausibility of the public
+layout, not from a trace) placed every field 4 bytes late. E3's values were right; its offsets
+were wrong. The earlier "clean negative" on the descriptor layout compared our descriptor against
+the REA-derived struct, not against what the original driver actually pushes — that comparison
+could not see this.
+
+## E4 ran: the descriptor is exonerated
+
+E4 (commit `b89b460b`, `.ko` md5 `03ab7e5b…`, boot 21:28:31 UTC, run ~21:29) moved the fields to
+the canonical offsets. The pushed descriptor (diag `1ab0..1ac4`) then read
+`0×8, 1, 0x1000, 0, 0, 0x100, 0x100, 0x2e00, 0, 0x3f00, 0, 0x1000, 0` — words 8..18 **identical to
+the vendor stream**. It still failed the same way: `41430001 = ffff0004`, first open `EIO`,
+**3,789,069** CPUCTL polls (vs 3.69 M / 3.80 M before, stock 5,923). `[MEASURED]`
+
+The one remaining difference — the u64 at words 2..3 — is **not a real field**. The repo's own
+`stale` doc (`acr_load.rs:648`): *"Bytes 4 to 15 of the boot descriptor. The original builds the
+descriptor on its stack and never stores these twelve bytes; the traced driver wrote 0, 0x482c0008,
+0xffff8c8f."* Those are exactly the measured words 1..3. The vendor's non-zero u64 is stack garbage
+the original driver never initialised; the boot loader cannot depend on a field its own driver
+leaves uninitialised. Our zero there is functionally identical. Copying the garbage verbatim (a
+planned "E5") would test a field the driver itself does not set — an unjustified experiment, so it
+was **not run**.
+
+**Conclusion: the DMEM boot descriptor is conclusively ruled out as the stage-8 cause** — not by the
+earlier flawed "clean negative" (which compared against the REA-derived struct), but by a direct
+word-for-word comparison against the original driver's working stream: every initialised field now
+matches, and it still times out. The cause lies in what the descriptor *points at*, or in the
+falcon's start environment:
+
+- the ACR image the descriptor references — `code_dma = 0x1000`, `data_dma = 0x3f00` are GPU
+  addresses in the falcon's address space (`address_space_create` + `map` + instance block +
+  `bind`, `_nv028420rm`/`_nv028379rm`); if that mapping does not resolve `0x1000`/`0x3f00` to the
+  uploaded image bytes, the IMEM trampoline jumps into garbage and never halts;
+- the image upload itself (`io.copy_to(image, 0, source)`) — whether the full ACR image actually
+  lands in the allocated framebuffer buffer;
+- the `0x8710c` poll discrepancy (ours 29 reads vs stock 9/10, value `7` each) — a pre-start wait
+  condition resolving differently.
+
+The ordered-sequence question from the previous draft is now closed (run 3 printed all 318 events;
+order matches stock — see above), so that section is folded into the run-3 result.
+
 ## Not answered yet
 
-The **order** of the 318 SEC2 register events (the half of the ordering question that needs a
-sequence, not counts). Both runs captured them into the ring, and both printed nothing because the
-print trigger was wrong: the first CPUCTL poll happens before any register traffic (`seen = 0`
-there) and the ring never filled (318 < 496), so neither print condition fired. `f7ac1907…` prints
-the head at whichever dump finds it grown — it will print all 318 at the 8-poll mark. That build is
-sitting on the board unrunnable only because `nvidia_rs` cannot be unloaded.
+Why the falcon never reaches HALTED. The descriptor, the IMEM image, the command order and the
+clock are all matched to the working stream; the remaining candidates are the image contents at
+the descriptor's target addresses and the address-space/instance-block mapping that makes those
+addresses resolve. Next step is offline analysis of the `run_hs` image-upload and address-space
+setup path to form one justified experiment, not another layout shuffle.
 
 ## Artifacts
 
 - `evidence/mmiotrace-run-dmesg-20261220.txt` — run 1 (1,109 lines, from marker `MSR1-MMIOTRACE4-START`).
 - `evidence/mmiotrace2-run-dmesg-20261220.txt` — run 2 (534 lines, from marker `V2MMIO-START`).
+- `evidence/mmiotrace3-run-dmesg-20261220.txt` — run 3 (851 lines, marker `V3B-START`; the ordered
+  318-event capture and the DMEM/IMEM comparison source).
+- `evidence/acr-e4-run-dmesg-20261220.txt` — run 4 / E4 (851 lines, marker `E4-START`; canonical-offset
+  descriptor, still times out).
+- Stock reference for the comparisons: `nvdriver` repo
+  `reports/original-mmiotrace-b3-first/b3-bar0.txt` (original driver, working V100; SEC2 boot at
+  lines 141159–141317).
 - Instrumentation lives in `kernel-open/nvidia/pci_adapter.c` of the working tree
   (`C:\Projects\MS-R1\nvdriver-msr1\nvdriver`), blocks marked `TEMP DIAGNOSTIC`, to be removed when
   the ordering question closes.

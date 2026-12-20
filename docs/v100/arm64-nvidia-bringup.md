@@ -121,32 +121,36 @@ Stock sequence for the same stage, from the trace, in order (`[TRACED]`,
 
 Open items, in priority order:
 
-1. **DMEM descriptor layout — the leading suspect.** The 84 B descriptor pushed to DMEM before the
-   image (`0x871c0`/`0x871c4`) matches the public `RM_FLCN_BL_DMEM_DESC` (`rmflcnbl.h`) offsets
-   exactly, but the vendor's working stream only makes sense under a layout +4 bytes from `ctxDma`
-   on: five fields land on exactly our builder's intended values (`ctxDma=1`,
-   `nonSecureCodeSize=0x100`, `secureCodeOff=0x100`, `secureCodeSize=0x2e00`, `dataSize=0x1000`),
-   their addresses become plausible, and nothing is implausible; under the public layout the
-   vendor's values are nonsense (`codeDmaBase=0x0000100000000001`, `argc=4096`). If the boot
-   loader parses at the closed layout, our descriptor hands it every field one word early — a
-   nonsense code address, shifted sizes, an entry point pointing into `dataDmaBase`, `dataSize=0`
-   — and a loader that starts and then sits live-but-not-progressing is the observed signature.
-   Word-by-word diff, reserved-word analysis (the `stale` words are `reserved[1..3]`, the
-   original's values undefined — noise, not divergence), reappearance search, and oracle-test
-   provenance: [reports/v100-dmem-descriptor-diff.md](../../reports/v100-dmem-descriptor-diff.md).
-   Next: a read-back alignment control in the next hardware run (pin the DMEM indexed-read path
-   with known words before trusting any read-back), then a one-variable experiment — shift the
-   builder's field offsets +4, keep 84 B total, re-run. `[INFERRED]` from `[MEASURED]`/`[TRACED]`
-   values. **The +4 experiment has now run (2026-12-20 23:26) and is a clean negative:** the
-   pushed descriptor verified as the exact closed layout (written-word notes; artifact §8), yet
-   the ACR still timed out (~4.3 s, module stuck refcnt 1) — the DMEM descriptor layout is ruled
-   out as the stage-8 cause. The read-back-vs-push discriminator is now **closed**: the transport
-   probe (diagnostic `.ko` `264c393b…`, 2026-12-20) reads DMEM back immediately after the push and
-   before the falcon starts (`1AD0..1AE4`), and it matches the pushed buffer (`1AB0..1AC4`)
-   word-for-word — `w16=0`, `w17=0x3f00`, `w19=0x1000` all land exactly as built — so there is **no
-   push misalignment** and the stage-8 timeout is not a DMEM-descriptor issue. (That run was a warm
-   boot after a host fault, not a cold boot.) Build identity for the +4 run: `.ko` md5 `8f6d0657…`,
-   srcversion `EB9713E6…` (artifact §8).
+1. **DMEM descriptor layout — the leading suspect, now measured against ground truth.** The 84 B
+   descriptor pushed to DMEM before the image (`0x871c0`/`0x871c4`) was built to a layout +4 bytes
+   from `ctxDma` on relative to the public `RM_FLCN_BL_DMEM_DESC` (`rmflcnbl.h`), inferred from the
+   implausibility of the vendor's values under the public layout — never verified against a trace.
+   **That inference was wrong.** A word-for-word comparison against the original driver's working
+   SEC2 boot (`nvdriver` repo
+   `reports/original-mmiotrace-b3-first/b3-bar0.txt:141159-141312`, 2026-12-20) shows the vendor
+   stream uses the **canonical** field map — the one `build_pmu_bl_desc` (`_nv000286rm`) in
+   `vbios_devinit.rs` already implements: `1` at `0x20`, code_dma u64 at `0x24`, `0x2c`..`0x38`
+   offsets/sizes, data_dma u64 at `0x40`, data size at `0x48`. Our values were all correct (the
+   12-word payload tail matches the vendor stream exactly, and our 128 IMEM words are
+   byte-identical to the vendor's), but E3's shift placed every field **one word late**, and the
+   vendor carries a host u64 at `0x08` that we push as zero. The earlier "+4 experiment … clean
+   negative / descriptor ruled out" conclusion (2026-12-20 23:26, `.ko` `8f6d0657…`) is
+   **withdrawn**: it verified the descriptor against the REA-derived struct, not against what the
+   original driver actually pushes, and could not see the phase error. The read-back-vs-push
+   discriminator still stands as a fact (the transport probe, diagnostic `.ko` `264c393b…`, reads
+   DMEM back matching the pushed buffer word-for-word — no push misalignment), but it says nothing
+   about which layout the loader parses. **E4 (commit `b89b460b`, `.ko` `03ab7e5b…`, run 2026-12-20
+   21:29 UTC) moved the fields to the canonical offsets and still timed out** (3,789,069 polls,
+   `41430001 = ffff0004`, `EIO`) — the pushed descriptor then matched the vendor stream word-for-word
+   on every initialised field. The one remaining difference, the u64 at words 2..3, is **not a real
+   field**: `acr_load.rs:648` records that the original builds the descriptor on its stack and never
+   stores bytes 4..15, so the vendor's `0x482c0008 / 0xffff8c8f` there is stack garbage and our zero
+   is equivalent. **The DMEM descriptor is therefore conclusively ruled out as the stage-8 cause** —
+   by direct comparison against the working stream, not by the earlier struct-based argument. The
+   cause lies in what the descriptor points at (the ACR image at GPU addresses `code_dma = 0x1000`,
+   `data_dma = 0x3f00`, reached through the falcon address-space / instance-block mapping) or in the
+   start environment. Full measurement and the remaining candidates:
+   [reports/acr-mmiotrace-20261220.md](../../reports/acr-mmiotrace-20261220.md).
 2. Does our driver issue the command sequence and the image stream in the traced order? Partially
    answered; the ordered diff is still open. The write-order log of the `0x87000–0x87fff` window
    (diagnostic `.ko` `e8efce54…`, 2026-12-20 17:36 UTC) confirms the poll behaviour (**3,805,708**

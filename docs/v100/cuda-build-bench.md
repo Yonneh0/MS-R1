@@ -183,6 +183,57 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 - Model load time: measured separately (see §6) — on Gen3 x4 (~3.4 GB/s effective) a 688 MB model is
   ~0.2 s; becomes material with 2B+ models or partial offload.
 
+## 4.5 PCIe bandwidth-efficiency campaign (lead task, operator-relaxed priority)
+
+**Frame (lead, 2026-12-20):** the link can never exceed Gen3 ×4 — 8 GT/s × 4 × 128/130 ≈
+**3.938 GB/s raw**. The whole available win is *efficiency* (protocol/config loss), measured
+as % of that ceiling — never against other machines' x16 numbers. FACTS budgets ~3.4 GB/s
+effective; target band ~3.8. (Driver context: R580 remains the ceiling for sm_70 — no newer
+driver exists; the open-module SEC2 reference is Lane A's ACR business, not ours.)
+
+**Current state — read-only dump, 2026-12-20 (both ends, `lspci`/`setpci` config-space reads):**
+
+| item | endpoint `c1:00.0` (GV100) | root port `c0:00.0` | meaning |
+|---|---|---|---|
+| DevCap MaxPayload | **256 B** | 512 B | path ceiling = 256 B (min of path) |
+| DevCtl MPS | **enc 1 = 256 B** (DevCtl 0x293f bits 7:5) | enc 1 = 256 B (0x393f) | **already at the legal max — the "128 B default waste" hypothesis does NOT apply to this card; 512 B is illegal (DevCap-bounded)** |
+| DevCtl MRRS | **enc 4 = 2048 B** (bits 11:9) | enc 4 = 2048 B | already generous |
+| DevCtl RO (bit 4) | **set** | **set** | relaxed ordering already enabled in config space — the driver-param arms (0/1/2) test against this known state |
+| ASPM | LnkCap "ASPM not supported" (endpoint); LnkCtl ASPM Disabled | LnkCap L0s/L1; cmdline `pcie_aspm=off` | **verified off, not assumed** |
+| LnkSta | 8 GT/s × 4 "(downgraded)" (x16 cap — splitter, expected) | 8 GT/s × 4 | stable baseline |
+
+MPS/MRRS field masks cross-validated against the lspci decode of the live values before any
+write logic was trusted (enc 1 ↔ 256 B ↔ DevCap max; enc 4 ↔ 2048 B).
+
+**Harness (built, compiled, held for all-clear):**
+- `/root/b60/pcie_sweep` (sm_70): per-direction DMA sweep, sizes 1→512 MiB doubling (the size
+  curve separates latency-bound small transfers from protocol/ceiling large ones), H2D/D2H/D2D,
+  pinned default + `--pageable` comparison arm, `--streams N` for outstanding-depth concurrency,
+  reports GB/s **and % of the 3.938 ceiling** per size; auto iters (~≥50 ms of work per point).
+- `/root/b60/pcie-tunables.sh` modes: `dump` (read-only), `baseline`, `verify`,
+  `mps128-control` (NEGATIVE control: both ends → 128 B, sweep, restore — quantifies the
+  payload-size effect even though we're already at max), `streams` (2/4-stream arms), `full`.
+  Every arm: `dump_state` → AER+LnkSta pre → sweep → AER+LnkSta post → **gate-fail on any
+  change** (AER counter movement or link retrain voids the arm, per lead item 5). State-changing
+  arms log the exact `setpci` command (read-modify-write, both ends together, restore-after).
+  Preflight refuses to run without a working GPU.
+- **RO arm (lead item 3):** `enable_pcie_relaxed_ordering=0/1/2` is a module parameter →
+  requires a module reload = **Lane A's operation**, not mine (hard rule: no module loads).
+  The script logs the arm spec; Lane A applies the reload; I sweep before/after. Note config
+  space already shows RO enabled on both ends — arm `=0` is the real delta; `=1/2` may be
+  no-ops vs current state unless the parameter changes more than the DevCtl bit.
+- **Never:** lane-width, equalization, forced-speed experiments (dock fragility, lead rule).
+- Item 6 (patterns: batch sizes, concurrency, readahead) = the `streams` arms + whatever the
+  baseline curve says is latency-bound; application-side levers measured only after the
+  config arms are exhausted.
+
+**Expected outcome shaping:** with MPS already at max and MRRS generous, the realistic wins
+are (a) RO ordering (if the parameter delta matters on this Arm root port — lead: "frequently
+the single largest read-throughput win"), (b) outstanding-depth/concurrency patterns, (c)
+small-transfer latency shaping. If the baseline already sits at ~85-90% of 3.938 at large
+sizes, the honest finding is "the link is at its protocol ceiling; remaining loss is TLP
+overhead, not configuration."
+
 ## 5. Results
 
 ### 5.1 CPU control (MiniCPM5-1B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T101103Z-v100-cpu-ctrl2`, status=valid

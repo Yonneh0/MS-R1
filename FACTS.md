@@ -228,6 +228,37 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
     candidate for that symptom, and if it has cleared, a months-old loose end closes for free.
   - **Standing rule:** every GPU number from this board carries a cooling-confidence line and a
     temperature trace.
+- **Stage-8 root cause: thermal is DEAD. The SEC2 falcon "never starts."** Four identical
+  reproductions: module defaults; the `#160` pair; a cold-booted card with cooling restored; and an
+  instrumented retry after ~65 min idle with the fan running. Same signature and same stuck refcount
+  every time. **Diff against upstream's own working-GV100 trace**
+  (`reports/hardware-first-open-b3-20261120T074603Z.json`, device `0000:b3:00.0`): identical up to
+  `41430024/41430025`, then divergence at **`41430030`: working `0x00000000` vs ours `0x00000065`**
+  after the 4 s poll; our trace alone emits `41430033 = 0x00000007` and `41430034 = 0x1fec9ff1`;
+  terminal `41430001` `ffff0004` vs `00080000`. The poll waits for SEC2-falcon completion
+  (`IRQSTAT` bit 3 **and** `REG_DC == 5`) and that condition never becomes true → **"never
+  started" class (clock / reset / power / host-side delivery / bootstrap gating), NOT image-content
+  rejection**, because a running falcon that rejects an image reports an error status instead of
+  producing a pure wait timeout. **Independent defect:** the unload path special-cases `0x65`
+  (`acr_unload.rs:696-706`) while the load path returns it as terminal EIO.
+- **No path to NVML without stage 8.** `bringup=7 runtime_engines=1 compat_chardev_major=1`:
+  engines arm, stock major-195 nodes register, direct-node open is the documented clean errno 95,
+  but the session node also returns errno 95 and `nvidia-smi -L` reports **"No devices found"** —
+  the runtime refuses a session on partial bring-up. Combined with there being **no ACR-off / skip
+  parameter among all 92 module params**, no configuration reaches NVML on this card today. Lane B
+  is blocked until stage 8 completes.
+- **Ghost `rmmod` closed as benign; the Mali hazard is now doubly dead.** The `rmmod` was
+  non-interactive (in neither root's nor yonneh's history) and consistent with operator test
+  cleanup; removing `nvidia-nvlink` harms nothing. On the board-risk class: `mali_kbase.ko` is
+  **absent from the entire filesystem** (operator deleted it — yonneh history lines 264-270), so
+  `check_gpu_driver.sh`'s `find … -name mali_kbase.ko` returns empty and the script exits 1 —
+  **no uncovered load path exists**, blacklist + `install … /bin/false` still intact, and nothing
+  schedules it (no unit, cron, or init.d reference). Only residual risk: a deliberate `dpkg`
+  reinstall could restore the `.ko` (modprobe.d blocks `modprobe`, not a postinst).
+- **M.2 baseline healthy under the current config:** Kingston NVMe present at `91:00.0` /
+  `/dev/nvme0` with the V100 installed and idle and the fan connected — the "M.2 disappears with
+  the V100 present" symptom does **not** reproduce at idle. The decisive recheck is **under GPU
+  load**, which we cannot do until stage 8 passes.
 - Card: **Tesla PG500-216 = 32 GB SXM2 HBM2 on a third-party PCIe adapter dock**, in the
   OCuLink slot (PRC0). Identity corrected twice mid-campaign (16 GB? → **32 GB, operator
   capacity correction CONFIRMED by PCI ID + BAR1 size**, commit ce7d7df/f2c403e).
@@ -366,3 +397,20 @@ decorative), no vendor BIOS updates coming. The two **board-safety** items: kbas
   (37.5 GB vendor sdcard extraction + two tiny scratch dirs; RESTORE-NOTES.txt inside).
 - ~47 GB of re-downloadable corpora and build trees deleted after proving every commit tip
   lives on the fork/tags and every fact these docs cite is preserved here or in `docs/`.
+- **V100 thermal throttle is HARD — operator-observed, and it dominates every other effect in the
+  bench.** Normal operating clock is **1380 MHz**; the card **throttles hard at 84 °C, down to
+  ~150 MHz (~9× collapse)**, and **any reported temperature above 80 °C means it is already
+  throttling**. Consequences for measurement, in priority order: (1) point sampling at
+  start/middle/end is **insufficient** — an excursion over 84 °C that recovers prints as a clean
+  row; every arm needs a ~1 Hz continuous sampler logging `clocks.sm / temperature.gpu /
+  power.draw / clocks_event_reasons.active`, reported as **min/max/mean SM clock + max temp per
+  row**, with any row whose min clock is far below its mean labelled throttled regardless of its
+  t/s; (2) this ceiling dwarfs link width, clock derate and ECC, so it is interpretation rule R0
+  ahead of `cuda-build-bench.md` §5.2; (3) establish *which* mechanism enforces it
+  (`Sw Thermal Scaling` vs `HW Thermal Slowdown`) and the settling clock — that decides whether a
+  cooling fix on this dock is even reachable.
+- **GPU temperature is readable with no driver at all** — "no driver ⇒ no temperature" is false.
+  The GV100 path (nouveau `gp100_temp_get`, which also covers Volta) reads **BAR0 + `0x020460`**:
+  bit `0x20000000` = valid, bit `0x40000000` = shadowed, **temp °C = `(raw & 0x0001fff8) >> 8`**.
+  Same ioremap harness as the `bootid` module that captured `PMC_BOOT_0`. Worth one read at the
+  moment of a stage-8 attempt so "the card was cold" is a measurement, not an inference.

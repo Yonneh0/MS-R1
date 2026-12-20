@@ -7,11 +7,13 @@ flash-related ones carry evidence classes — see `firmware/FLASH-HISTORY.md` §
 poisoned-claims register. Diaries themselves preserved under `evidence/diaries/` (read them
 with the corrections applied).
 
-**Last-contact board state (2026-12-19 ~14:1x EST = Dec 20 CST):** Q3 BIOS
-(`2026Q3-w20261116`) + `mali_kbase` blacklisted → **Tesla V100 enumerated at `c1:00.0`**,
-BAR1 (32 GiB) pending the 64 G window setup change; memory at **5500 MT/s** (6400 OC
-side-erased by an `-f` event; re-apply pending operator go); systems currently unreachable —
-no probing until the operator is at the bench.
+**Last-contact board state (2026-12-20 ~04:3x EST):** Q3 BIOS
+(`2026Q3-w20261116`) + `mali_kbase` neutralized (§6) → **Tesla V100 enumerated at `c1:00.0`** with the
+setup "PCIe 64-bit Window" = 64 G **applied and measured** (window `0x18_0000_0000–0x27_FFFF_FFFF` =
+64 GiB on `CIXH2020:00`; **BAR1 placed at 32 GiB**). Read live:
+`sudo lspci -vvv -s c1:00.0 | grep -E 'Region|LnkSta'`. Memory at **5500 MT/s** (6400 OC side-erased
+by an `-f` event; re-apply pending operator go). Board reachable (Wi-Fi `192.168.1.209`); the PRC0
+complex is only present while the dock link trains — absent link ⇒ no `c*` devices at all.
 
 ---
 
@@ -188,11 +190,19 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   link (fixes the two allocator blockers: 16G BAR resize + legacy I/O) + `mali_kbase`
   blacklist kills the crash loop → `c1:00.0 GV100GL [Tesla PG500-216]` enumerated exactly
   where predicted (PRC0 buses C0-FF).** Two predicted mechanisms confirmed on hardware.
-- **Pending next step (staged, `docs/v100/q3-playbook.md` §2.4/§5):** setup "PCIe 64-bit
-  Window" = 64 G (BAR1 32 GiB won't fit the 16 G default; no ReBAR on GV100 so Auto can't
-  key off) → reboot → `sudo lspci -vv -s c1:00.0` (expect 32 G assignment + LnkSta) → then
-  driver install per `docs/v100/driver-plan.md` (580.x proprietary; Volta is NOT in the open
-  kernel modules; ARM64 driver build chain documented, commit 514e79b).
+- **Window step DONE (was the staged next step):** setup "PCIe 64-bit Window" = **64 G**
+  (32 GiB BAR1 cannot fit the 16 G default; no ReBAR on GV100 so Auto can't key off) →
+  **measured**: PRC0 window `0x18_0000_0000–0x27_FFFF_FFFF` (64 GiB, `/proc/iomem`
+  `CIXH2020:00`) and `Region 1: Memory at 1800000000 (64-bit, prefetchable) [size=32G]`
+  (`lspci -vvv -s c1:00.0`). Regions print `[disabled]` because **no driver is bound** (memory
+  decode off) — that is NOT an allocation failure; the earlier read of "regions [disabled] ⇒
+  window too small" was a misread, do not repeat it. `docs/v100/q3-playbook.md` §2.4/§5 is the
+  procedure; §5's window item is checked.
+- **Next step now = the driver:** `docs/v100/driver-plan.md` (580.x proprietary; Volta is NOT in
+  the open kernel modules; ARM64 driver build chain documented, commit 514e79b). Measured link is
+  **Gen3 8 GT/s × 4** (endpoint `LnkSta` x4 "downgraded" vs its x16 `LnkCap`; root port `c0:00.0`
+  `LnkCap` itself is x4 @ 16 GT/s) — NOT the x8 the playbook success-criteria assumed: re-check the
+  strap/dock wiring before judging ≥3.5 GB/s sustained.
 - Volta capability for llama.cpp (`docs/v100/volta-capability.md`): sm_70 supported in CUDA
   backend (CUDA 12.x toolkit); FA has Volta branches (untuned); FP16-TC ~125 TF but **no
   int8-TC** (DP4A present ⇒ Q4/Q8 fine), no BF16 ⇒ full offload of Q4/Q8 is the play (~60–120

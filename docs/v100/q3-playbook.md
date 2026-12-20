@@ -124,8 +124,8 @@ Note: the **"Platform Configuration"** menu (which contains "SOC Watchdog Timer"
 
 ### 2.7 Checklist — setup state to leave the board in
 
-- [ ] Soc Configuration → PCIE Configuration → **PCIe 64-bit Window**: Auto (8 GiB BAR) / **32G** (16 GiB BAR1) / 64G (32 GiB BAR1) — per §2.4 table.
-- [ ] PCI Express X8(Port0): **Enabled**; Bandwidth **X8**; Max Speed Gen3 or Gen4 (leave default Gen4 acceptable).
+- [x] Soc Configuration → PCIE Configuration → **PCIe 64-bit Window**: Auto (8 GiB BAR) / **32G** (16 GiB BAR1) / 64G (32 GiB BAR1) — per §2.4 table. **SET = 64 G (measured 2026-12-20: PRC0 window `0x18_0000_0000–0x27_FFFF_FFFF` = 64 GiB, `/proc/iomem` `CIXH2020:00`; card `Region 1 … [size=32G]`).**
+- [ ] PCI Express X8(Port0): **Enabled**; Bandwidth **X8**; Max Speed Gen3 or Gen4 (leave default Gen4 acceptable). ⚠ **Measured 2026-12-20 the port is x4, not x8**: `c0:00.0 LnkCap: Speed 16GT/s, Width x4`, `LnkSta: 8GT/s x4`; endpoint `c1:00.0 LnkSta: Speed 8GT/s, Width x4 (downgraded)` vs its x16 `LnkCap`. Re-check this item + the dock/strap wiring before judging the ≥3.5 GB/s bar (Gen3 x4 ≈ 3.9 GB/s raw).
 - [ ] Port0 **ASPM Max Support = Disable**; **ASPM = Disable**.
 - [ ] Soc Configuration → **SMMU Enable = Disabled** (first-test posture; re-enable only with a firmware-matched kernel, §3.4).
 - [ ] LinkUp Timeout 300 (raise to 1000 only on retry, §2.5).
@@ -302,7 +302,7 @@ Expected values, computed from the topology notes: RC is Gen4-capable (`max-link
 | 7 | Acceptance bar | sustained transfer test (e.g. model stream, `ENABLE-OPTIONS.md:80`) | ≥3.5 GB/s (Gen3 x4 floor); ~2.6 s for 20.5 GB at x8 | | |
 | 8 | AER clean | `dmesg \| grep -i aer` over 30-min soak + load | zero correctable/uncorrectable storms (`boot-survival-kit.md:95`) | | |
 | 9 | SMMU state | `dmesg \| grep -i smmu`; setup toggle state | no C_BAD_STREAMID/stage-1 faults; or SMMU disabled by design (§3.4) | | |
-| 10 | BAR1 mapped | `lspci -vvv` Region 1 size + address | full VRAM size, inside the §2.4 window (0x18_0000_0000 base) | | |
+| 10 | BAR1 mapped | `lspci -vvv` Region 1 size + address | full VRAM size, inside the §2.4 window (0x18_0000_0000 base) | ✅ `Region 1: Memory at 1800000000 (64-bit, prefetchable) [disabled] [size=32G]` (2026-12-20) — `[disabled]` is decode-off with no driver bound, **not** an allocation failure | ✅ |
 | 11 | Driver | `nvidia-smi` | full VRAM visible, ECC state noted (`VOLTA-CAPABILITY.md:67-68`) | | |
 | 12 | No regressions | card-out boot still clean; display/NPU OK after SMMU toggle | yes | | |
 

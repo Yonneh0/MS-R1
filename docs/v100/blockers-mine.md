@@ -427,7 +427,7 @@ that test — consistent with the hang being **0429-specific or state-dependent*
 sequencing state at test time), which *strengthens* the Class 3+5 ranking (a state-dependent hang
 is exactly what power/PERST marginality produces); (b) enumeration at c1:00.0 inside the predicted
 PRC0 bus range proves the x8 link **can** train with this card+dock — the training path is not
-universally broken; (c) "BAR1 32GiB pending 64G window menu" confirms Class 2 as the **next wall**
+universally broken; (c) "BAR1 32GiB pending 64G window menu" — **since executed: window 64 G applied, BAR1 measured 32 GiB @ 0x1800000000 (2026-12-20, FACTS §8)** — confirmed Class 2 as the **next wall**
 (32 GiB BAR1 unplaceable in stock 16 GiB; 64G manual window required); (d) the blacklist implies
 the Q3 boot needed kernel-module mitigation (kbase family) — the two-variable flash risk stands
 (`FLASH-EVENT-2026-12-19.md`).

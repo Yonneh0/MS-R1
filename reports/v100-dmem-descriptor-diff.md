@@ -203,3 +203,32 @@ window, `41430023 = 0`, `CPUCTL` 0 throughout, notes identical. That outcome is
 a strong closure, not a failure to interpret: everything else is held constant,
 so a byte-identical repeat eliminates the descriptor layout as the cause and
 leaves only what the read-backs of the DMEM/IMEM windows show.
+
+## 8. Run history and the contamination window
+
+**Run 1 (2026-12-20 23:26 board time) — invalid as an E3 test.** The run's own
+written-word notes (`1AB0..1AC4`) show the descriptor went out **half-shifted**:
+`ctxDma=1` at `0x24` and `address` at `0x28` (new layout), but the middle fields
+at pre-shift offsets (`w12=0x100`=layout[1]@`0x30`, `w14=0x2e00`=layout[6]@`0x38`)
+and `w16=0x3f00` at `0x40` — the `dataDmaBase` patch wrote at `0x40..0x48`
+(old), which the current source never does (it writes `0x44..0x4c`). The pushed
+descriptor therefore matched neither source tree; the run tested a half-shifted
+descriptor, not E3. Its register values remain valid data: `41430030=0x65`,
+`41430023=0`, `REG_DC` frozen at `0x00a6003f` ×10, `CPUCTL` 0 throughout.
+
+**Contamination window (disclosed by the other agent, 2026-12-20).** 23:21–23:26
+board time: heavy external I/O on the same board — a 4.46 GB LAN download
+(23:21–23:24) and a 34.5 GiB image decode (23:24–23:26, multi-threaded CPU +
+~34 GB disk writes), overlapping run 1. **Absolute timings from run 1 are
+suspect** (the ~4.27 s ACR wait, millisecond sequencing, any "progressed
+further" judgement). Register values (PMC reads) are unaffected. Run 1 is not
+relied on for timing; see also the bring-up doc's open-item note.
+
+**Build-reproduction note.** A forced rebuild from the current tree reproduces
+the same `.ko` (md5 `8f6d0657…`) and Rust blob (md5 `78cb6c1e…`) byte-for-byte —
+deterministic, but inconsistent with the current source's offsets (the blob
+writes the patch at `0x40`, the source says `0x44`). Unresolved; to be settled
+by instruction-level disassembly of the blob before the next run.
+
+**Run 2 (pending).** Clean rebuild + disassembly-verify the descriptor writer
+carries the `+4` offsets, then one run in a window with no other board activity.

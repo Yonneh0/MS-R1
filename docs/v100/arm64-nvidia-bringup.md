@@ -126,7 +126,10 @@ Open items, in priority order:
    Next: a read-back alignment control in the next hardware run (pin the DMEM indexed-read path
    with known words before trusting any read-back), then a one-variable experiment — shift the
    builder's field offsets +4, keep 84 B total, re-run. `[INFERRED]` from `[MEASURED]`/`[TRACED]`
-   values.
+   values. The first E3 attempt (2026-12-20 23:26 board time) was invalid — the descriptor that
+   went out was half-shifted (new `ctxDma`/`address`, pre-shift middle fields and patch offset;
+   artifact §8) and its window overlapped unrelated heavy I/O; the re-run is pending
+   instruction-level build verification.
 2. Does our driver issue the command sequence and the image stream in the traced order? (Answered
    by a write-order log of the `0x87000–0x87fff` window diffed against the list above, not by
    inspection of values alone. The beats themselves are answered — see §3.)

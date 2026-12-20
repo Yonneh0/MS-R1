@@ -249,3 +249,85 @@ Facts established for the build (reported to lead; awaiting go on Rust install):
   during model load, stale-BAR-rebind quirk (rmmod+modprobe clears), power.draw N/A,
   300 W self-enforced, PMU/VOLT paths = DO NOT TOUCH without explicit approval
   (dellgpu GHES incident history).
+
+### 3.9 nvdriver build — inputs, toolchain, DMA preflight (2026-12-20 ~18:45 board time)
+
+**Build input = named commit, per lead:**
+- Clone: `github.com/nvdriver/nvdriver` → `/root/nvdriver/checkout` (the lead-suggested
+  path `/root/nvdriver/src` collides with the mystery tree's own `src/` Rust dir —
+  deviation noted). Mystery tree kept as reference only.
+- HEAD: `e4159100d7148f62c53b6d48fc6e8174446b7f57` (master).
+- Delta from field-report revision `cbaa0fe` ("gsp: proactive multi-gen
+  Turing-Blackwell parity (Wave 7C)"): **1891 commits**. master chosen for the ARM64
+  non-coherent DMA work; the two trees are NOT blended.
+
+**Toolchain (build prerequisite record):**
+- rustup at `/root/nvdriver/.rustup` + `/root/nvdriver/.cargo` (zero system footprint).
+- Default toolchain rustc reports `1.100.1 (20ddd0171 2026-11-25)`; repo pins
+  `rust-toolchain.toml` channel `1.100.0` (installed:
+  `1.100.0-aarch64-unknown-linux-gnu`).
+- Targets installed: `aarch64-unknown-none` (the kernel target),
+  `x86_64-unknown-none`, `aarch64-unknown-linux-gnu`.
+- Build flags per utils.mk (ARM64 branch): `--edition=2024 --crate-type=lib
+  --target=aarch64-unknown-none --emit=obj -C opt-level=2 -C panic=abort
+  -C relocation-model=static -C code-model=small -C target-feature=-neon
+  -C force-frame-pointers=yes -C overflow-checks=yes -C debuginfo=1`;
+  `-Z branch-protection=pac-ret` auto-enabled (CONFIG_ARM64_PTR_AUTH_KERNEL=y),
+  BTI auto-skipped (CONFIG_ARM64_BTI_KERNEL unset); RUSTC_BOOTSTRAP=1.
+
+**DMA/SMMU preflight (before first load, per lead):**
+- GPU `0000:c1:00.0` sits in iommu group 1, **type DMA** (translated, NOT identity).
+- Two ARM SMMU-v3-class controllers: `smmu3.0x000000000b010000`,
+  `smmu3.0x000000000b1b0000`; ias/oas 40-bit; cmdline carries
+  `arm-smmu-v3.disable_bypass=0` (bypass permitted by CIX policy).
+- Board's SMMU actively serves display/NIC/WiFi/AIPU; the GPU group was created at
+  stock-module bind time (`nvidia ...: Adding to iommu group 1`, t=1701 s).
+- Read for the nvdriver story: its ARM64 path does explicit non-coherent DMA cache
+  sync (`dma_sync_single_for_cpu/device`) — designed exactly for translated,
+  non-snooping PCIe DMA like this board's. The stock RM's chipset-coherency check
+  (`rm_is_chipset_io_coherent`, §3.4) is the mirror image of the same hardware fact.
+
+**Kernel-rebuild reserve policy (operator/lead, 2026-12-20):** kernel upgrade is
+authorized but NOT needed today (nvdriver needs no CONFIG_RUST). Triggers: a named
+kernel symbol/config the vendor kernel genuinely lacks, or an SMMU/DMA posture
+requiring a config change. Non-negotiables if exercised: (1) Mali lockdown preserved
+exactly (blacklist + install mali_kbase /bin/false + deleted .ko + package hold +
+dpkg-divert; prove via System.map/lsmod that mali_kbase cannot bind — a kernel that
+loads it is a bricked bench visit); (2) rebuild on CIX vendor source, never a
+mainline bump (pci-sky1.c, phy-cix-pcie.c, CRU, pinctrl, SMMU quirks,
+cix-build-generic config; running config as baseline diff); (3) never remove the
+booting kernel — explicit GRUB fallback, verify before delete; (4) nvdriver DKMS is
+a trap here — manual insmod only until the operator asks for persistence.
+
+**Out-of-tree module prerequisite on this kernel (costs a day if undiscovered):**
+the vendor headers tree (`/lib/modules/6.6.10-cix-build-generic/build`) is missing
+`include/generated/autoconf.h` and ships **x86-64 host tools** (genksyms, modpost,
+fixdep). Working recipe (used for both the stock-580 and nvdriver builds):
+copy the tree to a scratch dir, transplant `autoconf.h` generated from the running
+config (`/proc/config.gz`), replace host tools with natively-built aarch64
+binaries from a full-source build of the SAME kernel (`/root/csrc` — but note its
+headers are NOT the running kernel's headers; §3.1), then build with
+`KERNEL_OUTPUT=<scratch tree>`. This applies to ANY out-of-tree module here, not
+just nvdriver.
+
+**Upstream parameter facts recorded (lead, 2026-12-20):**
+- `install.sh` traps (do not run): installs pinned `volta-forever` on GV100 for
+  CUDA 13 (our toolkit is CUDA 12.9 → `SKIP_VOLTA_FOREVER=1` if ever used) and
+  writes `/etc/modprobe.d/nvdriver.conf` + udev rules = boot persistence we deferred.
+  Manual equivalents if needed: `options nvidia_rs pci_target=* runtime_engines=1`,
+  `BIND_DEV_NODES=1` publishes device nodes.
+- `uvm_pma_window=0` is the default fail-closed on GV100/pre-GSP: if
+  `nvidia_rs_uvm_bridge` is ever loaded and UVM allocations fail, that flag is why.
+- `v100_hbm_ndiv=0` (stock 877.5 MHz) for ALL bring-up/bench: upstream issue #76
+  has a V100-PCIe-32GB hang/NaN report at 1107/1053 MHz while stock ran clean; our
+  card is a worse case (SXM2 module on third-party adapter, dock we cannot
+  power-cycle remotely). Any future unlock = operator-approved, single-step,
+  `v100_hbm_ndiv_map` scoped to our BDF, never global.
+- `v100_pmu_volt=1` default (VBIOS-driven auto V/F, leave it); `v100_p0_volt_uv`
+  NOT set; expect `v100_p0_gpc_ndiv=511` → P0 capped 1290 MHz with
+  `GV100 P0 GPC NDIV request capped` in dmesg — capture that line (it is the
+  driver's default open-loop cap, not dock slowness; stock's 1530 MHz is not the
+  baseline here).
+- Gates: `check_kernel_module.py` runs as part of `make modules` (must pass before
+  load). `tools/validate_all.sh` (36-step unit/oracle/QEMU suite) SKIPPED per lead
+  — not blocking bring-up.

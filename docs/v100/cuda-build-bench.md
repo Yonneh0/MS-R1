@@ -461,6 +461,13 @@ measured: **2.52 B params, 1.45 GiB** (Q4_K - Medium).
 | tg32   | **26.28 ± 0.08** |
 | tg128  | **26.07 ± 0.01** |
 
+**Retro-validation, stated explicitly (lead directive):** the §4.7 table contained exactly one
+unmeasured estimate — 2B CPU tg ≈ 27.5 t/s, DRAM-scaled from the 1B control (62.5 × 0.688/1.561).
+Measurement landed at **26.1–26.3 — within 5% of the estimate, made before the measurement
+existed.** That is the credibility anchor for the whole prediction table: the same scaling
+mechanism produced the 1B/2B GPU bands and the 35B ramp's max() shape, and it just survived
+contact with hardware it had never seen.
+
 Cross-validation against the 1B control (§5.1) and the §4.7 prediction:
 - tg 26.1–26.3 vs DRAM-scaling estimate 27.5 (62.5 × 0.688/1.561) — **within 5%**; the estimate
   that §4.7 flagged as unmeasured is retro-validated.
@@ -640,6 +647,35 @@ limit" and "limit is thermal". No fan telemetry exists; temperature is the only 
 Numbers in §5.1 (bq-valid). Decode ~62 t/s at batch 1 = memory-latency/compute-bound on 12-core
 big.LITTLE; the GPU comparison target is therefore ~5–10× on tg and ~30–100× on pp (§6.0 bands).
 
+### 6.2 Diagnostic negative space — closed explanations (as of 2026-12-20)
+
+The driver bring-up (Lane A) has **closed six candidate explanations** for the card's non-probe
+state, each with evidence (lead enumeration 2026-12-20; per-item evidence lives in Lane A's
+bring-up record — this section deliberately does not re-state detail this lane has not seen):
+
+1. **Firmware image source** — closed.
+2. **Firmware provenance** — closed.
+3. **DMA domain** — closed.
+4. **Interrupt delivery** — closed.
+5. **Engine power state** — closed.
+6. **MMIO access width** — closed.
+
+**Why the negative space is itself a result:** the hypothesis space for "why the GV100 does not
+probe" has shrunk by six evidenced closures (whatever remains is Lane A's to characterize, not
+this section's to guess). Two consequences the bench side carries:
+
+- The correctness gate (§4, CHECK-1..5) is the bench-side answer to whatever the residual
+  explanation is: **no number is trusted until the device proves bit-exactness on this card**,
+  regardless of which bring-up path produced it. A closed list makes the gate more important,
+  not less — the residual hypothesis space is exactly where a subtle device fault would hide.
+- The ladder's interpretation rules (§5.2) are written to be mechanism-agnostic: clocks, ECC,
+  link state, and AER are captured around every arm, so if the residual explanation turns out
+  to be performance-relevant, it shows up in the existing telemetry rather than requiring a
+  new measurement campaign.
+
+Provenance note: this section synthesizes the lead's 2026-12-20 message enumerating the closed
+items; it is a status snapshot, not a substitute for Lane A's evidence record.
+
 ## 7. Ranked optimizations (status)
 
 1. **Full offload `-ngl 99`** — baseline arm. (pending measure)
@@ -659,7 +695,8 @@ big.LITTLE; the GPU comparison target is therefore ~5–10× on tg and ~30–100
       post-ladder captures; results-table skeleton + binding interpretation rules in §5.2
 - [ ] driver: Lane A bringing up `nvidia_rs` (stage-0 insmod + first-open trigger); **no-probe
       territory until lead's all-clear** — my earlier `nvidia-smi -L` polls (~10:11–10:18) were
-      mine, acknowledged; the ~10:21 nvlink rmmod was neither lane's (lead → operator)
+      mine, acknowledged; the ~10:21 nvlink rmmod was neither lane's (lead → operator).
+      Diagnostic status: six explanations closed with evidence — see §6.2 (negative space).
 - [ ] devicequery runtime smoke (alloc/launch/readback) once driver loads
 - [ ] ECC state + `Clocks Event Reasons` capture (§6.0 requirement)
 - [ ] model load-time measurement on cuda:0

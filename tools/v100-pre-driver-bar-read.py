@@ -1,5 +1,31 @@
 #!/usr/bin/env python3
+# ============================================================================
+#  HAZARD — DO NOT RUN PRE-DRIVER. RETIRED 2026-12-20.
+#
+#  Running this against a cold, driver-less, UNPOWERED GPU REBOOTS THE HOST.
+#  Measured: on 2026-12-20 `python3 /root/nvdriver/pre_driver_bar_read.py`
+#  rebooted the box ~20 s in (uptime -s 00:25:58 board-local +08 at the time,
+#  = 2026-12-20 16:25:56 UTC after the RTC switch). No output file was written
+#  (the script dumps at the end), /sys/fs/pstore was empty, and
+#  `journalctl -b -1` showed only ordinary PCIe probe traffic — no fault record
+#  survived. The access does not return garbage and does not hang quietly; it
+#  faults the host.
+#
+#  Why: the 0x100cd4 indexed WPR window copied from the vendor trace (line 37715)
+#  sits INSIDE driver init, after power and clocks are up. On an unpowered card
+#  the BAR0 access faults. So "WPR state before any driver touches the card" is
+#  NOT observable through BAR0 on this platform — the precondition that makes the
+#  read safe is the same one that makes it not-pre-driver.
+#
+#  This file is retained ONLY as the record of that negative result. Do not run
+#  it pre-driver. If the WPR-establishment fact is still wanted, read at the
+#  earliest point of driver probe (power/clocks up, before ACR) — a weaker
+#  precondition — and do not quote that as the cold state.
+#  See docs/v100/arm64-nvidia-bringup.md (open item retired as unobservable).
+# ============================================================================
 """Pre-driver BAR read for the MS-R1 V100 (GV100) ACR bring-up, cold-boot item.
+
+RETIRED — see the HAZARD banner above; this must NOT be run pre-driver.
 
 Run AFTER a power-on and BEFORE any nvidia_rs insmod. This samples the GPU's
 pre-driver state straight off BAR0 so the first thing after boot is the sample,

@@ -129,19 +129,32 @@ Open items, in priority order:
    values. **The +4 experiment has now run (2026-12-20 23:26) and is a clean negative:** the
    pushed descriptor verified as the exact closed layout (written-word notes; artifact §8), yet
    the ACR still timed out (~4.3 s, module stuck refcnt 1) — the DMEM descriptor layout is ruled
-   out as the stage-8 cause. Remaining discriminator: whether the DMEM read-back's one-word shift
-   (read-back vs push offset, `1A9D..1AA6` controls) is a measurement artifact or a real
-   misalignment of the pushed fields. Build identity for that run: `.ko` md5 `8f6d0657…`,
+   out as the stage-8 cause. The read-back-vs-push discriminator is now **closed**: the transport
+   probe (diagnostic `.ko` `264c393b…`, 2026-12-20) reads DMEM back immediately after the push and
+   before the falcon starts (`1AD0..1AE4`), and it matches the pushed buffer (`1AB0..1AC4`)
+   word-for-word — `w16=0`, `w17=0x3f00`, `w19=0x1000` all land exactly as built — so there is **no
+   push misalignment** and the stage-8 timeout is not a DMEM-descriptor issue. (That run was a warm
+   boot after a host fault, not a cold boot.) Build identity for the +4 run: `.ko` md5 `8f6d0657…`,
    srcversion `EB9713E6…` (artifact §8).
 2. Does our driver issue the command sequence and the image stream in the traced order? (Answered
    by a write-order log of the `0x87000–0x87fff` window diffed against the list above, not by
    inspection of values alone. The beats themselves are answered — see §3.)
-3. Pre-driver ACR / WPR state. Whether SEC2's write-protected region is expected to be established
-   before the kernel driver loads, and by what. This platform exposes no Expansion ROM BAR, so the
-   POST-time VBIOS execution a normal x86 machine performs may not happen here at all — and on
-   Volta only the PMU can perform a full GPU reset, which is exactly the engine ACR gates.
-   `0x100cd4` (indexed WPR region, read by the production path via `acr_load::check_regions`) is
-   the register to sample on a genuine cold boot before any driver attempt.
+3. Pre-driver ACR / WPR state — **CLOSED, unobservable via BAR0 (2026-12-20).** The question was
+   whether SEC2's write-protected region is established before the kernel driver loads, and by what.
+   Sampling `0x100cd4` (indexed WPR region, `acr_wpr_region::INDEXED_REGISTER`, read by the production
+   path via `acr_load::check_regions`) on a genuine cold boot before any driver attempt **reboots the
+   host**. The 2026-12-20 attempt died ~20 s in (`uptime -s` 00:25:58 board-local +08 =
+   2026-12-20 16:25:56 UTC after the RTC switch); no output file was written, `/sys/fs/pstore` is
+   empty, and `journalctl -b -1` shows only ordinary PCIe probe traffic — no fault record survived.
+   The `0x100cd4` window is only safe once power and clocks are up: the vendor trace's burst sits at
+   line 37715, *inside* driver init. On an unpowered card the BAR0 access faults the host — the §5
+   "powered-down engine window → full reboot" trap. So "WPR state before any driver touches the card"
+   is **not observable through BAR0 on this platform**; the precondition that makes the read safe is
+   the same one that makes it not-pre-driver. If the fact is still wanted, the achievable equivalent
+   is a read at the earliest point of driver probe (power/clocks up, before ACR) — a weaker
+   precondition that answers "who established WPR" but must not be quoted as the cold state. The tool
+   is retained (header marked HAZARD) only as the record of this negative result; do not run it
+   pre-driver.
 4. **Firmware pack identity — tested and closed** (§3); two facts survive it and belong in the
    upstream report. Current `main` builds a *different* container (`681b0cee…`, 85 records, from
    the NVLink-era `ea605a10`) than the one their own level-8 pass used (`ff0f4eaa…`, 81 records,

@@ -72,3 +72,25 @@ lands in DMEM exactly as built (transport intact), which would point the
 stage-8 timeout away from the DMEM path and toward what the ACR waits on behind
 `504d0001`. A one-word shift or a missing tail would indicate a real push
 misalignment instead.
+
+## Result (2026-12-20) — transport intact, no push misalignment
+
+Run on the diagnostic `.ko` `264c393b…`, bring-up fired by opening
+`/dev/nvidia-rs-0000:c1:00.0`. **Boot class: warm boot after a host fault, not a
+cold boot** (see the pre-driver-read hazard note). Board clock is UTC from this
+run onward.
+
+- `1AD0..1AE4` (clean transport read-back) matches `1AB0..1AC4` (pushed buffer)
+  **word-for-word**: `w9=1`, `w10=0x1000`, `w13=0x100`, `w14=0x100`, `w15=0x2e00`,
+  `w16=0`, `w17=0x3f00`, `w19=0x1000`, `w20=0`. The descriptor lands in DMEM
+  exactly as built — **no shift, no missing tail, transport intact.**
+- The post-run read-back `1A88..1A9C` also still shows the descriptor (nine
+  leading zeros then the same pattern), i.e. the falcon did **not** substantially
+  clobber DMEM — consistent with the ACR timing out in a wait rather than
+  corrupting memory.
+- The ACR reproduced the E3 signature: `504d0001=ffff0003`, `41430034=1fec9ff1`.
+
+**Conclusion:** the stage-8 OBJACR/HS timeout is **not** a DMEM push
+misalignment. The remaining question is what the ACR waits on behind `504d0001`
+(option b), using the vendor's healthy trace as the dictionary for those PMU
+stage statuses.

@@ -402,5 +402,55 @@ Module.symvers — the binding is real, not incidental). On arm64 these appear
 as weak (`W`) symbols in kallsyms (arch alias form) — a stricter `T|t` grep
 misses them; the loose word-grep above is the correct probe. No libc, no
 shim-internal definitions involved. Lead verdict: correct behaviour, not a
-leak; GO recorded with this evidence. Upstream issue filed separately
-(arm64 cannot pass the gate as written).
+leak; GO recorded with this evidence. Upstream issue: drafted (no gh/auth on
+board) — handed to lead for filing; see §3.12.
+
+### 3.12 Staged bring-up ladder result (GPU_BRINGUP_GUIDE §5) — STOP at stage 8
+
+Each stage: `rmmod` + `insmod nvidia_rs.ko pci_target=0000:c1:00.0
+driver_version=580.178.04 bringup=N runtime_engines=0` + first-open trigger
+(15 s timeout; errno 95 EOPNOTSUPP accepted per guide; any other errno = STOP).
+
+| Stage | Result |
+|---|---|
+| 0 (software gate) | CLEAN — errno 95, zero new dmesg beyond probe lines |
+| 1 (MC enable) | CLEAN — note `4d430001 00000000` |
+| 2 (timer init) | CLEAN — notes `4d430001`, `544d0001` |
+| 3 (pre-stage reset) | CLEAN — `4d430004 1fecdff1` status readback recorded |
+| 4 (BAR2 setup) | CLEAN — `4232xxxx` series |
+| 5 (NVDEC HS Falcon) | CLEAN |
+| 6 (PFIFO load/unload) | CLEAN — `4649xxxx` series, `46490001 00060000` |
+| 7 (PGRAPH InitLocked/StateLoad/Unload) | CLEAN — `42320006 00000000` |
+| **8 (OBJACR Load/Unload SEC2/PMU)** | **FAIL — open errno 5 (EIO)** |
+| 9, runtime_engines=1 | not reached |
+
+Stage-8 failure sequence (dmesg verbatim preserved on board): `4143xxxx`
+register traces → **4.0 s poll stall** → register `0x41430030` reads
+**`0x00000065`** → more traces (`41430034 1fec9ff1`, `41430001 ffff0004`)
+→ EIO. No oops, no SMMU fault, no AER; PCI stable (Mem+ BusMaster-, 8GT/s x4).
+
+**Root cause (documented, not speculative):** this is the project's own
+**#160 "SXM2 0x65"** issue class. FIELD-REPORT-v100-sxm2.md:179: *"`nvlink=0`
+and `enable_resizable_bar=0` are from the #160 workaround set; on a single GPU
+without NVLink peers they are the conservative choice."* Their working config on
+the same card family (V100-SXM2-32GB) ran `nvlink=0 enable_resizable_bar=0`.
+My ladder runs used module DEFAULTS — modinfo confirms `enable_resizable_bar`
+defaults to **1** (BAR1 ReBAR resize at probe) and `nvlink` defaults to **1**
+(GV100 NVLink 2.0 MINION+AN0 discovery). Our card is a single SXM2 module on a
+third-party dock — NVLink unconnected, ReBAR resize is what #160 disables on
+SXM2. The 0x65-after-4 s stall fits the family.
+
+**Proposed retry (pending lead GO):** `rmmod` (refcnt was 1 after the failed
+open — if busy, STOP and report, never force) then
+`insmod ... bringup=8 runtime_engines=0 nvlink=0 enable_resizable_bar=0`
+(stock clocks otherwise: no v100_hbm_ndiv / v100_p0_gpc_ndiv / v100_p0_volt_uv).
+
+**BAR1-resizable answer (provisional):** with default `enable_resizable_bar=1`,
+BAR1 came up at 32G @ `0x1800000000` (ReBAR aperture) — yes, resizable by
+default; #160's SXM2 workaround disables it. Final confirmation via
+`nvidia-smi -q` once engines are up.
+
+**SMMU observation (boot-time, pre-existing):** `iommu
+smmu3.0x000000000b1b0000: IOMMU driver was not able to establish FW requested
+direct mapping` (t=2.6 s, second SMMU controller). GPU's iommu group (1, DMA
+type) created fine. Noted for the record.

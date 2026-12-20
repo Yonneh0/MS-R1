@@ -851,3 +851,54 @@ it gracefully; the load half treats it as terminal.
   present" symptom (fanless card dragging the dock 12V rail = possible
   brown-out, not slot failure). Re-test M.2 presence with V100 loaded and
   running once we have stable GPU.
+
+### 3.23 Trace diff — stage-8 failure vs healthy GV100 first-open (note-by-note)
+
+Ground truth: `checkout/reports/hardware-first-open-b3-20261120T074603Z.json`
+— a first-open on a WORKING GV100 system (`0000:b3:00.0`), stages marked
+"completed: load, then unload". Ours: `0000:c1:00.0`, stage 8 (`bringup=8`,
+OBJACR Load/Unload on SEC2/PMU), four reproductions (defaults; #160 pair;
+cold+cooled; instrumented idle retry) — identical every time.
+
+| note | ours (c1:00.0) | healthy (b3:00.0) | reading |
+|---|---|---|---|
+| 41430024 | `007fdf79` | `007fdf79` | identical — pre-divergence setup matches |
+| 41430025 | `007fdf78` | `007fdf78` | identical |
+| — | **[4.0 s poll stall]** | none | the wait |
+| 41430030 | `00000065` | `00000000` | **DIVERGENCE**: 0x65 = NV_ERR_TIMEOUT vs clean |
+| 41430010 | `08000000` | `080000c0` | ours lacks the c0 bits |
+| 41430011 | `08000001` | `080000c1` | same pattern |
+| 41430012 | `1ffffe02` | `07fde802` | ours zero-ish vs valid address |
+| 41430013 | `00000003` | `07fdf403` | ours zero-ish vs valid address |
+| 41430014 | `1ffffe04` | `1ffffe04` | identical |
+| 41430015 | `00000005` | `00000005` | identical |
+| 41430033 | `00000007` | **absent** | failure-path-only note |
+| 41430034 | `1fec9ff1` | **absent** | failure-path-only note |
+| 41430032 | `00000000` | `00000001` | tail status: ours 0, theirs 1 |
+| 4143000d | `00100402` | `00100502` | tail: nibble differs (4 vs 5) |
+| 41430001 | `ffff0004` | `00080000` | **terminal**: error marker vs success bit |
+| 41430072/73/76 | `00000007`/`0`/`0` | `00000007`/`0`/`0` | identical |
+
+Poll being waited on (`acr_load.rs:787-830`): SEC2-falcon completion —
+request path needs `IRQSTAT` (falcon+0x08) bit 3 set AND `REG_DC`
+(falcon+0xdc) state == 5; non-request path needs `REG_DC & 0x7000 == 0`;
+timeout `BIND_CHECK_LINE = 0x2a5`; timeout branch reads both status
+registers and returns the status as-is.
+
+**Classification: "never started", not "started and rejected."** The
+completion condition never becomes true; the pre-divergence notes are
+byte-identical to a working system, so the sequence itself is not
+mismatched. A falcon that had started and rejected the image would report
+an error status from a running engine; what we see is a pure wait timeout
+plus zero-ish state readbacks (0x10-0x13) and failure-path-only notes.
+Class: clock / reset / power / host-side delivery / bootstrap-entry
+gating. (Load/unload 0x65 asymmetry folded into issue B as an independent
+defect: unload special-cases 0x65 via `pmu_slot_508()`; load returns it
+terminal.)
+
+**Open item feeding Experiment 1 (lead, IOMMU passthrough):** the boot log
+carries `iommu smmu3.0x000000000b1b0000: IOMMU driver was not able to
+establish FW requested direct mapping` (t=2.6 s, second SMMU controller),
+and the GPU sits in iommu group 1, type **DMA** (translated). A fetch/
+doorbell delivery failure is exactly the shape "never started" produces —
+the passthrough retest targets this class.

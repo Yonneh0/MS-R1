@@ -187,3 +187,75 @@ Console is status/monitoring only: **pin 1920×1080**; no 2560/4K framebuffer me
 8. Record warm vs cold `chanel_eq_ok` pattern ⇒ policy candidate "Type-C console = connect-at-boot device".
 Fallback ladder: default=1 never changed → bad boot self-reverts next reboot; worst case EFI-shell manual boot line (R1.md Boot chain) → GRUB menu → recovery runbook.
 **Open Qs to operator:** BIOS HDMI-only regression timeline vs Dec17-18 recovery; known-good DP-alt-mode cable test.
+
+---
+
+## 9. Connector map — physical ports ↔ DRM connectors ↔ silicon (added 2026-12-20)
+
+**Bottom line: the HDMI socket is NOT on the `linlon_dp`/trilin stack.** That stack exposes only DP/eDP/Type-C connectors; HDMI rides the firmware/EFI-GOP path (`efi-framebuffer.0`, "iGPU HDMI"). So every `linlon_dp` experiment here — `enable_fb=1`, card3 modeset, GRUB entry 2 — targets the **Type-C/DP** device and does nothing for a monitor in the HDMI socket. Labels per standing rule 1: **[MEASURED]** = observed on board & recorded in repo evidence; **[SOURCE-INF]** = inference from the held DSDT/docs; **[UNSETTLED]** = the held sources cannot answer.
+
+### 9.1 What binds to what
+
+The held DSDT (`ref/acpi/dsdt.dsl`) contains these display devices — and **no HDMI device node** (grep `HDMI` across `ref/acpi/*.dsl`: zero hits):
+
+| ACPI device | instances (`_UID`) | role |
+|---|---|---|
+| `CIXH5010` | 5 (0–4; dsdt 9516/9898/10280/10670/11051) | the five KMS/DRM cards (`linlondp`) |
+| `CIXH502F` | 5 (0–4; dsdt 8476/8679/8882/9110/9313) | the five trilin DP-TX (DPTX) |
+| `CIXH2033` | 4 (0–3; dsdt 14529/15080/15565/15943) | the four usbdp (USB-C DP alt-mode) PHYs |
+| `CIXH5040`/`EDP0` | 1 (dsdt 11911) | eDP panel path |
+| `CIXH5000`/`GPU` | 1 (dsdt 12072) | Mali-G720 iGPU (compute via `mali_kbase`) |
+
+`CIXH5010:0N` pairs with `CIXH502F:0N` (same `_UID`) **[SOURCE-INF]**. Card map **[MEASURED, §4]**:
+
+| card | KMS + DPTX | connector | what |
+|---|---|---|---|
+| card0 | `CIXH5010:00`+`CIXH502F:00` | DP-1 | straight DP (disconnected) |
+| card1 | `CIXH5010:01`+`CIXH502F:01` | DP-2 | straight DP (disconnected) |
+| card2 | `CIXH5010:02`+`CIXH502F:02` | eDP-1 | internal eDP panel (`CIXH5040`) |
+| **card3** | `CIXH5010:03`+`CIXH502F:03` | **DP-3** | **Type-C DP alt-mode** (Prechen port) |
+| card4 | `CIXH5010:04`+`CIXH502F:04` | DP-4 | straight DP (disconnected) |
+
+### 9.2 Which DP TX is the Type-C one
+
+**`CIXH502F:03` (card3 / DP-3)** is the Type-C DP-alt-mode instance **[MEASURED §4,54]**. Type-C PHY side = `CIXH2033:00`, which the usbdp dmesg shows as `typec port(0)` (`evidence/usbdp/dmesg-now.txt`). The other four DPTX are not on a Type-C PHY (:00/:01/:04 straight DP, :02 eDP). **[UNSETTLED]** which of `CIXH2033:01–03` serve other USB-C ports, and the exact DPTX↔PHY index pairing beyond "card3 is Type-C" — no `_DEP`/resource link in the held DSDT to cite; needs driver source or schematic.
+
+### 9.3 The HDMI question — and what the sources cannot answer
+
+HDMI is **not** driven by `linlon_dp`. Three held-source facts: (1) the linlon stack's DRM connectors are DP-1…DP-4 + eDP-1 only, no HDMI (§4,40-42); (2) the held DSDT has no HDMI device node; (3) HDMI is attributed to the iGPU/firmware path — `FACTS.md:56` "iGPU HDMI only", the only fb is `efi-framebuffer.0`/EFI VGA (§4,43) with fbcon on it (§4,44), and the BIOS paints HDMI (§0,54). `mali-dp` is blacklisted/not loaded (§4,45), so no Linux DRM driver for an iGPU HDMI output is up either.
+
+**[UNSETTLED] which silicon physically drives the HDMI socket** (Mali iGPU display engine vs a controller not exposed in this DSDT) and the socket-to-connector wiring. The sources we hold **cannot** answer that; it needs the operator's eyes (which socket; does BIOS/POST paint it — the §6-R1 test), a board schematic, or CIX GPU/display vendor docs. **The actionable consequence is firm regardless: do not point `linlon_dp` experiments at an HDMI monitor.**
+
+### 9.4 Hotplug detect — source per link, and the real discriminator
+
+`init hpd high is N` is emitted by `trilin_dp_init_config` per `CIXH502F:0N`. Captured values **[MEASURED]**:
+
+| capture | :00 | :01 | :02 | :03 | :04 | monitor |
+|---|---|---|---|---|---|---|
+| `pstore-oops-dec18.txt:9-125` | – | 0 | 0 | 0 | 0 | none |
+| `usbdp/tl1_activity.txt:192-222` | 0 | 0 | 0 | 0 | 0 | none |
+| `usbdp/dmesg-now.txt:1049-1175` | 0 | 0 | 0 | 0 | 0 | none |
+| `pstore/dmesg-ramoops-dec20.txt:948-1102` | 0 | 0 | 0 | **1** | 0 | Prechen on Type-C |
+| `mali/task4-run3-dmesg-full:1029-1162` | 0 | 0 | 0 | **1** | 0 | Prechen on Type-C |
+
+**The discriminator is HPD-with-monitor-attached, not HPD-at-init.** "All five read 0" only happened on boots with no monitor attached at init — it is not evidence of a dead HPD path. With the Prechen monitor attached, `CIXH502F:03` rises to **1** while the other four stay 0.
+
+HPD source per link: card3/Type-C (`CIXH502F:03`) — from the Type-C DP-alt-mode path (usbdp PHY `CIXH2033:00` + DP sink detect), gated by the `usbdp_set_dpphy_status` latch the mux path writes (§7,120,133); with a healthy monitor this reads HIGH and the other four LOW is expected. card2/eDP — panel HPD **[SOURCE-INF]**. card0/1/4 DP-1/2/4 — dedicated DP HPD pin **[SOURCE-INF]**. **If `:03` stays 0 with a monitor attached**, HPD is not reaching the DPTX → the `usbdp_set_dpphy_status`/mux handoff (§7,133) is the suspect.
+
+### 9.5 The efifb state change — UNSETTLED, needs a boot
+
+Dec-19 showed `fb0 = EFI VGA` present (`evidence/video-audit/audit3.out:321-324`, symlink → `efi-framebuffer.0`). A later capture shows **no `/dev/fb*` at all** (`evidence/usbdp/live-state.txt:189-190`) while `efi-framebuffer` is still listed (`evidence/usbdp/live-modules.txt:195`). Yet efifb demonstrably *can* register on this board: the Dec-20 boots log `efifb: probing for efifb … fb0: EFI VGA frame buffer device … Console: switching to colour frame buffer device` (`evidence/pstore/dmesg-ramoops-dec20.txt:418-424`; `evidence/mali/task4-run3-dmesg-full:425-431`).
+
+What the held sources do **not** settle: why a boot would have the `efi-framebuffer` device present but no `/dev/fb*` node. Ruled out as explanations: the `BAR 1: assigned to efifb but device is disabled!` line (`known-issues.md:27`; `task4-run3:560`) is about the **V100's BAR1 (`c1:00.0`)**, not the display framebuffer — a red herring here. No captured live `/proc/cmdline` or GRUB.CFG is in the repo, so a `video=`/`nomodeset`/`splash` change can be neither confirmed nor excluded from sources; the kernel of record is unchanged (6.6.10-cix-build-generic, `known-issues.md:22`). **This needs a boot.** Decisive read (first minute of uptime): `dmesg | grep -iE 'efifb|framebuffer|fb0'` (does `efifb: probing` + `fb0: EFI VGA` appear?), `ls -l /dev/fb* /sys/class/graphics/fb*`, `cat /proc/fb`, and whether `/sys/devices/platform/efi-framebuffer.0` is bound. That separates: firmware not exposing the GOP fb / efifb not probing / fb registered but no device node. Note `known-issues.md:14`: a black console with Linux running normally is *expected* (dummy fbcon/EFI fb) and is not by itself a fault — "no video" and "no `/dev/fb*`" are different observations.
+
+### 9.6 Type-C PD / role-switch ↔ the usbdp latch — hypothesis (links two findings)
+
+`known-issues.md:13` + evidence: the two RT5453H PD controllers contend for one IRQ (`genirq: Flags mismatch` — `task4-run3:840-841`) so the second fails to register, and **both** ports log `USB role switch handle is error` + `No switch control for port` (`task4-run3:640-647`) — the PD chips have **no role-switch consumer**. Separately, §7 records the `usbdp_set_dpphy_status` latch as never written by the mux path (§7,120,133).
+
+**Hypothesis (not established):** the warm-plug EQ failure is a *software-wiring* problem, not signal integrity — the Type-C PD/alt-mode stack is non-functional (no role-switch consumer, IRQ contention), so the DP-alt-mode/mux path never puts the usbdp PHY into DP mode / never writes the dpphy-status latch, and the DPTX never gets a correctly-configured DP link.
+
+**Two measurements supporting it:** (1) role-switch dead + IRQ contention on both PD ports (`known-issues.md:13`; `task4-run3:640-647,840-841`); (2) the dpphy-status latch never written / DP-PHY handoff incomplete (§7,120,133).
+
+**Honest complication:** the captured failure shows HPD **Plugged** + `clock_recovery_ok[1]` + `chanel_eq_ok[0]` (§4,54) — HPD *is* seen and clock recovery succeeds, but **channel equalization** fails. So it is not literally "HPD never seen"; the wiring hypothesis would have to be that the PHY isn't switched into DP mode (lane/config), which surfaces as EQ failure rather than missing HPD. That keeps it a hypothesis, not a conclusion.
+
+**The one experiment that falsifies it:** cold-attach a known-good monitor at boot and read `chanel_eq_ok` + HPD. Cold attach goes through the firmware/boot-time path, not the Linux warm-plug role-switch/mux path. If cold-attach yields HPD=1 **and** `chanel_eq_ok=1` (link trains), the warm-plug software-wiring hypothesis holds. If cold-attach yields HPD=1 but `chanel_eq_ok=0` (EQ still fails), the hypothesis is **falsified** — the failure is channel/signal integrity or DP config, not the warm-plug wiring. (Matches the §8 cold-vs-warm discriminator and §6-R1.)

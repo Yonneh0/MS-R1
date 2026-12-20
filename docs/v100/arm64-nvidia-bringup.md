@@ -5,7 +5,7 @@ Every claim is `[MEASURED]` (run on this board), `[SOURCE]` (read in the driver 
 `[TRACED]` (from the stock V100 MMIO trace shipped in the driver repository). Artifact pointers are
 given instead of pasted output.
 
-Related: [driver-adapt.md](driver-adapt.md) (lane record) ·
+Related: [driver-adapt.md](driver-adapt.md) (board artifact index) ·
 [upstream-issue-stuck-refcount.md](upstream-issue-stuck-refcount.md) ·
 [upstream-issue-arm64-memcpy-gate.md](upstream-issue-arm64-memcpy-gate.md) ·
 [pcie-topology.md](pcie-topology.md) · [volta-capability.md](volta-capability.md)
@@ -38,7 +38,7 @@ on the SEC2 falcon). `[MEASURED]`
 | Note | Value | Meaning |
 |---|---|---|
 | `41430030` | `0x65` | `NV_ERR_TIMEOUT` on the ACR load |
-| `414300f0` | `0x1000`–`0x1008` | Elapsed ≈ 4.1 s (fork instrumentation) |
+| `414300f0` | `0x1000`–`0x10b3` | Elapsed ≈ 4.1–4.3 s (fork instrumentation; the probe run adds ~0.2 s of `REG_DC` sampling) |
 | `41430023` | `0x00000000` | SEC2 `CPUCTL`; the working board re-reads `0x10` ~17 ms after its start write, but `0x0` is also the register's normal value while the falcon runs — this `0` means "never re-halted", not "start write swallowed" (§4 item 1) |
 | `41430033/34` | `0x7` / `0x1fec9ff1` | Failure-only notes; `34` is `PMC_ENABLE` **after** the post-failure SEC2 stop |
 | `41430001` | `ffff0004` | Stage failed (terminal) |
@@ -75,17 +75,24 @@ failed bring-up: the next person should not spend a day on any of them.
 | Engine needs a full reset-and-reconfigure cycle, not one pulse | Closed | `slot_c8` patched to emit the traced three beats with the traced intervening config values (`0x87040`, `0x87084`, `0x87014`), confined to `0x87000–0x87fff`: byte-identical failure, same timeout, `CPUCTL` still 0. Verified compiled (`.ko` md5 `72785069…`) |
 | Falcon is never told to start | Closed | `acr_load.rs:1124-1127` writes `CPUCTL_STARTCPU` (=2) to `CPUCTL` or `CPUCTL_ALIAS` per `CPUCTL_ALIAS_EN`, ahead of the timing-out wait `[SOURCE]` |
 | Image reaches the engine by a different transport than the vendor's | Closed | Image path writes IMEMC/IMEMT/IMEMD at `0x87180/0x87188/0x87184` and descriptor DMEMC/DMEMD at `0x871c0/0x871c4` — the same falcon register interface the stock trace shows `[SOURCE]` `[TRACED]` |
+| IMEM placement / destination arithmetic wrong on this board | Closed | Probe measured this chip's HWCFG `0x20420100` (`& 0x1ff` = 256, not the trace chip's 310): computed dest `0xfe00`, boot vector `0xfd00`, tags `0xfd`/`0xfe` — all equal to the stock values; the image reads back intact at `0xfe00`; `IMEM[0]` and `IMEM[0xfd00]` are empty (no wrap fragmentation) `[MEASURED]` |
+| The loaded image differs from the vendor's (size or content) | Closed | 512 B payload (metadata word 3 = `0x200`; the 18,176 B record is a container, not the IMEM image); read-back words 0–7 byte-identical to the source words and to the stock stream; 128 IMEMD writes on both sides `[MEASURED]` `[TRACED]` |
 | Firmware pack content (this board runs a container no known-good run ever used) | Closed as a cause | The historically-validated container was regenerated — `tools/extract_gv100_firmware.py` at `4526e6a8`, input verified against `source_sha256 5269a23f…`, output byte-equal to `ff0f4eaa…` (81 records, 408,304 B) — and run as the single variable against the same `.ko`. **Byte-identical failure**: `41430030=0x65`, `41430023=0`, `1a2a…1a2f=0` (`1a2b=008e003f`), same terminal `41430034/41430001`, and no record-lookup error on the 4-record-smaller container. A container with a passing history on another host fails identically here `[MEASURED]` |
 | The start write never reaches the block, or the failure note samples a different offset than the write targets | Closed | The write point itself is instrumented (nvrs-diag `1A30..1A39`, `.ko` md5 `4979ab65…`): pre-write `CPUCTL` read `0x10` (halted; `CPUCTL_ALIAS_EN` clear, so the direct `0x87100` path), `0x2` written to `0x87100`, immediate read-back `0x0` — the same three-beat signature the stock trace shows at `b3-bar0.txt` lines 141315–141317 (`R 087100 0x10` / `W 087100 0x2` / `R 087100 0x0`), where `0x0` is the falcon's normal value **while running**. The note and the write target the same offset (`0x87100`; the alias window `0x87130` reads `0` and was never selected). The HALTED bit demonstrably transitions `0x10 → 0x0` across the write, and neighbouring writes in the same window read back intact (`0x87040` MAILBOX0 = `0xfe`, `0x87048` ITFEN = `5`). The start write lands `[MEASURED]` |
 
 ## 4. What is still open
 
 **The falcon is told to start, leaves halt, and never runs.** The engine is powered, the reset is
-acknowledged, the scrub completes, and the start write demonstrably lands (§3, last row). But the
-progress indicator the driver waits on never moves: `IRQSTAT` reads 0 throughout, the `REG_DC` state
-field reads 0 at timeout (at the first poll iteration it read 0 in earlier runs and 5 in the
-2026-12-20 run — a live status, not a fixed value), and `CPUCTL` reads `0x0` for the whole 4 s wait
-where the working board re-reads `0x10` ~17 ms after its start write. `[MEASURED]`
+acknowledged, the scrub completes, and the start write demonstrably lands (§3). The probe run
+(nvrs-diag `1A40..1AA9`, `.ko` md5 `3db45981…`) adds two facts: the IMEM placement is *identical*
+to the stock trace — dest `0xfe00`, boot vector `0xfd00`, tags `0xfd`/`0xfe`, 512 B payload whose
+first eight words read back byte-identical to both the source and the stock stream — and `REG_DC`
+is *frozen*, not drifting: `0x00a6003f` across ten samples ~20 ms apart over ~200 ms after the
+start write (pre-start `0x008ed03d`; state field 5→0, low 12 bits `0x03d→0x03f` then fixed).
+`IRQSTAT` reads 0 throughout and `CPUCTL` reads `0x0` for the whole 4 s wait, where the working
+board re-reads `0x10` ~17 ms after its start write. Placement, wrap, and image-content theories
+are closed (§3); the divergence is what the boot loader does with the descriptor it is handed.
+`[MEASURED]`
 
 Stock sequence for the same stage, from the trace, in order (`[TRACED]`,
 `reports/original-mmiotrace-b3-first/b3-bar0.txt`, segments 61–62):
@@ -96,58 +103,50 @@ Stock sequence for the same stage, from the trace, in order (`[TRACED]`,
    `0x87058`, `0x871c0`).
 3. A ~21-write command sequence through `0x871c4`.
 4. `0x87180`, `0x87188` setup.
-5. The image stream itself: **164 writes through `0x87184`**.
+5. The image stream itself: **128 writes through `0x87184`** — a 512 B image (92 nonzero words,
+   36 trailing zeros). `[TRACED]`
 6. `0x87040 = 0xfe`, `0x87104 = 0xfd00`, then **`0x87100 = 0x2`** (`CPUCTL` start).
 7. Segment 62: 5,923 reads of `0x87100` until the CPU halts.
 
 Open items, in priority order:
 
-1. **RESOLVED (2026-12-20): the start write lands — the falcon leaves halt and never runs.**
-   Instrumented at the write point itself (nvrs-diag `1A30..1A39`): pre-write `CPUCTL` = `0x10`
-   (halted; `CPUCTL_ALIAS_EN` clear, so the direct `0x87100` path, not the `0x87130` alias),
-   `0x2` written to `0x87100`, immediate read-backs of both offsets = `0x0`. That read-back is
-   **not** a swallowed write: the stock trace shows the identical `R 0x10 / W 0x2 / R 0x0`
-   triplet (`reports/original-mmiotrace-b3-first/b3-bar0.txt` lines 141315–141317), and `0x0` is
-   the falcon's normal value *while running* — the working board polls `0x87100` for ~17 ms, then
-   re-reads `0x10` when the ACR image completes (the trace then writes `0x87004 = 0` and moves
-   on). The note's offset and the write's offset are the same (`0x87100`), and the HALTED bit
-   transitions `0x10 → 0x0` across the write, so all three branches of the original question
-   collapse: the write reaches the block. `SLCG (0x87000)` reads `0x0`, but the stock trace never
-   touches `0x87000` at all (0 hits in 185,956 lines) — block default, not a divergence; #1803
-   stays downstream. What remains open is the divergence itself: on this board the started falcon
-   never re-halts (`CPUCTL` stays `0x0` for 4 s+, `REG_DC` never advances, `IRQSTAT` stays 0)
-   where the working board completes in ~17 ms. Not yet separated by a run: SEC2 clock after the
-   start latch, an internal held reset, a secure/non-secure state gate, or a CPU that starts and
-   spins on the fetch path (a spinning CPU is indistinguishable from a non-fetching one by
-   `CPUCTL` alone; a fetch-path failure with a good image would look identical, while the
-   pack-*content* hypothesis stays closed per §3). Full log: [driver-adapt.md](driver-adapt.md)
-   §3.33. `[MEASURED]` `[TRACED]`
-
-   With item 1 resolved, the remaining items are the live list: item 3 (transport — how the image
-   reaches the CPU's fetch path) is the leading structural suspect for "started but never runs",
-   item 2 (write-order diff) verifies the sequence around it, item 4 (pre-driver state) needs a
-   cold boot.
-2. Does our driver issue the command sequence and the image stream in the traced order? (Answered by
-   a write-order log of the `0x87000–0x87fff` window diffed against the list above, not by inspection
-   of values alone. The beats themselves are answered — see §3.)
-3. **Transport.** In the trace the image reaches the engine as a stream of writes through
-   `0x87184`. If a port writes the image into framebuffer memory instead, "we wrote the image and it
-   never ran" is not the same operation as the vendor's, and no register-value comparison would
-   reveal it.
-4. Pre-driver ACR / WPR state. Whether SEC2's write-protected region is expected to be established
+1. **DMEM descriptor layout — the leading suspect.** The 84 B descriptor pushed to DMEM before the
+   image (`0x871c0`/`0x871c4`) matches the public `RM_FLCN_BL_DMEM_DESC` (`rmflcnbl.h`) offsets
+   exactly, but the vendor's working stream only makes sense under a layout +4 bytes from `ctxDma`
+   on: five fields land on exactly our builder's intended values (`ctxDma=1`,
+   `nonSecureCodeSize=0x100`, `secureCodeOff=0x100`, `secureCodeSize=0x2e00`, `dataSize=0x1000`),
+   their addresses become plausible, and nothing is implausible; under the public layout the
+   vendor's values are nonsense (`codeDmaBase=0x0000100000000001`, `argc=4096`). If the boot
+   loader parses at the closed layout, our descriptor hands it every field one word early — a
+   nonsense code address, shifted sizes, an entry point pointing into `dataDmaBase`, `dataSize=0`
+   — and a loader that starts and then sits live-but-not-progressing is the observed signature.
+   Word-by-word diff, reserved-word analysis (the `stale` words are `reserved[1..3]`, the
+   original's values undefined — noise, not divergence), reappearance search, and oracle-test
+   provenance: [reports/v100-dmem-descriptor-diff.md](../../reports/v100-dmem-descriptor-diff.md).
+   Next: a read-back alignment control in the next hardware run (pin the DMEM indexed-read path
+   with known words before trusting any read-back), then a one-variable experiment — shift the
+   builder's field offsets +4, keep 84 B total, re-run. `[INFERRED]` from `[MEASURED]`/`[TRACED]`
+   values.
+2. Does our driver issue the command sequence and the image stream in the traced order? (Answered
+   by a write-order log of the `0x87000–0x87fff` window diffed against the list above, not by
+   inspection of values alone. The beats themselves are answered — see §3.)
+3. Pre-driver ACR / WPR state. Whether SEC2's write-protected region is expected to be established
    before the kernel driver loads, and by what. This platform exposes no Expansion ROM BAR, so the
    POST-time VBIOS execution a normal x86 machine performs may not happen here at all — and on
    Volta only the PMU can perform a full GPU reset, which is exactly the engine ACR gates.
-   `0x100cd4` (indexed WPR region, read by the production path via `acr_load::check_regions`) is the
-   register to sample on a genuine cold boot before any driver attempt.
-5. **Firmware pack identity — tested and closed** (§3); recorded here because two facts survive it
-   and belong in the upstream report rather than in our diagnosis. Current `main` builds a *different*
-   container (`681b0cee…`, 85 records, from the NVLink-era `ea605a10`) than the one their own level-8
-   pass used (`ff0f4eaa…`, 81 records, from `4526e6a8`), and the container is partly assembled by
-   their tooling — records are appended, so insertion shifts offsets. Anyone rebuilding the pack from
-   HEAD inherits that silently. All three artifacts are held on the board:
+   `0x100cd4` (indexed WPR region, read by the production path via `acr_load::check_regions`) is
+   the register to sample on a genuine cold boot before any driver attempt.
+4. **Firmware pack identity — tested and closed** (§3); two facts survive it and belong in the
+   upstream report. Current `main` builds a *different* container (`681b0cee…`, 85 records, from
+   the NVLink-era `ea605a10`) than the one their own level-8 pass used (`ff0f4eaa…`, 81 records,
+   from `4526e6a8`), and records are appended, so insertion shifts offsets — anyone rebuilding the
+   pack from HEAD inherits that silently. All three artifacts are held on the board:
    `/usr/lib/firmware/nvidia-rs/580.178.04/gv100.fw` (`681b0cee…`, in use), `/tmp/gv100_regen.fw`
-   (`ff0f4eaa…`), and `/root/gv100_pack_681b0cee.fw` as the restore source.
+   (`ff0f4eaa…`), and `/root/gv100_pack_681b0cee.fw` as the restore source. Open sub-fact (low
+   priority): the runtime image differs from the static pack decode from word 3 on, although the
+   signature patch location (tag-0x3b record = `0x3e20`) does not explain it — an additional
+   load-time transform is unattributed. The runtime image matches the vendor stream words 0–7
+   exactly, so this does not affect item 1.
 
 ## 5. Platform traps worth knowing before you start
 
@@ -168,7 +167,8 @@ Open items, in priority order:
 | Artifact | Location |
 |---|---|
 | Driver fork, branch `msr1-acr-optional` | board `/root/nvdriver/checkout` |
-| Instrumented modules (PMC gate, `slot_c8` read-back, `bind_wait` poll) | build logs and `.ko` under board `/root/nvdriver/` |
+| Instrumented builds — start-write probe (`.ko` md5 `4979ab65…`), placement/read-back probe (`.ko` md5 `3db45981…`); earlier PMC-gate / `slot_c8` / `bind_wait` builds under board `/root/nvdriver/` | build logs and `.ko` files |
+| Stage-8 DMEM descriptor word-by-word diff + probe-run data | this repo `reports/v100-dmem-descriptor-diff.md` |
 | Stock V100 MMIO trace and segment map | fork `reports/original-mmiotrace-b3-first/b3-bar0.txt`, `reports/original-trace-b3-segment-map.json` |
 | Known-good same-driver trace (x86_64, A1.0) | fork `reports/hardware-first-open-b3-20261120T074603Z.json` |
 | Firmware pack provenance report | fork `reports/gv100-firmware-pack.json` |

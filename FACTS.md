@@ -295,9 +295,9 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   never has been.** Older notes in this repo call it an SXM2 module on an adapter carrier — that was
   pre-PCI-ID guesswork, corrected wherever it still appears. Capacity corrected once
   mid-campaign (16 GB? → **32 GB**, CONFIRMED by PCI ID + BAR1 size, commit ce7d7df/f2c403e).
-- Months-long "pre-OS hang with card present" mystery: never definitively proven; blocker
-  classes mined & ranked in `docs/v100/blockers-mine.md` (OpROM-x86 REFUTED via source;
-  power-sequencing class-3; window class-2…). **Resolution 2026-12-19: Q3 firmware trains the
+- Months-long "pre-OS hang with card present" mystery: never definitively proven; the mined
+  blocker classes are retired — `docs/v100/blockers-mine.md` keeps only the dock/link facts that
+  survived. **Resolution 2026-12-19: Q3 firmware trains the
   link (fixes the two allocator blockers: 16G BAR resize + legacy I/O) + `mali_kbase`
   blacklist kills the crash loop → `c1:00.0 GV100GL [Tesla PG500-216]` enumerated exactly
   where predicted (PRC0 buses C0-FF).** Two predicted mechanisms confirmed on hardware.
@@ -324,7 +324,8 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   userspace**, so the installed 580.178.04 + staged `/lib/firmware/nvidia-rs/580.178.04/gv100.fw`
   (sha256 `681b0cee…`, verified) are the correct pairing — **do not downgrade userspace**. Needs
   no `CONFIG_RUST` (rustc runs out-of-tree via `utils.mk`), so no kernel rebuild for bring-up.
-  Running record: `docs/v100/driver-adapt.md`.
+  Running record: `docs/v100/arm64-nvidia-bringup.md` (canonical); `docs/v100/driver-adapt.md`
+  is the board artifact index.
 - **Support ceiling: R580 is the last NVIDIA branch that supports Maxwell/Pascal/Volta**
   `[OPERATOR]`. Pin userspace and firmware to **580.178.04**; never install or diff against
   590/6xx — sm_70 is gone there and the code paths assume silicon we do not have.

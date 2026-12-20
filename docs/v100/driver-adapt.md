@@ -666,3 +666,24 @@ Reading:
   issue B's upstream question. The field report's card (1db5) stepping was
   never recorded either; if upstream can state it, the comparison settles
   whether "later stepping" is even the delta.
+
+### 3.18 Bonus read: reports/ corpus map (pointer note; deep reads deferred)
+
+`checkout/reports/` = 1,929 files of RE records. Relevant for our open items:
+- **ACR**: `gpu-acr-firmware.txt` (580.178.04 GV100 ACR payload preparation;
+  source object sha256 `5269a23f…` — matches our gv100.fw container header's
+  src hash exactly, confirming provenance); ACR+128 bootstrap `016931`,
+  tagged bundle `011430c8` (matches our container's record bundles);
+  "Production image is tag26, metadata 1a, debug 24/19, fallback 23/18";
+  bootstrap entry gated on preflight/region setup + `ACR398 != 0`.
+  `gpu-acr-decoded-installed-comparison.json`: chunk-match analysis of decoded
+  records vs installed stock files (bundle 0x11430c8 tag 0x24 ↔
+  `/lib/firmware/nvidia/gv100/acr/ucode_load.bin`, partial 256-byte chunk
+  matches recorded).
+- **BAR1/P2P (second-V100 plan)**: `gv100-dynamic-bar1-rea/` (GV100 dynamic
+  BAR1 RE), `gpu-bar1-setup-original.json`, `vmm-p2p-parity-rust.json` /
+  `vmm-p2p-parity-stock.json` — pull these when the multi-GPU/BAR1 questions
+  become active.
+- Stage-7 experiment preflight finding (recorded in lead message): stock
+  major-195 nodes are opt-in via `compat_chardev_major=1` (rmapi_node.c:1241,
+  default 0) — required for stock nvidia-smi/NVML to see the device.

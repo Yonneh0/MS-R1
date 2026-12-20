@@ -243,6 +243,20 @@ write+read together and cannot separate them. Next step needs either a working V
 REA comparison of our BAR2 aperture/page-table setup (`entries`, `map_slot`, window aim) against the
 original's.
 
+**Round 2/3 refinement (2026-12-20 ~22:10 UTC).** Further code reading narrowed the anomaly without
+resolving it: (a) BAR2 is mapped with `pci_iomap` (`pci_adapter.c:1937`) — Device memory, **not**
+write-combining — so write-buffering is not the word-0-only cause; the anomaly is in the
+aperture/page-table layer, not the CPU store path. (b) `bar1_bringup.rs` already contains a
+BAR1↔BAR2 cross-verification proof (map a page, access via `nv_rs_pci_bar1_*` and BAR2, compare),
+and its instance-block root is `0x7fdf77000` — 8 KB below the image buffer `0x7fdf79000` — so BAR1
+access to that VRAM region is demonstrated to work during bring-up. (c) BAR1 is 32 GB (`lspci`
+Region 1 size=32G) and the image sits at ~31.97 GiB, inside the identity window. So an independent
+BAR1 read-back of the image buffer remains the decisive write-vs-read test — but it is **not** a
+quick probe: `run_hs` is in `nv_rs_core` (`#![no_std]`, `forbid(unsafe)`), so reaching
+`nv_rs_pci_bar1_read32` needs a new `Services` trait method + kernel-layer impl (+ mocks) and the
+BAR1 identity-window base (`bar1_identity_base`). That is the next concrete step, and it is an
+invasive change rather than a 40-line diagnostic.
+
 ## Artifacts
 
 - `evidence/mmiotrace-run-dmesg-20261220.txt` — run 1 (1,109 lines, from marker `MSR1-MMIOTRACE4-START`).

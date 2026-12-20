@@ -226,14 +226,24 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   across 4 attempts **with the version pair matched** (userspace 580.178.04 was already on the box
   from a partial `.run`). NVIDIA's RM has no platform table for the CIX root complex — that is a
   host-side structural limit, not a build defect, so no amount of stock 580.x work fixes it.
-  `nvdriver` is a clean-room `#![no_std]` Rust driver that (a) builds `aarch64-unknown-none` with
+  `nvdriver` is a `#![no_std]` Rust driver that (a) builds `aarch64-unknown-none` with
   **explicit non-coherent DMA cache sync for ARM64 PCIe boards**, (b) has **Tesla V100 / GV100 as
-  its primary validated silicon** — including 8× V100-SXM2-32GB, this exact card, and (c) covers
-  kernels 5.15–7.3+, so `6.6.10-cix-build-generic` is in range. It runs **unmodified NVIDIA
+  its primary validated silicon** — including 8× V100-SXM2-32GB (`10de:1db5`: same GV100 silicon and
+  32 GB HBM2 class as our `1df0`, but *not* our variant, and see the clock derate below), and (c)
+  covers kernels 5.15–7.3+, so `6.6.10-cix-build-generic` is in range. It runs **unmodified NVIDIA
   userspace**, so the installed 580.178.04 + staged `/lib/firmware/nvidia-rs/580.178.04/gv100.fw`
   (sha256 `681b0cee…`, verified) are the correct pairing — **do not downgrade userspace**. Needs
   no `CONFIG_RUST` (rustc runs out-of-tree via `utils.mk`), so no kernel rebuild for bring-up.
   Running record: `docs/v100/driver-adapt.md`.
+- **Provenance caveat (operator, 2026-12-20):** the project describes itself as *clean-room*; that
+  is **not** accurate — it is built on direct reverse engineering of NVIDIA binaries (their own
+  `reports/nvidia-580-artificial-restrictions-rea.md` is disassembly, `.rodata` tables and struct
+  offsets). Irrelevant for one-off local use, but two consequences for us: **do not repeat the
+  clean-room claim in our docs or in anything upstream-facing** (issue text, PRs), and treat their
+  register-level assertions as *reverse-engineered from the real RM* rather than as documentation —
+  which is arguably stronger evidence, just differently sourced. Their `reports/` disassembly notes
+  are also the only place we are likely to find GV100 PCIe/BAR/P2P register semantics, useful later
+  for the BAR1/P2P side of the second-GPU plan (the CIX host-PHY question is still answered nowhere).
 - **Operator authorization, 2026-12-20: kernel rebuild/upgrade is on the MS-R1 to-do list and is
   not to be treated as a blocker** — if a kernel change is needed, do it. Constraints that remain
   in force: any new kernel must preserve the §6 `mali_kbase` lockdown (one that binds it is a

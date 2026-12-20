@@ -81,4 +81,56 @@ vendor 6.6.10). Primary path per `docs/v100/driver-plan.md`: proprietary 580.x .
 
 ## 3. Findings / deviations / decisions
 
-(to be filled as work proceeds)
+### 3.1 FIRST insmod attempt: "Can't find an IRQ" — root-caused to wrong kernel headers
+
+- 18:05 UTC: `insmod nvidia.ko` → probe of `0000:c1:00.0` failed, error -1:
+  `NVRM: Can't find an IRQ for your NVIDIA card!` Board stayed healthy; no AER events.
+- The gating check (nv-pci.c:332): `(pci_dev->irq == 0 && !pci_find_capability(MSIX))
+  && nv_treat_missing_irq_as_error()` → errors on bare metal.
+- Mystery: sysfs `/sys/bus/pci/devices/0000:c1:00.0/irq` reads **138** before AND after
+  the probe, yet an instrumented rebuild (debug printk in nv-pci.c) shows the probe sees
+  **irq=0**, `dev_name()` empty, `msix=0`, `msi=104` (=0x68, the real MSI cap offset).
+- **Root cause: `/root/csrc` is NOT the source the running kernel was built from.**
+  `diff` of its `include/` vs the headers package: **1,969 files differ**. Its
+  `include/linux/pci.h` has a different `struct pci_dev` layout (extra
+  `sysfs_lock`/`sysfs_files_created` members, `l1ss` field in a different position,
+  IMS APIs present that the running kernel lacks). A module compiled against csrc's
+  headers reads `pci_dev->irq` (and the embedded `struct device`) at wrong offsets →
+  sees 0/empty even though the kernel's own view is irq=138.
+- Corollary: `pci_find_capability(MSIX)` returning 0 is kernel-internal and correct;
+  lspci's chain walk shows no MSI-X capability on this card (only single-vector MSI
+  @0x68) — unusual for GV100, possibly strap/OTP or adapter-related; note, don't chase
+  yet (MSI alone may suffice). The layout mismatch, not the cap walk, caused the probe
+  failure.
+- **Fix: build against the headers-package tree** (`/usr/src/linux-headers-...`, the
+  tree shipped with the running kernel), not csrc. That tree lacked only
+  `include/generated/autoconf.h`; generated it via the full csrc Kconfig + the running
+  kernel's `.config` (`/proc/config.gz`, verified == headers-tree `.config`) and
+  transplanted it into `/root/nvdriver/kbuild` (copy of the headers tree). Verified
+  transform rules against a known-good autoconf/auto.conf pair (generated set ⊆ true
+  set). kernel.release + utsrelease.h in the kbuild tree already read
+  `6.6.10-cix-build-generic` (matches running vermagic exactly).
+- Rebuild in progress (build5.log, log of the csrc-based build was build3/4).
+
+### 3.2 Interrupt facts measured (kept for the record)
+
+- Endpoint `c1:00.0`: `Interrupt: pin A routed to IRQ 138`; kernel irq_desc 138 exists
+  (`/sys/kernel/irq/138`) but has no action in `/proc/interrupts` (nobody requested it —
+  normal until a driver binds).
+- Root port `c0:00.0`: IRQ 139 = ITS-MSI (PME/AER), enabled by pcieport at boot.
+- GICv3 SPI virqs on this box are sparse (9–155); INTx 138 is a mapped GIC SPI.
+- Device config space read flakily once (chain truncated at 0x78, 261 nonzero bytes) —
+  re-reads fine; treat as read-path noise, not device state change (BARs/link/BAR decode
+  all stable across reads). If config reads degrade during RM init, that is a link/signal
+  finding, report immediately.
+
+### 3.3 Hardware facts noted (lead's items 1-3 acknowledged)
+
+- Link: `LnkSta: Speed 8GT/s, Width x4 (downgraded)` vs `LnkCap x16` — the known
+  2-port-OCuLink-splitter topology. Not a driver issue; not chased.
+- BARs after failed probe: Region 0 `0x61000000` 16M, Region 1 `0x1800000000` **32G**
+  (decode-enable bit now set by pci_enable_device; `[disabled]` flag gone), Region 3
+  `0x2000000000` 32M. Will re-capture after successful bind per lead's request.
+- No `nvidia-drm` load planned (linlon_dp conflict); `nvidia-persistenced` deferred to
+  the end; production posture note (HBM2 ECC + persistenced per volta-capability.md)
+  goes in the doc once smi is up.

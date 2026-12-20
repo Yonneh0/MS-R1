@@ -192,3 +192,60 @@ RmInitAdapter blocker. Default plan (announced to lead): build 580.178.04 module
 Something on the board ran `/usr/bin/nvidia-smi` (580.178.04) three times
 (10:11-10:17 board time) against my loaded module — version-mismatch rejections,
 harmless. Likely Lane B or the operator testing. Shared-box caution.
+
+### 3.7 CONCLUSION: stock NVIDIA 580 driver cannot drive this board
+(closes task-1's "580 modules" deliverable in substance — lead owns the plan-doc rewrite)
+
+Evidence chain (all measured 2026-12-20):
+1. Stock 580.159.03 aarch64 proprietary modules built clean against the running vendor
+   kernel (correct vermagic `6.6.10-cix-build-generic SMP preempt mod_unload modversions
+   aarch64`, zero errors/warnings) after fixing the build environment: headers tree
+   missing `autoconf.h`, vendor host tools shipped x86-64, `/root/csrc` proved to be a
+   DIFFERENT source drop than the running kernel (1,969 include-file diffs; its
+   `struct pci_dev` layout mismatch caused a false `irq==0` probe failure until the
+   build was re-based on the headers-package tree — §3.1).
+2. `nvidia.ko` loads, binds `0000:c1:00.0` (probe sees irq=138), GPU registers
+   (`/proc/driver/nvidia/gpus/0000:c1:00.0`: Model Tesla PG500-216, UUID, minor 0).
+3. RM init (deferred to first open) fails deterministically, 4/4 attempts:
+   `NVRM: GPU 0000:c1:00.0: RmInitAdapter failed! (0x24:0x72:1603)`, preceded ~440 ms
+   by `NVRM: Chipset not recognized (vendor ID 0x1f6c, device ID 0x0001)` — RM's
+   platform table does not know the CIX CP8180 root complex. The latency profile fits
+   a timeout inside host-level init, not a card fault.
+4. Operator ruling (via lead, 2026-12-20): **stock NVIDIA drivers do not work on this
+   board.** The supported path is the nvdriver project (github.com/nvdriver/nvdriver,
+   `nvidia_rs.ko`) — a clean-room driver whose whole purpose includes not carrying
+   NVIDIA's platform/restriction gates.
+
+The built stock trees are retained as diagnostic artifacts:
+`/root/nvdriver/nv580/` (580.159.03) and `/root/nvdriver/nv580-178/` (580.178.04,
+built but superseded by the ruling before load). Neither is loaded; nothing from
+either tree is installed system-wide.
+
+### 3.8 nvdriver pivot — state at gate report (2026-12-20 ~18:35 board time)
+
+Facts established for the build (reported to lead; awaiting go on Rust install):
+- `/root/nvdriver` = nvdriver project tree, NOT a git repo (no `.git`; both
+  `git remote -v` and `git log` fatal). Files dated Dec 20 03:36-03:40, pre-dating
+  this session. Exact commit unverifiable; README cites PRs #1974/#1976 (newer than
+  the field report's cbaa0fe).
+- Firmware ALREADY STAGED + hash-verified: `/lib/firmware/nvidia-rs/580.178.04/gv100.fw`
+  sha256 `681b0cee99790916693178bafef281d648113f6f653abb5a50ac9e43f803aecc` matches
+  FIELD-REPORT-v100-sxm2.md exactly.
+- Userspace 580.178.04 installed (matches nvdriver's proven pairing).
+- No rustc/rustup/cargo on board; kernel has NO CONFIG_RUST — but nvdriver's build
+  does not need it (out-of-tree bare-metal rustc: `--target=aarch64-unknown-none`,
+  `--edition=2024`, `-Z branch-protection=pac-ret` auto from CONFIG_ARM64_PTR_AUTH_KERNEL=y,
+  BTI auto-skipped, RUSTC_BOOTSTRAP=1, C-shim via kbuild). Toolchain plan: rustup +
+  pinned 1.100.0 under `/root/nvdriver/.rustup` + `/root/nvdriver/.cargo` (no system
+  footprint). static.rust-lang.org + sh.rustup.rs reachable (HTTP 200).
+- No prebuilt .ko/.deb in tree; build required.
+- No boot-reload leftovers from the failed .run (modules-load.d/modprobe.d clean,
+  no nvidia .ko in /lib/modules).
+- Device released: rmmod nvidia done, my /dev nodes removed, lsmod clean.
+- Kernel-build readiness for their `make -C $(KERNEL_OUTPUT) M=kernel-open modules`:
+  `/root/nvdriver/kbuild` prepared (autoconf.h transplanted, aarch64 genksyms/modpost/
+  fixdep); no objtool/BTF/sig/CFI gates in vendor config.
+- Field-report caveats carried forward: first-start flakiness (retry), no clock writes
+  during model load, stale-BAR-rebind quirk (rmmod+modprobe clears), power.draw N/A,
+  300 W self-enforced, PMU/VOLT paths = DO NOT TOUCH without explicit approval
+  (dellgpu GHES incident history).

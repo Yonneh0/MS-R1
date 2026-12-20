@@ -18,10 +18,25 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 ## 0. Writing rules (all docs in this repo)
 - Document **current state**. Found a wrong claim? Replace it in place — no "corrected on <date>",
   no strikethroughs, no record of the mistake surviving in the body.
-- **No changelogs, no process narrative.** Evidence class (`[MEASURED]` / `[INFERRED]` /
-  `[OPERATOR]`) plus a pointer to the artifact is the whole justification. If a sentence explains
-  how we got a fact rather than what the fact is, cut it.
-- Shorter is better. Procedures list commands and failure modes, not attempts.
+- **No changelogs, no process narrative.** Evidence class plus an artifact pointer is the whole
+  justification: `[MEASURED]` (we ran it) · `[SOURCE]` (read in code) · `[TRACED]` (from the vendor
+  trace) · `[INFERRED]` (reasoned, not checked) · `[OPERATOR]` (bench observation). If a sentence
+  explains how we got a fact rather than what the fact is, cut it.
+- **Consolidate on the way out.** A finished task's doc diff should be net zero or negative: fold the
+  result into the canonical file for that subject, replace the superseded text, and delete dead
+  hypotheses, ranked tables of things that turned out false, interim statuses, hunt logs and
+  duplicated tables. Git history is the archive — retired prose does not belong in the tree.
+- Keep three things, in this order: **end state**, **proof** (the numbers plus the artifact path),
+  **recreation** (exact commands, hashes, configure lines, module parameters, recovery path). Raw
+  captures — oops text, register dumps, traces, logs — live in `evidence/` or `reports/`; the doc
+  carries one line and the pointer.
+- Never delete an artifact, a reproduction recipe, or a negative result that narrows the search.
+- Canonical homes — write here instead of opening a new file: `FACTS.md` (board truth) ·
+  `README.md` (index + status only) · `docs/v100/arm64-nvidia-bringup.md` (V100 driver bring-up:
+  state, failure locus, closed explanations, reproduction, platform traps) ·
+  `docs/v100/cuda-build-bench.md` (CUDA build + measurements) · `docs/v100/driver-plan.md` (strategy) ·
+  `docs/platform/` (one file per subsystem: firmware doctrine, Mali/kbase, OpenCL, known issues) ·
+  `docs/llama-cpp/` (engine findings + implementation record) · `docs/pcie/` · `docs/b60/`.
 
 ---
 

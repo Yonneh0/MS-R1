@@ -975,3 +975,68 @@ and stays the operator's call.
 **Board state after experiments:** clean — 0 nvidia modules, device unbound,
 IOMMU group 1 = DMA (restored + read back), ESP clean (startup.nsh removed,
 check OK), GRUB.CFG untouched, boot vars untouched, no BootNext armed.
+
+### 3.25 Patch ladder on `msr1-acr-optional` — barriers, timeout, tolerance, skip
+
+Branch `msr1-acr-optional` off `e4159100` (upstream state intact; every
+deviation a reviewable diff). Five commits, each built and verified (final
+tree md5-matches the built .ko):
+
+- `64783759` **aarch64 MMIO ordering barriers** around the falcon start
+  sequence, gated `acr_mmio_barriers` (default 0 = stock).
+- `7376bb21` **falcon boot-wait timeout override** `acr_boot_timeout_us`
+  (default 0 = stock ~4 s) + elapsed-time note `414300f0`.
+- `d9a3239f` ACR-timeout tolerance (load-step level; superseded by below).
+- `1e7bcf8d` **tolerance moved to the stage verdict** `STAGE_TOLERATED`
+  (`0x00080003`); `load_step` keeps the true timeout status so
+  `sec2_unconfirmed` can stop a half-booted SEC2.
+- `2c0b989a` **`acr_skip_load` variant** — do not attempt the OBJACR load at
+  all (no SEC2 start, no poll); verdict `STAGE_SKIPPED` (`0x00080002`).
+
+**Barrier audit (Priority 0) — a genuine aarch64 defect, kept in the fork:**
+the Rust MMIO path has **no ordering primitives at all** — plain `readl`/
+`writel` under a mutex (`pci_adapter.c` `nv_rs_pci_bar2_access` /
+`nv_rs_pci_read32`), no `dmb`/`dsb`/fence; the only C-side barriers are in
+`dma_adapter.c` (coherent-DMA publish). The ACR path places image/descriptor
+data via **BAR2 copies** (`Bar2Services::bar2_copy_*`) while falcon control
+(CPUCTL/BOOTVEC/IMEM/DMEM) goes through **BAR0-family registers** — a
+cross-BAR data→start sequence with **zero ordering guarantees**. x86 TSO/UC
+hides this; aarch64 Device-nGnRE gives no cross-peripheral ordering, so the
+start write can be observed before the image data lands. Patched (gated) at
+both transitions (`dsb sy` on aarch64). **Mention in issue B** — upstream will
+care regardless of whether it is our root cause.
+
+**Ladder results (`bringup=9 runtime_engines=1 compat_chardev_major=1`):**
+- **60 s window exhausted** (`acr_boot_timeout_us=60000000`): elapsed note
+  `414300f0 = 0xeac4 = 60,100 ms` — **SEC2 does not complete *given a full
+  minute*.** This kills the "slow part" theory outright (a much stronger claim
+  than the original 4 s window) and rules out "needs more time".
+- **Barriers: no effect** on the timeout (the ordering gap is real but is not
+  the sole blocker).
+- **Tolerance (verdict-level):** `41430001 = 0x00080003 STAGE_TOLERATED`,
+  `run()` returns Ok past the ACR stage — **but the open still fails: errno 95
+  (EOPNOTSUPP)** on the direct node and the session node (`rmapi-gpu0`);
+  `rmapi-ctl`/`uvm`/`nvidiactl` open OK; `nvidia-smi -L` → no devices.
+- **Skip:** `41430001 = 0x00080002 STAGE_SKIPPED` (ACR not attempted) —
+  **identical outcome**: errno 95, no session, no NVML.
+- **Downstream cause located:** after the ACR stage, bring-up reaches **PMU
+  bring-up, which reports `504d0001 = 0xffff0003 = STAGE_NOT_RUN`** ("a lower
+  level did not complete"; `pmu_bringup.rs:179`). PMU bring-up depends on ACR/
+  SEC2 having actually loaded; tolerated/skipped ACR leaves it unrun, and the
+  open fails EOPNOTSUPP.
+
+**Conclusion:** the session/open path **requires ACR (and PMU) to actually
+complete**. Tolerating or skipping ACR does not unblock it — both leave PMU
+NOT_RUN and the open at errno 95. **Neither is a working base.** The ACR
+strategy is not the lever; **making SEC2/ACR genuinely complete is** — which
+redirects everything to the real fix: finding the missing prerequisite step in
+the RE-derived bring-up sequence (the open-gpu-kernel-modules diff, cloning on
+the board). The stage-7 session-node errno 95 and this one are the same
+blocker: it appears whenever ACR has not truly completed.
+
+**Correctness gate:** moot for now — no session came up under any ACR strategy,
+so there is no ACR-less configuration to validate yet.
+
+**Board state:** clean after each run (unbind → rmmod; 0 modules, device
+unbound). Notes per run captured under `/tmp/test-{tolerate,skip}.out` and
+`/tmp/ladder-notes.txt`.

@@ -368,7 +368,7 @@ full-offload device for it on 32 GB.**
 | model | mechanism | predicted decode band | predicted winner | basis / confidence |
 |---|---|---|---|---|
 | 1B Q4_K_M (0.688 GB) | GPU-resident, -ngl 99 | **300–700 t/s** (§5.2 band = 20–47% of measured D2D 1018 GB/s); pp512 5–15k t/s | **GPU, 5–11× over measured CPU control** (tg 62.5/61.9 t/s, pp 174.9) | high — HBM read is 0.7–0.8 ms/token; band is latency-bound, already pre-registered in §5.2 |
-| 2B Q4_K_M (1.561 GB) | GPU-resident, -ngl 99 | **~130–310 t/s** (same 20–47%-of-D2D logic at 2.27× the bytes); pp ~2.2–6.6k | **GPU ~5–10× over CPU** — but CPU number is an *estimate*: DRAM-scaling 62.5 × (0.688/1.561) ≈ **27 t/s** | medium — band scales cleanly; CPU estimate unmeasured. If lead wants a measured control: add 2B to the `--cpu` matrix |
+| 2B Q4_K_M (1.561 GB) | GPU-resident, -ngl 99 | **~130–310 t/s** (same 20–47%-of-D2D logic at 2.27× the bytes); pp ~2.2–6.6k | **GPU ~5–12× over CPU** — CPU now MEASURED: tg 26.1–26.3 t/s (§5.1b, bq valid); DRAM-scaling estimate had said 27.5 | medium-high — band scales cleanly; CPU control measured, estimate retro-validated within 5% |
 | 35B-A3B IQ4_XS, ngl=0 | CPU-only, experts in place | **~12–22 t/s** (ceiling 27.5 = 1.6 GB active ÷ 44 GB/s; gap-analysis measured 11–19 on the same path) | internal control for the ramp arm | medium-high — the 44 GB/s fabric wall and 1.6 GB/token are both established |
 | 35B, ramp ngl 8→32 | partial offload; experts split GPU/host by layer | **rise ~27 → ~50–60 t/s peaking ngl≈20–24, gentle decline after, CLIFF at 41** | ramp optimum beats CPU-only **~2–3×** | mechanism: per-token time ≈ max(CPU-expert time (1−N/41)·1.6 GB ÷ 44 GB/s, GPU HBM weight-read (N/41)·29.84 GiB ÷ ~0.95 TB/s). Crossover at N≈24 where HBM-read (~18 ms) overtakes CPU-expert (~15 ms). Cliff: 29.84 GiB + KV + buffers > ~30 GiB usable → expect clean OOM at 41, log it, don't fight it |
 | 35B, attn-heavy (-ngl 41 + all routed experts→CPU) | attention/dense/shared on GPU (~2–3 GiB), experts in place on CPU | **flat ~18–27 t/s at any context** | ties CPU-only on throughput; **wins on context capacity** (only config with no HBM cliff) | experts never cross PCIe (§4.6 P2-C rule); GPU side is tiny; 32K KV = 2.75 GB fits with room |
@@ -389,8 +389,13 @@ probes via llama-cli `-c 32768 -n 64` at ngl {24,32,41,B} — the 2.2K protocol 
 KV-pressure regime, so C states a 32K reservation explicitly. Same telemetry conventions as the
 ladder (sampler + WINDOW markers + link_health/temp_probe per arm). Preflight aborts on: no GPU,
 missing shards, MemAvailable < 36 GiB (CPU-resident experts need ~30 GiB; box has 61 GiB today).
-**Scope flag:** 35B is operator-excluded from the headline ladder; this arm exists because the
-lead commissioned it as a design-rule experiment — operator OK to be confirmed before first run.
+**Scope flag → lead ruling (2026-12-20):** the all-clear, when it comes, covers gate + 1B/2B
+ladder + PCIe sweep + load probe only. The 35B ramp is **deferred, runs last** (if at all) —
+after the headline numbers are banked — because every arm is a heat load on a card whose sole
+failure mode is a 9× collapse at 84 °C, and a design-rule experiment does not need to be first
+to be useful. **Operator confirmation required; default is "not yet."** If cleared, family C
+(KV-pressure probes) is prioritized over the full ngl sweep — that is where the constrained link
+and the small HBM actually bite, the regime the 2.2K protocol cannot show at all.
 
 ## 5. Results
 
@@ -442,6 +447,30 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
     (CDCB memconfig) is firmware-domain and off-limits to this lane.
   - Consequence: the STANDING CAVEAT above applies to every CPU-side number here. The lead will
     ask the operator to confirm visually at the next boot; if the record changes, it changes there.
+
+### 5.1b CPU control, 2B (MiniCPM5-2B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T124812Z-v100-cpu-ctrl-2b`, status=valid
+
+Commissioned by lead 2026-12-20: "an estimated number in a table that also contains measured ones
+is how comparisons quietly rot." Ran while the GPU was dark — zero thermal cost. Model as
+measured: **2.52 B params, 1.45 GiB** (Q4_K - Medium).
+
+| test | t/s (mean ± sd, r=3) |
+|---|---|
+| pp512  | **76.13 ± 0.05** |
+| pp2048 | **38.71 ± 0.03** |
+| tg32   | **26.28 ± 0.08** |
+| tg128  | **26.07 ± 0.01** |
+
+Cross-validation against the 1B control (§5.1) and the §4.7 prediction:
+- tg 26.1–26.3 vs DRAM-scaling estimate 27.5 (62.5 × 0.688/1.561) — **within 5%**; the estimate
+  that §4.7 flagged as unmeasured is retro-validated.
+- pp512 ratio to 1B: 76.13/174.92 = 0.435 vs byte ratio 0.441 — consistent.
+- tg128 ≈ tg32 (−0.8%): no drift over the longer decode; the CPU ceiling is flat, as expected
+  for a DRAM-bandwidth-bound regime under the standing memory-speed caveat (SMBIOS 6400 vs
+  recorded 5500 — both CPU controls share it, so 1B-vs-2B ratios are unaffected).
+- Load-path wall probe (CPU, same run): 1.68 s for the 2B (process start + load; llama.cpp's
+  `load time` line not emitted at default verbosity — the §6 load-probe with `-lv 1` is the
+  instrumented version of this measurement).
 
 ### 5.2 CUDA cuda:0 results — TABLE SKELETON + INTERPRETATION RULES (fill on run)
 

@@ -244,8 +244,27 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   future kernel update cannot auto-load a GPU driver on this board.
 - Link is **Gen3 8 GT/s × 4 — expected**, the OCuLink splitter breaks the x8 into 2× x4 (§2); do
   not chase width. Budget **~3.9 GB/s raw / ~3.4 GB/s effective per GPU** for load / partial-offload
-  spill, and note that HBM-resident decode is not link-bound (HBM2 ~900 GB/s theoretical at the
-  stock 877.5 MHz, **~820 GB/s measured** — see `hardware/UM780.md`).
+  spill, and note that HBM-resident decode is not link-bound: this card is **`10de:1df0` = PCIe
+  V100S-32GB**, whose **rated** HBM2 clock is **1107 MHz (~1134 GB/s)** — ~1040 GB/s actually
+  reachable per upstream Triad on a V100 at that clock. **Trap:** `nvdriver` defaults all V100s to
+  `v100_hbm_ndiv=0` = **877.5 MHz (~900 GB/s)** as a family-wide safety default aimed at the
+  low-power SXM2 modules, so benching at its defaults silently costs ~26 % memory bandwidth on this
+  part; restoring spec is `v100_hbm_ndiv=82`. (Their issue #76 instability report at 1053/1107 is
+  against a non-S `V100-PCIE-32GB`, where those clocks genuinely are above spec — see
+  `hardware/UM780.md`.)
+- **Reading nvdriver's tables against our card (operator correction, 2026-12-20):** much of what
+  their README calls "opt-in tuned" is simply **our factory baseline**, because their test vehicle
+  was a low-power SXM2 module and ours is the PCIe V100S. Their HBM "unlock" (1107 MHz) is our
+  stock; their *defaults* (877.5 MHz HBM, 1290 MHz GPC) are a **derate on both axes** relative to
+  this card (measured max SM **1380 MHz**). So "bench at driver defaults" is not a fair stock
+  comparison — it would silently lose ~26 % memory bandwidth and ~6.5 % SM clock.
+- **Divider map** (from their parameter docs; arithmetic checks out on both published points):
+  GPC `MHz = ndiv × 7.5` → `511/172`→1290 (the default open-loop cap), `184`→**1380 = our spec**,
+  `190`→1425, `204`→1530; HBM `MHz = ndiv × 13.5` → `82`→**1107 = our spec**, `80`→1080,
+  `78`→1053. Reaching GPC > 1290 requires PMU VOLT V/F, which their V100 field report says answers
+  `NV_ERR_NOT_SUPPORTED` — so **`nvidia_rs` may be unable to hold our card's rated 1380 MHz SM.**
+  If it caps at 1290, that is a driver limitation to report as a delta, not a dock or thermal fault;
+  capture the `GV100 P0 GPC NDIV request capped` dmesg line to tell the two apart.
 - Volta capability for llama.cpp (`docs/v100/volta-capability.md`): sm_70 supported in CUDA
   backend (CUDA 12.x toolkit); FA has Volta branches (untuned); FP16-TC ~125 TF but **no
   int8-TC** (DP4A present ⇒ Q4/Q8 fine), no BF16 ⇒ full offload of Q4/Q8 is the play (~60–120

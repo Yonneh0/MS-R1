@@ -220,6 +220,16 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   rootfs re-image.
 - Hard lockup detector is dead on this kernel (−19) — the watchdog is never the actor;
   pstore/ramoops is the only capture (`evidence/pstore/`).
+- **Artifact + a vendor switch.** Factory `mali_kbase.ko` recovered from
+  `ref/MS-R1-2025101202-0003301.7z` → 34.5 GiB disk image → `loop0p2` ext4 →
+  `/lib/modules/6.6.10-cix-build-generic/extra/` (the running kernel), md5
+  `55d5669e3bfc29dc0d378c42ed8bd7e4` = the package md5sums record; kept on the board at
+  `/root/mali-mod/mali_kbase.ko`. Recreation: `7z x` the archive, `losetup -fP --show`, mount `p2` ro.
+  It exports bool `enable_sky1_power_model` (module param **and** sysfs attr with `show`/`store`) and
+  calls `thermal_zone_get_zone_by_name` / `thermal_zone_get_temp` — the −ENODEV lookup and the power
+  model are both in the module, not the kernel `[SOURCE]`. **Unproven:** that the parameter gates the
+  faulting work handler; the test is a load with `enable_sky1_power_model=0` with every blacklist layer
+  still in force, so a panic forced-reboots into an unchanged, protected system `[INFERRED]`.
 - Docs: `docs/platform/forensics/crash-2026-12-19.md`, `oops-decode-dec20.md`,
   `dec18-ramoops.md`, **`mali-kbase-blacklist-audit-2026-12-20.md`** (live layer audit + root cause);
   tooling `bench/mali-audit.sh` (read-only verify), `bench/blacklist-mali.sh` (apply the two rules),
@@ -413,7 +423,8 @@ unmasked), #106 NVMe handoff, NIC link loss after warm reboot, CPPC AE_NOT_FOUND
 decorative), no vendor BIOS updates coming. The two **board-safety** items: kbase crash class
 (§6) and `rmmod linlon_dp` (§7) — plus the entire flashing doctrine (§3 pointer). OpenCL note: the
 vendor `libOpenCL` that `ld.so.conf` puts on the default path **segfaults** when `mali_kbase` is
-absent (which is our deliberate posture), taking `clinfo`/`clpeak` with it — run them with
+absent (the module is blacklisted because loading it panics the board — an open defect, not a choice),
+taking `clinfo`/`clpeak` with it — run them with
 `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`; board has **0** OpenCL platforms today
 (`docs/platform/opencl-mali-on-the-r1.md`).
 

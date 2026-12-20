@@ -22,11 +22,11 @@ binary linking `libOpenCL.so.1` resolves the **vendor's** `libOpenCL` instead of
 a neutral ICD loader: it initialises the CIX/Mali driver (`libmali.so.0.53.0`, same directory)
 unconditionally. `[MEASURED]`
 
-`mali_kbase` is deliberately blacklisted on this board (`/etc/modprobe.d/blacklist-mali-v100.conf`:
-`blacklist mali_kbase` + `install mali_kbase /bin/false`) because of the Q3-generation crash class
-(`FACTS.md §6`). With no kernel module there is no `/dev/mali0`, and **the vendor userspace has no
-no-device path**: after printing "No mali devices found" it dereferences the missing device and
-faults. `[MEASURED]` `[SOURCE]`
+`mali_kbase` is blacklisted on this board as a **mitigation for an unfixed defect** — loading it panics
+the box (`/etc/modprobe.d/blacklist-mali-v100.conf`: `blacklist mali_kbase` + `install mali_kbase
+/bin/false`; root cause in `FACTS.md §6`). With no kernel module there is no `/dev/mali0`, and **the
+vendor userspace has no no-device path**: after printing "No mali devices found" it dereferences the
+missing device and faults. `[MEASURED]` `[SOURCE]`
 
 There is no Mali entry in `/etc/OpenCL/vendors/` — only `nvidia.icd`. Mali's OpenCL reaches programs
 solely through that shadowing `libOpenCL`. `clpeak`'s default backend is Vulkan, and
@@ -56,7 +56,7 @@ itself, which is loaded as the loader, not as an enumerated ICD. `[MEASURED]`
 
 | Provider | State |
 |---|---|
-| Mali (iGPU) | Unavailable by design: `mali_kbase` blacklisted → no `/dev/mali0`; vendor userspace crashes instead of reporting "no device". Firmware blob present (`/lib/firmware/mali_csffw.bin`). `[MEASURED]` |
+| Mali (iGPU) | **Not loaded.** `mali_kbase` panics the board when the Q3 thermal-zone binding can't resolve (`FACTS.md §6`), so it is blacklisted as a mitigation for an unfixed defect. Firmware blob present (`/lib/firmware/mali_csffw.bin`). `[MEASURED]` |
 | NVIDIA V100 | Userspace installed (`libnvidia-opencl.so.580.178.04` + `/etc/OpenCL/vendors/nvidia.icd`) but **no platform** until the V100 opens: no `/dev/nvidia*`, so `clinfo` reports 0 platforms and exits cleanly. Becomes the useful OpenCL device the moment the bring-up in `docs/v100/arm64-nvidia-bringup.md` succeeds. `[MEASURED]` |
 | CPU (POCL etc.) | Not installed. `[MEASURED]` |
 

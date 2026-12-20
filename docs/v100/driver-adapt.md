@@ -33,3 +33,25 @@ open items, and git history (`git log -- docs/v100/driver-adapt.md`) is the arch
 The nvdriver project's `HANDOFF.md` documents GHES fatal-error incidents on 4× V100-SXM2 during
 GV100 PMU `VOLT_SET_VOLTAGE` with stock 580.196.07 ucode — hardware was burned on the PMU/voltage
 path. Do not touch PMU/voltage features on this card family. `[SOURCE]`
+
+## Asset protection — one card, no spare, no support path
+
+The card is a PCIe Tesla V100S 32 GB (`10de:1df0`), quoted by the operator at roughly **$1000** as
+of 2026-12-20. There is exactly one, no second unit, and no vendor support path for Volta — R580 is
+the final branch for this silicon. A dead card ends the workstream, so these rules hold regardless of
+what a diagnostic suggests and are not lifted by a "safe" or "reversible" tool flag:
+
+- **Never flash, rewrite, dump-modify-write, or "recover" the card's VBIOS / option ROM.** Not as an
+  experiment, not with a dump backup, not on the theory that a boot block will save us. The VBIOS
+  axis stays open as a *hypothesis* and closes by reasoning or by a different card, never by writing.
+- **No PMU, voltage, clock, or power-limit changes.** Read-only telemetry only (see above).
+- **OCuLink is treated as non-hotplug.** Cable seating and removal only with the board powered down
+  and its supply off; never re-seat "to try again" with power present.
+- **Thermal oversight on any sustained load** — BAR0 `0x020460` is a working driverless temperature
+  path (`bench/gpu-sampler.sh`); stop well before vendor limits, not at them.
+- **Any step whose failure mode is "the card stops responding" needs a recovery story agreed with the
+  operator before it runs**, and "we retry" is not a recovery story.
+
+The host has its own hazard on this path: reading BAR0/PMC windows on an **unpowered** GPU faults and
+reboots the machine (`arm64-nvidia-bringup.md` §4, reproduced 2026-12-20). That is a host-stability
+rule, not a licence to probe unpowered blocks looking for hints.

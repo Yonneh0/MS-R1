@@ -374,3 +374,33 @@ ARCH=arm64 KERNEL_OUTPUT=/root/nvdriver/kbuild make modules
   no unresolved private/Rust-runtime symbols. IBT gate n/a (kernel lacks BTI;
   `functions_without_endbr`/`data_relocation_targets_without_endbr` informational).
 - `tools/validate_all.sh` (36-step) skipped per lead.
+
+### 3.11 Memcpy-gate evidence (lead-mandated, pre-load) — all three agree
+
+Command outputs, board r1, 2026-12-20:
+
+```
+$ nm -u nvidia_rs.ko | grep -Ew 'memcpy|memmove|memset'
+                 U memcpy
+                 U memmove
+                 U memset
+
+$ grep -wE "memcpy|memmove|memset" /proc/kallsyms
+ffffaf6f0aedfa70 W memcpy
+ffffaf6f0aedfa70 W memmove
+ffffaf6f0aedfcc0 W memset
+
+$ grep -Ew 'memcpy|memmove|memset' /root/nvdriver/kbuild/Module.symvers
+0x4829a47e  memcpy   vmlinux  EXPORT_SYMBOL
+0x5a9f1d63  memmove  vmlinux  EXPORT_SYMBOL
+0xdcb764ad  memset   vmlinux  EXPORT_SYMBOL
+```
+
+Reading: the module's three undefined copy symbols bind at modpost to the
+kernel's OWN exported `memcpy`/`memmove`/`memset` (CRC-versioned in
+Module.symvers — the binding is real, not incidental). On arm64 these appear
+as weak (`W`) symbols in kallsyms (arch alias form) — a stricter `T|t` grep
+misses them; the loose word-grep above is the correct probe. No libc, no
+shim-internal definitions involved. Lead verdict: correct behaviour, not a
+leak; GO recorded with this evidence. Upstream issue filed separately
+(arm64 cannot pass the gate as written).

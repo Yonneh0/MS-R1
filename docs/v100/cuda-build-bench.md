@@ -138,6 +138,11 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
   with the established ladder (m1-plain 59.2 t/s reference point, gap-analysis §canary).
 - Telemetry: `nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,clocks.sm,clocks.mem,
   power.draw,temperature.gpu --format=csv -l 1` captured to CSV alongside every GPU run.
+- **Link-health logger** (lead task 2): `lspci -vvv` LnkCap/LnkSta/DevSta + AER counters for the
+  endpoint (`c1:00.0`) and root port (`c0:00.0`) + sysfs `current_link_speed/width`, sampled
+  **before and after every arm** under the same run ID. Read-only config-space/sysfs sources
+  only — no GPU ioctls. Baseline at staging time: `LnkSta: Speed 8GT/s, Width x4 (downgraded)`,
+  `DevSta` clean, sysfs `8.0 GT/s / 4`. Any pre→post change voids the row (rule R4).
 - Flag audit done against THIS tree's `llama-bench --help`: `-r/-p/-n/-b/-ub/-t/-ngl/-fa` all
   present; **llama-bench has no `-c`** — `n_ctx` is derived as `prompt+gen+depth`
   (`llama-bench.cpp:1279`), so ctx rides along with `-p 2048 -n 128` (≥2176 tokens, enough for
@@ -168,9 +173,52 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
   default verbosity in this build — GPU-side load probe will grep the same pattern; if silent,
   fall back to wall-time deltas.
 
-### 5.2 CUDA cuda:0 (build-cuda-v100, -ngl 99)
+### 5.2 CUDA cuda:0 results — TABLE SKELETON + INTERPRETATION RULES (fill on run)
 
-**PENDING driver.**
+Every published row MUST carry all of these columns (lead directive 2026-12-20 — a row that
+cannot fill a column is not publishable):
+
+| # | arm (config) | test | t/s (r=3) | clocks SM/mem MHz | event reasons (during) | DERATE | driver stack@commit | engines | LnkSta pre→post | rated→D2D→achieved | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| — | TEMPLATE | tg128 | — | — / — | none/… | yes/no | …@… | graphs/FA-path/MMQ-vs-cuBLAS | 8GT x4 → 8GT x4 | 1134 → (measured) → (t/s×0.69) | which limit bound this row |
+
+Column semantics:
+- **clocks**: SM + memory MHz sampled DURING the run from the smi CSV (`clocks.sm,clocks.mem`),
+  not boot values. A row without them is void (R1).
+- **event reasons**: `Clocks Event Reasons` sampled during the run (pre/post snapshots bracket
+  every arm in the ladder log). Non-empty ⇒ quoted in verdict (R5).
+- **DERATE**: YES iff the run's mem clock sat at the driver's 877.5 MHz safety default (<1000 MHz
+  observed). Derate rows never headline (R2).
+- **driver stack@commit**: which driver stack was live (stock `nvidia` vs `nvidia_rs`, version,
+  and the build commit of the llama.cpp tree) — numbers are not comparable across stacks (R7).
+- **engines**: active runtime paths — ggml-cuda graphs on/off, FA kernel path (MMA-Volta /
+  tile / vec / disabled), matmul engine (MMQ-DP4A vs cuBLAS), KV dtype.
+- **LnkSta pre→post**: `link-health` samples around every arm; ANY speed/width change between
+  them voids the row (R4). Error-counter deltas annotated.
+- **rated→D2D→achieved**: the three-step chain in one cell: rated (1134 GB/s) → D2D measured on
+  THIS rig (from `/root/b60/bandwidth`, per driver-stack/clock regime) → achieved = t/s × 0.69 GB.
+
+**Interpretation rules (binding):**
+- **R1 — no clocks, no row.** A measurement without its SM+mem clocks is void; never publish.
+- **R2 — DERATE rows never headline.** If a run happened at the 877.5 MHz default, the row is
+  flagged and cannot be the headline number for a config; if ALL rows are derate, the headline
+  must say "measured under driver default (derate)".
+- **R3 — decode vs prefill are judged against different chains.** Decode rows are judged against
+  the BANDWIDTH chain (rated 1134 → measured D2D → achieved, anchor = this rig's measured D2D).
+  Prefill rows are judged against COMPUTE at 1380 MHz SM / sm_70 tensor cores. Never judge a
+  prefill row by bandwidth or a decode row by compute; never compare the two against each other.
+- **R4 — link integrity gates the row.** LnkSta changed pre→post (renegotiation/retrain) or AER
+  counters moved ⇒ the row is junk, re-run. (Gen3 x4 through an OCuLink splitter + dock has never
+  been verified to hold under sustained load; this is the check.)
+- **R5 — event reasons are load-bearing.** Non-empty `Clocks Event Reasons` during a row must be
+  quoted; `SwPowerCap`/`HwSlowdown`/thermal means the binding limit is power/thermal, not
+  software — say so in the verdict.
+- **R6 — ideal never travels alone.** Every ceiling is published as ideal arithmetic AND the
+  realistic band side by side (decode: "~1475 t/s at 100% of measured D2D; honest band 300–700").
+- **R7 — provenance or void.** A row without driver-stack + engines + build commit is not
+  publishable; two rows from different stacks/driver defaults are not directly comparable.
+
+**Data rows: PENDING driver all-clear** (Lane A bring-up in progress; no-probe until lead says go).
 
 ## 6. Analysis
 
@@ -196,43 +244,52 @@ Also per lead: `Clocks Event Reasons` (`nvidia-smi -q -d PERFORMANCE`) captured 
 (the smi CSV loop brackets every arm), not just at idle — on a passive 250 W-capped dock,
 `SwPowerCap`/`HwSlowdown`/thermal is the difference between "far from limit" and "limit is thermal".
 
-**Anchor correction (lead, 2026-12-20, upstream `nvdriver` data on the SAME card model — x86
-hosts, so bounds not comparison targets):** stock `580.178.04` runs HBM2 at **877.5 MHz** →
-STREAM Triad 821.85 / D2D copy 819.01 GB/s; opt-in `v100_hbm_ndiv=82` unlock reaches 1107 MHz →
-1040.75 / 1018.28 GB/s (≈92% of its 1134 theoretical). **The UM780.md "1107 MHz" is that unlock,
-not stock** (lead correcting that record). Adopted here:
-- **Decode anchor = ~820 GB/s measured-stock D2D**, not 898 (spec) and not 1134 (unlocked).
-- **HBM unlock stays OFF for the baseline** (passive cooling + 250 W cap; separate opt-in arm,
-  operator sign-off required — not a bench flag).
+**Anchor — FINAL (lead correction 2, supersedes correction 1; card identity settled):**
+our card `10de:1df0` = **Tesla V100S PCIe 32 GB**. Its **rated memory clock is 1107 MHz**
+(→ 1107×2×512 = **~1134 GB/s rated**). The 877.5 MHz figure circulating in `nvdriver` data is
+that driver's **family-wide safety default** (aimed at low-power SXM2 modules) — on THIS card it
+is a **~26% derate, not "stock"**. Upstream measured on a V100 at 1107 MHz: **~1040 GB/s Triad /
+~1018 GB/s D2D ≈ 92% of rated** — those are the realistic achievable ceilings. SM side: our card's
+measured max is **1380 MHz** (UM780 record); `nvidia_rs` default caps GPC boost at **1290 MHz**
+(~6.5% under). Rules adopted:
+
+- **Three-step chain, always published together:** rated (~1134) → measured D2D on THIS rig →
+  achieved-by-llama.cpp (back-computed from t/s × 0.69 GB/token).
+- **Every measurement row records the clocks it ran at** (smi CSV has clocks.sm/clocks.mem per
+  second; pre/post `Clocks Event Reasons` snapshots bracket the ladder). A token-rate number
+  without its clocks is meaningless.
+- **A row measured at 877.5 MHz HBM is a DERATE row** and must be labeled as one — never let
+  "driver default" masquerade as "stock".
+- **First hypothesis for modest CUDA numbers = the driver is running the card below spec**
+  (mem −26%, SM −6.5% under nvidia_rs defaults), NOT "the dock is slow".
+- HBM "unlock" framing corrected: 1107 MHz is the RATED clock; if a run lands there it is
+  on-spec, not overclocked. (No opt-in flag needed for the baseline — just don't let the driver
+  silently sit at its 877.5 safety default; verify per-row clocks.)
 - **H2D/D2H measured explicitly** (`/root/b60/bandwidth` items 3–6: pinned + pageable): upstream
   saw 12.37/13.16 GB/s on full-width slots; we are **Gen3 x4** → expect ~half or less
   (~3.4–3.9 GB/s ceiling). Prompt/batch staging crosses this link; a 2nd-V100 story turns on it.
-- **Driver-stack clock caveat:** `nvidia_rs` caps GPC boost at 1290 MHz default (stock holds 1530
-  under load) — a clock-reading difference between driver stacks is NOT by itself a performance
-  finding (upstream still measured +12% prefill / ~96% tg-parity under that cap).
 
-**Memory-bandwidth ceiling** (bytes/s = mem_clock × 2 (DDR) × bus/8):
+**Memory-bandwidth regimes** (bytes/s = mem_clock × 2 (DDR) × bus/8):
 
-| mem clock | regime | theoretical |
-|---|---|---|
-| 877.5 MHz | **stock (our baseline)** | 877.5×2×512 = **898 GB/s**; measured-stock anchor **~820** |
-| 1107 MHz | unlocked (`ndiv=82`, NOT our baseline) | 1107×2×512 = **1134 GB/s**; measured ~1040 |
+| mem clock | regime | theoretical | measured-achievable |
+|---|---|---|---|
+| 1107 MHz | **rated (V100S PCIe)** — on-spec target | **1134 GB/s** | ~1018 D2D / ~1040 Triad (92%, upstream) |
+| 877.5 MHz | nvdriver safety default — **~26% derate** | ~898 GB/s | ~820 GB/s |
 
-We will read the ACTUAL running `clocks.mem` from the smi CSV and recompute per-run; assume 877
-unless the card boosts. ECC state recorded per run (UM780 = off; V100 default = on, which costs a
-few % bandwidth + capacity — our board's state is a measurement, not an assumption).
+We read the ACTUAL running `clocks.mem` per run from the smi CSV and label each row with its
+regime. ECC state recorded per run (our board's state is a measurement, not an assumption).
 
 **Decode-bound estimate, MiniCPM5-1B Q4_K_M** (688 MB file; batch-1 reads all weights per token;
-KV ≤2K ctx adds only a few MB). Anchored on the **~820 GB/s measured-stock** figure:
+KV ≤2K ctx adds only a few MB). Bytes/token ≈ 0.69 GB:
 
-- bytes/token ≈ 0.69 GB → at 898 GB/s spec & 100%: ~1300 t/s (unreachable ideal);
-- at 820 GB/s measured-D2D & 100%: **~1190 t/s** (the "stream weights at copy-engine speed" bound);
-- at 60% of 820 (~492 GB/s): ~710 t/s; at 40%: ~475 t/s; at 25%: ~300 t/s.
-- **Overhead reality check:** 24 layers × ~10 kernels ≈ 240+ launches/token; CUDA graphs are ON
-  in this build (`GGML_CUDA_USE_GRAPHS`), but replay still costs ~1–2 µs/kernel on this class →
-  ~0.3–0.5 ms/token of pure overhead vs ~0.84 ms of ideal 820-GB/s time. Honest expectation band
-  for batch-1 decode: **~300–600 t/s**, i.e. 25–50% of the measured-stock anchor. Back-computation
-  per run: achieved GB/s = t/s × 0.69; report % of 820 (and of 898 spec).
+- at 1134 rated & 100%: ~1640 t/s (ideal-of-ideal);
+- at ~1018 measured-D2D-achievable & 100%: **~1475 t/s** (the "stream at copy-engine speed" bound);
+- at 60% of 1018 (~611 GB/s): ~885 t/s; 40%: ~590 t/s; 25%: ~370 t/s.
+- **Overhead reality check:** 24 layers × ~10 kernels ≈ 240+ launches/token; CUDA graphs ON in this
+  build, but replay still costs ~1–2 µs/kernel on this class → ~0.3–0.5 ms/token overhead vs
+  ~0.68 ms of ideal 1018-GB/s time. Honest expectation band for batch-1 decode:
+  **~300–700 t/s** (25–65% of the measured ceiling). Back-computation per run: achieved GB/s =
+  t/s × 0.69; report % of rated (1134) and of measured-D2D.
 
 **Prefill ceiling:** pp512 ≈ 2 × ~1.15 B params × 512 ≈ 1.18 TFLOP. FP16-TC dense peak
 ~112–125 TF → **~10 ms → ~50k t/s theoretical**. But UM780's settled finding applies: Q4/Q8
@@ -272,9 +329,12 @@ big.LITTLE; the GPU comparison target is therefore ~5–10× on tg and ~30–100
 
 - [x] build complete + ldd verification (rpath resolves toolkit libs)
 - [x] CPU control matrix (bq-valid, §5.1)
-- [x] bench ladder scripted + validated (`/root/b60/bench-cuda-v100.sh`)
-- [ ] driver: Lane A's insmod **failed probe** (error -1 + NVRM BIOS hints) — reported to lead;
-      re-run ladder when `/dev/nvidia0` + working `nvidia-smi` exist
+- [x] bench ladder scripted + validated (`/root/b60/bench-cuda-v100.sh`): preflight, pre-ladder
+      captures (devicequery/ECC/CLOCK/event-reasons/bandwidth), link-health around every arm,
+      post-ladder captures; results-table skeleton + binding interpretation rules in §5.2
+- [ ] driver: Lane A bringing up `nvidia_rs` (stage-0 insmod + first-open trigger); **no-probe
+      territory until lead's all-clear** — my earlier `nvidia-smi -L` polls (~10:11–10:18) were
+      mine, acknowledged; the ~10:21 nvlink rmmod was neither lane's (lead → operator)
 - [ ] devicequery runtime smoke (alloc/launch/readback) once driver loads
 - [ ] ECC state + `Clocks Event Reasons` capture (§6.0 requirement)
 - [ ] model load-time measurement on cuda:0

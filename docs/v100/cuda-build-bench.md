@@ -191,28 +191,43 @@ Also per lead: `Clocks Event Reasons` (`nvidia-smi -q -d PERFORMANCE`) captured 
 (the smi CSV loop brackets every arm), not just at idle — on a passive 250 W-capped dock,
 `SwPowerCap`/`HwSlowdown`/thermal is the difference between "far from limit" and "limit is thermal".
 
-**Memory-bandwidth ceiling** (bytes/s = mem_clock × 2 (DDR) × 4096 / 8):
+**Anchor correction (lead, 2026-12-20, upstream `nvdriver` data on the SAME card model — x86
+hosts, so bounds not comparison targets):** stock `580.178.04` runs HBM2 at **877.5 MHz** →
+STREAM Triad 821.85 / D2D copy 819.01 GB/s; opt-in `v100_hbm_ndiv=82` unlock reaches 1107 MHz →
+1040.75 / 1018.28 GB/s (≈92% of its 1134 theoretical). **The UM780.md "1107 MHz" is that unlock,
+not stock** (lead correcting that record). Adopted here:
+- **Decode anchor = ~820 GB/s measured-stock D2D**, not 898 (spec) and not 1134 (unlocked).
+- **HBM unlock stays OFF for the baseline** (passive cooling + 250 W cap; separate opt-in arm,
+  operator sign-off required — not a bench flag).
+- **H2D/D2H measured explicitly** (`/root/b60/bandwidth` items 3–6: pinned + pageable): upstream
+  saw 12.37/13.16 GB/s on full-width slots; we are **Gen3 x4** → expect ~half or less
+  (~3.4–3.9 GB/s ceiling). Prompt/batch staging crosses this link; a 2nd-V100 story turns on it.
+- **Driver-stack clock caveat:** `nvidia_rs` caps GPC boost at 1290 MHz default (stock holds 1530
+  under load) — a clock-reading difference between driver stacks is NOT by itself a performance
+  finding (upstream still measured +12% prefill / ~96% tg-parity under that cap).
 
-| mem clock | bandwidth |
-|---|---|
-| 877 MHz (V100 SXM2 default) | 877×2×512 = **898 GB/s** (~900, the official number) |
-| 1107 MHz (UM780-recorded max) | 1107×2×512 = **1134 GB/s** |
+**Memory-bandwidth ceiling** (bytes/s = mem_clock × 2 (DDR) × bus/8):
+
+| mem clock | regime | theoretical |
+|---|---|---|
+| 877.5 MHz | **stock (our baseline)** | 877.5×2×512 = **898 GB/s**; measured-stock anchor **~820** |
+| 1107 MHz | unlocked (`ndiv=82`, NOT our baseline) | 1107×2×512 = **1134 GB/s**; measured ~1040 |
 
 We will read the ACTUAL running `clocks.mem` from the smi CSV and recompute per-run; assume 877
 unless the card boosts. ECC state recorded per run (UM780 = off; V100 default = on, which costs a
 few % bandwidth + capacity — our board's state is a measurement, not an assumption).
 
 **Decode-bound estimate, MiniCPM5-1B Q4_K_M** (688 MB file; batch-1 reads all weights per token;
-KV ≤2K ctx adds only a few MB):
+KV ≤2K ctx adds only a few MB). Anchored on the **~820 GB/s measured-stock** figure:
 
-- bytes/token ≈ 0.69 GB → at 898 GB/s & 100% efficiency: **~1300 t/s** (unreachable ideal);
-- at realistic 65% BW efficiency (~584 GB/s): **~850 t/s**;
-- at 50%: ~650 t/s.
+- bytes/token ≈ 0.69 GB → at 898 GB/s spec & 100%: ~1300 t/s (unreachable ideal);
+- at 820 GB/s measured-D2D & 100%: **~1190 t/s** (the "stream weights at copy-engine speed" bound);
+- at 60% of 820 (~492 GB/s): ~710 t/s; at 40%: ~475 t/s; at 25%: ~300 t/s.
 - **Overhead reality check:** 24 layers × ~10 kernels ≈ 240+ launches/token; CUDA graphs are ON
   in this build (`GGML_CUDA_USE_GRAPHS`), but replay still costs ~1–2 µs/kernel on this class →
-  ~0.3–0.5 ms/token of pure overhead vs ~0.77 ms of ideal BW time. Honest expectation band for
-  batch-1 decode: **~300–600 t/s**, i.e. 25–65% BW efficiency. Back-computation per run:
-  achieved GB/s = t/s × 0.69; report % of 898.
+  ~0.3–0.5 ms/token of pure overhead vs ~0.84 ms of ideal 820-GB/s time. Honest expectation band
+  for batch-1 decode: **~300–600 t/s**, i.e. 25–50% of the measured-stock anchor. Back-computation
+  per run: achieved GB/s = t/s × 0.69; report % of 820 (and of 898 spec).
 
 **Prefill ceiling:** pp512 ≈ 2 × ~1.15 B params × 512 ≈ 1.18 TFLOP. FP16-TC dense peak
 ~112–125 TF → **~10 ms → ~50k t/s theoretical**. But UM780's settled finding applies: Q4/Q8

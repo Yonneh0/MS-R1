@@ -1,4 +1,4 @@
-# CIX / HeyMeco — three GPU-stack defects on MS-R1 (CP8180 "Sky1"), 2026Q3 firmware
+# CIX / HeyMeco — five defects on MS-R1 (CP8180 "Sky1"), 2026Q3 firmware + build environment
 
 Defect report, filed 2026-12-20. Board: Minisforum MS-R1, CIX CP8180 ("Sky1"), aarch64,
 UEFI/ACPI. Firmware: `2026Q3-w20261116` (DMI release date 11/17/2026). Kernel:
@@ -194,6 +194,84 @@ enumeration under the param-off load. Internal: `docs/platform/opencl-mali-on-th
 
 ---
 
+## Defect 4 — `thermal_tripless_zone_device_register()` oopses on this tree
+
+**What we did.** While building a workaround for defect 1 (an out-of-tree helper
+module that registers a thermal zone named `tzgt` so `mali_kbase`'s by-name lookup
+resolves), we called the documented tripless registration API exactly as declared
+in this tree's `include/linux/thermal.h`:
+
+```c
+thermal_tripless_zone_device_register("tzgt", NULL, &ops, &tzp);
+```
+
+**What happened.** The `insmod` oopsed the kernel, 2026-12-20 (vendor kernel
+`6.6.10-cix-build-generic #2`, aarch64):
+
+```
+Internal error: Oops: 000000009600004f [#1] PREEMPT SMP
+pc : thermal_zone_device_register_with_trips+0x43c/0x5f4
+lr : thermal_zone_device_register_with_trips+0x158/0x5f4
+Call trace:
+  thermal_zone_device_register_with_trips+0x43c/0x5f4
+  thermal_tripless_zone_device_register+0x34/0x44
+  <our module init>+0x154/0x1000
+```
+
+ESR `0x9600004f` is a data abort, write; the faulting instruction is
+`STR x0, [x21, #0x58]` with `x21` pointing into the caller's read-only `.rodata`.
+Oops → `Kernel panic - not syncing: Oops: Fatal exception` → forced reset. Full
+trace + register dump captured (console capture; available on request).
+
+**What works.** Calling `thermal_zone_device_register_with_trips()` **directly**,
+with an explicit writable trips array (critical 98000 / passive 85000 m°C, mirroring
+the firmware's `_CRT`/`_PSV`) and the same ops/tzp, registers cleanly — and the GPU
+driver then probes with default parameters (defect 1's workaround, verified).
+
+**The ask — please confirm the intended contract; we are not asserting the exact
+defect.** The trace is consistent with a write through a caller-supplied trips
+pointer (or a similarly caller-owned structure) that the tripless wrapper does not
+set up the way `thermal_zone_device_register_with_trips` expects:
+
+1. Is the trips array intended to be writable / caller-owned under this API contract?
+2. Does `thermal_tripless_zone_device_register()` have a working caller on this
+   tree? If so, may we see the call shape? (Ours matches the shipped header exactly.)
+
+For completeness, our two revisions: (A) tripless API as above → oops; (B) direct
+`register_with_trips` with explicit trips → works. The field workaround is (B).
+
+---
+
+## Defect 5 — the kernel-headers package cannot build any module as delivered
+
+**What ships.** `linux-headers-6.6.10-cix-build-generic` (Debian 12 image,
+`/usr/src/linux-headers-6.6.10-cix-build-generic`) on an aarch64 board:
+
+- `scripts/kconfig/conf` is an **x86-64 ELF** — `file`: "ELF 64-bit LSB pie
+  executable, x86-64, …, interpreter /lib64/ld-linux-x86-64.so.2, …,
+  BuildID[sha1]=b3a63db68d5d850f1a63ec83f39fd6365c4ef815", 151048 bytes, dated
+  Oct 11 2025. It cannot execute on the architecture the package ships for:
+  every kconfig target dies with "cannot execute binary file".
+- `include/generated/autoconf.h` is absent and the Kconfig tree is stripped (no
+  top-level `Kconfig`), so `make oldconfig` / `make prepare` / `make
+  modules_prepare` all fail, and any out-of-tree module build stops at:
+  "ERROR: Kernel configuration is invalid. include/generated/autoconf.h or
+  include/config/auto.conf are missing."
+
+**Impact.** No customer can build a module against this kernel as delivered; the
+build environment must be hand-repaired. We had to rebuild kconfig natively from
+the shipped sources and generate `autoconf.h` mechanically from the shipped
+`.config` (md5 `e19f4012ccaa0934322f131400d54bf4`, identical to
+`/boot/config-6.6.10-cix-build-generic`); the original binary was preserved as
+`conf.x86-64.bak`. (The x86-64 `conf` binary's md5 will be supplied on our next
+board contact; BuildID + size + `file` output recorded above.)
+
+**Ask.** Ship a headers package in which `make -C /lib/modules/$(uname -r)/build
+M=$PWD modules` works out of the box: correct-architecture host tools plus the
+generated config artifacts (or a documented, scripted prepare step).
+
+---
+
 ## Summary of asks
 
 | # | Component | Ask |
@@ -201,9 +279,12 @@ enumeration under the param-off load. Internal: `docs/platform/opencl-mali-on-th
 | 1 | ACPI thermal / DSDT / `mali_kbase` | Resolve the zone-name contract: register AML thermal zones under their AML name (or provide name-/path-based lookup), or give `mali_kbase` a zone-name parameter / path-based fallback. The `TZGT` zone and sensor are live; only the name fails to resolve. Reverting to `""` avoids the crash but still provides no thermal input. |
 | 2 | `mali_kbase` | NULL/error guard in the sky1 power-model work path; abort probe on power-model init failure; revisit the `enable_sky1_power_model=on` default; fix or guard `check_gpu_driver.sh`'s bare `insmod`. |
 | 3 | `libOpenCL` / `libmali` | Return `CL_PLATFORM_NOT_FOUND_KHR` / no-device instead of SIGSEGV when the kernel driver is absent. |
+| 4 | thermal core: `thermal_tripless_zone_device_register()` | Confirm the intended ownership/writability contract for the caller-supplied trips structure, or name a working caller of the tripless API on this tree. Our documented-shape call oopsed (trace + ESR supplied); direct `register_with_trips` works. |
+| 5 | `linux-headers-6.6.10-cix-build-generic` package | Ship a headers package whose build works as delivered (correct-arch host tools + generated config artifacts, or a documented prepare step). As shipped it cannot build any module. |
 
-All three were observed on the same board in the same week; defects 1 and 2 are two halves
+All five were observed on the same board in the same week. Defects 1 and 2 are two halves
 of one failure (the unresolvable zone name both crashes the driver's power-model path and
 leaves the vendor thermal management uninitialised — the sensor itself is live and
 readable), and defect 3 is what the userspace does while 1 and 2 leave the kernel side
-empty.
+empty. Defect 4 surfaced while building the workaround for defect 1 on the same tree;
+defect 5 is packaging, found while reproducing that workaround.

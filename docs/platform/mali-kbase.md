@@ -234,10 +234,11 @@ the `.ko` out of the module tree, load explicitly by path with the parameter, an
   default parameters (power model on): no −19/−517/IPA-fail lines, `Probed as mali0`,
   `/dev/mali0`, power model configured (`mali-ttix-power-model` + fallback), clean
   documented-order unload. `[MEASURED]` — `evidence/mali/task4-run-record-20261220.txt`.
-- Vendor `thermal_zone_get_zone_by_name` semantics (probe module, 2026-12-20): matches
-  `tzd->type` exactly (case-sensitive); returns `ERR_PTR(-ENODEV)` when absent and
-  `ERR_PTR(-EEXIST)` on multiple matches — never NULL. Mali's `Error -19 … 'tzgt'`
-  line is this `PTR_ERR` surfacing. `[MEASURED]`.
+- `thermal_zone_get_zone_by_name` semantics (standard API; probe module, 2026-12-20):
+  matches `tzd->type` exactly (case-sensitive); returns `ERR_PTR(-ENODEV)` when absent
+  and `ERR_PTR(-EEXIST)` on multiple identically-typed matches — never NULL; `IS_ERR()`
+  is the documented test. Mali's `Error -19 … 'tzgt'` line is this `PTR_ERR`
+  surfacing. `[MEASURED]`.
 
 **Unproven / open:**
 
@@ -284,16 +285,21 @@ ESR 0x9600004f; trace `tzgt_shim_init → tripless+0x34 → register_with_trips`
 `evidence/mali/task4-run2-console-oops-20261220.txt`). `tzp` carries `no_hwmon=true`, so
 no governor and no hwmon entry are added.
 
-Two vendor-tree quirks found by measurement and handled in the shim:
+Two findings from the measured run, correctly attributed:
 
-1. `thermal_zone_get_zone_by_name` returns `ERR_PTR(-ENODEV)` when the name is absent —
-   never NULL — and `ERR_PTR(-EEXIST)` when several zones match (probe module,
-   2026-12-20). The first shim revision's truthy pre-check misread the error pointer as
-   "zone already exists" and refused to load — the safety property firing on a false
-   positive; fixed to IS_ERR-aware checks. Mali's `Error -19 getting thermal zone 'tzgt'`
-   line is this `PTR_ERR` surfacing.
-2. The tripless-wrapper oops above — direct registration with an explicit, writable trips
-   array avoids that path entirely.
+1. **API-semantics lesson — ours, not the vendor's.** `thermal_zone_get_zone_by_name`
+   returns `ERR_PTR(-ENODEV)` when the name is absent — never NULL — and
+   `ERR_PTR(-EEXIST)` when several zones match (probe module, 2026-12-20). That is
+   standard Linux thermal-API semantics (`IS_ERR()` is the documented test), not a
+   vendor deviation; the first shim revision's truthy pre-check misread the error
+   pointer as "zone already exists" and refused to load — the safety property firing
+   on a false positive; fixed to IS_ERR-aware checks. Mali's `Error -19 getting
+   thermal zone 'tzgt'` line is this `PTR_ERR` surfacing. Deliberately excluded from
+   the vendor report: filing it would tell CIX our driver read the wrong manual.
+2. **Vendor defect — filed.** The tripless-registration oops above is defect 4 in
+   `docs/platform/upstream-cix-mali.md` (assert/ask phrased to survive their first
+   response); direct registration with an explicit, writable trips array is the
+   working path and the workaround we ship.
 
 Design safety property: **init refuses to keep the zone unless a full end-to-end read
 succeeds** (lookup + `_TMP` + sanity bounds). A zone that exists but reads −EIO would fail
@@ -309,6 +315,18 @@ documented-order unload, board returned to neutral state. Witness note: pstore/r
 proved unreliable on this box (empty after both panics observed, 2/2); the run used a
 per-line-synced console capture plus journal. Full record:
 `evidence/mali/task4-run-record-20261220.txt`.
+
+Close-out captures (same day, second window): `enable_sky1_power_model = Y` read from
+sysfs **while loaded** after a bare `insmod` (no parameters — the fix works with the
+vendor power model enabled by default); `/dev/mali0` present; `clinfo` enumerates
+1 platform (ARM Platform, OpenCL 3.0 v1.r53p0); two further load/unload cycles, both
+rmmods clean in the documented order, nothing left pinning either module.
+
+**Standing framing:** the shim is a stand-in for a defect in the vendor driver's
+thermal lookup (defect 1; the wrapper oops it exposed is defect 4), **not intended
+behaviour**. Nobody should read this as "the iGPU works" beyond what was measured:
+probe + device node + OpenCL enumeration. Sustained load is uncharacterised, and any
+display-path claim stays in `docs/platform/mali-display-path.md` with its own gates.
 
 ## 9. Recovery path
 

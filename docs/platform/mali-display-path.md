@@ -111,6 +111,28 @@ wiring + verification, not a driver swap.
    already covers; no `rmmod linlon_dp` ever (pstore-proven oops, `video-stack.md` §2);
    monitor must be cold-attached before boot for the Type-C path.
 
+## 6. Scanout prerequisites — measurement checklist
+
+Each prerequisite, how it is measured, and its current evidence status
+(**evidenced** = measured on this board; **assumed** = plausible from static evidence
+only). Order of attack: P1 first (without a trained link nothing downstream is
+observable), then P2 (independent of the GPU), then P3+P4 together (import+render
+pair), P5 last. Every variant that touches linlon configuration is boot-time only via
+one-shot `grub-reboot 2`; no `rmmod`.
+
+| # | Prerequisite | How measured | Status |
+|---|---|---|---|
+| P1 | Type-C link trains (HPD + EQ + EDID) | `dmesg` HPD/`chanel_eq_ok` lines; `/sys/class/drm/card3-DP-3/{status,edid}`; connector `link-status` property | **Assumed-failing warm** (`chanel_eq_ok[0]`, measured); cold-attach untested — `video-stack.md` §9 experiment |
+| P2 | KMS modeset on card3 | `modetest -M linlondp` list + commit; connector state transitions | **Partially evidenced**: enumeration works (Dec-18 probe: connectors/modes/EDID listed, exit 0 — `evidence/usbdp/modetest_probe.txt`); commit/paint never performed |
+| P3 | linlon imports an external dma-buf as fb (PRIME) | `DRM_IOCTL_MODE_ADDFB2` with a mali-exported dma-buf fd on card3 → valid fb id (small C test, or strace a compositor) | **Assumed** — kernel-side wiring evidenced (§2: `drm_gem_dma_prime_import_sg_table` + GEM handle machinery imported); runtime unproven |
+| P4 | libmali renders into an importable BO (GBM/EGL) | `gbm_bo_create_with_modifiers2` → `gbm_bo_get_fd` → EGL render → fd importable as fb | **Assumed** — `EGL_KHR_platform_gbm` + vendor libgbm present (§1); negotiation unproven |
+| P5 | Flip works with a rendered buffer | `DRM_IOCTL_MODE_PAGE_FLIP` / atomic commit with the fb; flip-event count via event consumer | **Assumed** |
+
+Note on P2's evidence: the Dec-18 `modetest` run was **list-only** (no commit) and on
+card0/DP-1 (the connected port that day); card3/DP-3 was disconnected then. So
+modeset-on-card3 specifically remains unproven — P2's "partially" is enumeration of
+the driver surface, not a paint on the Type-C port.
+
 ## Evidence pointers
 
 - `/opt/cixgpu-pro` layout, lib strings, NEEDED entries, `nm -u`/symbol surfaces: this

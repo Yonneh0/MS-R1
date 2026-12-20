@@ -13,6 +13,9 @@ Curated from probes/incidents/upstream trackers. Static board facts: `C:\Project
 - **Type-C role/lane switching is not wired** (boot log, 2026-12-20): `genirq: Flags mismatch irq 152 … (i2c-CIXH200D:01) vs … (i2c-CIXH200D:00)` — the two RT5453H PD controllers contend for one IRQ and the second request fails — and on **both** ports `rts5453h i2c-CIXH200D:0n: USB role switch handle is error.` + `No switch control for port`. So the PD chips have no role-switch consumer to drive, which is a live suspect for the warm-plug EQ failure above. Probe: `dmesg -l err | grep -E "genirq|rts5453h"`.
 - Black console while Linux runs normally = expected (dummy fbcon/EFI fb), not a fault.
 
+## GPU / Mali iGPU
+- `mali_kbase` stays blacklisted (unfixed defect: default-parameter load panics on Q3 firmware — `docs/platform/mali-kbase.md`). **Acceptance line (2026-12-20):** the `bench/mali-tzgt-shim` zone — a stand-in for the vendor driver's broken thermal-zone lookup, **not intended behaviour** — was verified on-board with **default parameters** (`enable_sky1_power_model=Y` captured while loaded): `Probed as mali0`, `/dev/mali0`, OpenCL enumerates 1 platform; two load/unload cycles clean; **unload order matters** (`rmmod mali_kbase` before `rmmod tzgt_shim` — mali pins the zone). Measured scope = probe + device node + enumeration only; sustained load uncharacterised; shim not installed by default. Do not read this as "the iGPU works". Evidence: `evidence/mali/task4-run-record-20261220.txt`; vendor defects: `docs/platform/upstream-cix-mali.md` (1, 2, 4).
+
 ## Boot / firmware
 - EC will not restore power after AC loss without power-key press or internal auto-power-on switch.
 - "Hard watchdog permanently disabled" on this kernel: lockup detector failed (-19) → hangs are silent; serial console is the witness.

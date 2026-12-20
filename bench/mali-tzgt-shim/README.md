@@ -58,13 +58,15 @@ Shim + `mali_kbase` with **default parameters** (power model on, no crutch):
 clean; board returned to neutral state. Full record:
 `evidence/mali/task4-run-record-20261220.txt`.
 
-Two vendor-tree quirks the run exposed (both handled in the shim):
+Two findings from the run, correctly attributed:
 
-- `thermal_zone_get_zone_by_name` returns `ERR_PTR(-ENODEV)` when the name is
-  absent (never NULL) and `ERR_PTR(-EEXIST)` on multiple matches — pre-checks
-  must be IS_ERR-aware, not truthy. Mali's `Error -19 getting thermal zone
-  'tzgt'` is this PTR_ERR surfacing.
-- `thermal_tripless_zone_device_register` oopses on this tree (write through a
+- **API-semantics lesson (ours):** `thermal_zone_get_zone_by_name` returns
+  `ERR_PTR(-ENODEV)` when the name is absent (never NULL) and `ERR_PTR(-EEXIST)`
+  on multiple matches — standard semantics, `IS_ERR()` is the documented test;
+  the shim's first revision used a truthy check and misfired. Mali's
+  `Error -19 getting thermal zone 'tzgt'` is this PTR_ERR surfacing.
+- **Vendor defect (filed as defect 4 in docs/platform/upstream-cix-mali.md):**
+  `thermal_tripless_zone_device_register` oopses on this tree (write through a
   read-only caller pointer inside `thermal_zone_device_register_with_trips+0x43c`,
   ESR 0x9600004f; trace in
   `evidence/mali/task4-run2-console-oops-20261220.txt`) — register via

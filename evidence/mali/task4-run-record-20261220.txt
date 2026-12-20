@@ -54,10 +54,15 @@ Run timeline
            kernel's copy returns ERR_PTR (never NULL) — see probe below. The
            safety property fired on a false positive; mali NOT loaded. Fixed
            the pre-check to be IS_ERR-aware.
+           [Correction 2026-12-20, lead: ERR_PTR returns are standard Linux
+           thermal-API semantics, not a vendor deviation — IS_ERR() is the
+           documented test. Our truthy check was the bug; excluded from the
+           vendor report.]
 16:54:05Z  PROBE (tzgt_probe.ko, read-only, auto-unloading) — lookup semantics:
            "tzgt"/"TZGT"/"thermal_zone4"/"nope123"/"" -> ERR_PTR(-19) = -ENODEV
            "acpitz" -> ERR_PTR(-17) = -EEXIST (five zones share type acpitz)
-           => vendor thermal_zone_get_zone_by_name matches tzd->type exactly
+           => thermal_zone_get_zone_by_name (standard API semantics; corrected
+           attribution 2026-12-20) matches tzd->type exactly
            (case-sensitive), returns ERR_PTR(-ENODEV) when absent and
            ERR_PTR(-EEXIST) on multiple matches. This is why mali logs
            "Error -19 getting thermal zone 'tzgt'" (PTR_ERR surfacing).
@@ -111,9 +116,31 @@ Acceptance vs. criteria
 - Sustained-load thermal behaviour remains uncharacterised (probe-only run);
   the compute-window gate (log thermal_zone4, abort at 85 C) stands.
 
+Close-out captures (17:15:53–17:15:58Z, second window, post-acceptance review)
+--------------------------------------------------------------------------------
+Two further load/unload cycles for repeatability + the parameter-state proof:
+- Cycle 1: bare `insmod` (no parameters) — `cat
+  /sys/module/mali_kbase/parameters/enable_sky1_power_model` **while loaded** =
+  **Y** (default on; the fix works with the vendor power model enabled).
+  `/dev/mali0` = crw-rw-rw- 10, 114. `clinfo`: "Number of platforms 1 / ARM
+  Platform / ARM / OpenCL 3.0 v1.r53p0-00eac0…" (full enumeration, no segfault —
+  driver present). Cycle-1 dmesg also showed
+  "debugfs: Directory 'genpd:0:CIXH5000:00' with parent 'opp' already present!"
+  — the earlier rmmod left the debugfs dir behind; harmless collision warning on
+  reload, noted for completeness.
+- Unload: `rmmod mali_kbase` rc=0 → gone from lsmod, /sys/module/mali_kbase
+  gone, /dev/mali0 gone; then `rmmod tzgt_shim` rc=0 → gone. Correct order,
+  nothing pinning either module afterwards.
+- Cycle 2 (repeatability): identical clean cycle; `Probed as mali0` count in
+  dmesg reached 3 (run-3 + cycle 1 + cycle 2); both rmmods rc=0.
+- Final state: no mali/tzgt loaded, 5 acpitz zones, capture pipeline stopped
+  (console-20261220T171553Z.log on the board, not yet archived in-repo).
+
 Artifacts
 --------------------------------------------------------------------------------
 - evidence/mali/task4-run3-console-20261220.txt   (success-run console capture)
 - evidence/mali/task4-run3-dmesg-full-20261220.txt (full dmesg of the run boot)
 - evidence/mali/task4-run2-console-oops-20261220.txt (run-2 wrapper oops)
 - bench/mali-tzgt-shim/ (shim source as run, probe, Makefile, README)
+- close-out cycle console: /root/mali-mod/console-20261220T171553Z.log (board;
+  summary above is the in-repo record)

@@ -72,6 +72,55 @@ Prechen plugged → DP-3 reads `connected/enabled` (stable ×12/60s, P5B) and ED
 
 ## 8. EVIDENCE-SOURCE COVERAGE (all 10)
 1 `/root/.bash_history` — **EMPTY of video** (85 ln; only apt). +`/home/yonneh` (230 ln) EMPTY of video. 2 modprobe.d/modules-load/modules — **no video blacklist in /etc**; `/lib/modprobe.d/blacklist.conf:470 blacklist mali-dp` (+drm helpers), `fbdev-blacklist.conf`=old PCI fb only. 3 `/boot` — single 6.6.10 kernel, **no 7.3.9 image, no .bak config**; `/boot/config`==`build/.config` (diff empty). 4 journal — **persists** (Sep23→now); **NO crash** (ramoops false-positives only); crash is in **pstore**. 5 services/ps/bin — **no DM/compositor** (gdm masked, no weston/Xorg); modetest present. 6 card map — 5×linlondp, card3-DP-3=Type-C, fb0=EFI-VGA, mali-dp blacklisted. 7 CMA — 632M/640M free, **not a factor**. 8 module params — **`enable_fb=N`** (the knob), trilin defaults. 9 hung/modetest — **none** (no blocked tasks; load=LLM bench). 10 local repo — README.md:63 (7.3.9 boot-break); **git has NO video/drm/mali commits**; `evidence/pstore/`=fb0-shot.py+103B png only; `firmware/`=flash/mem docs, no video-recovery doc.
+## 9. FIRST EXPERIMENT — REDESIGNED (2026-12-20): which part of the Type-C handoff is missing?
+
+The t=727 s event (task-4 window grab, `evidence/usbdp/rts5453h-genirq-20261220.txt`)
+changes the question: a live Type-C attach produced alt-mode entry (`Alt Mode:USB`),
+partner registration, an orientation switch, and `usbdp_typec_mux_set` toggles —
+**despite** both ports logging `No switch control for port` and the RTS5453H IRQ-141
+contention (`genirq: Flags mismatch irq 141 … (i2c-CIXH200D:00) vs. …:01`). The PD
+stack partially functions; "does Type-C work" is the wrong question. The right one:
+**which stage of the DP alt-mode handoff fails — mux/lane assignment, link training/EQ,
+or signal integrity?**
+
+Hypotheses — the experiment discriminates H2 vs H1+H4; H3 via cable swap:
+- **H1 — mux/lane-switch handoff incomplete:** DP lanes never reach the connector.
+  Counter-evidence: mux toggles observed at t=727 s; but toggling ≠ correct DP lane
+  assignment completed.
+- **H2 — link training/EQ failure:** alt-mode + mux complete, lane EQ/training fails
+  (`chanel_eq_ok[0]`, warm-plug). The Dec-18 probe saw both `trilin_dp_get_link_status:1`
+  and `trilin_dp_panel_read_sink_caps … link status:0` — contradictory readings this
+  experiment resolves by cold-vs-warm comparison.
+- **H3 — cable/signal integrity:** a subset of H2's physical layer
+  (`usb14-port1: Cannot enable. Maybe the USB cable is bad?`).
+- **H4 — the PD role-swap gap is a red herring for DP:** `No switch control for port`
+  is USB data-role swap (DRP), which DP alt-mode does not require.
+
+Procedure (board window, **cold-attached** monitor; known-good DP alt-mode cable as
+variant B; never `rmmod linlon_dp`; every config variant boot-time only via one-shot
+`grub-reboot 2`):
+1. Cold boot with monitor attached; capture `dmesg`: HPD flow,
+   `trilin_dp_get_link_status`, every `chanel_eq_ok[*]`, EDID reads, alt-mode lines.
+2. Warm replug ×3 with the same capture; compare EQ lines cold vs warm (this is §6-R2
+   with explicit EQ-line capture).
+3. Variant B: swap to the known-good cable; repeat 1–2 (discriminates H3).
+4. After each step read `/sys/class/drm/card3-DP-3/{status,enabled,edid}` and the
+   connector's `link-status` property (Good/Bad — modetest showed the property exists).
+5. Only if the link trains: §6-R3 (`grub-reboot 2`, `enable_fb=1`) then R4 (`modetest`
+   paint) — the fb path gives a visible signal independent of any compositor.
+
+**Positive result (pre-registered):** cold-attach boot yields `card3-DP-3
+status=connected`, EDID parses to the monitor's native modes, `link-status: Good`, all
+`chanel_eq_ok` bits true — and with R3 applied, fbcon visible on the Type-C monitor;
+R4 paint confirms end-to-end. **Informative negative:** EQ lines identical cold vs
+warm ⇒ not warm-plug sequencing ⇒ deeper (PHY/firmware); EDID reads but
+`link-status Bad` with EQ failing ⇒ training/EQ or cable (variant B discriminates).
+
+**What this experiment cannot discriminate:** whether the PD chip's DP-bit latch
+(`usbdp_set_dpphy_status`, written only by the mux path — R1.md constraints) is set
+correctly; that needs `cix-usbdp-phy` tracepoints or a PD analyzer. Flagged as
+follow-up if EQ fails despite observed mux toggles.
+
 ## OPERATOR CONSTRAINT + BOUNCE CHECKLIST v3 (2026-12-19, GRUB-native; supersedes v1/v2)
 Console is status/monitoring only: **pin 1920×1080**; no 2560/4K framebuffer memory reservation. **NEVER `rmmod linlon_dp`** (pstore-oops-dec18.txt = proof).
 **RETRADED (see docs/llama-cpp/corrections-2026-12-19.md H1/H2):** "no GRUB / initramfs carries linlon_dp / update-initramfs needed / efibootmgr clone+bootnext". All false: boot policy is the ESP text file `GRUB.CFG`; the ESP-carried initrd contains NO display modules (video-mine's own state table said "initramfs clean" — correct); `/etc/modprobe.d` applies normally; the stray rootfs initrd copy grepped earlier is not what boots. Stale `/etc/modprobe.d/linlon-fb.conf` removed from board 2026-12-19.

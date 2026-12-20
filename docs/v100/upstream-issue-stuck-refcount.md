@@ -1,4 +1,4 @@
-# GV100 PCIe (10de:1df0) stage-8 ACR load times out (NV_ERR_TIMEOUT) where the same driver completes on 10de:1db5 — and a failed first open pins the module refcount
+# GV100 PCIe (10de:1df0) stage-8 ACR load times out (NV_ERR_TIMEOUT) at A1.0 stepping identical to a 10de:1db5 that completes on a different host and build — and a failed first open pins the module refcount
 
 *Target repo: nvdriver/nvdriver. Logs available on request.*
 
@@ -8,8 +8,9 @@ Two defects, one platform:
 
 1. **Deterministic stage-8 ACR timeout.** On our card, bring-up stage 8 (OBJACR load
    on SEC2/PMU) times out every time: `41430030 = 0x65` (`NV_ERR_TIMEOUT`) after a
-   ~4.1–4.3 s poll stall. The same driver version completes stage 8 on the reference
-   system whose first-open trace ships with the repo.
+   ~4.1–4.3 s poll stall. A reference GV100 (`10de:1db5`) at **identical A1.0 stepping**
+   completes stage 8 — on a different host architecture and driver build; its first-open
+   trace ships with the repo.
 2. **Refcount leak on failed first open.** After that failure, `/sys/module/nvidia_rs/refcnt`
    stays at 1 with no holders; `rmmod` is impossible until the PCI device is unbound
    via sysfs. Every retry therefore costs a detach-or-reboot.
@@ -22,7 +23,9 @@ Two defects, one platform:
 | Stepping | A1.0 — `PMC_BOOT_0 = 0x140000a1`, `PMC_BOOT_42 = 0x140a1000` | A1.0 — the working reference trace reads identical `PMC_BOOT_0`/`PMC_BOOT_42` |
 | Host | aarch64 SoC (CIX CP8180), kernel 6.6.10-cix-build-generic, arm-smmu-v3, no BTI | x86_64 Ubuntu |
 | Link | Gen3 ×4 as wired (OCuLink dock; card `LnkCap` is ×16) | — |
-| Driver | `nvidia_rs` master `e4159100d7148f62c53b6d48fc6e8174446b7f57`, built `ARCH=arm64`, pre-GSP path | same driver version |
+| Driver | `nvidia_rs` **0.4.0**, srcversion `EB9713E6807FDC0B705584C`, `ARCH=arm64`, pre-GSP path | `nvidia_rs` module sha256 `cde5dc27…`, against stock `580.178.04` |
+
+Two notes on what we can and cannot claim. **What we ran:** `nvidia_rs` version `0.4.0`, srcversion `EB9713E6807FDC0B705584C`, md5 `e8efce54…`, built from a local branch carrying our diagnostic additions; the logic quoted here is unchanged between that tree and `ca94124c`, which is where the line numbers come from. **What co-varies:** host architecture (aarch64 vs x86_64), driver build (our local branch vs theirs), and kernel generation (6.6.10-cix vs 5.15.0) differ together between our setup and the reference, so we cannot isolate a single cause and do not claim to — the one axis we hold fixed is stepping. If it would help close the loop, we can re-run against a clean `ca94124c` build or publish the diagnostic branch, on request.
 
 Same GV100 die family, different board variant, **identical stepping**. A host-side or
 driver-path defect reproduces across variants; a power/strap/VBIOS-dependent one may not.
@@ -39,7 +42,7 @@ SEC2/PMU), first open of the direct GPU node:
 bringup note 41430024 007fdf79
 bringup note 41430025 007fdf78
 [~4.1–4.3 s poll stall]
-bringup note 41430030 00000065      <- NV_ERR_TIMEOUT (gpu/fake_gsp.rs:31 et al.)
+bringup note 41430030 00000065      <- NV_ERR_TIMEOUT (nvdec_hs_run.rs:75)
 bringup note 41430033 00000007      <- failure-only; absent from the working trace
 bringup note 41430034 1fec9ff1      <- failure-only; PMC_ENABLE after the post-failure SEC2 stop
 bringup note 41430001 ffff0004      <- stage failed (terminal)
@@ -54,13 +57,22 @@ the working GV100 system (`0000:b3:00.0`). Note-for-note:
   The working trace completes (stage marked "completed: load, then unload"); ours never does.
 - **Terminal status:** ours `41430001 ffff0004`; working system `41430001 00080000`.
 
-The poll (`acr_load.rs:787-830`) waits for SEC2-falcon completion: the request path
-requires `IRQSTAT` (falcon+0x08) bit 3 set AND `REG_DC` (falcon+0xdc) state == 5; the
-non-request path requires `REG_DC & 0x7000 == 0`. The timeout branch reads both status
-registers and returns the status as-is.
+The SEC2-falcon completion wait is `flcn::wait_halt_for` (`nvdec_hs_run.rs:761-776`),
+invoked at `acr_load.rs:1034` immediately after the `CPUCTL_STARTCPU` write. It re-reads
+**only `CPUCTL` (falcon+0x100) for the `HALTED` bit (0x10)** plus the deadline — it never
+reads `IRQSTAT` or `REG_DC`. **This is the wait that timed out**, returning `0x65`
+(`NV_ERR_TIMEOUT`, logged as bringup note `41430030`). The `IRQSTAT`-bit-3 /
+`REG_DC`-state==5 (request) and `REG_DC & 0x7000 == 0` (non-request) criteria belong to a
+*different*, earlier wait — the context-bind handshake `bind_wait` (`acr_load.rs:762-788`)
+— not to the completion poll. The two waits, for checking:
+
+| Wait | Location (`ca94124c`) | What it tests |
+|---|---|---|
+| Context-bind `bind_wait` | `acr_load.rs:762-788`, called from `bind` at `:822`/`:825` | request: `IRQSTAT` (falcon+0x08) bit 3 set AND `REG_DC` (falcon+0xdc) bits 14:12 == 5; non-request: `REG_DC & 0x7000 == 0` |
+| Completion `flcn::wait_halt_for` | `nvdec_hs_run.rs:761-776`, invoked at `acr_load.rs:1034` | loop `:769`: `while rd(CPUCTL) & CPUCTL_HALTED == 0` — polls **only `CPUCTL` (falcon+0x100) for HALTED (0x10)** + deadline; never `IRQSTAT`/`REG_DC` |
 
 **Classification, refined by instrumentation:** the falcon is *not* "never told to start"
-— `acr_load.rs:1124-1127` writes `CPUCTL_STARTCPU` (=2), and our instrumented build reads
+— `acr_load.rs:1027-1031` writes `CPUCTL_STARTCPU` (=2), and our instrumented build reads
 back the same three-beat signature the stock trace shows at `b3-bar0.txt` lines
 141315–141317 (`R 087100 0x10` / `W 087100 0x2` / `R 087100 0x0`, where `0x0` is the
 normal value while running). The engine is powered (gate read `PMC_ENABLE = 0x1fecdff1`,
@@ -91,7 +103,7 @@ so the public-vs-closed layout theory is also closed. We are not able to observe
 falcon's internal state past `REG_DC`/`IRQSTAT`/`CPUCTL`.
 
 **Independent defect — load/unload asymmetry on `0x65`:** the unload path special-cases
-the timeout (`acr_unload.rs:696-706`: "a status other than zero and 0x65 does not end the
+the timeout (`acr_unload.rs:648-659`: "a status other than zero and 0x65 does not end the
 wait"; on `TIMEOUT` → `pmu_slot_508()` + break), but the load path returns `0x65` as-is →
 terminal EIO. Whatever the root cause, the load path should not treat a wait timeout as
 unrecoverable while the unload path handles the same status gracefully.
@@ -153,7 +165,9 @@ Suggested fixes (either or both):
    terminal failure into a diagnosable one.
 2. **An observable entry/progress point for the HS ACR** on platforms that never complete
    (tracepoint, debug register, or log), so the "started-but-never-completes" state can be
-   attributed instead of inferred.
+   attributed instead of inferred. Read from source, this would also close a blind spot: a
+   `bind_wait` timeout at `acr_load.rs:822` is skipped without recording anything, so a
+   failure of that context-bind handshake is structurally invisible in the trace.
 
 ## Questions
 
@@ -173,6 +187,6 @@ Suggested fixes (either or both):
 Observed 2026-12-20, four times (module defaults; #160 pair; a cold-booted card with
 restored cooling; an instrumented idle retry after ~65 min) — identical failure signature
 (`41430030 = 0x65` after ~4.1–4.3 s; terminal `41430001 = ffff0004`) and identical stuck
-refcount each time. Kernel 6.6.10-cix (aarch64), `10de:1df0` rev a1, driver master
-`e4159100`. Bring-up reachable per your `GPU_BRINGUP_GUIDE` stage ladder (`bringup=8`).
+refcount each time. Kernel 6.6.10-cix (aarch64), `10de:1df0` rev a1, driver
+`nvidia_rs` 0.4.0, srcversion `EB9713E6807FDC0B705584C`. Bring-up reachable per your `GPU_BRINGUP_GUIDE` stage ladder (`bringup=8`).
 Logs available on request.

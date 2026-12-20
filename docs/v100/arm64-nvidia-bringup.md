@@ -18,7 +18,7 @@ Related: [driver-adapt.md](driver-adapt.md) (board artifact index) ·
 | GPU | `10de:1df0` Tesla PG500-216 (V100S PCIe 32 GB), PCI rev a1 | `[MEASURED]` |
 | Silicon stepping | A1.0 — `PMC_BOOT_0 = 0x140000a1`, `PMC_BOOT_42 = 0x140a1000` | `[MEASURED]` |
 | Driver | `nvidia_rs` (Rust out-of-tree), fork branch `msr1-acr-optional` off `e4159100` | `[SOURCE]` |
-| Link | Gen3 ×4 (card is a Gen3 device; dock/slot Gen3-capable, Minisforum OCuLink dock) | `[MEASURED]` |
+| Link | Gen3 ×4 — **expected, not a symptom.** The Minisforum OCuLink dock/slot wires ×4; measured baseline ≈ 3.9 GB/s (Gen3 ×4). The card's `LnkCap` is ×16, but that is the *card's* capability, not the slot's wiring, so `LnkSta` negotiating ×4 (a "downgrade" from ×16) is normal on this dock. Do not re-raise a ×4 `LnkSta`. | `[MEASURED]` |
 | BAR1 | 32 GiB at `0x18_0000_0000`, firmware-assigned at cold boot | `[MEASURED]` |
 | Expansion ROM | No ROM BAR exposed → VBIOS not ROM-readable on this platform | `[MEASURED]` |
 | Working reference | Same driver version, same card family, **x86_64** Ubuntu, `0000:b3:00.0`, stepping A1.0, identical `PMC_BOOT_0/42` | `[MEASURED]` |
@@ -44,6 +44,13 @@ on the SEC2 falcon). `[MEASURED]`
 | `41430001` | `ffff0004` | Stage failed (terminal) |
 | `504d0001` | `STAGE_NOT_RUN` | PMU bring-up refuses; PMU requires completed ACR |
 | open | `errno 5` (EIO) | No `/dev/nvidia*` service; `nvidia-smi -L` lists no device |
+
+**In plain terms: SEC2 leaves halt and executes, but never completes.** The `CPUCTL = 0x0` above is
+the *immediate* post-start read-back, not a sample taken during the wait: `1A30` pre-write `0x10`
+(halted) -> `1A32` `STARTCPU` (`0x2`) written -> `1A33` read-back `0x0`, with `1A39 = 1` the running
+flag (source-confirmed at `acr_load.rs:1145-1167`). The falcon is therefore confirmed *running at
+the instant of start* and *never completing* (the ~4.3 s timeout); persistence of the running state
+across the whole wait is inferred, not sampled.
 
 Identical note-for-note across: module defaults, a non-default config pair, cold boot, restored
 cooling, ~65 min idle, IOMMU identity domain, PCIe relaxed ordering, MMIO barriers, and a 60 s
@@ -89,8 +96,9 @@ to the stock trace — dest `0xfe00`, boot vector `0xfd00`, tags `0xfd`/`0xfe`, 
 first eight words read back byte-identical to both the source and the stock stream — and `REG_DC`
 is *frozen*, not drifting: `0x00a6003f` across ten samples ~20 ms apart over ~200 ms after the
 start write (pre-start `0x008ed03d`; state field 5→0, low 12 bits `0x03d→0x03f` then fixed).
-`IRQSTAT` reads 0 throughout and `CPUCTL` reads `0x0` for the whole 4 s wait, where the working
-board re-reads `0x10` ~17 ms after its start write. Placement, wrap, and image-content theories
+`IRQSTAT` reads 0 throughout and `CPUCTL`'s immediate post-start read-back is `0x0` (not resampled
+across the wait), where the working board re-reads `0x10` ~17 ms after its start write. Placement,
+wrap, and image-content theories
 are closed (§3); the divergence is what the boot loader does with the descriptor it is handed.
 `[MEASURED]`
 

@@ -1227,3 +1227,37 @@ the GPU; if the vendor kernel ignores the parameter, report **"not executed,"** 
 effect." Decision tree: if passthrough-at-boot changes nothing → the remaining candidate is
 specifically **MSI/ITS translation**, not DMA domain; only then is `disable=1` worth its blast
 radius (and only after confirming someone can physically reach the box).
+
+### 3.32 Three-beat reset test (lead-chosen option a): DISPROVEN, verified negative
+
+**Hypothesis under test:** the stock SEC2 bring-up runs a *reset-and-reconfigure loop* — three
+ENGINE_RESET pulses with traced config writes between them — and our single pulse is the
+divergence. If three beats fix it, the honest claim is "the engine needs the full
+reset-and-reconfigure cycle, not a single pulse."
+
+**Patch (slot_c8, `acr_load.rs`):** replaced the single pulse with the verbatim segment-61
+loop — beat1 pulse + configA (`0x40=0` ×2, `0x84=0x140000a1`, `0x14=0xffffffff`) + `0x10c`
+settle poll; beat2 pulse + configB (`0x40=0`) + poll; beat3 pulse + configA + poll. Existing
+read-back logging kept (Sec2C8Trace + bind_trace + 4143 tail). Only `0x87000–0x87fff` touched.
+
+**Build/run verification:** source patched 21:40:29 → `rust-core.o` 21:41:38 →
+`nvidia_rs.ko` 21:41:39 (md5 `72785069bd2324a5bc912976649f4ca1`); conformance shows only the
+pre-existing memcpy/memmove/memset failure. Bus reset + insmod
+`pci_target=0000:c1:00.0 hardware_inventory=1 bringup=8 runtime_engines=0` + first-open of
+`/dev/nvidia-rs-0000:c1:00.0`.
+
+**Result — byte-identical to every prior run, NO bus hang:**
+- open errno 5 (EIO) after ~4 s stall
+- `41430030=00000065` (NV_ERR_TIMEOUT), `41430023=0` (SEC2 CPUCTL never set)
+- bind_trace `1a2a=0, 1a2b=008e003f, 1a2c=0, 1a2d=0, 1a2e=0, 1a2f=0` — dc_field never advanced
+- slot_c8 trace `1a26=0` (after_deassert), `1a28=1` (scrub ok); full 4143 terminal sequence intact
+
+**Verdict:** the "engine needs the full reset-and-reconfigure cycle" hypothesis is **disproven
+for this instance**. Three traced beats with traced config values change nothing — SEC2 still
+never starts. The most concrete known divergence is eliminated. Per lead's rule the run was not
+repeated. Board clean after (unbind + rmmod, no dev nodes, no stuck refcount).
+
+**Remaining candidates (lead to choose):** (a) value-level diff of the `0x87184` IMEM stream /
+`0x871c4` command stream vs stock (164 words, 36 trailing zeros; `0x87180=0x100fe00`,
+`0x87188=0xfd`); (b) ACR/WPR cold-boot read (needs physical power cycle); (c) something outside
+the reset beat entirely.

@@ -72,6 +72,9 @@ failed bring-up: the next person should not spend a day on any of them.
 | SEC2 engine unpowered → driver skips its reset pulse | Closed | The gate reads `PMC_ENABLE` (0x200) and skips if the SEC2 bit is clear. Instrumented read at load entry, upstream of the gate: `0x1fecdff1`, **bit 14 set**. Gate did not skip |
 | SEC2 block dead / not decoding | Closed | Engine reset pulse read-back: bit 0 = 1 after assert, 0 after deassert; scrub wait completes OK. The block answers |
 | Upstream clock-gating gap (issue #1803, `SLCG 0x87000`) | Not our cause | The table exists and is validated; but in the stock trace that write belongs to the **LS SEC2 start** (segment 71), which is reached only after the HS ACR has already completed. Our failure is the HS ACR (segments 61–62) `[TRACED]` `[SOURCE]` |
+| Engine needs a full reset-and-reconfigure cycle, not one pulse | Closed | `slot_c8` patched to emit the traced three beats with the traced intervening config values (`0x87040`, `0x87084`, `0x87014`), confined to `0x87000–0x87fff`: byte-identical failure, same timeout, `CPUCTL` still 0. Verified compiled (`.ko` md5 `72785069…`) |
+| Falcon is never told to start | Closed | `acr_load.rs:1124-1127` writes `CPUCTL_STARTCPU` (=2) to `CPUCTL` or `CPUCTL_ALIAS` per `CPUCTL_ALIAS_EN`, ahead of the timing-out wait `[SOURCE]` |
+| Image reaches the engine by a different transport than the vendor's | Closed | Image path writes IMEMC/IMEMT/IMEMD at `0x87180/0x87188/0x87184` and descriptor DMEMC/DMEMD at `0x871c0/0x871c4` — the same falcon register interface the stock trace shows `[SOURCE]` `[TRACED]` |
 
 ## 4. What is still open
 
@@ -102,7 +105,20 @@ Open items, in priority order:
    `0x87184`. If a port writes the image into framebuffer memory instead, "we wrote the image and it
    never ran" is not the same operation as the vendor's, and no register-value comparison would
    reveal it.
-3. Pre-driver ACR / WPR state. Whether SEC2's write-protected region is expected to be established
+3. **Firmware pack identity — currently the leading candidate.** The pack installed here
+   (`/usr/lib/firmware/nvidia-rs/580.178.04/gv100.fw`, `681b0cee…`, 472,613 B, 85 records) is **not
+   the pack any known-good run used.** All twenty `hardware-first-open-b3-*` reference reports —
+   including `level8-pass-analysis.json`, where this stage passed — record
+   `firmware_container_sha256 = ff0f4eaa…`, which the pack history ties to commit `4526e6a8`
+   ("Baseline: validated 30/30 tree with passing Level 7 hardware regression", 81 records).
+   Ours comes from `ea605a10` (NVLink 2.0 bring-up, 85 records); `4b6a77d9` is the intermediate
+   `bf94f3c2`, 83 records. Records are **appended by their own tooling** (NVDEC HS/LS, PMU LS,
+   SEC2 LS, WPR image builder, ACR unload boot-loader header), so the container is partly built and
+   insertion shifts record offsets. Consequence: the pack we run has never been demonstrated to work
+   on any platform, and the pack that works has never been run here. Test: regenerate the
+   `4526e6a8` container, accept only byte-equality with `ff0f4eaa…`, swap it as the single
+   variable. `[MEASURED]`
+4. Pre-driver ACR / WPR state. Whether SEC2's write-protected region is expected to be established
    before the kernel driver loads, and by what. This platform exposes no Expansion ROM BAR, so the
    POST-time VBIOS execution a normal x86 machine performs may not happen here at all — and on
    Volta only the PMU can perform a full GPU reset, which is exactly the engine ACR gates.

@@ -160,7 +160,7 @@ side-erased by the E6/E7 `-f` events; re-apply = same flow, operator go).
 | "the vendor 'shell' apparently accepts arguments after all, contrary to our read" (docs/firmware/flash-event-2026-12-19.md RESOLUTION) | **UNVERIFIED INFERENCE** | The operator restored factory at the console; what they actually typed was never recorded. The console path remains `[UNDOCUMENTED]`. |
 | boot-survival-kit §0 "PRC0 is SKU-gated OFF" paragraph | **RETRACTED** | `0xFFFE000D` is a link-STATUS table, not a SKU byte; Port0 is default-ENABLED. Authority: docs/v100/enable-options.md (source-verified correction, commit fa386e0). Banner added. |
 | "FIRMWARE FIXED: 0429" scoped as the endpoint | **SCOPE-CORRECTED** | True for the flash itself and CPU work; **wrong BIOS for the V100** (16 GiB window). GPU-capable config = Q3 + blacklist (E14). |
-| `docs/v100/maintainer-package/GPU_BRINGUP_GUIDE.md` "No permanent bricking risk" | **SCOPE NOTE** | That guarantee is for GPU-register bring-up scope only; board-level flashing follows the rules in this file. |
+| `GPU_BRINGUP_GUIDE.md` (upstream nvdriver repo; not vendored in this tree) "No permanent bricking risk" | **SCOPE NOTE** | That guarantee is for GPU-register bring-up scope only; board-level flashing follows the rules in this file. |
 | Any "exact path … recorded next session" gap | **HONEST UNKNOWN** | Treat as undocumented until the operator fills it in (E6). |
 
 ## 5. Standing rules (condensed, permanent)

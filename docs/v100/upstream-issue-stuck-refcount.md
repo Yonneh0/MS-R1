@@ -32,9 +32,8 @@ below).
 
 ## Defect 1 — deterministic stage-8 ACR timeout
 
-Bring-up completes stages 0–7 clean (errno-95 teardown per `docs/GPU_BRINGUP_GUIDE.md`
-§5). Stage 8 (`bringup=8`, OBJACR Load/Unload on SEC2/PMU), first open of the direct GPU
-node:
+Bring-up completes stages 0–7 clean. Stage 8 (`bringup=8`, OBJACR Load/Unload on
+SEC2/PMU), first open of the direct GPU node:
 
 ```
 bringup note 41430024 007fdf79

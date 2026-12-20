@@ -48,9 +48,12 @@ private/Rust-runtime symbols.
 in kernel mode — correct for a kernel module). With NEON disabled, LLVM's aarch64 backend
 cannot inline block copies and emits external calls to `memcpy`/`memmove`/`memset`. On
 x86_64-unknown-none the same source inlines the copies (the x86 field reports show zero
-such references), so the gate has never exercised the arm64 case. The CLAUDE.md/AGENTS.md
-rule ("the Rust object makes no calls to memcpy, memset or memmove") is written against
-that x86 reality.
+such references), so the gate has never exercised the arm64 case. (Counting note: all 19
+`docs/FIELD-REPORT-*.md` files searched case-insensitively for `memcpy`/`memmove`/`memset`;
+every build-validation result reports zero such references; the only other hits are
+GPU-memory ops like `cuMemsetD8`, not symbol references.) The CLAUDE.md/AGENTS.md rule
+("the Rust object makes no calls to memcpy, memset or memmove") is written against that
+x86 reality.
 
 This is a property of the build architecture, not of any particular GPU or host: any
 aarch64 build of this tree hits it. (Our build host: aarch64 CIX CP8180 SoC, kernel

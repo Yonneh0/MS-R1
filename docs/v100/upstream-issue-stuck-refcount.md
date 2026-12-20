@@ -168,6 +168,7 @@ Suggested fixes (either or both):
 
 ## Repro
 
-As above; observed 2026-12-20, twice (default params and #160 pair — identical
-failure signature, identical stuck refcnt each time). Kernel 6.6.10-cix,
+As above; observed 2026-12-20, four times (default params; #160 pair; a
+cold-booted card with restored cooling; an instrumented idle retry — identical
+failure signature and identical stuck refcnt each time). Kernel 6.6.10-cix,
 `10de:1df0` rev a1. Logs available on request.

@@ -126,10 +126,13 @@ Open items, in priority order:
    Next: a read-back alignment control in the next hardware run (pin the DMEM indexed-read path
    with known words before trusting any read-back), then a one-variable experiment — shift the
    builder's field offsets +4, keep 84 B total, re-run. `[INFERRED]` from `[MEASURED]`/`[TRACED]`
-   values. The first E3 attempt (2026-12-20 23:26 board time) was invalid — the descriptor that
-   went out was half-shifted (new `ctxDma`/`address`, pre-shift middle fields and patch offset;
-   artifact §8) and its window overlapped unrelated heavy I/O; the re-run is pending
-   instruction-level build verification.
+   values. **The +4 experiment has now run (2026-12-20 23:26) and is a clean negative:** the
+   pushed descriptor verified as the exact closed layout (written-word notes; artifact §8), yet
+   the ACR still timed out (~4.3 s, module stuck refcnt 1) — the DMEM descriptor layout is ruled
+   out as the stage-8 cause. Remaining discriminator: whether the DMEM read-back's one-word shift
+   (read-back vs push offset, `1A9D..1AA6` controls) is a measurement artifact or a real
+   misalignment of the pushed fields. Build identity for that run: `.ko` md5 `8f6d0657…`,
+   srcversion `EB9713E6…` (artifact §8).
 2. Does our driver issue the command sequence and the image stream in the traced order? (Answered
    by a write-order log of the `0x87000–0x87fff` window diffed against the list above, not by
    inspection of values alone. The beats themselves are answered — see §3.)

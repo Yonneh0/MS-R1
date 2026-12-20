@@ -204,31 +204,60 @@ a strong closure, not a failure to interpret: everything else is held constant,
 so a byte-identical repeat eliminates the descriptor layout as the cause and
 leaves only what the read-backs of the DMEM/IMEM windows show.
 
-## 8. Run history and the contamination window
+## 8. Run history, build identity, and the contamination window
 
-**Run 1 (2026-12-20 23:26 board time) — invalid as an E3 test.** The run's own
-written-word notes (`1AB0..1AC4`) show the descriptor went out **half-shifted**:
-`ctxDma=1` at `0x24` and `address` at `0x28` (new layout), but the middle fields
-at pre-shift offsets (`w12=0x100`=layout[1]@`0x30`, `w14=0x2e00`=layout[6]@`0x38`)
-and `w16=0x3f00` at `0x40` — the `dataDmaBase` patch wrote at `0x40..0x48`
-(old), which the current source never does (it writes `0x44..0x4c`). The pushed
-descriptor therefore matched neither source tree; the run tested a half-shifted
-descriptor, not E3. Its register values remain valid data: `41430030=0x65`,
-`41430023=0`, `REG_DC` frozen at `0x00a6003f` ×10, `CPUCTL` 0 throughout.
+**Build identity (record per-run from now on).** `.ko` md5
+`8f6d06572c37944947b9e74f82987904`, Rust blob (`nv-rust.o_binary`) md5
+`78cb6c1e3bae038f117de500e0177360`, `modinfo -F srcversion`
+`EB9713E6807FDC0B705584C`. A forced clean rebuild (kernel rlib + `.a` +
+`.kernel.a` + blob deleted, `make modules` rerun) reproduces both md5s
+byte-for-byte — the build is deterministic and faithful to the tree.
+
+**Run 1 (2026-12-20 23:26 board time, uptime ≈11542 s) — a VALID E3 test.**
+The written-word notes (`1AB0..1AC4`, code = `0x1AB0 + word`) show the pushed
+descriptor is exactly the new (closed) layout:
+
+| word | off | value | field |
+|------|------|--------|-------|
+| 0–8 | 0x00–0x20 | 0 | reserved/signature/zero-word |
+| 9 | 0x24 | `1` | ctxDma |
+| 10–11 | 0x28 | `0x1000`,0 | address (codeDmaBase) |
+| 12 | 0x30 | `0` | layout[0] |
+| 13 | 0x34 | `0x100` | layout[1] |
+| 14 | 0x38 | `0x100` | layout[5] |
+| 15 | 0x3c | `0x2e00` | layout[6] |
+| 16 | 0x40 | `0` | (never written by this layout) |
+| 17 | 0x44 | `0x3f00` | dataDmaBase = layout[2]+address |
+| 18 | 0x48 | `0` | dataDmaBase hi |
+| 19 | 0x4c | `0x1000` | layout[3] |
+| 20 | 0x50 | `0` | (argc, unwritten) |
+
+The `dataDmaBase` patch lands at `0x44` (word 17), **not** `0x40` — the source
+and the binary agree. *(Correction: an earlier pass misread these notes by one
+word and reported a "half-shifted descriptor / chimera" with `0x3f00` at `0x40`.
+That was a transcription error, retracted here; `0x40` is zero as the new layout
+requires.)*
+
+**Result: the `+4` shift did not fix bring-up.** The run spent ≈4.30 s
+(11542.03→11546.33) — the ACR-wait/timeout signature — and ended on PMU stage
+statuses (`504d0001=ffff0003`, `41430001=ffff0004`); `nvidia_rs` is left stuck
+at refcnt 1 (failed-unwind leak). The DMEM descriptor layout is therefore
+**ruled out as the cause** of the stage-8 OBJACR/HS timeout: pushing the
+vendor-matched closed layout changes nothing.
+
+**Open (alignment).** The DMEM read-back (`1A88..1A9C`) returns the descriptor
+shifted one word low (read-back w8=1 where the buffer holds ctxDma at w9) with
+the `dataDmaBase`/layout[3] tail (w16–w20) reading zero. Either the indexed-read
+path is off by one (what the `1A9D..1AA6` ±4 alignment controls exist to pin) or
+the push lands one word low in DMEM — the latter would misalign every field the
+falcon reads and *would* explain the timeout. Resolving read-back vs push offset
+is the next discriminator; it does not change the build-identity facts above.
 
 **Contamination window (disclosed by the other agent, 2026-12-20).** 23:21–23:26
 board time: heavy external I/O on the same board — a 4.46 GB LAN download
 (23:21–23:24) and a 34.5 GiB image decode (23:24–23:26, multi-threaded CPU +
 ~34 GB disk writes), overlapping run 1. **Absolute timings from run 1 are
-suspect** (the ~4.27 s ACR wait, millisecond sequencing, any "progressed
-further" judgement). Register values (PMC reads) are unaffected. Run 1 is not
-relied on for timing; see also the bring-up doc's open-item note.
-
-**Build-reproduction note.** A forced rebuild from the current tree reproduces
-the same `.ko` (md5 `8f6d0657…`) and Rust blob (md5 `78cb6c1e…`) byte-for-byte —
-deterministic, but inconsistent with the current source's offsets (the blob
-writes the patch at `0x40`, the source says `0x44`). Unresolved; to be settled
-by instruction-level disassembly of the blob before the next run.
-
-**Run 2 (pending).** Clean rebuild + disassembly-verify the descriptor writer
-carries the `+4` offsets, then one run in a window with no other board activity.
+suspect** (the ~4.3 s ACR wait, millisecond sequencing). The descriptor contents
+and register values are unaffected (they are not timing-derived), so the
+"shift did not fix bring-up" conclusion stands; only any fine-grained progress
+timing would be unreliable.

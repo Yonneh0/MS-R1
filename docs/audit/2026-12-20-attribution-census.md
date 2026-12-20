@@ -293,6 +293,28 @@ seppia lanes; whether those operator statements have dated records is **those la
 | "tell operator power-cycle" (recovery instruction) | evidence/diaries/impl10_state.md:46 | keep — operational record |
 | "always keep them resident" (vendored upstream CLI doc) | serve/research/cli-README.md:58 | keep — vendored |
 
+## Decision-gating numbers — evidence-class census (2026-12-20)
+
+**Result: all seven decision-gating numbers trace to an artifact, a held source, or a measurement; none is carried forward with nothing.** That is the finding, and it is the counterweight to the invented thermal figure (D1): the numbers culture around the bench is mostly sound — recorded here as measured, not assumed. Classified by evidence class only — *measured here* (a named artifact or log line we can open), *source-cited* (a `file:line` in the RE tree or a firmware/spec file we hold), *unsourced* (no artifact, no citation, carried forward). Scope: `docs/v100/`, `docs/pcie/`, `bench/`, `FACTS.md`; the seven load-bearing numbers the lead named. No in-scope file was changed by this census except the two label fixes recorded below.
+
+| # | number | sites | evidence class | artifact / citation | what it gates | if wrong |
+|---|---|---|---|---|---|---|
+| 1 | 250 W dock power | FACTS:78; q3-playbook:31,198; enable-options:59,86; usb4-egpu:32; cuda-build-bench:574,579,588,655; bifurcation:177, impl:86 | source-cited (card TDP); dock delivery unverified | UM780.md:39 "Power limit 250 W = default = maximum" (held fleet doc, pointer resolves) | dock power-delivery feasibility / passive-cooling safety before first spin | card TDP sourced; the *dock delivering it* is separately flagged "unverified" in-doc — the inference, not the number, is soft |
+| 2 | ~3.9 GB/s (x4 Gen3) | cuda-build-bench:192,283,648; arm64-bringup:21; FACTS:371; UM780:40 | source-cited / computed | UM780.md:40 "8.0 GT/s × 4 — Gen 3 × 4, ≈ 3.9 GB/s"; PCIe-Gen3-x4 arithmetic; link measured (LnkSta 8GT/s x4) | the ≥3.5 GB/s acceptance bar; offload feasibility; load-time estimates | link measured, 3.9 is spec arithmetic on it; "~3.4 effective" is load-time-derived (cuda:251,283). Robust |
+| 3 | 60 s / 4.1–4.3 s timeouts | arm64-bringup:41,52,56,71,142; stuck-refcount:10,41,80 | measured here (4.1–4.3 s) + config (60 s) | 4.1–4.3 s = fork instrumentation of the ACR timeout (note `414300f0`); 60 s = `acr_boot_timeout_us` we set | the ACR-timeout experiment | **left alone** — experiment settled it: raising to 60 s gave an identical timeout, so it is not a timeout-length problem |
+| 4 | BAR0 `0x020460` thermal offset | FACTS:473; gpu-sampler.sh:8-13,45; cuda-build-bench:140-141; arm64-bringup:70; driver-adapt:51 | source-cited + measured here | nouveau `gp100_temp_get` (named) **and** 52–53 °C actually read over it at bring-up | the driverless temperature path (temp without NVML) | **left alone** — named source *and* a real reading; strongest item in the table |
+| 5 | 1380 MHz normal clock | FACTS:383,389,392,459; cuda-build-bench:541,573,578,597 | source-cited (pointer resolves) | UM780.md:39 "max SM 1380 MHz" (verified present) | compute baseline (R3); rated-bandwidth math; "normal clock" reference | **left alone** — already caveated as same-model-different-card (FACTS:392 "may be unable to hold"); honest label, not chaseable without running the card |
+| 6 | 32 GB capacity | FACTS:299,303; README:9; cuda-build-bench:22; flash-event:97 | measured here + source-cited | BAR1 measured **32 GiB** @ `0x18_0000_0000` (README:9); PCI ID `10de:1df0` | offload/fit verdicts (35B ≈29.84 GiB vs 32 GB → ~0 headroom) | **left alone** — measured BAR1; if it were 16 GB even partial offload breaks, but it is measured 32 GiB |
+| 7 | 61 GiB host memory | cuda-build-bench:394; README:9; impl10:39 | measured here (point-in-time) | board RAM via `/proc/meminfo`; 62 GiB total / 61 GiB available | 35B-ramp preflight (`MemAvailable < 36 GiB` abort) | **left alone** — gate scripts read MemAvailable live at runtime, so it self-corrects |
+
+**Two labels fixed in this pass (the only in-scope edits):**
+- `cuda-build-bench.md:596` — the **1018 GB/s D2D / 1040 Triad** figures are an **external upstream V100 measurement, never reproduced on this card**; relabelled so they are never read as our ceiling.
+- `cuda-build-bench.md:394` — the **~30 GiB CPU-expert RAM** figure is an **estimate derived from active-parameter count**, and the **36 GiB preflight threshold is a chosen guard above it, not a measurement**; relabelled so "36 GiB required" is never cited as measured.
+
+**Left alone, with reasons (recorded so they are not re-litigated):** the 4.1–4.3 s / 60 s pair (experiment settled it); `0x020460` (named source + real reading); 32 GB (measured BAR1); 61 GiB (live-read at runtime, self-correcting); 1380 MHz (already caveated same-model-different-card); the ≥3.5 GB/s bar (already relabelled as a chosen acceptance bar under D3).
+
+**P3 queue line (not actioned here):** strap/power config values in `docs/firmware/firmware-menu-diff.md` are **not yet evidence-classified** — vendor-config documentation, not a daily decision gate; logged so it does not disappear (see audit-doc P3).
+
 ---
 
 *Census produced 2026-12-20 by agent-2; adjudicated by lead the same day. ~150 hits, ~45 files;

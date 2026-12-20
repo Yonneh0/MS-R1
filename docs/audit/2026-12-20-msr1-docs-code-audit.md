@@ -246,6 +246,8 @@ belong to lanes **retired 2026-12-20**. They are **unverified and not MS-R1 doct
 re-verify each attribution per standing rule 2 (a dated lead-relay commit, or treat as fabricated).
 Recorded here so they do not evaporate with the lane.
 
+Also queued (not lane-retired): the strap/power config values in `docs/firmware/firmware-menu-diff.md` are **not yet evidence-classified** — vendor-config documentation rather than a daily decision gate; logged here so it does not disappear.
+
 ## Board-side follow-ups (named list)
 
 Carried here so they survive the lane that found them. Neither item justifies a board window

@@ -391,7 +391,7 @@ this ctx the cliff is weight-driven, not KV-driven, and the script says so); fam
 probes via llama-cli `-c 32768 -n 64` at ngl {24,32,41,B} — the 2.2K protocol cannot show the
 KV-pressure regime, so C states a 32K reservation explicitly. Same telemetry conventions as the
 ladder (sampler + WINDOW markers + link_health/temp_probe per arm). Preflight aborts on: no GPU,
-missing shards, MemAvailable < 36 GiB (CPU-resident experts need ~30 GiB; box has 61 GiB today).
+missing shards, MemAvailable < 36 GiB — a **chosen guard threshold**, not a measurement; it sits above the **~30 GiB** CPU-resident-expert RAM figure, which is an **estimate derived from the model's active-parameter count** (box has 61 GiB today).
 **Scope flag → lead ruling (2026-12-20):** the all-clear, when it comes, covers gate + 1B/2B
 ladder + PCIe sweep + load probe only. The 35B ramp is **deferred, runs last** (if at all) —
 after the headline numbers are banked. The grounds are the ones we hold: an x4 Gen3 link and
@@ -592,8 +592,7 @@ Also captured: `Clocks Event Reasons` (`nvidia-smi -q -d PERFORMANCE`) captured 
 our card `10de:1df0` = **Tesla V100S PCIe 32 GB**. Its **rated memory clock is 1107 MHz**
 (→ 1107×2×512 = **~1134 GB/s rated**). The 877.5 MHz figure circulating in `nvdriver` data is
 that driver's **family-wide safety default** (aimed at low-power SXM2 modules) — on THIS card it
-is a **~26% derate, not "stock"**. Upstream measured on a V100 at 1107 MHz: **~1040 GB/s Triad /
-~1018 GB/s D2D ≈ 92% of rated** — those are the realistic achievable ceilings. SM side: the
+is a **~26% derate, not "stock"**. **External upstream V100 measurement — never reproduced on this card:** a V100 at 1107 MHz measured **~1040 GB/s Triad / ~1018 GB/s D2D ≈ 92% of rated**; cited as the realistic-achievable-ceiling reference, **not as our card's measured ceiling** (ours has never run a driver, so no on-card D2D/Triad exists). SM side: the
 UM780-recorded max for the same card model is **1380 MHz** (our card has never run a driver —
 no measured clock exists for it); `nvidia_rs` default caps GPC boost at **1290 MHz**
 (~6.5% under). Rules adopted:

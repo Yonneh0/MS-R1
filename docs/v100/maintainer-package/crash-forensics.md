@@ -19,7 +19,7 @@ Q3 ACPI adds `ThermalZone(TZGT)` and names it in the GPU `_DSD` (`"thermal-zone"
 
 ## Second crash class, 2026-12-19 evening: micro-boot storm on factory firmware (console-deadlock deaths)
 
-**Evidence (in-repo):** `evidence/pstore/console-ramoops-dec20-microboot.txt` â€” 568-line full console
+**Evidence (in-repo):** `evidence/pstore/console-ramoops-dec20-microboot.txt` — 568-line full console
 capture copied from the board's `/var/lib/systemd/pstore/console-ramoops-0` (into the repo
 2026-12-19 ~11:50 ET). Storm window 16:38-16:41 UTC = 00:38-00:41 board-local CST, Dec 20
 (hence the filename). The capture holds one boot generation, kernel timestamps 4.05 s -> 8.72 s.
@@ -32,7 +32,7 @@ then the vendor `dst` black-box dump runs and forces the reset: `set reboot reas
 `reboot now!` (lines 566-568). The hard-lockup detector is disabled (-19) on this kernel
 (Mechanism section above), so these are **panic-path** deaths, not watchdog resets.
 ~~Initial interim read: vendor-kernel console deadlock - a separate bug class~~
-**CORRECTED by full decode (OOPS-DECODE-DEC20.md Â§6, instruction-level): ONE bug class.**
+**CORRECTED by full decode (OOPS-DECODE-DEC20.md §6, instruction-level): ONE bug class.**
 The `console_flush_all/vt_ioctl` tail is an NMI-backtrace BYSTANDER (cpu11 doing a normal
 console ioctl when the panic NMI arrived) - panic-path console output in a dying context,
 not a deadlock. The capture's single fault is the **same kbase power-model NULL-deref**:
@@ -63,6 +63,6 @@ Consistent firmware matrix from all captures: factory 10/25/2025 = no kbase cras
 unfilled matrix cell** and the staged surgical `-s ... 7` target.
 **Open (bounded):** tzgt line absent from the dec20 ring, but the ring window (ends 4.187 s)
 predates where the analogous thermal message sits on dec18 (4.327 s) - inconclusive either way;
-settles with first post-flash boot greps (canary list in OOPS-DECODE-DEC20.md Â§5).
+settles with first post-flash boot greps (canary list in OOPS-DECODE-DEC20.md §5).
 
 

@@ -120,6 +120,25 @@ Build: `LIBRARY_PATH=/usr/local/cuda/lib make -j10` (no ninja on box; -j10 to le
 
 ## 4. Bench ladder (ready-to-run)
 
+**Correctness gate (lead directive 2026-12-20 — fires before any benchmark, every session):**
+`/root/b60/v100-correctness-gate.sh` → runs `/root/b60/correctness_gate` (compiled sm_70) plus
+pre/post NVML captures. Checks, named on failure, non-zero exit:
+- **CHECK-1/3**: seeded 64 MiB byte pattern (xorshift64* + deterministic edge fill),
+  H2D → D2D → H2D, byte-exact vs original — run **twice** (pass 2 catches state-dependent
+  corruption). Device buffers poisoned (0xA5/0x5A) before each pass.
+- **CHECK-2**: deterministic int32 matmul 256×256, entries in [−8,8], fixed accumulation order;
+  host reference computed in the SAME order → **exact equality required** (integer arithmetic, no
+  fp tolerance); FNV-1a fingerprint of the result printed so the log carries a checkable constant.
+- **CHECK-4** (wrapper): uncorrectable-ECC count (volatile+aggregate sum) must not increase
+  across the gate run; `PAGE_RETIREMENT` / `ROW_REMAPPER` captured pre/post (ROW_REMAPPER is
+  expected "not supported" on Volta — handled, not a failure).
+- Gate output prints live clocks + temp pre/post → doubles as the baseline row (R0/R1 satisfied
+  by the gate itself).
+- **Lead directive honored:** no register-level (BAR0) temperature path will be built — it only
+  matters with CUDA, CUDA needs the same blocked ACR path, and a persistent second BAR0 consumer
+  alongside `nvidia_rs` is the interference class being avoided. NVML-or-nothing on temperature.
+Status: built + compiled + syntax-checked; **held for all-clear** (no GPU probes until then).
+
 Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 
 - `--dev <idx>` → `CUDA_VISIBLE_DEVICES` for device selection; `--t-split "<ts>"` → `--tensor-split`
@@ -183,6 +202,20 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
 - Load probe (CPU, mmap): wall 1.15 s incl. 1 token; the `load time =` log line did not surface at
   default verbosity in this build — GPU-side load probe will grep the same pattern; if silent,
   fall back to wall-time deltas.
+- **Post-reboot verification** (board cold-rebooted ~19:13 board time during Lane A's driver work;
+  bq run `20261220T114951Z-v100-cpu-verify-postreboot`, status=valid): pp512 **174.58 ± 0.45**,
+  pp2048 **77.17 ± 0.09**, tg32 **62.17 ± 0.13**, tg128 **61.76 ± 0.05** — all within noise of the
+  pre-reboot table (pp2048's pre-reboot ±4.31 was measurement scatter; post-reboot is the tighter
+  value). CPU truth confirmed unchanged across the reboot.
+- **Memory-speed discrepancy flagged (not resolved by me):** `dmidecode -t 17` reports
+  *Configured Memory Speed: 6400 MT/s*, while FACTS §4 records the 6400 profile as side-erased by
+  the `-f` event with the board running **5500 stock**, and the lead's standing statement is
+  "5500, not 6400". Measurement cannot arbitrate: STREAM is fabric-wall-bound (~44 GB/s at both
+  rates per FACTS §4), and the authoritative value lives in the CDCB memconfig (firmware domain —
+  off-limits to me). Most likely SMBIOS is stale/design-value (common on this class of board), but
+  if 6400 was in fact re-applied at some point, FACTS is out of date — surfaced to lead, evidence
+  above. The CPU numbers being identical pre/post reboot shows whatever the rate is, it did not
+  change across the reboot.
 
 ### 5.2 CUDA cuda:0 results — TABLE SKELETON + INTERPRETATION RULES (fill on run)
 

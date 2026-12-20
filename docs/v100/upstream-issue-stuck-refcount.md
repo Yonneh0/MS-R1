@@ -73,6 +73,39 @@ Suggested fixes (either or both):
 2. Document the unbind-based recovery (and the BDF-value requirement) in
    `GPU_BRINGUP_GUIDE.md` as the standard recovery for failed first-opens.
 
+## Part 3 — two additions (upstream already documented the uncertainty we hit)
+
+1. **Their own bootstrap analysis concedes the exact gap we empirically hit.**
+   From `reports/gpu-acr-bootstrap.txt` (580.178.04 ACR packaging analysis),
+   verbatim:
+
+   > "This proves matching bootloader bytes only. Main ACR load image differs
+   > and its compatibility is NOT established by this match."
+
+   And the firmware pack format carries **no chip/revision/instance
+   discrimination at all**: records are keyed solely by descriptor/bundle/tag
+   addresses in the analysis database (verified by parsing the shipped
+   `gv100.fw`: 85 records, fields descriptor/bundle/tag/sizes/flags/offset/
+   reserved/hash — nothing chip- or revision-related). There is therefore no
+   mechanism by which one pack could be correct for multiple steppings "by
+   selection" — it is either right for our stepping's content or it is not.
+
+2. **Request: an ACR-disable or degraded-boot knob.** Without one, a failed
+   ACR handshake is terminal by construction: no reload path, no fallback, and
+   — combined with the Part-2 refcount leak — any attempt becomes a
+   detach-or-reboot situation. A documented degraded mode (skip OBJACR at
+   bring-up, or a module parameter to boot pre-GSP Volta without ACR) would
+   turn a terminal failure into a diagnosable one, and would let users on
+   variants the pack does not cover still run the rest of the stack.
+
+3. **Question for upstream:** what is the `PMC_BOOT_42` of the validated
+   `1db5` (V100-SXM2) vehicle in the field report? Our `1df0` reads
+   `0x140a1000` → arch `0x140`, impl 0, major rev `0xa`, minor 1, ext 0
+   (A1.0; `PMC_BOOT_0` = `0x140000a1`, an exact match to the driver's GV100
+   identification constant). If the validated card was also A1.0, the stepping
+   axis disappears entirely and the remaining variable is the board/dock path;
+   if it differs, that difference is the prime suspect for the ACR content.
+
 ## Repro
 
 As above; observed 2026-12-20, twice (default params and #160 pair — identical

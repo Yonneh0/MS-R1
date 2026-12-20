@@ -687,3 +687,86 @@ Reading:
 - Stage-7 experiment preflight finding (recorded in lead message): stock
   major-195 nodes are opt-in via `compat_chardev_major=1` (rmapi_node.c:1241,
   default 0) — required for stock nvidia-smi/NVML to see the device.
+
+  Connection to record: this is the module-parameter face of `install.sh`'s
+  `BIND_DEV_NODES=1` (which writes the udev rules for the same stock nodes).
+  Without it, engines can be fully up and `nvidia-smi -L` still reports no
+  devices — a false negative of our own making. Any future stage experiment
+  that intends to validate NVML MUST pass `compat_chardev_major=1`.
+
+### 3.19 RESUME CHECKLIST — board unreachable since ~19:0x local (10:46Z-ish
+last good contact); execute IN ORDER when it returns. No probing / no power
+actions until lead clears (lead runs a bounded liveness watch + asking the
+operator; first-seen timestamp must stay clean).
+
+0. **First contact — characterize, don't act:** `uptime` (detects an unseen
+   reboot — if uptime is small, the board restarted on its own or was
+   cycled; record boot time + `last -x | head` + `journalctl -b -1 -p err`
+   tail for the previous boot's error summary), `lsmod | grep -iE "nvidia|
+   mali"`, `lspci -nn -s c1:00.0` + `ls /sys/bus/pci/devices/0000:c1:00.0/
+   driver` (expect: unbound), `dmesg | tail -20` (anything since last
+   contact?). Report all of this to lead BEFORE any experiment.
+1. **Confirm clean state:** zero nvidia modules, device unbound, no stuck
+   refcounts, no pending work. If anything is loaded/stuck: BDF-unbind
+   recovery path (value = BDF), then re-verify.
+2. **Stage-7 experiment** (lead GO already given; one attempt):
+   ```
+   insmod nvidia_rs.ko pci_target=0000:c1:00.0 driver_version=580.178.04 \
+       bringup=7 runtime_engines=1 compat_chardev_major=1
+   ```
+   then first-open per guide, full dmesg capture, `nvidia-smi -L`,
+   `ls -l /dev/nvidia*`. If EIO + stuck refcnt: BDF-unbind recovery, record,
+   stop (do NOT auto-escalate to cold cycle — lead's ladder: cold cycle only
+   if stage 7 fails *through* stage 8, i.e. runtime overrides the bound).
+3. **NVML capture set** (only if NVML comes up; then STOP — no benching,
+   lead releases Lane B): `nvidia-smi -L`; `-q -d SUPPORTED_CLOCKS` (the
+   1107 arbiter); `-q -d CLOCK,POWER,ECC,PERFORMANCE`; BAR1 from `-q`
+   beside the `lspci -vvv` line; engine-running report from the driver.
+4. **Cold-boot rebar=0 BAR1 probe** (only within a cold cycle, per lead's
+   ladder): fresh power-on → `enable_resizable_bar=0 bringup=0` → read BAR1
+   → settles native-vs-persisted 32G. Flashing stays last, only per
+   `firmware/FLASH-SPEC.md` + `FlashUpdate/README.md`, announced before
+   touching anything.
+5. **Ghost-rmmod hunt** (read-only; the ~10:21 `rmmod nvidia-nvlink` came
+   from `bash -c rmmod nvidia && …` — neither lane nor operator ran it):
+   grep `/usr/share/cix/`, `/etc/systemd/`, `/lib/systemd/system/`, cron
+   dirs (`/etc/cron*`, `systemctl list-timers --all`) for `rmmod`,
+   `modprobe`, `nvidia`, `mali`. **Key question:** can any of them load
+   `mali_kbase` via a path NOT covered by the blacklist +
+   `install … /bin/false` + divert layer? (FACTS.md already documents
+   `/usr/share/cix/bin/gpu/check_gpu_driver.sh` doing unscheduled
+   `insmod $(find /lib/modules -name mali_kbase.ko)`.) Report all findings,
+   benign or not — a board that edits its own GPU module state is a
+   variable in every experiment.
+
+Prepared but not yet fired (board-blocked): the `0x4143xxxx` engine-owner
+decode (see §3.20 interim frame) and the issue-B additions (bootstrap
+concession quote, no-discrimination format fact, ACR-disable knob request,
+"what PMC_BOOT_42 was your 1db5" question).
+
+### 3.20 Interim frame for the 0x41430030 decode (board-blocked; from
+material already extracted this session — NOT a final answer)
+
+- The polled falcon runs the ACR HS image; chip HAL 0x23 (GV100) routes it
+  through the SEC2 path per `acr_load.rs` header + `gpu-acr-bootstrap.txt`
+  ("028502 follows actual GPU2308 SEC2+3a0"). Poll registers: falcon
+  `IRQSTAT` (bit 3 pending) / `REG_DC` (bits 12-14 state==5, or 0x7000
+  clear), timeout `BIND_CHECK_LINE=0x2a5` (`acr_load.rs:787-830`).
+- **Counter-evidence to a pure "SEC2-on-Volta" headline:** the field
+  report's 1db5 card is ALSO GV100 (Volta) and ran the full stack with
+  `runtime_engines=1` (modinfo: stages through Level 9) — if the SEC2 wait
+  were unconditional and unsatisfiable on GV100, 1db5 would have hit the
+  same timeout. So either (a) the wait is conditional (gates: preflight/
+  region setup, `ACR398 != 0`, mode1 selection per the bootstrap doc —
+  "conditional, not proof current production has reached it") and 1db5 took
+  a different branch, (b) GV100 has a SEC2-equivalent that completes and
+  the Turing-only premise is wrong, or (c) the poll target is not SEC2
+  proper (PMU-adjacent; note `pmu_slot_508()` on the unload timeout path).
+  The decode must answer: which engine/window owns 0x4143xxxx; is the SEC2
+  poll gated; which gate differs between 1db5 and our 1df0/A1.0 path.
+- Unload-side `0x65` handling (special-cased, `pmu_slot_508()` + break)
+  shows 0x65 was ANTICIPATED as a possible ACR-wait outcome; the load-side
+  timeout branch text was truncated mid-read (`// Read …`) — whether load
+  anticipates 0x65 and how it responds is one of the decode's open items.
+- NOTE: no local copy of the nvdriver source exists (checked) — the full
+  decode requires the board's `/root/nvdriver/checkout` at e4159100.

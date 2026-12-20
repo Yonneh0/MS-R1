@@ -137,7 +137,10 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 - `--cpu` mode runs the identical matrix on the build-b1 CPU binary (`-ngl 0`) for continuity
   with the established ladder (m1-plain 59.2 t/s reference point, gap-analysis §canary).
 - Telemetry: `nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,clocks.sm,clocks.mem,
-  power.draw,temperature.gpu --format=csv -l 1` captured to CSV alongside every GPU run.
+  power.draw,temperature.gpu --format=csv -l 1` captured to CSV alongside every GPU run, PLUS
+  explicit `temp_probe` samples (temp/power/clocks/util) at each arm's start and end — the
+  fan-disconnect history (restored 2026-12-20, duration unknown) makes the thermal curve a
+  first-class measurement (rule R8).
 - **Link-health logger** (lead task 2): `lspci -vvv` LnkCap/LnkSta/DevSta + AER counters for the
   endpoint (`c1:00.0`) and root port (`c0:00.0`) + sysfs `current_link_speed/width`, sampled
   **before and after every arm** under the same run ID. Read-only config-space/sysfs sources
@@ -178,13 +181,15 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
 Every published row MUST carry all of these columns (lead directive 2026-12-20 — a row that
 cannot fill a column is not publishable):
 
-| # | arm (config) | test | t/s (r=3) | clocks SM/mem MHz | event reasons (during) | DERATE | driver stack@commit | engines | LnkSta pre→post | rated→D2D→achieved | verdict |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| — | TEMPLATE | tg128 | — | — / — | none/… | yes/no | …@… | graphs/FA-path/MMQ-vs-cuBLAS | 8GT x4 → 8GT x4 | 1134 → (measured) → (t/s×0.69) | which limit bound this row |
+| # | arm (config) | test | t/s (r=3) | clocks SM/mem MHz | temp start→end °C | event reasons (during) | DERATE | driver stack@commit | engines | LnkSta pre→post | rated→D2D→achieved | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| — | TEMPLATE | tg128 | — | — / — | —→— (curve: CSV) | none/… | yes/no | …@… | graphs/FA-path/MMQ-vs-cuBLAS | 8GT x4 → 8GT x4 | 1134 → (measured) → (t/s×0.69) | which limit bound this row |
 
 Column semantics:
 - **clocks**: SM + memory MHz sampled DURING the run from the smi CSV (`clocks.sm,clocks.mem`),
   not boot values. A row without them is void (R1).
+- **temp start→end**: explicit boundary probes per arm + 1 Hz CSV as the curve (R8). A row whose
+  curve shows throttling must say so in the verdict — throttling is a result.
 - **event reasons**: `Clocks Event Reasons` sampled during the run (pre/post snapshots bracket
   every arm in the ladder log). Non-empty ⇒ quoted in verdict (R5).
 - **DERATE**: YES iff the run's mem clock sat at the driver's 877.5 MHz safety default (<1000 MHz
@@ -217,6 +222,17 @@ Column semantics:
   realistic band side by side (decode: "~1475 t/s at 100% of measured D2D; honest band 300–700").
 - **R7 — provenance or void.** A row without driver-stack + engines + build commit is not
   publishable; two rows from different stacks/driver defaults are not directly comparable.
+- **R8 — temperature curve is mandatory; throttling is a result.** Every arm carries temp at
+  start and end (explicit probes) + the 1 Hz `temperature.gpu` CSV as the middle curve. The dock
+  fan was found **DISCONNECTED** on 2026-12-20 and restored only hours before first runs; the
+  card may have run uncooled during earlier campaign stages. A row throttled at 85+ °C looks
+  identical to an unthrottled one without the curve — capture it, and if throttling appears,
+  **report it as the finding**, not as a nuisance to filter.
+- **R9 — upstream V100 figures bound the silicon, not this rig.** Upstream's published numbers
+  come from cards on active SXM2 baseboards with known-good cooling. Ours is a 32 GB part on a
+  third-party PCIe adapter in an enclosure whose fan was unplugged until recently. Our first CUDA
+  numbers must NOT be compared against upstream figures as a fairness check; a legitimate
+  thermal/clock shortfall here is a rig property, not a software defect.
 
 **Data rows: PENDING driver all-clear** (Lane A bring-up in progress; no-probe until lead says go).
 

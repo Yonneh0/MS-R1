@@ -206,6 +206,43 @@ packed HS bundle) — it is the only one testable with a safe read of driver-all
 2/3 by code comparison against the original's `_nv0284xx`/`_nv0167xx` sequence. No layout shuffle:
 the descriptor is done.
 
+## Image read-back test (candidate 1) — INCONCLUSIVE; the BAR2 copy path is the new suspect
+
+Ran 2026-12-20 ~21:35–22:05 UTC (three instrumented builds, `.ko` md5 `d14fd7e0…`, `9f74e10b…`,
+`4be9e9ff…`; board logs `/root/imgread{,2,3}-run.txt`, markers `IMGREAD{,2,3}-START`). Evidence:
+`evidence/acr-image-readback-20261220.txt`. `[MEASURED]`
+
+The image is 0x4700 = 18 176 bytes, allocated at framebuffer `0x7_fdf79000` (diag `1AF8/1AF9`).
+After `io.copy_to(image, 0, source)`, a chunked `copy_from` read-back was byte-compared to the
+source:
+
+- **16 394 of 18 176 bytes mismatch, first byte already differs** (`1AF3=0x400a`, `1AF4=0`), no
+  copy errors (`1AF5=0xffffffff`), and the result is **stable** across two independent read-back
+  passes (`1B00/1B01` identical to pass 1) — not a DMA/race artifact.
+- A controlled **magic round-trip** (write a known 16-byte pattern via `copy_to`, read via
+  `copy_from`) shows *why*: **only the first 4 bytes land.** Offset 0–3 round-trips; offset 4+
+  returns the fixed value `0xf2a01020` no matter what was written or where (same at offset 0 and at
+  `bytes-32`; `1B10=0x7f74695e` correct, `1B11=0xf2a01020` wrong, `1B13=0`). `0xf2a01020` is also
+  exactly what the image read-back returned at offset 4.
+
+So the read-back mechanism itself is unreliable past the first word, and the "image is corrupted"
+reading is **not established**. But the BAR2 copy path (`bar2_copy_to`→`store_bytes`→
+`nv_rs_pci_bar2_write32`, and `bar2_copy_from`→`load_bytes`→`nv_rs_pci_bar2_read32`; both a plain
+`writel`/`readl` at `p->bar2 + offset`, `kernel-open/nvidia/pci_adapter.c:1955-1979`) is the **only
+path the ACR image upload uses**. The IMEM (trampoline) and DMEM (descriptor) writes go through the
+falcon registers `0x87184`/`0x871c4`, which verifiably work (IMEM 128/128, DMEM read-back matches
+the pushed descriptor). The image upload (`io.copy_to`) goes through BAR2, which this test shows does
+not reliably commit beyond the first word.
+
+**Leading hypothesis now:** the BAR2 copy path does not land multi-word data, so the image upload is
+corrupted (only its first 4 bytes reach VRAM) and the falcon executes garbage after the first word —
+no HALT, no IRQ, DMEM untouched: exactly the observed failure. **Unresolved:** whether the *write*
+path is broken (image corrupted → root cause) or only the *read* path is broken (image fine → root
+cause is elsewhere, e.g. the falcon VA / instance-block mapping). The magic round-trip exercises
+write+read together and cannot separate them. Next step needs either a working VRAM read path or an
+REA comparison of our BAR2 aperture/page-table setup (`entries`, `map_slot`, window aim) against the
+original's.
+
 ## Artifacts
 
 - `evidence/mmiotrace-run-dmesg-20261220.txt` — run 1 (1,109 lines, from marker `MSR1-MMIOTRACE4-START`).
@@ -214,6 +251,8 @@ the descriptor is done.
   318-event capture and the DMEM/IMEM comparison source).
 - `evidence/acr-e4-run-dmesg-20261220.txt` — run 4 / E4 (851 lines, marker `E4-START`; canonical-offset
   descriptor, still times out).
+- `evidence/acr-image-readback-20261220.txt` — image read-back test v1/v2/v3 (diag tokens
+  `1AF0..1AF9`, `1B00..1B17`), magic round-trip, and interpretation.
 - Stock reference for the comparisons: `nvdriver` repo
   `reports/original-mmiotrace-b3-first/b3-bar0.txt` (original driver, working V100; SEC2 boot at
   lines 141159–141317).

@@ -1,0 +1,89 @@
+Stage-8 ACR image read-back test — runs v1/v2/v3, 2026-12-20 ~21:35–22:05 UTC
+MS-R1, GPU 0000:c1:00.0 (GV100GL Tesla PG500-216), bringup=8, tree msr1-acr-optional.
+Category [MEASURED] / replacement hardware execution. Board: 10.255.0.2 (wired) / 192.168.1.209.
+
+GOAL of the test
+----------------
+Candidate 1 from the refined stage-8 hypothesis: verify the ACR image the trampoline jumps to
+(code_dma = falcon VA 0x1000) is actually present in GPU memory. The IMEM 128/128 match does NOT
+cover this: the image is a copy upload (io.copy_to) into a framebuffer allocation, not an IMEM
+register write. If the upload is wrong/truncated the jump lands on garbage and the falcon never
+reaches HALTED — which is exactly the observed stage-8 failure (3.7M+ CPUCTL polls, IRQSTAT=0,
+REG_DC frozen, DMEM[0..20] unchanged after the halt-wait).
+
+Method
+------
+Instrumented run_hs (src/nvidia/src/gpu/acr_load.rs) to, after io.copy_to(image, 0, source):
+  v1: chunked copy_from read-back, byte-compare vs source; log size, checksums, mismatch count,
+      first-mismatch offset, copy-error, match flag (nvrs-diag 1AF0..1AF6); log the descriptor
+      framebuffer address (1AF8/1AF9).
+  v2: add io.bus_flush() before read-back; dump first 4 words of source and of read-back
+      (1B02..1B09); a SECOND read-back pass for stability (1B00/1B01).
+  v3: add a controlled magic round-trip — write a known 16-byte pattern via io.copy_to and read it
+      back via io.copy_from at offset 0 and at bytes-32 (1B10..1B17).
+
+Builds/runs: v1 .ko md5 d14fd7e0…, v2 .ko 9f74e10b…, v3 .ko 4be9e9ff… (prefixes). Each run: reboot
+(the prior module's refcnt is stuck), insmod, open /dev/nvidia-rs-0000:c1:00.0 -> EIO (expected
+stage-8 failure), markers IMGREAD-START / IMGREAD2-START / IMGREAD3-START in /dev/kmsg. Board logs:
+/root/imgread-run.txt, /root/imgread2-run.txt, /root/imgread3-run.txt.
+
+Results (v3 run, markers IMGREAD3-START; v1/v2 identical on the shared tokens)
+-------------------------------------------------------------------------------
+  1AF0 = 00004700   image size = 18176 bytes
+  1AF1 = 00173015   sum of source bytes
+  1AF2 = 0014927c   sum of read-back bytes (pass 1)
+  1AF3 = 0000400a   16394 of 18176 bytes mismatch (~90%)
+  1AF4 = 00000000   first mismatching byte offset = 0
+  1AF5 = ffffffff   no copy_from errors (every read succeeded)
+  1AF6 = 00000000   match flag = 0
+  1AF8 = fdf79000   \ descriptor framebuffer address = 0x7_fdf79000 (32 GiB VRAM window)
+  1AF9 = 00000007   /
+  1B00 = 0014927c   sum of read-back bytes (pass 2)  == pass 1
+  1B01 = 0000400a   mismatch pass 2                  == pass 1   -> read-back is STABLE
+  1B02 = 004000d0   \ source (intended image) first 4 words
+  1B03 = 0004fe00   |
+  1B04 = 107ea4bd   |
+  1B05 = 02f80000   /
+  1B06 = 00000000   \ read-back (buffer contents) first 4 words
+  1B07 = f2a01020   |
+  1B08 = f2c00080   |
+  1B09 = d5380501   /
+  -- magic round-trip (v3) --
+  pattern pat[i] = (i*11 + 0x5E) & 0xFF = 5e 69 74 7f 8a 95 a0 ab b6 c1 cc d7 e2 ed f8 03
+  pat word0 = 0x7f74695e, pat word1 = 0xaba0958a
+  1B10 = 7f74695e   magic @offset 0, word0 read-back  == pat word0   (CORRECT)
+  1B11 = f2a01020   magic @offset 0, word1 read-back  != pat word1   (0xaba0958a expected)
+  1B12 = 00000001   both copy_to and copy_from returned OK
+  1B13 = 00000000   not all 16 bytes matched at offset 0
+  1B14 = 7f74695e   magic @tail (bytes-32), word0      == pat word0   (CORRECT)
+  1B15 = f2a01020   magic @tail, word1                != pat word1
+  1B16 = 00000001   both operations OK at tail
+  1B17 = 00000000   not all 16 bytes matched at tail
+  outcome: OPEN=EIO, bringup note 41430001=ffff0004, halted at poll ~3,763,065 value 00000010.
+
+Interpretation
+--------------
+1. The image read-back does NOT match the source (16394/18176 bytes, first byte already differs),
+   and it is STABLE (pass1 == pass2). So this is not a transient DMA/race artifact.
+2. The controlled magic round-trip shows WHY the read-back cannot be trusted: a plain 16-byte write
+   via io.copy_to lands only its FIRST 4 bytes. Offset 0-3 round-trips; offset 4+ returns the fixed
+   value 0xf2a01020 regardless of what was written or where (same at offset 0 and at bytes-32).
+   0xf2a01020 is also exactly what the v2 image read-back returned at offset 4.
+3. Therefore the BAR2 copy path (bar2_copy_to -> store_bytes -> nv_rs_pci_bar2_write32, and
+   bar2_copy_from -> load_bytes -> nv_rs_pci_bar2_read32; both a plain writel/readl at
+   p->bar2 + offset, verified in kernel-open/nvidia/pci_adapter.c:1955-1979) does NOT round-trip
+   beyond the first word as configured. The image read-back mismatch is therefore INCONCLUSIVE as
+   evidence that the image is corrupted in VRAM — the read-back mechanism itself is unreliable.
+4. BUT this also makes the BAR2 copy path a NEW PRIME SUSPECT for the stage-8 failure: it is the
+   only path the ACR image upload uses. The IMEM (trampoline) and DMEM (descriptor) writes go
+   through falcon registers (0x87184 / 0x871c4), which verifiably work (IMEM 128/128 match, DMEM
+   read-back matches the pushed descriptor). The image upload (io.copy_to) goes through BAR2, which
+   this test shows does not reliably commit beyond the first word. If the image upload is corrupted
+   the same way, only the image's first 4 bytes reach VRAM and the falcon executes garbage after
+   the first word -> no HALT, no IRQ, DMEM untouched: exactly the observed failure.
+
+Open question (needs a working VRAM read path or REA of the BAR2 aperture/page-table setup):
+is the BAR2 write path genuinely not landing multi-word data (=> image upload corrupted => root
+cause), or is only the READ path broken (=> image fine, root cause is elsewhere, e.g. the falcon
+VA / instance-block mapping)? The magic round-trip cannot distinguish these because it exercises
+write+read together.

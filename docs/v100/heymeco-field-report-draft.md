@@ -1,5 +1,14 @@
 # MS-R1 (CIX CP8180) on 2026Q3 firmware: Linux boot loop — hard SoC reset immediately after the Debian splash; vendor 6.6.10-cix kernel
 
+> **Historical.** This is the report as drafted while the board was in the boot loop and had no usable
+> shell — kept for what it measured under those conditions. **Superseded for the asks by
+> [`docs/platform/upstream-cix-mali.md`](../platform/upstream-cix-mali.md)**, which carries the now
+> corrected mechanism (the `tzgt` zone *is* registered, as `thermal_zone4`/`acpitz`; only the *name*
+> `kbase` looks up is unresolvable), the measured repro with the module recovered from the vendor
+> package, and the shim built to close the naming gap (`bench/mali-tzgt-shim/`; its load test was not
+> yet run when this note was written — see `docs/platform/mali-kbase.md` §8 for the measured state). Do not quote
+> this file's "no thermal zone" framing.
+
 Filed per `docs/validation.md` → "Reporting results". One caveat up front: that section asks for
 `dmesg | grep -iE 'acpi|error'` output, and we cannot provide it — the board never reaches a usable
 OS shell in its current state. Everything below is either (a) measured on the board, (b) taken from

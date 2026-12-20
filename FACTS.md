@@ -122,7 +122,9 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   2026-04-29 `Beta2-W18M260429130207N`, Q3 `2026Q3-w20261116` (11/17/2026). "Beta2" on the
   setup screen identifies NOTHING — tail only. Identify firmware by full string.
 - Firmware matrix (kbase behavior): factory 10/25/2025 = clean; **Q3-generation = poisoned**
-  (ACPI missing 'tzgt' → power-model −517 → NULL-deref crash, §6); **0429 = clean**
+  (Q3 AML **adds** `ThermalZone(TZGT)` and the GPU `_DSD` `"thermal-zone"="tzgt"`; the kernel
+  registers every AML zone as `acpitz`, so the by-name lookup fails → power-model −517 → NULL-deref
+  crash, §6); **0429 = clean**
   (probe-level, commit a94d18e). For the V100: Q3(+blacklist) is the GPU-capable config;
   0429's 16 GiB window can't host 32 GiB BAR1.
 - Images on disk (gitignored): `firmware/r1-spi-backup.bin` (md5 8f5ac387…, the factory SPI),
@@ -273,11 +275,14 @@ contention); canary ladder first; ≤2-min arms.
 - **Ghost `rmmod` closed as benign; the Mali hazard is now doubly dead.** The `rmmod` was
   non-interactive (in neither root's nor yonneh's history) and consistent with operator test
   cleanup; removing `nvidia-nvlink` harms nothing. On the board-risk class: `mali_kbase.ko` is
-  **absent from the entire filesystem** (operator deleted it — yonneh history lines 264-270), so
-  `check_gpu_driver.sh`'s `find … -name mali_kbase.ko` returns empty and the script exits 1 —
-  **no uncovered load path exists**, blacklist + `install … /bin/false` still intact, and nothing
-  schedules it (no unit, cron, or init.d reference). Only residual risk: a deliberate `dpkg`
-  reinstall could restore the `.ko` (modprobe.d blocks `modprobe`, not a postinst).
+  **absent from the module tree** (operator deleted it — yonneh history lines 264-270), so
+  `check_gpu_driver.sh`'s `find /lib/modules … -name mali_kbase.ko` returns empty and the script
+  exits 1 — **no automatic load path exists**, blacklist + `install … /bin/false` still intact, and nothing
+  schedules it (no unit, cron, or init.d reference). **But a verified off-tree copy exists:**
+  `/root/mali-mod/mali_kbase.ko`, md5 `55d5669e3bfc29dc0d378c42ed8bd7e4` — recovered from the vendor
+  archive and matched against the package `md5sums` (§6) — reachable only by explicit `insmod`, which is
+  the path the iGPU work uses deliberately and in a posted window. Only residual risk: a deliberate `dpkg`
+  reinstall could restore the `.ko` in-tree (modprobe.d blocks `modprobe`, not a postinst).
 - **M.2 baseline healthy under the current config:** Kingston NVMe present at `91:00.0` /
   `/dev/nvme0` with the V100 installed and idle and the fan connected — the "M.2 disappears with
   the V100 present" symptom does **not** reproduce at idle. The decisive recheck is **under GPU

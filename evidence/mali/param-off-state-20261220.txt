@@ -1,0 +1,163 @@
+=== capture 2026-12-20T15:42:31Z on R1 ===
+Linux R1 6.6.10-cix-build-generic #2 SMP PREEMPT Sat Oct 11 18:51:40 UTC 2025 aarch64 GNU/Linux
+
+=== lsmod mali/kbase ===
+(none loaded)
+
+=== /dev/mali0 ===
+ls: cannot access '/dev/mali0': No such file or directory
+
+=== thermal zones ===
+/sys/class/thermal/thermal_zone0/type = acpitz
+/sys/class/thermal/thermal_zone1/type = acpitz
+/sys/class/thermal/thermal_zone2/type = acpitz
+/sys/class/thermal/thermal_zone3/type = acpitz
+/sys/class/thermal/thermal_zone4/type = acpitz
+
+=== nvidia ===
+/dev/nvidia-rs-0000:c1:00.0
+/dev/nvidia-rs-rmapi-ctl
+/dev/nvidia-rs-rmapi-gpu0
+/dev/nvidia-rs-uvm
+/dev/nvidia-rsctl
+nvidia_rs           10002432  1
+
+=== modprobe conf ===
+blacklist mali_kbase
+install mali_kbase /bin/false
+
+=== cmdline ===
+BOOT_IMAGE=/Image console=tty0 console=ttyAMA0,115200 earlycon=pl011,0x040d0000 loglevel=4 arm-smmu-v3.disable_bypass=0 cma=640M acpi=force splash pcie_aspm=off root=PARTUUID=1733039a-9fa3-41c3-944d-85420869d4a8 rootwait rw
+
+=== /root/mali-mod ===
+total 45696
+-rw-r--r-- 1 root root    32739 Dec 20 23:38 clinfo-mali.txt
+-rwxr-xr-x 1 root root 46758528 Dec 20 23:27 mali_kbase.ko
+55d5669e3bfc29dc0d378c42ed8bd7e4  /root/mali-mod/mali_kbase.ko
+
+=== dmesg mali/kbase/tzgt ===
+[    0.546302] [pid:1,cpu10,swapper/0]ACPI: thermal: Thermal Zone [TZGT] (39 C)
+[12167.405964] [2026:12:20 15:37:34][pid:47171,cpu6,bash]MALI-PROBE-1 param-off 153734Z
+[12167.434090] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Kernel DDK version r53p0-00eac0
+[12167.434163] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: GPU metrics tracepoint support enabled
+[12167.434687] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: sky1_gpu_attach_pd
+[12167.434828] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: core mask after harvesting 0x550555
+[12167.434887] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Register LUT 000c0000 initialized for GPU arch 0x000c0807
+[12167.434901] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: r0p0 status 8 not found in HW issues table;
+[12167.434904] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: falling back to closest match: r0p0 status 0
+[12167.434906] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Execution proceeding normally with fallback match
+[12167.434908] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: GPU identified as 0x0 arch 12.8.7 r0p0 status 0
+[12167.435703] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: CSF_FIRMWARE_TIMEOUT is capped from 6000ms to 4500ms
+[12167.435706] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: CSF_PM_TIMEOUT is capped from 5000ms to 4500ms
+[12167.435708] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: CSF_GPU_RESET_TIMEOUT is capped from 62000ms to 4500ms
+[12167.435710] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: CSF_GPU_SUSPEND_TIMEOUT is capped from 31000ms to 4500ms
+[12167.435713] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: CSF_FIRMWARE_PING_TIMEOUT is capped from 6000ms to 4500ms
+[12167.435715] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: KCPU_FENCE_SIGNAL_TIMEOUT is capped from 10000ms to 4500ms
+[12167.435717] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: KBASE_PRFCNT_ACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+[12167.435719] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: KBASE_AS_INACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+[12167.435720] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: IPA_INACTIVE_TIMEOUT is capped from 10000ms to 4500ms
+[12167.435722] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: CSF_FIRMWARE_STOP_TIMEOUT is capped from 120000ms to 4500ms
+[12167.436057] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x2 r0x3 w0x2
+[12167.436059] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x4 r0x3 w0x2
+[12167.436061] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x10 r0x2 w0x2
+[12167.436063] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x11 r0x2 w0x3
+[12167.436065] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x12 r0x2 w0x5
+[12167.436067] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x15 r0x2 w0x3
+[12167.436069] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x16 r0x2 w0x5
+[12167.436070] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x18 r0x2 w0x2
+[12167.436072] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x1c r0x2 w0x3
+[12167.436076] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: No priority control manager is configured
+[12167.436078] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Large page allocation set to false after hardware feature check
+[12167.436273] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Memory group manager successfully loaded
+[12167.436282] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Protected memory allocator successfully loaded
+[12167.438203] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[0] freq = 72000000 real_freq =350000000 core_mask = 0x110000
+[12167.438236] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[1] freq = 216000000 real_freq =350000000 core_mask = 0x555
+[12167.438257] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[2] freq = 350000000 real_freq =350000000 core_mask = 0x550555
+[12167.438282] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[3] freq = 600000000 real_freq =600000000 core_mask = 0x550555
+[12167.438304] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[4] freq = 800000000 real_freq =800000000 core_mask = 0x550555
+[12167.438328] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[5] freq = 1000000000 real_freq =1000000000 core_mask = 0x550555
+[12167.438478] [pid:40026,cpu7,kworker/u24:0]Error -19 getting thermal zone 'tzgt', not yet ready?
+[12167.438481] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: recalculation of power model mali-simple-power-model returned error -517
+[12167.450765] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: IPA initialization failed
+[12167.458978] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Continuing without devfreq
+[12167.467338] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: * MALI kbase_mmap_min_addr compiled to CONFIG_LSM_MMAP_MIN_ADDR, no runtime update possible! *
+[12167.467342] [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Probed as mali0
+[12184.874046] [2026:12:20 15:37:51][pid:47242,cpu8,clinfo]mali CIXH5000:00: Loading Mali firmware 0x30d0000
+[12184.874532] [pid:47242,cpu8,clinfo]mali CIXH5000:00: Mali firmware git_sha: 17edf0fe034e91ac1779419ce5413342a2fb535e 
+[12184.876792] [pid:47242,cpu8,clinfo]mali CIXH5000:00: CSF_SCHED_PROTM_PROGRESS_TIMEOUT is capped from 36408ms to 4500ms
+[12184.908398] [pid:47242,cpu8,clinfo]mali CIXH5000:00: Clearing BASE_MEM_UNCACHED_GPU flag to avoid MMA violation
+[12236.522422] [2026:12:20 15:38:43][pid:47400,cpu1,rmmod]mali CIXH5000:00: sky1_gpu_detach_pd
+
+=== journalctl -k mali tail ===
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x2 r0x3 w0x2
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x4 r0x3 w0x2
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x10 r0x2 w0x2
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x11 r0x2 w0x3
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x12 r0x2 w0x5
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x15 r0x2 w0x3
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x16 r0x2 w0x5
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x18 r0x2 w0x2
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: pbha.int_id_override 0x1c r0x2 w0x3
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: No priority control manager is configured
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Large page allocation set to false after hardware feature check
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Memory group manager successfully loaded
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Protected memory allocator successfully loaded
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[0] freq = 72000000 real_freq =350000000 core_mask = 0x110000
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[1] freq = 216000000 real_freq =350000000 core_mask = 0x555
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[2] freq = 350000000 real_freq =350000000 core_mask = 0x550555
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[3] freq = 600000000 real_freq =600000000 core_mask = 0x550555
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[4] freq = 800000000 real_freq =800000000 core_mask = 0x550555
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: init perf opp[5] freq = 1000000000 real_freq =1000000000 core_mask = 0x550555
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]Error -19 getting thermal zone 'tzgt', not yet ready?
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: recalculation of power model mali-simple-power-model returned error -517
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: IPA initialization failed
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Continuing without devfreq
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: * MALI kbase_mmap_min_addr compiled to CONFIG_LSM_MMAP_MIN_ADDR, no runtime update possible! *
+Dec 20 23:37:34 R1 kernel: [pid:40026,cpu7,kworker/u24:0]mali CIXH5000:00: Probed as mali0
+Dec 20 23:37:51 R1 kernel: [2026:12:20 15:37:51][pid:47242,cpu8,clinfo]mali CIXH5000:00: Loading Mali firmware 0x30d0000
+Dec 20 23:37:51 R1 kernel: [pid:47242,cpu8,clinfo]mali CIXH5000:00: Mali firmware git_sha: 17edf0fe034e91ac1779419ce5413342a2fb535e 
+Dec 20 23:37:51 R1 kernel: [pid:47242,cpu8,clinfo]mali CIXH5000:00: CSF_SCHED_PROTM_PROGRESS_TIMEOUT is capped from 36408ms to 4500ms
+Dec 20 23:37:51 R1 kernel: [pid:47242,cpu8,clinfo]mali CIXH5000:00: Clearing BASE_MEM_UNCACHED_GPU flag to avoid MMA violation
+Dec 20 23:38:43 R1 kernel: [2026:12:20 15:38:43][pid:47400,cpu1,rmmod]mali CIXH5000:00: sky1_gpu_detach_pd
+
+=== clinfo capture head ===
+Number of platforms                               1
+  Platform Name                                   ARM Platform
+  Platform Vendor                                 ARM
+  Platform Version                                OpenCL 3.0 v1.r53p0-00eac0.c707efa0cfa034b363bc93f9b6749cb5
+  Platform Profile                                FULL_PROFILE
+  Platform Extensions                             cl_khr_global_int32_base_atomics cl_khr_global_int32_extended_atomics cl_khr_local_int32_base_atomics cl_khr_local_int32_extended_atomics cl_khr_byte_addressable_store cl_khr_3d_image_writes cl_khr_int64_base_atomics cl_khr_int64_extended_atomics cl_khr_fp16 cl_khr_icd cl_khr_egl_image cl_khr_image2d_from_buffer cl_khr_depth_images cl_khr_subgroups cl_khr_subgroup_extended_types cl_khr_subgroup_non_uniform_vote cl_khr_subgroup_ballot cl_khr_subgroup_non_uniform_arithmetic cl_khr_subgroup_shuffle cl_khr_subgroup_shuffle_relative cl_khr_subgroup_clustered_reduce cl_khr_subgroup_rotate cl_khr_il_program cl_khr_priority_hints cl_khr_create_command_queue cl_khr_spirv_linkonce_odr cl_khr_expect_assume cl_khr_spirv_no_integer_wrap_decoration cl_khr_extended_versioning cl_khr_device_uuid cl_khr_suggested_local_work_size cl_khr_extended_bit_ops cl_khr_integer_dot_product cl_khr_semaphore cl_khr_external_semaphore cl_khr_external_semaphore_sync_fd cl_khr_external_memory cl_khr_external_memory_dma_buf cl_khr_command_buffer cl_khr_command_buffer_mutable_dispatch cl_arm_core_id cl_arm_printf cl_arm_non_uniform_work_group_size cl_arm_import_memory cl_arm_import_memory_dma_buf cl_arm_import_memory_host cl_arm_integer_dot_product_int8 cl_arm_integer_dot_product_accumulate_int8 cl_arm_integer_dot_product_accumulate_saturate_int8 cl_arm_scheduling_controls cl_arm_controlled_kernel_termination cl_arm_matrix_multiply cl_ext_cxx_for_opencl cl_ext_image_tiling_control cl_ext_image_requirements_info cl_ext_image_from_buffer cl_ext_yuv_images cl_ext_image_raw10_raw12 cl_ext_image_drm_format_modifier
+  Platform Extensions with Version                cl_khr_global_int32_base_atomics                                 0x400000 (1.0.0)
+                                                  cl_khr_global_int32_extended_atomics                             0x400000 (1.0.0)
+                                                  cl_khr_local_int32_base_atomics                                  0x400000 (1.0.0)
+                                                  cl_khr_local_int32_extended_atomics                              0x400000 (1.0.0)
+                                                  cl_khr_byte_addressable_store                                    0x400000 (1.0.0)
+                                                  cl_khr_3d_image_writes                                           0x400000 (1.0.0)
+                                                  cl_khr_int64_base_atomics                                        0x400000 (1.0.0)
+                                                  cl_khr_int64_extended_atomics                                    0x400000 (1.0.0)
+                                                  cl_khr_fp16                                                      0x400000 (1.0.0)
+                                                  cl_khr_icd                                                       0x400000 (1.0.0)
+                                                  cl_khr_egl_image                                                 0x400000 (1.0.0)
+                                                  cl_khr_image2d_from_buffer                                       0x400000 (1.0.0)
+                                                  cl_khr_depth_images                                              0x400000 (1.0.0)
+                                                  cl_khr_subgroups                                                 0x400000 (1.0.0)
+                                                  cl_khr_subgroup_extended_types                                   0x400000 (1.0.0)
+                                                  cl_khr_subgroup_non_uniform_vote                                 0x400000 (1.0.0)
+                                                  cl_khr_subgroup_ballot                                           0x400000 (1.0.0)
+                                                  cl_khr_subgroup_non_uniform_arithmetic                           0x400000 (1.0.0)
+                                                  cl_khr_subgroup_shuffle                                          0x400000 (1.0.0)
+                                                  cl_khr_subgroup_shuffle_relative                                 0x400000 (1.0.0)
+                                                  cl_khr_subgroup_clustered_reduce                                 0x400000 (1.0.0)
+                                                  cl_khr_subgroup_rotate                                           0x400000 (1.0.0)
+                                                  cl_khr_il_program                                                0x400000 (1.0.0)
+                                                  cl_khr_priority_hints                                            0x400000 (1.0.0)
+                                                  cl_khr_create_command_queue                                      0x400000 (1.0.0)
+                                                  cl_khr_spirv_linkonce_odr                                        0x400000 (1.0.0)
+                                                  cl_khr_expect_assume                                             0x400000 (1.0.0)
+                                                  cl_khr_spirv_no_integer_wrap_decoration                          0x400000 (1.0.0)
+                                                  cl_khr_extended_versioning                                       0x400000 (1.0.0)
+                                                  cl_khr_device_uuid                                               0x400000 (1.0.0)
+                                                  cl_khr_suggested_local_work_size                                 0x400000 (1.0.0)
+                                                  cl_khr_extended_bit_ops                                          0x400000 (1.0.0)
+                                                  cl_khr_integer_dot_product                                       0x800000 (2.0.0)
+                                                  cl_khr_semaphore                                                 0x400000 (1.0.0)

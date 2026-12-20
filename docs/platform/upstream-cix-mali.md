@@ -1,0 +1,194 @@
+# CIX / HeyMeco — three GPU-stack defects on MS-R1 (CP8180 "Sky1"), 2026Q3 firmware
+
+Defect report, filed 2026-12-20. Board: Minisforum MS-R1, CIX CP8180 ("Sky1"), aarch64,
+UEFI/ACPI. Firmware: `2026Q3-w20261116` (DMI release date 11/17/2026). Kernel:
+`6.6.10-cix-build-generic #2` (vendor Debian 12 image). GPU module: `mali_kbase`, CIX DDK
+`r53p0-00eac0`, out-of-tree, from `cix-gpu-driver`. iGPU: ARM Mali-G720 (Immortalis-G720)
+r0p0, 10 CUs, ACPI `Device (GPU)` / `_HID "CIXH5000"`.
+
+Each item below is reproducible from the artifacts cited. We are not asking you to endorse
+any local workaround; we mitigated on our side because the defects are unfixed.
+
+---
+
+## Defect 1 — Q3 firmware binds the GPU to a thermal zone Linux cannot resolve by name
+
+**What ships.** The Q3 DSDT gives the GPU device a `_DSD` containing both halves of a
+thermal binding:
+
+- `Package { "thermal-zone", "tzgt" }` (DSDT :13503–13507) — the string the driver passes
+  to `thermal_zone_get_zone_by_name()`;
+- `Package { "tzgt", TZGT }` (DSDT :13414–13417) — an AML reference to the
+  `ThermalZone (TZGT)` object (:2262).
+
+(Not part of this binding, though it sits next to it in the raw table: the GPU device also
+carries a `Name (CLKT, …)` clock table at :13510–13548 — `gpu_clk_core`, `gpu_clk_stacks`,
+`gpu_clk_200M`, `gpu_clk_400M`. Clock configuration, unrelated to the thermal property.)
+
+`TZGT` is a genuine GPU thermal zone: its `_TMP` (:2303–2316) reads platform sensor 0x0D
+via `PMMX.SENG`; its `_PSL` (:2299–2302) names `GPU` — the GPU's own ACPI device
+(`Device (GPU)` :13339, `_HID "CIXH5000"` :13341); trips `_PSV` = 358.2 K (85 °C), `_CRT`
+= 371.2 K (98 °C). It is the only zone in the table with a passive list.
+
+**Why it fails.** Linux registers every AML thermal zone with type `acpitz`; there is no
+zone *named* `tzgt` in the thermal class (verified live: all five registered zones read
+`acpitz`). The driver's by-name lookup therefore returns −ENODEV, and the driver logs,
+verbatim:
+
+```
+Error -19 getting thermal zone 'tzgt', not yet ready?
+mali CIXH5000:00: recalculation of power model mali-simple-power-model returned error -517
+mali CIXH5000:00: IPA initialization failed
+mali CIXH5000:00: Continuing without devfreq
+```
+
+**What pre-Q3 shipped.** The same property bound as `Package { "thermal-zone", "" }`. With
+an empty name the driver takes a benign branch — `No thermal zone specified, will use the
+default temperature value of 55000` — and probes clean (factory `BIOS 1.0 10/25/2025`:
+2 h 20 m uptime, no −517, no crash). The Q3 change from `""` to `"tzgt"` is what turned a
+working path into a crash path (with defect 2).
+
+**The second half of the same defect — thermal oversight.** With the binding unresolvable,
+the IPA power model cannot initialise, and it was the only component that ever read GPU
+temperature. In Linux the `TZGT` zone is inert: it registers as unbound `acpitz`, the GPU
+platform device has no `thermal` directory, no zone or hwmon parent points at the GPU, and
+the `_PSL { GPU }` passive list does nothing because no cooling device is registered against
+the GPU. Net effect: **sustained GPU load has no thermal protection in the OS at all** —
+with the power model enabled the board crashes (defect 2), with it disabled the GPU runs
+thermally unmonitored. One firmware defect, both halves. (Whether firmware/SCP throttles
+the GPU independently of the OS is not visible from the DSDT; we do not assume it.)
+
+**Reproduce.** Flash `2026Q3-w20261116`; boot the vendor image; let the GPU stack load.
+The four-line preamble above appears in `dmesg`/journal on every boot. `grep -a tzgt
+/sys/firmware/acpi/tables/DSDT` shows the binding; `cat
+/sys/class/thermal/thermal_zone*/type` shows five `acpitz`, none `tzgt`.
+
+**Ask.** One firmware change, either form:
+
+1. ship the empty string again (as pre-Q3 did), **and** document that with `""` the driver
+   runs thermally unmonitored — i.e. the binding must then be fixed properly before this
+   GPU is ever put under load; or
+2. make the binding resolvable: a zone the kernel can actually look up by the name the DSDT
+   publishes (or publish a name the driver can resolve), so the IPA/power-model path
+   initialises and GPU temperature reaches the framework.
+
+If the GPU is load-bearing on any future product, option 2 is the only complete fix;
+option 1 restores bootability but leaves the thermal gap explicit.
+
+**Evidence.** DSDT line cites above (live table, Q3 build); driver log verbatim (our board,
+2026-12-20); pre-Q3 benign-branch log (factory firmware, pstore capture); thermal-zone
+type reads. Internal decode: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`
+§7, `docs/platform/forensics/oops-decode-dec20.md`.
+
+---
+
+## Defect 2 — NULL dereference after failed power-model init, on a path enabled by default
+
+**What happens.** When the power-model recalculation fails (defect 1), probe logs
+`Continuing without devfreq` and *continues* — but ~8 ms later the vendor work item fires
+into the power-model object that was never instantiated:
+
+```
+Workqueue: sky1_power_wq sky1_power_model_work_handler [mali_kbase]
+pc : kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]
+Unable to handle kernel NULL pointer dereference at virtual address 0000000000000010
+```
+
+Faulting instruction `f9400ac2` = `LDR x2, [x22, #0x10]` with `x22 = 0` (register dump).
+Path: `sky1_power_model_work_handler+0x78` → `kbase_get_real_power_locked+0xc8`. Oops →
+panic → vendor `dst` blackbox forces a warm reset (`reboot reason 0x61`). On Q3 firmware
+this is deterministic at ~4.2 s into every boot: a 2–4 s micro-boot loop in which the board
+never reaches userspace. The hard-lockup detector is disabled on this kernel (−19), so
+pstore/ramoops is the only witness.
+
+**The aggravating factor: the faulting path is on by default.** The module exports
+`enable_sky1_power_model` (module param and sysfs attribute, `show`/`store`). `objdump -s
+-j .data` on the factory `mali_kbase.ko` shows its default is `0x01` — **on**. A firmware
+or provisioning error therefore becomes a board-killer at autoload, with no user action and
+no way to boot the box to diagnose it.
+
+**Proof that the guard is the whole fix.** On the same board, same Q3 DSDT, loading with
+`enable_sky1_power_model=0`:
+
+- the identical preamble appears (`Error -19 … 'tzgt'` → −517 → `IPA initialization failed`
+  → `Continuing without devfreq`) — the firmware defect is untouched;
+- then instead of the work-handler fault: `Probed as mali0`, `/dev/mali0` created,
+  dependencies (`memory_group_manager`, `protected_memory_allocator`) auto-loaded, OpenCL
+  enumerates the GPU (1 platform, Mali-G720-Immortalis, 10 CUs), and `rmmod` is clean.
+  No panic, no Oops.
+
+So the crash is entirely in the un-guarded error path: a driver whose power-model init
+failed must not enter code that assumes the model exists.
+
+**Reproduce.** Q3 firmware + vendor image, default parameters, any load path that reaches
+`mali_kbase` (the vendor's own autoload, or `modprobe`). Deterministic panic ~4 s into
+boot. With `enable_sky1_power_model=0` the same boot completes (see above).
+
+**Asks.**
+
+1. Guard the work handler: when the power model was not instantiated (recalculation failed
+   / IPA init failed), `sky1_power_model_work_handler` must bail out — NULL/`IS_ERR` check,
+   or simply do not queue the work when init failed.
+2. Make failed power-model init abort probe rather than continue into a state the rest of
+   the driver cannot tolerate.
+3. Reconsider the `enable_sky1_power_model` default (`on` → `off`), or at minimum document
+   it: as shipped, a firmware-side error bricks the board at boot.
+4. Packaging: `/usr/share/cix/bin/gpu/check_gpu_driver.sh` runs
+   `insmod $(find /lib/modules -name mali_kbase.ko)`. `insmod` ignores `modprobe.d`
+   (`blacklist`, `install`, `options`), so a script that loads a module which panics on
+   current firmware bypasses every safety mechanism the OS offers. Either drop the insmod
+   path, or make it pass the safe parameter / check firmware generation first.
+
+**Evidence.** pstore console capture (instruction-level decode, register dump, call trace,
+`dst` blackbox); param-off probe log (our board, 2026-12-20); `nm`/`objdump` reads of the
+factory module. Internal: `docs/platform/forensics/oops-decode-dec20.md`,
+`docs/platform/mali-kbase.md` §5–6.
+
+---
+
+## Defect 3 — vendor `libOpenCL`/`libmali` segfaults when its kernel driver is absent
+
+**What happens.** `/etc/ld.so.conf.d/` places `/opt/cixgpu-pro/lib/aarch64-linux-gnu`
+ahead of the system paths, so any binary linking `libOpenCL.so.1` resolves the vendor
+library, which unconditionally initialises `libmali.so.0.53.0`. With no `/dev/mali0`
+(kernel driver absent — blacklisted, not loaded, or failed), the library prints:
+
+```
+Could not open module param file '/sys/module/mali_kbase/parameters/large_page_conf'
+No mali devices found
+```
+
+and then **SIGSEGVs (exit 139)** — taking down every OpenCL client on the box, including
+clients that would have happily enumerated other vendors' platforms. `/etc/vulkan/icd.d/
+mali.json` pulls the same `libmali`, so Vulkan clients die identically.
+
+**Proof it is solely the missing-device path.** With the kernel driver loaded (defect 2's
+param-off load), the same binaries enumerate cleanly — no fault, correct platform. The
+crash is not in the clients and not in the ICD enumeration; it is `libmali` dereferencing a
+device that is not there.
+
+**Reproduce.** Any board where `mali_kbase` is not loaded (the stock condition on a Q3
+image with our mitigation, or any board where the driver failed to bind): run `clinfo`.
+Exit 139 after the two lines above.
+
+**Ask.** When no Mali kernel device exists, return `CL_PLATFORM_NOT_FOUND_KHR` (OpenCL) /
+no ICD (Vulkan) and exit cleanly with a message. A userspace driver must not crash the
+process that asks it a question, and must not take unrelated vendors' platforms down with
+it.
+
+**Evidence.** Measured on our board (exit codes, stderr, `ldd` resolution); the clean
+enumeration under the param-off load. Internal: `docs/platform/opencl-mali-on-the-r1.md`.
+
+---
+
+## Summary of asks
+
+| # | Component | Ask |
+|---|---|---|
+| 1 | Q3 firmware / DSDT | Ship `""` (pre-Q3) with a documented thermally-unmonitored caveat, or publish a resolvable zone so the IPA/power-model path initialises. A GPU that can be loaded must not be thermally invisible. |
+| 2 | `mali_kbase` | NULL/error guard in the sky1 power-model work path; abort probe on power-model init failure; revisit the `enable_sky1_power_model=on` default; fix or guard `check_gpu_driver.sh`'s bare `insmod`. |
+| 3 | `libOpenCL` / `libmali` | Return `CL_PLATFORM_NOT_FOUND_KHR` / no-device instead of SIGSEGV when the kernel driver is absent. |
+
+All three were observed on the same board in the same week; defects 1 and 2 are two halves
+of one failure (the unresolvable binding both crashes the driver and blinds it), and defect
+3 is what the userspace does while 1 and 2 leave the kernel side empty.

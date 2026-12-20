@@ -22,11 +22,16 @@ binary linking `libOpenCL.so.1` resolves the **vendor's** `libOpenCL` instead of
 a neutral ICD loader: it initialises the CIX/Mali driver (`libmali.so.0.53.0`, same directory)
 unconditionally. `[MEASURED]`
 
-`mali_kbase` is blacklisted on this board as a **mitigation for an unfixed defect** — loading it panics
-the box (`/etc/modprobe.d/blacklist-mali-v100.conf`: `blacklist mali_kbase` + `install mali_kbase
-/bin/false`; root cause in `FACTS.md §6`). With no kernel module there is no `/dev/mali0`, and **the
-vendor userspace has no no-device path**: after printing "No mali devices found" it dereferences the
-missing device and faults. `[MEASURED]` `[SOURCE]`
+`mali_kbase` is blacklisted on this board as a **mitigation for an unfixed defect** — with default
+parameters it panics the box (`/etc/modprobe.d/blacklist-mali-v100.conf`: `blacklist mali_kbase` +
+`install mali_kbase /bin/false`; root cause and full state in `docs/platform/mali-kbase.md`). With no
+kernel module there is no `/dev/mali0`, and **the vendor userspace has no no-device path**: after
+printing "No mali devices found" it dereferences the missing device and faults. `[MEASURED]` `[SOURCE]`
+
+Confirmed 2026-12-20: with the kernel driver loaded via the safe path (`insmod` of the factory `.ko`
+with `enable_sky1_power_model=0` — see `docs/platform/mali-kbase.md` §3), the same binaries enumerate
+the GPU cleanly (1 platform, Mali-G720-Immortalis, 10 CUs) and exit 0. The segfault is purely the
+missing-`/dev/mali0` path, nothing else. `[MEASURED]` — `reports/mali-clinfo-param-off.txt`
 
 There is no Mali entry in `/etc/OpenCL/vendors/` — only `nvidia.icd`. Mali's OpenCL reaches programs
 solely through that shadowing `libOpenCL`. `clpeak`'s default backend is Vulkan, and
@@ -45,9 +50,15 @@ Permanent options, in order of preference:
 1. **Leave the system alone and use the env override** for `clinfo`/`clpeak`/audit scripts. Zero risk.
 2. Remove or rename `/etc/vulkan/icd.d/mali.json` if the Mali Vulkan driver is not wanted — it stops
    `clpeak`'s Vulkan path loading `libmali`, at the cost of losing Mali Vulkan entirely.
-3. **Do not un-blacklist `mali_kbase` to make these tools work.** That restores the crash class that
-   cost this board its stability (`FACTS.md §6`); the tools' crash is a vendor userspace defect, not a
-   reason to reload the module.
+3. **Do not un-blacklist `mali_kbase` / do not restore autoload to make these tools work.** With
+   default parameters that restores the crash class that cost this board its stability
+   (`docs/platform/mali-kbase.md` §2). The tools' crash is a vendor userspace defect, not a reason to
+   reload the module.
+4. If Mali compute is actually wanted, the only demonstrated safe path is the guarded one: factory
+   `.ko` kept out of the module tree, loaded explicitly by path with `enable_sky1_power_model=0`
+   (`docs/platform/mali-kbase.md` §3–§5). **Gate:** with the power model off there is no IPA and no
+   thermal oversight of the GPU at all (§2.3 of that file) — sustained Mali load is
+   unthermally-characterised; do not run compute windows without an explicit risk decision.
 
 `OCL_ICD_VENDORS` pointing at an empty directory does **not** help: the fault is inside `libmali`
 itself, which is loaded as the loader, not as an enumerated ICD. `[MEASURED]`
@@ -56,19 +67,20 @@ itself, which is loaded as the loader, not as an enumerated ICD. `[MEASURED]`
 
 | Provider | State |
 |---|---|
-| Mali (iGPU) | **Not loaded.** `mali_kbase` panics the board when the Q3 thermal-zone binding can't resolve (`FACTS.md §6`), so it is blacklisted as a mitigation for an unfixed defect. Firmware blob present (`/lib/firmware/mali_csffw.bin`). `[MEASURED]` |
-| NVIDIA V100 | Userspace installed (`libnvidia-opencl.so.580.178.04` + `/etc/OpenCL/vendors/nvidia.icd`) but **no platform** until the V100 opens: no `/dev/nvidia*`, so `clinfo` reports 0 platforms and exits cleanly. Becomes the useful OpenCL device the moment the bring-up in `docs/v100/arm64-nvidia-bringup.md` succeeds. `[MEASURED]` |
+| Mali (iGPU) | **Not loaded** (standing state — blacklisted as a mitigation for an unfixed defect; `docs/platform/mali-kbase.md`). A guarded load path is demonstrated (`enable_sky1_power_model=0`, explicit by-path `insmod`): 1 platform, Mali-G720-Immortalis, 10 CUs, exit 0 — but with **no thermal oversight of the GPU** (sustained compute unthermally characterised; gate any compute window). Firmware blob present (`/lib/firmware/mali_csffw.bin`). `[MEASURED]` |
+| NVIDIA V100 | Userspace installed (`libnvidia-opencl.so.580.178.04` + `/etc/OpenCL/vendors/nvidia.icd`); `nvidia_rs` is loaded and creates `/dev/nvidia-rs-*` nodes, but as of 2026-12-20 `clinfo` enumerates no NVIDIA platform (measured with `nvidia_rs` loaded: 1 platform total, ARM/Mali). The V100's OpenCL device rides on the bring-up in `docs/v100/arm64-nvidia-bringup.md`. `[MEASURED]` |
 | CPU (POCL etc.) | Not installed. `[MEASURED]` |
 
-So today the board has **zero** OpenCL platforms, and `clinfo` under the Debian loader reporting
-`Number of platforms 0` is the correct, healthy answer.
+So with Mali unloaded (the standing state) the board has **zero** OpenCL platforms, and `clinfo`
+under the Debian loader reporting `Number of platforms 0` is the correct, healthy answer.
 
 ## 5. Two side notes
 
 - `clpeak` at `/usr/local/bin/clpeak` is a **patched fork**, not upstream: it accepts
   `--transformer-block` and rejects `--backend OpenCL`. Usual upstream invocations fail for that
   reason, independent of the crash. `[MEASURED]`
-- The vendor userspace fault is worth reporting upstream (CIX/HeyMeco): a GPU userspace driver should
-  return `CL_PLATFORM_NOT_FOUND_KHR` / exit non-zero with a message when its kernel driver is absent,
-  not segfault — as written it takes down every OpenCL client on the box, including ones that would
-  have happily enumerated other vendors.
+- The vendor userspace fault is filed upstream (CIX/HeyMeco) as defect 3 of
+  `docs/platform/upstream-cix-mali.md`: a GPU userspace driver should return
+  `CL_PLATFORM_NOT_FOUND_KHR` / exit non-zero with a message when its kernel driver is absent,
+  not segfault — as written it takes down every OpenCL client on the box, including ones that
+  would have happily enumerated other vendors.

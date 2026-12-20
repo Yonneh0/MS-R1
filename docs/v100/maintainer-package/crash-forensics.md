@@ -1,3 +1,6 @@
+> Vendor-facing defect report: `docs/platform/upstream-cix-mali.md` (canonical asks).
+> This file is the internal evidence copy of `docs/platform/forensics/crash-2026-12-19.md`.
+
 # Q3 crash-loop forensics (journal evidence, captured 2026-12-19 15:52 UTC via SSH post-restore; journal timestamps below are board-local CST = UTC+8)
 
 ## Decisive per-boot table (journalctl --list-boots + grep 'Unable to handle kernel|Internal error|Oops')

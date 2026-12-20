@@ -1,0 +1,275 @@
+# Mali iGPU / `mali_kbase` — canonical file
+
+The MS-R1's iGPU is an **ARM Mali-G720 (Immortalis-G720) r0p0**, 10 compute units, ACPI
+`Device (GPU)` / `_HID "CIXH5000"` (live Q3 DSDT :13339/:13341), driven by the vendor
+`mali_kbase` out-of-tree module (CIX DDK `r53p0-00eac0`, CSF firmware
+`/lib/firmware/mali_csffw.bin`, firmware git_sha `17edf0fe034e91ac1779419ce5413342a2fb535e`).
+This file is the single source for: the crash class and its cause, the mitigation and every
+layer of it, the vendor switch, proven vs unproven, the module-recreation path, and the
+recovery path. Vendor-facing defect report: `docs/platform/upstream-cix-mali.md`. OpenCL
+userspace half: `docs/platform/opencl-mali-on-the-r1.md`. Line-cited crash decode:
+`docs/platform/forensics/oops-decode-dec20.md`; live layer audit:
+`docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
+
+**Board-safety rule (read first):** never load `mali_kbase` with default parameters on
+Q3-generation firmware — it panics the board deterministically (~4.2 s into boot). Any
+`mali_kbase.ko` reappearing in the module tree is a board-kill event. The layers below are
+a **mitigation for an unfixed defect, not a design choice**.
+
+## 1. Hardware identity
+
+- 10 CUs; `clinfo`: OpenCL 3.0, 1 device, **62.3 GiB (66,897,301,504 B)** unified global
+  memory, 2 MiB cache, 64 B lines, 32 KiB local, 64-bit addressing. `[MEASURED]`
+  — `reports/mali-clinfo-param-off.txt` (pulled from the board capture
+  `/root/mali-mod/clinfo-mali.txt`, 2026-12-20).
+- 6 OPPs in the module table: **72 / 216 / 350 / 600 / 800 / 1000 MHz** (`init perf
+  opp[0..5]`; opp0–2 report `real_freq` 350 MHz). `[MEASURED]` — dmesg in
+  `evidence/mali/param-off-state-20261220.txt`.
+- Driver identifies the GPU as arch `12.8.7 r0p0 status 0`; DDK `r53p0-00eac0`; note
+  `r0p0 status 8 not found in HW issues table; falling back to closest match: r0p0 status 0`.
+  `[MEASURED]` — same evidence file.
+- Dependencies `memory_group_manager.ko` + `protected_memory_allocator.ko` live in
+  `/lib/modules/6.6.10-cix-build-generic/extra/`, are owned by `cix-gpu-driver`, and are
+  **not** blacklisted. `[MEASURED]`
+- **kbase-vs-panthor:** the vendor kbase binds and enumerates this GPU (`Probed as mali0`,
+  `/dev/mali0`, OpenCL platform up) — for this SoC the driver of record is the vendor DDK.
+  `[MEASURED]` (binding/enumeration); the "settles the question" reading is `[OPERATOR]`
+  (lead, 2026-12-20).
+
+## 2. The defect — one chain, two faces
+
+### 2.1 Firmware face: an unresolvable thermal-zone binding
+
+The Q3-generation firmware hands the GPU a thermal-zone binding this kernel can never
+satisfy. The GPU `_DSD` carries **both halves**: `Package { "tzgt", TZGT }` (an AML
+reference to the `ThermalZone (TZGT)` object, DSDT :13414–13417) **and**
+`Package { "thermal-zone", "tzgt" }` (the string the driver passes to
+`thermal_zone_get_zone_by_name()`, DSDT :13503–13507).
+
+Linux registers every AML thermal zone with type `acpitz`; a by-name lookup for `tzgt`
+therefore cannot resolve. Live-verified: the Q3 DSDT contains `tzgt` (2 hits; one visible
+as `thermal-zone\0 \x0d tzgt`), and all five registered zones
+(`/sys/class/thermal/thermal_zone0..4/type`) read `acpitz` — none is named `tzgt`.
+`[MEASURED]` — `evidence/mali/param-off-state-20261220.txt` (zone types); DSDT cites per
+`docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md` §7.
+
+The driver's own error, verbatim from the 2026-12-20 param-off probe:
+`Error -19 getting thermal zone 'tzgt', not yet ready?` →
+`recalculation of power model mali-simple-power-model returned error -517` →
+`IPA initialization failed` → `Continuing without devfreq`. `[MEASURED]` —
+`evidence/mali/param-off-state-20261220.txt`.
+
+Pre-Q3 firmware binds the same property as `""`; with an empty name the driver takes the
+benign branch `No thermal zone specified, will use the default temperature value of 55000`
+and probes clean (factory `BIOS 1.0 10/25/2025`: 2 h 20 m uptime, no −517, no crash).
+`[MEASURED]` — `docs/platform/forensics/dec18-ramoops.md` §4.
+
+Disambiguation for anyone grepping the raw table: `CLKT` appears adjacent to the `tzgt`
+string, but it is **not** part of the thermal binding. `CLKT` is a per-device clock table
+(`Name (CLKT, Package …)`, one per device across the table); the GPU's (DSDT :13510–13548)
+lists `gpu_clk_core` / `gpu_clk_stacks` / `gpu_clk_200M` / `gpu_clk_400M` against the GPU
+object. Clock configuration, not thermal. `[TRACED]`
+
+**Firmware matrix:** factory 10/25/2025 = clean · Q3-generation = poisoned · 0429 = clean
+(probe-level, commit a94d18e; the unfilled matrix cell).
+
+### 2.2 Driver face: no guard after failed power-model init
+
+The failed supplier propagates, probe *continues*, and ~8 ms later the vendor work item
+fires into the object that was never built:
+
+`sky1_power_wq` → `sky1_power_model_work_handler+0x78` → `kbase_get_real_power_locked+0xc8`
+executes `LDR x2,[x22,#0x10]` with **x22 = 0** → level-0 translation fault at VA `0x10` →
+Oops in kworker context → `panic()` → `dst` blackbox `reboot reason 0x61` → forced warm
+reset → **2–4 s micro-boot loop**. The hard-lockup detector is dead on this kernel (−19),
+so pstore/ramoops is the only witness. `[MEASURED]` — instruction-level decode, line-cited:
+`docs/platform/forensics/oops-decode-dec20.md`; raw captures `evidence/pstore/`.
+
+The missing NULL/error guard is the actual bug; the firmware property is the trigger.
+The guard's absence is `[INFERRED]` (DDK source not on the box); the −517 preamble, the
+`LDR x2,[x22,#0x10]` with x22=0, and the forced reset are `[MEASURED]` in pstore and in the
+2026-12-20 driver log.
+
+### 2.3 The thermal face — the same defect, second half
+
+`TZGT` is a **real GPU thermal zone**, authored completely in AML:
+
+- `_TMP` (DSDT :2303–2316) reads platform sensor **0x0D** via `PMMX.SENG` (sensor engine
+  method at :2972), Celsius→DekKelvin via `C2DK`; sensor map: TZM1=0x08, TZB1=0x09,
+  TZM0=0x0A, TZB0=0x0B, **TZGT=0x0D**. `[TRACED]` — `/root/acpi/DSDT-q3-live-20261220.dsl`.
+- `_PSL` (passive list, :2299–2302) = `{ GPU }` — it names the GPU's own ACPI device
+  (`Device (GPU)` :13339, `_HID "CIXH5000"` :13341). It is the **only** `_PSL` in the table.
+  `[TRACED]`
+- Trips: `_PSV` 0x0DFE = 358.2 K = **85 °C**, `_CRT` 0x0E80 = 371.2 K = **98 °C** (:2264–2272);
+  vendor extras `SWIT` 0x0D68, `SSTP` 0x3A98, `_TSP` 1. `[TRACED]`
+
+In Linux none of that reaches anything: the zone registers as unbound `acpitz`;
+`/sys/devices/platform/CIXH5000:00` has **no `thermal` directory**; no zone or hwmon parent
+points at the GPU (`hwmon0`=acpitz, `hwmon1`=WiFi, `hwmon2`=nvdriver on the V100).
+`[MEASURED]` (lead, 2026-12-20). The `_PSL { GPU }` is inert: no cooling device is registered
+against the GPU, and the one component that ever read GPU temperature — the IPA power model —
+is killed by the same bad binding.
+
+**Is sustained Mali load protected by anything? No.** With the power model on, the driver
+faults; with it off, the GPU runs with no thermal sensor in the kernel framework. The IPA
+model was the only GPU-temperature reader and it cannot initialise because of the very same
+broken binding — **one firmware defect causes both halves.** This is why `clpeak` and any
+GPU compute window stay gated (§6) until CIX fixes the binding or documents a fallback.
+Whether firmware/SCP throttles the GPU independently of the OS is not visible from the DSDT
+and not observable from Linux — do not assume it.
+
+## 3. Current state (2026-12-20)
+
+- `mali_kbase` **not loaded**; `.ko` absent from the module tree; blacklist layers in force
+  (§4); the Q3 DSDT precondition is still present (firmware unchanged). `[MEASURED]` —
+  `evidence/mali/param-off-state-20261220.txt`.
+- **2026-12-20 param-off experiment:** `insmod /root/mali-mod/mali_kbase.ko
+  enable_sky1_power_model=0` → probe completes (`Probed as mali0`), `/dev/mali0` created,
+  dependencies auto-loaded, `clinfo` enumerates the GPU (1 platform, Mali-G720-Immortalis,
+  10 CUs), `rmmod` clean — **no panic, no Oops**. The −19/−517/IPA-fail preamble is
+  unchanged: the DSDT is still broken; the parameter only stops the fault. The stack was
+  then unloaded; the board sits in the neutralized state. `[MEASURED]` —
+  `evidence/mali/param-off-state-20261220.txt`, `reports/mali-clinfo-param-off.txt`.
+- The param-on side was **not** re-run: the historical decoded Oops *is* the param-on case
+  (§6). "No panic seen on 2026-12-20" does not mean "panic disproven".
+- Q3 boots fine and the V100 works with all of this in force; the Mali iGPU is the only
+  casualty (unused headless). `[MEASURED]`
+
+## 4. The mitigation, layer by layer — and why each exists
+
+| # | Layer | What it stops | Why it exists |
+|---|---|---|---|
+| L1 | `blacklist mali_kbase` (`/etc/modprobe.d/blacklist-mali-v100.conf`) | autoload **by name** (udev/systemd) | baseline |
+| L2 | `install mali_kbase /bin/false` (same file) | **explicit** `modprobe mali_kbase`, which ignores `blacklist` | the load-bearing modprobe rule |
+| L3 | `.ko` absent from `/lib/modules` | every name- and path-based load, **and** the vendor `insmod`-by-`find` (§4.1) | the strongest layer; also defeats the vendor script |
+| L4 | no `CIXH5000` entry in `modules.alias` | the historical autoload mechanism itself (udev modalias match) | belt-and-braces |
+| L5 | no `modules-load.d` / `/etc/modules` entry | force-load, which would bypass L1 | |
+| L6 | kernel cmdline `module_blacklist=mali_kbase` | **ABSENT on this box** — the only layer that survives a rootfs re-image | open gap; apply at the next planned boot-file touch (`bench/mali-recover.sh`, fixed) |
+| L7 | `apt-mark hold cix-gpu-driver` + `dpkg-divert` of the `.ko` path | a package/BSP reinstall restoring the `.ko` | `dpkg -V` reporting it *missing* is expected — do **not** "repair" it |
+
+`blacklist` alone is not enough, and **no layer covers `insmod`**. Boot-load paths on this
+box are udev modalias autoload and `systemd-modules-load` only; nothing else modprobes at
+boot. `[MEASURED]` — audit §2.
+
+### 4.1 The one path the blacklist cannot cover
+
+`/usr/share/cix/bin/gpu/check_gpu_driver.sh` (vendor, CIX BSP) runs
+`insmod $(find /lib/modules -name mali_kbase.ko)`. `insmod` bypasses `blacklist` **and** the
+`install` rule, so against that script the only defense is that `find` returns nothing. It
+is not scheduled (no unit/timer/cron) — a manual/tool path, not a boot path. Never "repair"
+the missing `.ko` to silence this script or the Mali GL suites beside it; the box dies
+instead. `[MEASURED]` — audit §5.
+
+**Doctrine for any permanent enable:** `insmod` ignores `modprobe.d` `options`, so restoring
+the `.ko` plus an `options mali_kbase enable_sky1_power_model=0` file would still leave the
+vendor script loading it *with the model on* — straight back to the panic. Safe pattern: keep
+the `.ko` out of the module tree, load explicitly by path with the parameter, and neutralise
+`check_gpu_driver.sh` before ever allowing autoload. `[INFERRED]` from the script text +
+`insmod` semantics.
+
+## 5. The vendor switch and its default
+
+- `enable_sky1_power_model` is a data symbol with `__param` **and** a sysfs attribute with
+  `show`/`store` — module param and runtime toggle. `[MEASURED]` (`nm`/`objdump` on the
+  factory `.ko`, lead 2026-12-20).
+- `objdump -s -j .data` shows its **default is `0x01` — on**. That is why the vendor's own
+  autoload panics: the faulting path is enabled out of the box, with no user action.
+  `[MEASURED]` (lead 2026-12-20).
+- `nm -u` shows undefined `thermal_zone_get_zone_by_name` and `thermal_zone_get_temp`;
+  strings carry `thermal-zone` and `kbase_simple_power_model_recalculate` — **the by-name
+  lookup and the power model both live in the module, not the kernel.** `[MEASURED]` (lead
+  2026-12-20).
+- Kernel config: `CONFIG_ACPI_TABLE_UPGRADE=y`, `CONFIG_ARCH_HAS_ACPI_TABLE_UPGRADE=y`;
+  **no** `CONFIG_ACPI_INITRD_TABLE_OVERRIDE`, **no** `CONFIG_ACPI_CUSTOM_DSDT`. There is no
+  kernel-side DSDT-override hatch on this build — the fix has to come from firmware or from
+  the module. `[MEASURED]` (lead 2026-12-20, kernel config read).
+
+## 6. Proven vs unproven
+
+**Proven (measured):**
+
+- The full crash chain, steps 1–3 verbatim by the driver itself: `tzgt` lookup −19 →
+  −517 power-model recalc → IPA init failed → (param-on: NULL-deref at
+  `kbase_get_real_power_locked+0xc8`; param-off: `Probed as mali0`). `[MEASURED]`
+- The NULL-deref instruction decode (VA 0x10, `LDR x2,[x22,#0x10]`, x22=0) and the `dst`
+  forced reset. `[MEASURED]` — `oops-decode-dec20.md`.
+- Pre-Q3 empty-string → benign default-55000 branch → clean probe (2 h 20 m factory uptime).
+  `[MEASURED]` — `dec18-ramoops.md`.
+- The switch default (`0x01`, on) and the module-internal lookup/power-model. `[MEASURED]`
+- Param-off load: no panic, `/dev/mali0`, OpenCL enumerates, clean unload. `[MEASURED]`
+- The GPU thermal zone exists in AML with GPU trips and a GPU passive list, and is inert in
+  Linux. `[TRACED]` + `[MEASURED]` (§2.3).
+
+**Unproven / open:**
+
+- That the parameter gates the faulting work handler *and nothing else* — i.e. whether any
+  other path dereferences the un-instantiated power model. The param-off run exercised
+  probe + one `clinfo` session, not sustained load. `[INFERRED]`
+- The param-on side was not re-run on 2026-12-20 (deliberate: re-proving it risks the
+  micro-boot storm for evidence the historical Oops already provides). The historical decoded
+  Oops **is** the param-on case. `[OPERATOR]`
+- Whether firmware/SCP throttles the GPU independently of Linux — not visible from the DSDT,
+  not observable from the OS. Unknown, do not assume.
+- Sustained-load behaviour of the GPU with the model off: **unthermally characterised** —
+  no kernel thermal oversight exists (§2.3). Gate on any compute window.
+- The DDK source is not on the box; the missing-guard reading is inference from the decode
+  plus the param-off A/B. `[INFERRED]`
+
+## 7. Recreation path — the factory `.ko`
+
+The exact factory module, recovered and hash-matched:
+
+- Source: `ref/MS-R1-2025101202-0003301.7z` → 34.5 GiB disk image → `loop0p2` (ext4) →
+  `/lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko` (the running kernel's tree).
+- md5 `55d5669e3bfc29dc0d378c42ed8bd7e4` — matches the package md5sums record; re-verified
+  on the board 2026-12-20. `[MEASURED]`
+- On the board: `/root/mali-mod/mali_kbase.ko` (kept out of `/lib/modules` on purpose).
+- Recreation: `7z x` the archive → `losetup -fP --show <image>` → `mount -o ro <loop>p2` →
+  copy `extra/mali_kbase.ko` out; verify md5 before use.
+- Dependencies `memory_group_manager.ko` / `protected_memory_allocator.ko` ship in the same
+  `extra/` directory and are already present on the board (not blacklisted).
+
+## 8. Recovery path
+
+- `bench/mali-audit.sh` — read-only layer-by-layer verdict (L0–L7 + crash-precondition +
+  canary grep). Exit 0 = neutralized. Run this after any change.
+- `bench/blacklist-mali.sh` — (re)applies the two modprobe rules
+  (`blacklist` + `install … /bin/false`) and prints the live state.
+- `bench/mali-recover.sh` — rescue from any live Linux with the NVMe attached: removes the
+  `.ko` from every candidate rootfs, writes the modprobe rules, purges `modules-load.d`,
+  package hold + divert, and patches the ESP cmdline (`module_blacklist=mali_kbase` — the
+  rootfs-revert-proof layer; the original `sed` no-op bug is fixed, awk rewrite + verify).
+- After any suspected crash boot: check `/var/lib/systemd/pstore/` and `/sys/fs/pstore/`
+  before the record is lost; `journalctl --list-boots` — a 2–4 s boot lifetime is the
+  micro-boot signature.
+
+## 9. Vendor report
+
+Three defects, each reproducible with an artifact pointer, are written up for CIX/HeyMeco in
+**`docs/platform/upstream-cix-mali.md`**: (a) the unresolvable thermal-zone binding (with
+the inert-GPU-thermal finding folded in), (b) the NULL-deref after failed power-model init
+with the switch defaulting on, (c) the vendor `libOpenCL`/`libmali` segfault with no kernel
+driver present. That document is the single vendor-facing report; the
+`docs/v100/maintainer-package/` copies and `docs/v100/heymeco-field-report-draft.md` are
+evidence/field-report material, not competing reports.
+
+## Evidence index
+
+- `evidence/mali/param-off-state-20261220.txt` — board state capture 2026-12-20: module
+  unloaded, five `acpitz` zones, modprobe conf, cmdline (no `module_blacklist`), `.ko` md5,
+  full dmesg of the param-off probe (`Error -19 … 'tzgt'` → −517 → IPA fail → `Probed as
+  mali0` → `clinfo` firmware load → `rmmod`).
+- `reports/mali-clinfo-param-off.txt` — `clinfo` under the param-off load (lead's pull of
+  `/root/mali-mod/clinfo-mali.txt`).
+- `docs/platform/forensics/oops-decode-dec20.md` — line-cited crash decode (the param-on
+  case).
+- `docs/platform/forensics/dec18-ramoops.md` — factory-firmware control (benign branch).
+- `docs/platform/forensics/crash-2026-12-19.md` — journal-era crash-loop forensics.
+- `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md` — live layer audit
+  (note: its §3 "no loose copy of the `.ko`" predates the recovery recorded in §7).
+- `evidence/pstore/` — raw oops/ramoops captures.
+- Operator board reads of 2026-12-20 not separately archived: `nm`/`objdump` symbol +
+  default reads, kernel-config reads, hwmon/thermal-dir check (lead's session; corroborated
+  where possible by `evidence/mali/param-off-state-20261220.txt`).
+- DSDT cites are to the live table `/root/acpi/DSDT-q3-live-20261220.dsl` on the board
+  (609 KB, not archived in-repo), same convention as the audit file.

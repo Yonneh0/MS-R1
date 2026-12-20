@@ -1,3 +1,7 @@
+> Vendor-facing defect report: `docs/platform/upstream-cix-mali.md` (canonical asks; it
+> supersedes the §7 ask-list below). This file is the internal evidence copy of
+> `docs/platform/forensics/oops-decode-dec20.md`.
+
 # OOPS-DECODE-DEC20 â€” `console-ramoops-dec20-microboot.txt` decoded
 
 

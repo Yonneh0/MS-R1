@@ -45,7 +45,10 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - CPU: 8×Cortex-A720 (Linux CPU 0,1,6–11; domains 2.6/2.5/2.3/2.2 GHz) + 4×A520
   (CPU 2–5, ≤1.8 GHz). SVE2 + SVE-i8mm + SVE-BF16 + I8MM on **all** cores.
 - Memory: 62 GiB LPDDR5, **no ECC**, no swap configured.
-- GPU: Mali "CIXH5000" (`mali_kbase` vendor module) — see §6 crash class.
+- GPU: **ARM Mali-G720 (Immortalis-G720) r0p0**, 10 CUs, ACPI `Device (GPU)` / `_HID
+  "CIXH5000"` — vendor `mali_kbase` (CIX DDK r53p0, CSF firmware). The vendor module binds
+  and enumerates it (`Probed as mali0`, OpenCL 3.0, 62.3 GiB unified) — for this SoC the
+  driver of record is the vendor DDK; the kbase-vs-panthor question is settled. See §6.
 - NPU: present, idle/broken upstream — irrelevant to our work.
 - NICs: 2×RTL8127 2.5G/10GbE-class (in-tree r8169-ish; link-loss after warm reboot ~30 s
   power-cut workaround). Connectivity: wired SSH `root@10.255.0.2` (fleet LAN 10.255.0.0/24),
@@ -187,54 +190,29 @@ contention); canary ladder first; ≤2-min arms.
   READ IT; it's the self-correction trail), spec-decode-reference, upstream-delta,
   strata-portability, qwen4-gate, needle-mtp-checkpoint.
 
-## 6. The kbase crash class (Q3-generation poison) — one bug, many faces
+## 6. The iGPU / `mali_kbase` — canonical doc lives in `docs/platform/mali-kbase.md`
 
-Q3 hands the GPU a thermal-zone binding this kernel can never satisfy (`"thermal-zone", "tzgt"` string
-+ `"tzgt" → ThermalZone(TZGT)` reference in the GPU `_DSD`; Linux registers every AML zone as type
-`acpitz`, so the by-name lookup is −ENODEV) → mali power-model recalc returns −517 →
-IPA init fails → ~8 ms later `sky1_power_model_work_handler` → `kbase_get_real_power_locked+0xc8`
-executes `LDR x2,[x22,#0x10]` with x22=0 → NULL-deref Oops → panic → `dst` forced reboot (0x61)
-→ 2–4 s micro-boot loop, journal/pstore-only witness. ONE bug class (the earlier
-"console-deadlock" reading was corrected: NMI bystander — oops-decode §6). The Dec-19
-micro-boot storm on factory firmware was a SEPARATE class (console-deadlock in `vt_ioctl`
-in-irq) — don't merge them. Pre-Q3 firmware binds the GPU with `"thermal-zone", ""`, so kbase takes the
-benign "default 55000" branch — that is why factory/0429 probe the module clean. Live decode with DSDT
-line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
-- **Fix = keep `mali_kbase` out.** Verified state (2026-12-20; `bench/mali-audit.sh` prints this layer
-  table read-only): `blacklist` **and** `install mali_kbase /bin/false` in
-  `/etc/modprobe.d/blacklist-mali-v100.conf`, the `.ko` absent from the tree, `modules.alias` carries no
-  `CIXH5000` autoload target, no `modules-load.d` entry, and `cix-gpu-driver` is `apt-mark hold` +
-  `dpkg-divert`-ed so a BSP reinstall cannot restore the path. `dpkg -V` reporting it *missing* is
-  expected — do **not** "repair" it. Q3 boots fine and the V100 works (Mali is the only casualty —
-  unused headless anyway).
-- **`blacklist` alone is not enough, and no layer covers `insmod`.** `blacklist` does not stop an
-  explicit `modprobe` — the `install` rule does. The vendor
-  `/usr/share/cix/bin/gpu/check_gpu_driver.sh` does `insmod $(find /lib/modules -name mali_kbase.ko)`,
-  which bypasses modprobe config entirely: the **file's absence** is the only defense there (it is
-  unscheduled — no unit/timer/cron). Treat any `mali_kbase.ko` reappearing on R1 as a board-kill event.
-- **The ESP `module_blacklist` cmdline layer does NOT exist on this box** (0 occurrences in `GRUB.CFG`
-  and `/proc/cmdline`): `mali-recover.sh`'s `sed` skipped backslash-continued `linux` lines yet logged
-  success, and a second mount of the already-`ro` ESP cannot write. Both bugs fixed in `mali-recover.sh`
-  (awk rewrite + verify-after + explicit rw window + hold/divert). The kernel build supports the
-  parameter, so apply it at the next planned boot-file touch — it is the only layer that outlives a
-  rootfs re-image.
-- Hard lockup detector is dead on this kernel (−19) — the watchdog is never the actor;
-  pstore/ramoops is the only capture (`evidence/pstore/`).
-- **Artifact + a vendor switch.** Factory `mali_kbase.ko` recovered from
-  `ref/MS-R1-2025101202-0003301.7z` → 34.5 GiB disk image → `loop0p2` ext4 →
-  `/lib/modules/6.6.10-cix-build-generic/extra/` (the running kernel), md5
-  `55d5669e3bfc29dc0d378c42ed8bd7e4` = the package md5sums record; kept on the board at
-  `/root/mali-mod/mali_kbase.ko`. Recreation: `7z x` the archive, `losetup -fP --show`, mount `p2` ro.
-  It exports bool `enable_sky1_power_model` (module param **and** sysfs attr with `show`/`store`) and
-  calls `thermal_zone_get_zone_by_name` / `thermal_zone_get_temp` — the −ENODEV lookup and the power
-  model are both in the module, not the kernel `[SOURCE]`. **Unproven:** that the parameter gates the
-  faulting work handler; the test is a load with `enable_sky1_power_model=0` with every blacklist layer
-  still in force, so a panic forced-reboots into an unchanged, protected system `[INFERRED]`.
-- Docs: `docs/platform/forensics/crash-2026-12-19.md`, `oops-decode-dec20.md`,
-  `dec18-ramoops.md`, **`mali-kbase-blacklist-audit-2026-12-20.md`** (live layer audit + root cause);
-  tooling `bench/mali-audit.sh` (read-only verify), `bench/blacklist-mali.sh` (apply the two rules),
-  `bench/mali-recover.sh` (rescue from a live stick); maintainer-ready package
-  `docs/v100/maintainer-package/` (+ `heymeco-field-report-draft.md`).
+- **Board-safety rule:** never load `mali_kbase` with default parameters on Q3-generation
+  firmware — deterministic panic ~4.2 s into boot (NULL-deref in the sky1 power-model work
+  path after the Q3 DSDT's unresolvable `"thermal-zone", "tzgt"` binding → −517 → IPA init
+  fails). Any `mali_kbase.ko` reappearing in the module tree is a board-kill event. The
+  blacklist + file-absence + hold/divert layers are a **mitigation for an unfixed defect, not
+  a design choice**.
+- **GPU identity:** ARM Mali-G720 (Immortalis-G720) r0p0, 10 CUs (§1); vendor DDK r53p0 is
+  the driver of record.
+- **Thermal:** the GPU has **no thermal protection in the OS** — the AML `TZGT` zone (sensor
+  0x0D, 85/98 °C trips, `_PSL { GPU }`) is inert in Linux, and the IPA power model that
+  could have read GPU temperature dies from the same binding. Sustained Mali compute is
+  unthermally characterised; gate any compute window.
+- **Demonstrated safe path (2026-12-20):** explicit by-path load of the factory `.ko` with
+  `enable_sky1_power_model=0` probes clean (`Probed as mali0`), OpenCL enumerates; the DSDT
+  is still broken — the parameter only stops the fault. Not autoload; doctrine in the
+  canonical doc §4–5.
+- Cause, layers, switch + default, proven/unproven, recreation (archive → loop-mount, md5
+  `55d5669e3bfc29dc0d378c42ed8bd7e4`), recovery (`bench/mali-audit.sh`,
+  `bench/blacklist-mali.sh`, `bench/mali-recover.sh`): **`docs/platform/mali-kbase.md`**.
+  Vendor-facing defect report: **`docs/platform/upstream-cix-mali.md`**. OpenCL userspace
+  half: `docs/platform/opencl-mali-on-the-r1.md`.
 
 ## 7. Video / display (mostly: don't)
 
@@ -421,12 +399,11 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
 bios#7 A720 voltage margins, #70 panthor PM stray DMA, AER storm PR#103 (LTSSM latch
 unmasked), #106 NVMe handoff, NIC link loss after warm reboot, CPPC AE_NOT_FOUND (governors
 decorative), no vendor BIOS updates coming. The two **board-safety** items: kbase crash class
-(§6) and `rmmod linlon_dp` (§7) — plus the entire flashing doctrine (§3 pointer). OpenCL note: the
-vendor `libOpenCL` that `ld.so.conf` puts on the default path **segfaults** when `mali_kbase` is
-absent (the module is blacklisted because loading it panics the board — an open defect, not a choice),
-taking `clinfo`/`clpeak` with it — run them with
-`LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`; board has **0** OpenCL platforms today
-(`docs/platform/opencl-mali-on-the-r1.md`).
+(§6) and `rmmod linlon_dp` (§7) — plus the entire flashing doctrine (§3 pointer). OpenCL note:
+the vendor `libOpenCL` **segfaults** when the Mali kernel driver is absent (open defect, not a
+choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`; board has
+**0** OpenCL platforms in its standing state — details + the demonstrated guarded Mali path:
+`docs/platform/opencl-mali-on-the-r1.md`.
 
 ## 11. Provenance & what happened to the old files
 

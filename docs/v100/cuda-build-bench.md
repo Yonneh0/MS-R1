@@ -1,7 +1,7 @@
 # CUDA build & benchmark — Tesla V100 (sm_70) on MS-R1 — Lane B
 
-**Owner:** llamacuda (Lane B). **Task:** shared board `task-2`. **Status:** BUILDING (driver-pending for cuda:0 runs).
-**Last updated:** 2026-12-20 ~18:05 UTC+2 session time.
+**Owner:** llamacuda (Lane B). **Task:** shared board `task-2`. **Status:** build COMPLETE + verified; CPU control banked; **driver-blocked** on cuda:0 runs (Lane A fixing 580.159.03-module vs 580.178.04-userspace skew).
+**Last updated:** 2026-12-20 ~18:40 board time.
 
 Scope: compile llama.cpp with the CUDA backend tuned for this exact target (aarch64 / CIX CP8180 "sky1" /
 Tesla PG500-216, sm_70), prove the binary is real CUDA, prepare the bench ladder, and — once Lane A's
@@ -23,7 +23,7 @@ Companion docs: `volta-capability.md` (capability inventory), `docs/llama-cpp/ga
 | link | Gen3 x4 negotiated — **expected/correct**: card sits on a 2-port OCuLink splitter fed from the board's x8. Not a fault; do not chase width. Operator-reported 2026-12-20 (lead). | lead msg |
 | toolkit | CUDA 12.9.2 (V12.9.86) at `/usr/local/cuda`, **non-standard layout**: flat `lib/` (no `lib64/`, no `targets/`) | measured |
 | host tools | cmake 3.25.1, make (no ninja), gcc 12.2.0, ccache present | measured |
-| driver | **absent at build time** (no `/dev/nvidia*`, no `libcuda.so.1`) — Lane A installing 580.159.03 | measured |
+| driver | kernel module absent at bench time; userspace `libcuda.so.580.178.04` installed. Lane A building 580.159.03 module → **version skew** (see §3/health-check); fix in progress | measured + lead |
 | model | `/root/b60/models/MiniCPM5-1B-Q4_K_M.gguf` — sha256 `01048702…3500d1535`, 688,067,168 B, **1.08 B params / 651.29 MiB** as loaded. NOTE: differs from the UM780 manifest copy (`81b64d05…`, 688,065,920 B) — different conversion vintage; both are "MiniCPM5-1B Q4_K_M" but not byte-identical. | measured |
 
 ## 2. Build
@@ -94,8 +94,8 @@ Build: `LIBRARY_PATH=/usr/local/cuda/lib make -j10` (no ninja on box; -j10 to le
 - `devicequery.cu` (written to `/root/b60/`) compiles clean with `nvcc -arch=sm_70`
   (only the expected "offline compilation pre-sm_75 deprecated" warning). Runtime probe
   (device count, SM count, clocks, alloc/launch smoke test) **pending driver**.
-- `ldd` link verification of `llama-cli`/`llama-bench` (libcudart, libcublas, libcuda):
-  **pending build completion**.
+- `ldd` link verification: **DONE** — `libcudart/libcublas/libcublasLt` via baked rpath; `libcuda.so.1`
+  resolves to Lane A's 580.178.04 userspace lib. No missing entries (§2.5).
 - CPU-side control: `lad-arm.sh` parity confirmed — established protocol is `llama-cli -m MODEL
   -ngl 0 -t 8 -c 4096 --temp 0 --no-warmup -p <fixed prompt> -n 128`, wrapped in `bq`.
   Our ladder uses `llama-bench` for the pp/tg matrix (same model/prompt discipline, `-t 8 -c 4096`).
@@ -126,9 +126,14 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
   (future 2nd V100 on the splitter's dead port is a drop-in: `--t-split "1,1"`; script records which
   devices were used via the smi CSV + log header).
 - Arms: main ladder at `-ngl 99` (full offload) × {pp 512,2048} × {tg 32,128}, `-r 3` reps,
-  `-t 8 -c 4096`: `fa default` → `fa on` → `fa off` → `-b 512 -ub 256` → `-b 2048 -ub 512` →
-  **`cpu-ctrl-newbuild` (`-ngl 0` on the SAME binary** — the honest A/B: identical build, only
-  offload differs).
+  `-t 8`: `fa default` → `fa on` → `fa off` → `-b 512 -ub 256` → `-b 2048 -ub 512` →
+  **`-ngl 12` partial-offload cliff arm** (lead: where does tg fall when layers spill over
+  Gen3 x4?) → **`cpu-ctrl-newbuild` (`-ngl 0` on the SAME binary** — the honest A/B: identical
+  build, only offload differs).
+- Pre-ladder captures (lead-mandated): `devicequery` (cc/SMs/clocks/bus-width → theoretical BW
+  arithmetic), ECC state, `Clocks Event Reasons` snapshot, and `/root/b60/bandwidth 512 20`
+  (D2D + SM-stream + H2D/D2H pinned/pageable) — so theoretical / measured-D2D / llama-achieved
+  are all in one log. Post-run: second `Clocks Event Reasons` + temp/power/clocks snapshot.
 - `--cpu` mode runs the identical matrix on the build-b1 CPU binary (`-ngl 0`) for continuity
   with the established ladder (m1-plain 59.2 t/s reference point, gap-analysis §canary).
 - Telemetry: `nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,clocks.sm,clocks.mem,

@@ -114,6 +114,15 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 
 ## 4. Memory overclock (first public MS-R1 6400)
 
+- **SMBIOS on this platform is not evidence.** `[MEASURED]` `dmidecode -t 16` reports
+  "Single-bit ECC" on ECC-less LPDDR5, so the SE populates fields it does not verify. Do not treat
+  any `dmidecode` field as proof of hardware state; cross-check elsewhere or mark it unconfirmed.
+- **DRAM rate is unresolved: 5500 (recorded here) vs 6400 (`dmidecode -t 17` shows all four banks
+  at Speed *and* Configured 6400).** In-OS undecidable — no DDR/training line in dmesg, and the
+  authoritative object is the CDCB memconfig in the firmware domain, which we do not touch from a
+  bench lane. Resolution: operator reads it in firmware setup at the next boot. **Every CPU-side
+  number in §5 carries "DRAM rate unconfirmed" until then.**
+
 - Live now: **5500 stock**. 6400 achieved 2026-12-19 and rolled back same day (an `-f`
   factory-side-event wiped the profile); re-apply = `FU.efi -mem` flow, 90 s, operator go.
 - Method: CDCB memconfig blob (container type 3, @0x3F8000); 12-byte patch = 4×u16 MaxFreq

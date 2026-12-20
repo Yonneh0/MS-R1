@@ -299,6 +299,12 @@ line cites: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
   (sha256 `681b0cee…`, verified) are the correct pairing — **do not downgrade userspace**. Needs
   no `CONFIG_RUST` (rustc runs out-of-tree via `utils.mk`), so no kernel rebuild for bring-up.
   Running record: `docs/v100/driver-adapt.md`.
+- **Support ceiling: R580 is the last NVIDIA branch that supports Maxwell/Pascal/Volta**
+  `[OPERATOR]`. Pin userspace and firmware to **580.178.04**; never install or diff against
+  590/6xx — sm_70 is gone there and the code paths assume silicon we do not have.
+  `open-gpu-kernel-modules` is **Turing and later only** (no GSP on Volta), so it contains no
+  GV100 ACR/PMU/SEC2 bring-up and is not a source for this card. The only version-correct
+  Volta references are the stock 580 payload on the board and the card's own VBIOS.
 - **Provenance caveat (operator, 2026-12-20):** the project describes itself as *clean-room*; that
   is **not** accurate — it is built on direct reverse engineering of NVIDIA binaries (their own
   `reports/nvidia-580-artificial-restrictions-rea.md` is disassembly, `.rodata` tables and struct

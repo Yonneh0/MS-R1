@@ -544,3 +544,125 @@ bus reset, no reboot), (b) board reboot (operator window), (c) leave stuck.
 Recommended (a), fallback (b). After recovery: retry stage 8 with the #160
 workaround set (`nvlink=0 enable_resizable_bar=0` — NOT clock overrides), then
 9, then runtime_engines=1, then nvidia-smi.
+
+### 3.16 P1–P4 diagnosis results (lead decision: (c), both parallel) + BAR1 answer
+
+(Section order note: §3.13/§3.14 were inserted after §3.15 chronologically;
+content is complete, numbering preserved to keep cross-references stable.)
+
+**Board state:** module cleared via BDF unbind (refcnt 1→0, rmmod OK, device
+unbound, zero nvidia modules) — read-only phase, per lead.
+
+**BAR1 under `enable_resizable_bar=0` (the number feeding the second-V100 plan):
+32G @ `0x1800000000`, identical before AND after** (pre-snapshot vs
+`bar-after-rebar0.txt`). Disabling ReBAR costs nothing on this card. Caveat:
+cannot yet distinguish "32G native" from "set by an earlier rebar=1 probe and
+persisting" — power-cycle + fresh rebar=0 probe settles it (post-cycle
+checklist item; lead concurs, wants it stated precisely, either outcome fine).
+
+**P1 — silicon stepping:**
+- PCI identity: `10de:1df0`, **rev a1** (`lspci -n`).
+- Driver's GV100 identification value: **`PMC_BOOT_0 = 0x140000a1`**
+  (`nvlink_gv100.rs:1257`, used to identify GV100 for UPHY/PLL ops). Note the
+  constant itself encodes `a1` — lead's point: if the comparison were exact
+  (not masked), a revision mismatch would fail IDENTIFICATION and break far
+  earlier than stage 8; stages 0–7 clean weakens the pure-identification form
+  and pushes toward revision-sensitive CONTENT inside the firmware.
+- Our card's actual boot_0 value: **NOT recorded anywhere** — no dmesg line
+  ever logged it (full-history grep; stock driver never got far enough to print
+  GPU info on this board). Capture planned via throwaway load (lead directive);
+  mechanism pending (driver does not log it; /dev/mem + sysfs resource reads are
+  dead on this kernel — see §3.4).
+- ACR path keying: **no chip_id / chip_rev / boot_0 keying found** in
+  `acr_load.rs`, `acr_image.rs`, `falcon_ls_start.rs` — ACR image prep is
+  generic. Per-chip ACR files exist for OTHER chips (`gv11b_acr.rs`,
+  `gp106_acr.rs`); GV100 goes through `acr_load.rs` ("chip HAL 0x23").
+  Selection is family-level, no visible revision branch → if SEC2/PMU ACR
+  ucode is stepping-sensitive, the sensitivity lives in firmware content, not
+  code keying.
+
+**P2 — ACR-off / degraded path: NONE FOUND (so far).** 92 module params, zero
+acr/skip/disable/fallback matches; bring-up ladder cumulative (no skip stage).
+HAL gating search ongoing.
+
+**P3 — firmware variant correctness:**
+- Container format (`tools/extract_gv100_firmware.py` docstring): magic
+  `NVRSFW01`, version, record count, sha256 of SOURCE kernel object, then 64-byte
+  records keyed by **descriptor/bundle/tag addresses in the project's analysis
+  database** — NOT by chip id/revision. Family-level pack (GV100), extracted
+  from 580.178.04. No per-revision selection mechanism → the pack either covers
+  our stepping's needs or it doesn't. (Lead directive: parse the actual
+  `/lib/firmware/nvidia-rs/580.178.04/gv100.fw` header + records directly —
+  result appended below when done.)
+- Their own bootstrap analysis (`reports/gpu-acr-bootstrap.txt`): ACR bootloader
+  match PROVEN (decoded tag23 SHA256 `f21f1cfb…` == `/lib/firmware/nvidia/gv100/
+  acr/bl.bin` bytes 512..1280) — but their words: *"This proves matching
+  bootloader bytes only. Main ACR load image differs and its compatibility is
+  NOT established by this match."*
+- Board carries stock ACR firmware too: `/lib/firmware/nvidia/gv100/acr/` has
+  `bl.bin`, `ucode_load.bin`, `ucode_unload.bin` (nvdriver uses its own
+  container; noted for completeness).
+
+**P4 — reports/ ground truth on ACR + 0x65:**
+- Chip HAL 0x23 (decimal 35) selects the SEC2 path: `+248=028470` (bootloader
+  size / HWCFG-derived IMEM capacity logic), `+250=028502` (follows SEC2+3a0),
+  `+2e8=028579`. Original HS runner call `016741`: `(GPU, round256(image),
+  0x100, 1, 2, 1, 0)`, descriptor usage `a0=82`, backing allocation + CPU
+  map/copy/unmap.
+- **0x65 = TIMEOUT is a recognized terminal status in their ACR code** —
+  `acr_unload.rs:696`: *"a status other than zero and 0x65 does not end the
+  wait and is returned once the Falcon halts"*; on `status == TIMEOUT` the
+  unload path calls `pmu_slot_508()` and breaks. The LOAD path
+  (`acr_load.rs:~787-830`) polls falcon IRQSTAT/REG_DC with a timeout and
+  treats TIMEOUT as failure (→ our EIO). **Asymmetry: unload special-cases
+  0x65; load fails on it.** Real-RM semantics treat 0x65 distinctly, not as a
+  generic error.
+
+**Synthesis:** deterministic 4 s SEC2/PMU ACR handshake timeout on `1df0` rev a1,
+unaffected by the #160 pair; family-level firmware pack with no revision
+discrimination; their own docs flag the main ACR load image's compatibility as
+unestablished. Leading hypothesis: the GV100-family ACR image/sequence does not
+complete on this later GV100 stepping (V100S-class). Upstream questions stand
+(issue B): is the ACR image stepping-sensitive, and is there a supported no-ACR
+/degraded bring-up path for pre-GSP Volta?
+
+### 3.17 Firmware pack parsed + PMC_BOOT_0/42 captured (lead directives)
+
+**gv100.fw parsed directly** (`/lib/firmware/nvidia-rs/580.178.04/gv100.fw`,
+472,613 B, sha256 `681b0cee…` confirmed): magic `NVRSFW01`, version 1, **85
+records**, source-object sha256 `5269a23f…`. Record fields: descriptor /
+bundle / tag / decoded_size / stored_bytes / flags / offset / reserved / sha256.
+Records are keyed by **descriptor+bundle+tag addresses in the project's analysis
+database ONLY — no chip-id, no revision, no instance field anywhere in the
+format**. Confirms: the pack is family-level (GV100) with zero revision
+discrimination; record sizes range 4 B to ~18 KB (the multi-KB records are the
+image candidates; descriptor→content mapping lives in their analysis DB, not
+the file). "Does the pack cover 1df0 rev a1?" is therefore not a selection
+question — the pack is either right for our stepping's content or it isn't.
+
+**PMC_BOOT_0 / PMC_BOOT_42 captured** (throwaway read-only module `bootid`,
+ioremap BAR0 of 0000:c1:00.0, read +0x0 and +0xa00 per `chip_arch.rs` decode
+map; module built against `/root/nvdriver/kbuild`, loaded, read, unloaded —
+board left clean):
+
+```
+bootid: 10de:1df0 rev a1  PMC_BOOT_0=0x140000a1  PMC_BOOT_42=0x140a1000
+        arch=0x140  impl=0x0  chip=0x140  major=0xa  minor=1  minext=0
+```
+
+Reading:
+- **PMC_BOOT_0 = 0x140000a1 — EXACT match** with the driver's GV100
+  identification constant (`nvlink_gv100.rs:1257`). Chip identification
+  passes; the stage-8 failure is NOT an identification mismatch. (The `a1`
+  suffix is the constant chip-type identity byte — GB203 reads 0x1b3000a1,
+  GB206 0x1b6000a1 — not the stepping.)
+- **PMC_BOOT_42 = 0x140a1000** → arch 0x140 (GV100), impl 0, chip 0x140,
+  **major_rev 0xa, minor_rev 1, minor_ext_rev 0** — stepping **A1.0**,
+  consistent with PCI rev a1. First time this card's stepping has been
+  recorded anywhere (lead: "we have never recorded the stepping").
+- Implication: with identification exact and the pack revision-blind, the
+  remaining variant question is whether the SEC2/PMU ACR image content in the
+  580.178.04-derived pack matches an A1.0 GV100's expectations — exactly
+  issue B's upstream question. The field report's card (1db5) stepping was
+  never recorded either; if upstream can state it, the comparison settles
+  whether "later stepping" is even the delta.

@@ -770,3 +770,84 @@ material already extracted this session — NOT a final answer)
   anticipates 0x65 and how it responds is one of the decode's open items.
 - NOTE: no local copy of the nvdriver source exists (checked) — the full
   decode requires the board's `/root/nvdriver/checkout` at e4159100.
+
+### 3.21 DECODE RESULT (board back; source at e4159100) — SEC2 confirmed, headline dead
+
+**What owns `0x4143xxxx`: the SEC2 Falcon register window.** Evidence:
+- `acr_load.rs`: `pub const SEC2_BASE: u32 = 0x8_7000; pub const SEC2_BASE2:
+  u32 = 0x8_7600;` + "Engine descriptor at Falcon+5ec of the SEC2 Falcon
+  (_nv055607rm)" + `pub struct Sec2State` (:581). The falcon accessors
+  (`flcn` = `nvdec_hs_run`) read `falcon.base + offset`; the runtime base on
+  our card presents as the 0x4143xxxx window in the bringup notes (bases are
+  hardware-reported — `nvdec_hs_run.rs:55`).
+- The module doc states the ACR/BAR2 load path is implemented **"for a GV100
+  as the physical trace shows them"** — GV100-specific, trace-derived,
+  intended. Chip HAL 0x23 (GV100) routes here; `1db5` is also GV100 and
+  passed this path. **The "SEC2-on-Volta" headline is dead**: SEC2 is real
+  on GV100 in their design, not a Turing-era leftover.
+
+**What the 4-second poll waits on:** SEC2 falcon completion — request mode:
+`IRQSTAT` bit 3 pending AND `REG_DC` state == 5; non-request: `REG_DC`
+0x7000 bits clear; timeout `BIND_CHECK_LINE = 0x2a5` (`acr_load.rs:787-830`).
+
+**Load vs unload asymmetry (answers "did they anticipate this?"):** on
+timeout the LOAD path reads IRQSTAT/REG_DC (the `41430030/34` notes) and
+returns the timeout status as-is → caller fails (EIO). **No 0x65
+special-case on the load side.** The UNLOAD side (`acr_unload.rs:696-706`)
+does special-case 0x65: "a status other than zero and 0x65 does not end the
+wait"; on TIMEOUT it calls `pmu_slot_508()` and breaks. So 0x65 was
+anticipated as a possible ACR-wait outcome — but only the unload half handles
+it gracefully; the load half treats it as terminal.
+
+**Consequences:**
+- The remaining question is NOT "is SEC2 supposed to be here" (yes, by
+  design + trace) but "why does the SEC2 falcon never complete on this
+  card": (a) ACR image content vs our stepping (A1.0; pack is
+  revision-blind), (b) falcon not running — thermal/protection/clock state
+  (the cold+cooled retry failing identically weakens pure-thermal but does
+  not exclude latched/damaged state), (c) board/dock path differences.
+- The bootstrap-entry gates (preflight/region setup, `ACR398 != 0`, mode1
+  selection per their RE doc — "conditional, not proof current production has
+  reached it") live in the firmware/bootstrap layer, not plainly in this
+  source; whether our card reaches a different mode than 1db5's is an
+  upstream/firmware question, not answerable from the checkout alone.
+- Issue B stays HELD per lead (no filing until the thermal/stepping picture
+  settles); Part 3 content parked for later.
+
+### 3.22 Experiment results (cold board, restored cooling) + status updates
+
+- **Step 0 remainder:** `journalctl -b -1 -p err` — no crash trail (bluetooth
+  UUID noise, device/network wait timeouts, and the operator's stock-driver
+  insmods at 18:05-18:17 with `NVDBG: dev=0000:c1:00.0 irq=138`). Deliberate
+  power-off confirmed by logs.
+- **Stage-8 retry, driver defaults, cold + cooled card:** **FAILED
+  IDENTICALLY** — open errno 5 (EIO), same terminal sequence (4143002e/10-15
+  setup, 41430034 `1fec9ff1`, 41430033 `00000007`). Stuck refcnt=1 again →
+  BDF-unbind → rmmod OK. Full trace:
+  `/root/nvdriver/dl/stage8-cold-retry-full.txt`. **Thermal hypothesis: not
+  confirmed by cold boot + restored fan.** (Caveat: fanless operation may
+  have caused lasting damage, or protection state may survive cold boot;
+  not excludable, but the simple "it was hot" story does not hold.)
+- **Stage-7 experiment (branch B, per lead):** `bringup=7 runtime_engines=1
+  compat_chardev_major=1` — insmod OK ("runtime engines armed for first
+  open"), stock 195 nodes registered (`/dev/nvidiactl` 195:255,
+  `/dev/nvidia0` 195:0), direct-node open → errno 95 (documented clean,
+  stages 0-7 reproduced), refcnt 0 (no leak on the clean path). **BUT:**
+  session-node open (`/dev/nvidia-rs-rmapi-gpu0`) → **errno 95 too**, and
+  `nvidia-smi -L` → **"No devices found."** The runtime refuses to serve a
+  session on a partial bring-up (≤7); the rt0 thread does engine work
+  (PFIFO/BAR2 notes) but no session establishes. **NVML cannot come up
+  without passing stage 8** — combined with P2 (no ACR-off/skip path), there
+  is no configuration in which the runtime works on this card today.
+  Trace: `/root/nvdriver/dl/stage7-experiment-full.txt`.
+- **rebar=0 cold probe: SETTLED by lead's cold-boot read** — `Region 1:
+  Memory at 1800000000 [disabled] [size=32G]` with nothing bound, cold boot:
+  **32G BAR1 is firmware/VBIOS-assigned at boot, not inherited from an
+  earlier rebar=1 probe.** Crossed off.
+- **Cooling-confidence standing item:** every GPU result published from this
+  board must state cooling confidence; the V100 fan was found DISCONNECTED
+  for an unknown duration (now reconnected, working). Retroactive question
+  over earlier numbers AND over the old "M.2 disappears when the V100 is
+  present" symptom (fanless card dragging the dock 12V rail = possible
+  brown-out, not slot failure). Re-test M.2 presence with V100 loaded and
+  running once we have stable GPU.

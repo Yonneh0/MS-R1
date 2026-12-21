@@ -29,7 +29,7 @@
 # mali_kbase` reached a `_opp_table_kref_release` WARNING then a re-probe panic,
 # and `rmmod tzgt_shim` removes the zone kbase may be mid-power-model-init on.
 # A failed load leaves the modules as they are and the verdict says so.
-# If `insmod mali_kbase` blocks (async probe wedged in the thermal core, seen
+# If `insmod mali_kbase` blocks (blocked behind the shim's own stuck act_lock holder, seen
 # 2026-12-21), this service stays `activating` forever and the task is
 # unkillable — reboot is the only recovery; the rest of the box keeps working.
 # evidence/mali/kbase-probe-deadlock-20261221.txt

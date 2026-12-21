@@ -22,9 +22,12 @@
  *   from this _PSL, so the 85 C passive and 98 C critical trips could trigger
  *   nothing. The four other AML zones use Method (_PSL) { Return (CPB0) } and
  *   do bind six Processor cooling devices each; only the GPU one fails.
- *   v2.5 (2026-12-21 21:13 UTC): with this module loaded and no userspace poller running,
- *       mali_kbase's async probe wedged in __thermal_cooling_device_register; the actuation work
- *       is now deferred off the cooling-device op (see defer_actuation below).
+ *   v2.6 (2026-12-21 21:45 UTC): this module self-deadlocked. tzgt_arm_polling() held act_lock
+ *       across thermal_zone_device_enable(), which runs the governor inline in that task, and the
+ *       governor calls tzgt_cdev_set_cur_state(), which takes act_lock - same task, non-recursive
+ *       mutex. Captured with mali_kbase NOT loaded; the 21:00/21:13 kbase-probe hangs were the
+ *       same deadlock with insmod waiting behind it. The lock is gone from that path, and the
+ *       cooling device now registers only once CIXH5000:00 resolves (tzgt_cdev_register_fn).
  *   v1 registered the zone with polling_delay = 0 (sysfs mode reads
  *   "disabled") and bound no cooling device, so it fixed GAP 1 and left
  *   GAP 2 entirely untouched.
@@ -455,24 +458,25 @@ static int tzgt_cdev_get_cur_state(struct thermal_cooling_device *cdev,
 /* Applying a cap means touching the GPU device OPP table and PM QoS list. The thermal core
  * calls this op under its own locks (tz->lock, then cdev->lock) - and while ANOTHER cooling
  * device registers, __thermal_cooling_device_register runs the governor inline, in the
- * registering task, under thermal_list_lock. Doing the OPP + dev_pm_qos work there can block
- * that task on locks of the very device it is mid-devfreq-registration on. Measured 2026-12-21
- * 21:13 UTC: tzgt_shim loaded, msr1-gpu-thermal-monitor verified inactive, insmod mali_kbase.ko
- * -> kworker/u24:0 D at __thermal_cooling_device_register.part.0+0x2a4, insmod D at
- * async_synchronize_full, no /dev/mali0, no error line, hung-task detector silent, reboot the
- * only recovery (evidence/mali/kbase-probe-deadlock-20261221.txt). Mainline 6.6 has no
- * thermal-core lock inversion, which is what pointed the finger at this op rather than at the
- * zone or at polling. defer_actuation=Y (default) reduces the op to a flag write and does the
- * work on our own workqueue; =N restores the inline shape and reproduces the hang. */
+ * registering task, under thermal_list_lock. Doing that work here runs under the thermal core's locks, which is why it is deferred, but the
+ * wedge measured 2026-12-21 was not that. With defer_actuation=N and mali_kbase absent,
+ * tzgt_arm_polling() held act_lock across thermal_zone_device_enable(); the governor ran inline in
+ * that same task and our set_cur_state blocked on act_lock it already owned - a self-deadlock in
+ * this module (evidence/mali/ctlB-hang-20261221.txt). The 21:00/21:13 hangs were the same deadlock
+ * seen from kbase's side. My earlier "no deeper frame" reading of those stacks meant nothing: the
+ * capture was head -4 truncated, and on this build a mutex_lock site shows as the caller's own
+ * frame (two cat processes parked at thermal_zone_get_temp+0x34 prove it). Mainline 6.6 has no
+ * thermal-core lock inversion - that source finding stands. defer_actuation=Y keeps OPP/QoS work
+ * off these locks; =N is the bench control for whether that has ever been necessary. */
 	static bool defer_actuation = true;
 module_param(defer_actuation, bool, 0444);
-MODULE_PARM_DESC(defer_actuation, "Apply the GPU cap from a workqueue instead of inline in the cooling-device op (default Y; N reproduces the 2026-12-21 mali_kbase probe deadlock)");
+MODULE_PARM_DESC(defer_actuation, "Apply the GPU cap from a workqueue instead of inline in the cooling-device op (default Y; =N is the bench control - it is NOT what caused the 2026-12-21 wedge, which was act_lock held across thermal_zone_device_enable)");
 
 /* no_cdev=1 registers the zone but no cooling device at all. Bench knob: it separates "my
  * cooling device in the bind/update loop" from "my zone exists" as causes of the same hang. */
 	static bool no_cdev;
 module_param(no_cdev, bool, 0444);
-MODULE_PARM_DESC(no_cdev, "Zone only, no cooling device - isolation experiment for the 2026-12-21 probe deadlock");
+MODULE_PARM_DESC(no_cdev, "Zone only, no cooling device - bench knob for what the zone alone does");
 
 static unsigned long pending_state;
 static bool pending_valid;
@@ -617,6 +621,10 @@ static void tzgt_cdev_register_fn(struct work_struct *w)
 						msecs_to_jiffies(TZGT_CDEV_RETRY_MS));
 		return;
 	}
+
+	pr_info("cooling device 'tzgt-gpu' registered after " TZGT_GPU_NAME
+		" resolved: %u states bound to trip 0\n", ladder_count - 1);
+}
 
 /* The firmware's own polling period, _TZP, in tenths of a second. */
 static int tzgt_polling_delay_ms(void)

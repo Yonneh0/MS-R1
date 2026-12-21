@@ -7,10 +7,11 @@
 # load is by explicit path, which is the documented safe pattern
 # (docs/platform/mali-kbase.md §4.1).
 #
-# TimeoutStartSec cannot rescue a wedged probe: if kbase's async probe blocks in the
-# thermal core, the insmod task is in state D and systemd cannot kill it, so the unit
-# sits `activating` past the timeout until reboot (measured 2026-12-21;
-# evidence/mali/kbase-probe-deadlock-20261221.txt). The rest of the boot is unaffected.
+# TimeoutStartSec cannot rescue an insmod that blocks in state D: systemd cannot kill such
+# a task, so the unit sits `activating` past the timeout until reboot. Measured 2026-12-21 -
+# the block was this project's shim holding act_lock across thermal_zone_device_enable (a
+# self-deadlock, fixed in shim v2.6), with kbase's insmod as the victim behind it;
+# evidence/mali/kbase-probe-deadlock-20261221.txt. The rest of the boot is unaffected.
 [Unit]
 Description=MS-R1 arm-once Mali iGPU enablement (tzgt shim + vendor mali_kbase)
 After=systemd-modules-load.service

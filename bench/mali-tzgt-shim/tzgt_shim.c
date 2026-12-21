@@ -515,10 +515,18 @@ static int tzgt_apply_locked(unsigned long state)
 		return -EIO;
 	}
 
-	/* The log names the frequency actually applied, so it uses the same inverted index as the
-	 * cap; the pre-fix line printed ladder_hz[state] and so reported the opposite end. */
+	/* The log names the frequency THIS device requested, using the same inverted index as the
+	 * cap; the pre-fix line printed ladder_hz[state] and so reported the opposite end. It is a
+	 * request, not the enforced ceiling: the kernel's own devfreq cooling device for the same GPU
+	 * (cooling_device "devfreq-CIXH5000:00") also holds a PM QoS MAX_FREQUENCY request, and
+	 * freq-QoS binds at the min() of every outstanding request (drivers/base/power/qos.c
+	 * pm_qos_update_target -> devfreq_get_freq_range). dev_pm_qos_read_value() returns the
+	 * aggregate but is not exported to modules, so a module cannot log it; the enforced value is
+	 * read from /sys/class/devfreq/CIXH5000:00/max_freq (measured 1000000000 -> 600000000 at
+	 * state 2). On this board the devfreq cooling device is bound to no thermal zone at all, so
+	 * today this shim is the only requestor - see evidence/mali/thermal-zone-attrs-full-*. */
 	if (state != cdev_state)
-		pr_info("state %lu -> %lu (GPU capped at %lu Hz)\n",
+		pr_info("state %lu -> %lu (requested GPU cap %lu Hz)\n",
 			cdev_state, state, ladder_hz[ladder_count - 1 - state]);
 
 	cdev_state = state;

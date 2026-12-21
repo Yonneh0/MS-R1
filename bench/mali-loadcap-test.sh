@@ -31,6 +31,13 @@ CD=$(dirname "$(grep -l tzgt-gpu /sys/class/thermal/cooling_device*/type 2>/dev/
 [ -e "$DV/trans_stat" ] || { echo "no devfreq node $DV - load mali_kbase first"; exit 1; }
 echo "cdev=$CD  max_state=$(cat $CD/max_state)  freqs=$(cat $DV/available_frequencies)"
 
+# ALWAYS leave the GPU un-capped. The first version of this script ended each run with
+# `echo $2 > cur_state` ("release"), which re-applied the run's own cap: after the capped run the
+# board sat at cooling state 2 = 600 MHz ceiling, and benchmarks came back abysmal until someone
+# looked. A test that measures a throttle must be unable to leave one behind.
+release() { echo 0 > $CD/cur_state 2>/dev/null; }
+trap release EXIT INT TERM
+
 run() { # run <label> <cooling state>
 	echo "--- $(date -u +%T) $1: writing state $2"
 	echo "$2" > $CD/cur_state
@@ -51,7 +58,7 @@ run() { # run <label> <cooling state>
 	echo "$1 transitions AFTER:"; cat $OUT/trans-$1-after.txt
 	echo "$1 cur_freq sampled min/max: $(sort -n $OUT/samples-$1.txt | head -1) .. $(sort -n $OUT/samples-$1.txt | tail -1)  (max_freq during: $(cat $DV/max_freq))"
 	echo "$1 zone temp: $(cat /sys/class/thermal/thermal_zone5/temp 2>/dev/null)"
-	echo "$2" > $CD/cur_state			# release
+	release					# never carry a cap into the next run
 	sleep 3
 }
 

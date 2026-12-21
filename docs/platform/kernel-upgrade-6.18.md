@@ -61,7 +61,7 @@ plus whatever the vendor folded in (vendor delta not audited: **UNVERIFIED**).
 | `0042-thermal-set-thermal_zone-type-from-firmware-in-acpi_.patch` | — | The title *is* the mechanism: set `thermal_zone_device` type from firmware instead of hardcoded `acpitz`. This is the fix for the defect my `tzgt_shim` works around. **Caveat: it does not provably produce the literal string `tzgt`** — `acpi_device_bid()` yields the ACPI unique-id/namespace form, so case/path may not match kbase's `thermal_zone_get_zone_by_name("tzgt")`. Must be read off a live boot, not assumed. (mechanism detail CHILD, name SELF) |
 | `0060-ACPI-thermal-bind-devfreq-cooling-devices-via-devfre.patch` | 7,988 B | Binds devfreq cooling devices into ACPI thermal zones — i.e. vendor-side plumbing for exactly the "trip fires but nothing throttles" gap in `bench/mali-tzgt-shim/README.md`. |
 | `0063-DPTSW-16421-thermal-Register-the-GPU-Energy-Model-us.patch` | 13,252 B | GPU energy model for IPA (kbase's IPA init needs this class of thing). |
-| `0053-DPTSW-25537-drm-cix-dptx-HPD-fast-replug-link-train-.patch` | 10,082 B | **DPTX HPD + link training on replug.** Our video root cause is HPD (`init hpd high is 0` on all five DPTX instances, `docs/platform/video-stack.md` §9). Whether the vendor 6.6 tree already contains this fix is the first thing to establish before treating it as new. |
+| `0053-DPTSW-25537-drm-cix-dptx-HPD-fast-replug-link-train-.patch` | 10,082 B | **DPTX HPD + link training on replug.** Our video root cause is HPD (`init hpd high is 0` on all five DPTX instances, `docs/platform/video-stack.md` §9) **but this is not that fix**: read in full it re-trains the link on hotplug *replug* while the pipeline is already enabled (`if (old_status != connector_status_disconnected) return;`, needs `DPTX_STATE_ENABLED` + `active_stream_cnt`), a state our board never reaches. Vendor 6.6 does not carry it — `linlon_dp` exposes only `enable_fb`, `trilin_dpsub` only `aux_timeout_ms`/`power_on_delay_ms`/`enable_fb`, never the `hpd_plug_link_train` param this patch adds. |
 | `0011-drm-panthor-add-acpi-support-for-cix-p1.patch` | 43,138 B | panthor under ACPI: `CIXH5000` match + SCMI power-on + DVFS. On 7.3 this is split across `00111/00112/00116`. |
 | `00100-drm-add-cix-linlon-dp-driver.patch` (+`00101` 26Q2 merge, +`00102` 64-bit plane mask) | 875,909 B | The whole `linlon-dp` display driver, as a patch against 6.18. Confirms display support is **not upstream** and the 6.18 route carries it in-tree-as-patch. |
 | `0026-typec-add-rts5453-driver.patch` | ~800 lines | The RTS5453H PD driver with ACPI HID **`CIXH200D`**. CHILD fetched the source: it contains `dev_err_probe(dev, PTR_ERR(typec->role_sw), "USB role switch handle is error\n")` — **the literal string our board logs**. Our error is this driver failing `fwnode_usb_role_switch_get()`, i.e. the connector's fwnode exposes no role-switch provider. Name SELF, source quote CHILD. |
@@ -310,8 +310,8 @@ box, and the prebuilt LTS (6.18.9) lags the source track (6.18.64 in the field).
 
 **C — stay on vendor 6.6 + keep fixing locally.** Effort **S**, and it is not standing still: §5.3 says
 the devfreq-cooling-device hypothesis is testable on the current kernel, §5.2 says the fan has a
-driver-side answer we can look for without a kernel change, and the `0053` HPD patch can be compared
-against our vendor `linlon` behaviour. 6.6 is maintained to Dec 2027.
+driver-side answer we can look for without a kernel change, and the `0053` HPD patch has been read and ruled out for our
+failure mode (table in §2). 6.6 is maintained to Dec 2027.
 
 **Not a route:** vanilla 7.3/7.4 or any mainline without the vendor ACPI stack, and **any 6.12**. lore
 search for `CIXH` returns **zero hits** (SELF) — every merged CIX/Sky1 kernel change is Device-Tree based
@@ -334,8 +334,7 @@ Armbian-branded "cix-7.3" patch kit (the attribution in `docs/b60/REPORT.md:204`
 what exists is CIX `patches-6.18/7.0`, Sky1-Linux tracks, and jbuck's personal 7.3 forward-port);
 R1-specific public mainline 7.3.9 attempt (only "files removed from ESP" in board history); exact
 `patches-6.18` total (my listing truncated after `0065`); `0042`'s resulting zone-type string on *our*
-namespace; `CIXHA024` fan driver existence; whether vendor 6.6 `linlon` already carries the `0053` HPD
-fix; Ubuntu 24.04 Mesa version; exact trixie-backports Mesa version; vendor delta between
+namespace; `CIXHA024` fan driver existence; Ubuntu 24.04 Mesa version; vendor delta between
 `6.6.10-cix-build-generic` and vanilla 6.6.10; whether our deaths were AER-class (§6); MAINTAINERS
 entries for CIX; Radxa kernel repo branches; Sky1-Linux README known-issues section.
 

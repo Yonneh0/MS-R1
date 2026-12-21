@@ -461,7 +461,7 @@ afterwards" is a candidate mechanism for death 2, on **one** observation. Not es
   `thermal_zone_device_enable()` is the supported way to arm it.
 
 **Decision taken, and why:** the PM QoS call stays **out** of the in-kernel path until the death-2
-mechanism is understood, because a thermal fix that can brick the board during GPU load is worse than
+mechanism is understood, because a thermal fix that panics the machine under GPU load is worse than
 the gap it closes. The throttle is therefore done through the devfreq `max_freq` ABI from userspace in
 the existing monitor unit, which is provably safe and can be tested against a forced trip today.
 The module keeps the zone, the trips, the polling and the bound cooling device — the plumbing the

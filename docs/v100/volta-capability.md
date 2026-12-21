@@ -57,7 +57,8 @@ pp512 37.23 / pp2048 33.69 t/s (measured 2026-12-19, docs/llama-cpp/qwen4-gate.m
 ## 3. Other uses (headless ARM server + V100)
 
 - **CUDA dev/CI box on aarch64 (SBSA)**: yes — nvcc/toolkit aarch64 SBSA supported; V100 as a
-  cheap CC 7.0 test target. Note: official PyTorch aarch64 wheels are CPU-only; CUDA-on-aarch64
+  a CC 7.0 target we already own - a USD 1200-class part, so it is the workload card, not a
+  throwaway CI box. Note: official PyTorch aarch64 wheels are CPU-only; CUDA-on-aarch64
   means NGC containers or source builds. (Knowledge-base item; not re-verified live.)
 - **FAISS/vector search**: V100 (CC 7.0) is within FAISS GPU support; aarch64 = build from source
   (no official arm64 GPU wheels). Fine for RAG/vector experiments.

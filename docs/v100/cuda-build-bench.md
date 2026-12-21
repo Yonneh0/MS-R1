@@ -541,7 +541,7 @@ Column semantics:
   Prefill rows are judged against COMPUTE at 1380 MHz SM / sm_70 tensor cores. Never judge a
   prefill row by bandwidth or a decode row by compute; never compare the two against each other.
 - **R4 — link integrity gates the row.** LnkSta changed pre→post (renegotiation/retrain) or AER
-  counters moved ⇒ the row is junk, re-run. (Gen3 x4 through an OCuLink splitter + dock has never
+  counters moved ⇒ the row is void, re-run. (Gen3 x4 through an OCuLink splitter + dock has never
   been verified to hold under sustained load; this is the check.)
 - **R5 — event reasons are load-bearing.** Non-empty `Clocks Event Reasons` during a row must be
   quoted; `SwPowerCap`/`HwSlowdown`/thermal means the binding limit is power/thermal, not

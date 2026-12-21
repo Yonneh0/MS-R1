@@ -78,6 +78,15 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 
 ## 1. The board — Minisforum MS-R1 (CIX CP8180 "Sky1", aarch64)
 
+- **What this is:** a Minisforum MS-R1 — a **USD 900-class production arm64 mini-PC** (12 cores, 62 GiB
+   LPDDR5, NVMe, 2×10GbE, OCuLink), not a development board and not expendable. The attached Tesla
+   V100S 32 GB is **USD 1200-class** (prices stated by the operator, 2026-12-21).
+ - **Risk posture that follows:** nothing runs against either machine without a verified rollback — SPI
+   + NVRAM backup before any firmware write (`firmware/FLASH-HISTORY.md` §3 is the taxonomy of what
+   actually makes this box unbootable), the existing kernel entry kept alongside any new kernel, a
+   known-good module for driver work. **The V100 is never a probe device:** first-touch PCIe, riser and
+   link-training probes go to a low-value spare card, because first touch is exactly when the
+   unexpected happens.
 - CPU: 8×Cortex-A720 (Linux CPU 0,1,6–11; domains 2.6/2.5/2.3/2.2 GHz) + 4×A520
   (CPU 2–5, ≤1.8 GHz). SVE2 + SVE-i8mm + SVE-BF16 + I8MM on **all** cores.
 - Memory: 62 GiB LPDDR5, **no ECC**, no swap configured.

@@ -1,0 +1,8 @@
+# complete, unfiltered zone attribute capture 2026-12-21 22:28:32 UTC kernel 6.6.10-cix-build-generic
+# for z in /sys/class/thermal/thermal_zone*; do echo "$z type=$(cat $z/type) mode=$(cat $z/mode 2>&1) polling=$(cat $z/polling_delay 2>&1) passive=$(cat $z/passive_delay 2>&1)"; done
+/sys/class/thermal/thermal_zone0 type=acpitz mode=enabled polling=cat: /sys/class/thermal/thermal_zone0/polling_delay: No such file or directory passive=cat: /sys/class/thermal/thermal_zone0/passive_delay: No such file or directory
+/sys/class/thermal/thermal_zone1 type=acpitz mode=enabled polling=cat: /sys/class/thermal/thermal_zone1/polling_delay: No such file or directory passive=cat: /sys/class/thermal/thermal_zone1/passive_delay: No such file or directory
+/sys/class/thermal/thermal_zone2 type=acpitz mode=enabled polling=cat: /sys/class/thermal/thermal_zone2/polling_delay: No such file or directory passive=cat: /sys/class/thermal/thermal_zone2/passive_delay: No such file or directory
+/sys/class/thermal/thermal_zone3 type=acpitz mode=enabled polling=cat: /sys/class/thermal/thermal_zone3/polling_delay: No such file or directory passive=cat: /sys/class/thermal/thermal_zone3/passive_delay: No such file or directory
+/sys/class/thermal/thermal_zone4 type=acpitz mode=enabled polling=cat: /sys/class/thermal/thermal_zone4/polling_delay: No such file or directory passive=cat: /sys/class/thermal/thermal_zone4/passive_delay: No such file or directory
+/sys/class/thermal/thermal_zone5 type=tzgt mode=enabled polling=cat: /sys/class/thermal/thermal_zone5/polling_delay: No such file or directory passive=cat: /sys/class/thermal/thermal_zone5/passive_delay: No such file or directory

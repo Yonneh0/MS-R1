@@ -1,0 +1,121 @@
+# Operator corrections — 2026-12-21
+
+Authoritative statements from the operator that contradict this repo's current Mali record.
+Recorded rather than silently applied: I cannot re-verify any of it from here, and I have no board
+access. Each entry says what the repo claims today, what the operator says, and what would settle it.
+
+---
+
+## C1 — "Mali works fine without your custom firmware"
+
+**Repo claims today**
+- `docs/platform/mali-kbase.md:179`, `:307` and `FACTS.md:260`, `:370`: the kbase in use is the
+  **factory** `mali_kbase.ko`, md5 `55d5669e3bfc29dc0d378c42ed8bd7e4`, "recovered from the vendor"
+  package, with `docs/platform/mali-kbase.md:6` citing `/lib/firmware/mali_csffw.bin` at firmware
+  git_sha `17edf0fe…`.
+- A custom bring-up stack is tracked under `bench/`: `mali-mod.sh`, `mali-recover.sh`,
+  `mali-enable.sh` + `msr1-mali-enable.service`, `msr1-mali-rearm.{service,timer}`, and a
+  hand-written out-of-tree module `bench/mali-tzgt-shim/` (`tzgt_shim.c`, `tzgt_probe.c`).
+- Evidence files describe console oopses during that work:
+  `evidence/mali/task4-run2-console-oops-2026-12-20.txt`, `task4-run3-*`.
+
+**Operator statement:** Mali works fine on stock. The custom firmware/module path was not needed.
+
+**Consequence, and this is the part that matters more than the provenance:** every Mali conclusion
+in this tree was produced *while carrying that custom stack*. Until it is re-run on stock, these are
+unconfirmed rather than measured:
+- `evidence/mali/clpeak-mali-bw-2026-1221.txt` (iGPU float4 ~52.2 GB/s) — the bandwidth number
+  could be a property of the shim/enable path, not of the platform.
+- `reports/mali-clinfo-param-off.txt`, `evidence/mali/param-off-state-2026-12-20.txt`.
+- the thermal-monitor results attributed to `bench/mali-thermal-gate.sh` and the
+  `/run/msr1-fan-demand` demand path (objective 4) — a TZGT shim is by definition custom code in
+  the thermal loop.
+
+**Open contradiction inside the repo, unresolved:** `docs/platform/opencl-mali-on-the-r1.md:81`
+records Mali as **not loaded, blacklisted as a mitigation** for an unfixed defect. So the tree
+simultaneously says blacklisted-and-not-loaded, and up/boot-proven-with-custom-help. Neither has
+been reconciled, and the operator's statement points at a third reading: stock, working, no shim.
+
+**What settles it — a stock-only check, ~2 minutes on the box, no writes:**
+
+```
+modinfo mali_kbase | sed -n 's/^filename: //p'      # path: in-tree /updates or /extra, not /root/mali-mod
+md5sum "$(modinfo -n mali_kbase)"                   # vs the factory md5 above
+ls /sys/firmware/devicetree/base/firmware/mali*/ 2>/dev/null || true   # or: ACPI, on this board
+strings "$(modinfo -n mali_kbase)" | grep -c tzgt   # 0 => stock module, shim not involved
+ls -l /run/msr1-fan-demand; systemctl is-active msr1-mali-enable msr1-mali-rearm
+cat /sys/class/devfreq/*/governor 2>/dev/null       # GPU DVFS alive without my units
+```
+
+If `md5sum` matches the factory value and `grep -c tzgt` is 0, then the shim was never in the path
+and the numbers above stand as platform measurements. If it is non-zero, the enable units and the
+shim must be disabled and the iGPU bandwidth/clinfo/thermal figures re-taken on stock before any of
+them are cited.
+
+**Disposition:** I am not deleting the custom-stack records — they are the record of what was done,
+and deleting evidence is how a repo ends up unable to explain itself. They are reclassified here as
+**intervention, not requirement**, and every figure produced under it is marked unconfirmed until
+the stock check above is run.
+
+---
+
+## Not retracted, for contrast
+
+The V100 record is unaffected by this correction and stands as written: the card enumerates,
+BAR1 is 32 GiB at `0x18_0000_0000` on x4, ACR fails deterministically at stage 8 (`~0x65`, ~4.3 s),
+**no CUDA kernel has ever executed, no NVML, zero benchmarks** — see
+`docs/audit/2026-12-21-agent-v100-strata.md`. The strata patch series is verified independently of
+all hardware: `patches/strata/series/0001..0009` applied to base `8c0c0a61a` reproduce fork tip
+`ea4b00caf` with an empty tree diff, and the carried test passes 154/154
+(`docs/llama-cpp/strata-portability.md` §5.7).
+
+---
+
+## C2 — "firmware" means the UEFI image that changes the Mali thermal zones, not `mali_kbase.ko`
+
+I answered the first version of this by talking about the `.ko`. That was the wrong referent: the
+`.ko` is a driver. The thing in question is a **UEFI firmware image**, and this repo does record
+flashing firmware at the UEFI level — `evidence/firmware/flash-event-2026-12-19.md`:
+
+- a factory rollback was **executed**: `FU.efi -f backup.bin`, with `r1-spi-backup.bin` (md5
+  `8f5ac387…`) as the restore source;
+- that restore "rewrites NVRAM/UEFI settings to defaults" and wiped a boot entry;
+- the board was later brought back to **Q3** (`firmware/ms-r1_2026Q3.bin`), and the 2026-12-20 V100
+  work happened on a "console session, Q3 restored".
+- `bench/mali-audit.sh:2` already names the crash precondition as "**tzgt-binding firmware**".
+
+So the thermal-zone question is not "did we touch firmware" — we did, in both directions. It is:
+**does the `tzgt` zone come from the vendor Q3 image, or from the factory image the machine shipped
+with?** That single fact decides two very different things:
+- vendor Q3 only → `docs/platform/upstream-cix-mali.md` defect #1 is a defect in vendor code we
+  flashed onto the board; the report stands, though its framing should say the shipping (factory)
+  image is unaffected.
+- factory too → the `tzgt` name gap predates any flashing of ours, and the vendor report is fine but
+  our "we broke it / we fixed it with a shim" narrative is wrong in both directions.
+
+**What I tested offline, and why it did not settle it.** Byte-searched both 8 MiB images:
+
+| image | md5 | `tzgt`/`TZGT`/`Tzgt` | `acpitz` | `MGp1` |
+|---|---|---|---|---|
+| `r1-spi-backup.bin` (factory) | `8f5ac3871a99bf7a92f637f76f64d8e5` | 0 | 0 | 2 |
+| `ms-r1_2026Q3.bin` | `a8706fdc373d6e48b623eaa6732a1ff3` | 0 | 0 | 2 |
+
+They are genuinely different images — 2,296,336 differing bytes over 621 4 KiB blocks, first
+divergence at `0x100000` (the flash header region) — so the test had material to work with. And a
+platform string (`MGp1`) is plaintext in both, so plaintext survives in these images. But the ACPI
+tables themselves are not plaintext in either, so **absence of `TZGT` here is not evidence about
+where `TZGT` comes from**. Inconclusive.
+
+**The test that does settle it, still offline:** parse the UEFI firmware volumes out of both images
+(`_FVH_` at offset 0x10 in each FV), locate the ACPI table storage, and LZMA-decompress the
+candidates (Python has `lzma` built in), then search the decompressed output for `DSDT` and for the
+`TZGT` name segment in both images. Equal presence ⇒ vendor's, present in Q3 only ⇒ introduced by
+the image we chose to flash. Until that runs, `upstream-cix-mali.md` defect #1 is **provenance
+unconfirmed** and must not be re-sent or quoted as established.
+
+**Second-order consequence for objective 4 (thermal triggering).** Everything in the thermal chain —
+`evidence/mali/thermal-zone-map-20261220.txt` (`thermal_zone4 = \_SB_.TZGT`, typed `acpitz`), the
+98/85 °C trip values mirrored in `tzgt_shim.c:108-111`, and the fan-demand path built on top — was
+captured while the board was running an image **we** selected. Those numbers describe a firmware
+state, not a platform constant. If the image changes, they are stale by construction, which is the
+same failure mode as C1 in a different layer.

@@ -97,6 +97,37 @@ Full capture: /root/msr1/hang-stacks-step2.txt (on board).
   `device_lock` appears nowhere in the file, which rules out the "cooling op takes `device_lock` on a
   device mid-`really_probe`" self-deadlock.
 
+## RESOLVED on the board (21:36:54 UTC, clean boot, shim v2.5 deferred)
+    md5sum /root/msr1/mali-tzgt-shim/tzgt_shim.ko          # bd931876... (v2.5; v2.4 was f1f47ade...)
+    cd /root/msr1 && nohup sh bringup-isolate.sh boot "" > bootA.log 2>&1 &
+    cat bootA.log
+    dmesg | grep -aE "Probed as mali0|actuation ready|tzgt_shim: state|cannot throttle"
+
+Result: `insmod mali_kbase.ko` **returned 0**, `/dev/mali0` present, `mali_kbase` in `lsmod`, and
+`Probed as mali0` at 95.17 s. Same kernel (`6.6.10-cix-build-generic`), same `mali_kbase.ko`, monitor
+`inactive`, shim args empty (`defer_actuation=Y` default, `no_cdev=N`). Only the shim build changed.
+
+Actuation still works through the deferral, with the corrected index in the log:
+
+    tzgt_shim: actuation ready on CIXH5000:00: 6 states, 72000000 Hz (deepest) .. 1000000000 Hz (no limit)
+    tzgt_shim: state 0 -> 3 (GPU capped at 350000000 Hz)
+    tzgt_shim: state 3 -> 0 (GPU capped at 1000000000 Hz)
+
+And the mechanism's missing piece appeared by itself, timestamped *during* kbase's probe at 95.06 s:
+
+    tzgt_shim: cannot throttle (-19): GPU device or ladder unavailable - trips are not covered
+
+So the thermal core really does call this module's `set_cur_state()` while kbase is probing, on a GPU
+device that is not ready yet (-ENODEV from `bus_find_device_by_name`), and that call is the thing the
+inline build performed while holding the thermal-core lock path. Deferring it turns a wedge into a
+logged `-19` plus a working cap later. What is now established by measurement: inline shape -> wedge
+(twice, 21:00 and 21:13), deferred shape -> no wedge (21:36), everything else equal.
+
+**Control still owed (boot B):** `sh bringup-isolate.sh boot "defer_actuation=N"` on a clean boot. If
+it hangs with the same build otherwise, the variable is the deferral and nothing else; the 45 s
+`hangwatch` dump (every D-state task, not one kworker) should show whether deeper OPP/QoS frames appear
+this time, which is what the 21:13 capture could not tell me.
+
 ## Fix under test (shim v2.5, `bench/mali-tzgt-shim/tzgt_shim.c`)
 `defer_actuation=Y` (default) reduces `set_cur_state` to a flag write plus `queue_work()` on
 `system_unbound_wq`; the OPP lookup and PM QoS add/update run there, off the thermal-core lock

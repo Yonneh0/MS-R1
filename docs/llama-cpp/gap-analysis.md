@@ -12,7 +12,7 @@
 
 ## Reference point (unverified — no source on record; previously listed as unrecorded)
 A claim of another MS-R1 at **32 t/s base / 40 MTP** — and that unit handicapped: overheating at
-6500 MT/s, with **8-bit KV**. Treat the numbers as unreferenced hearsay, not a benchmark. Our board at comparison time: 6400 achieved 2026-12-19 @ 49 °C peak, rolled back the same day (FACTS §4) — now 5500 stock. If the 3×-under-sibling framing matters, re-derive it against a sourced reference; the software-gap localization below stands on our own measurements regardless.
+6500 MT/s, with **8-bit KV**. Treat the numbers as unreferenced hearsay, not a benchmark. Our board at comparison time: 6400 achieved 2026-12-19 @ 49 °C peak, rolled back the same day (FACTS §4) — **and back at 6400 as of 2026-12-21, verified on two interfaces (DMI `Configured` ×4 + `ddrc*_dficlk` 800 MHz); the "now 5500 stock" wording here was stale** (FACTS §4). If the 3×-under-sibling framing matters, re-derive it against a sourced reference; the software-gap localization below stands on our own measurements regardless.
 
 ## ~~Root cause found: build too old to spec-decode~~ — **RETRACTED (CORRECTIONS H8/H4, superseded by measurements below)**
 The `strings` probe missed `--spec-type` because args live in usage text formatting; b1 HAS full
@@ -36,7 +36,7 @@ disk); dflash2-f16 drafter staged and VALID (`target_feature_tap=attn_input` pre
   Verdicts so far: **t8 is the serving thread count** — t12 collapses decode −42% (big.LITTLE
   sync-stall; workers 9–12 land on little cores). GGML_CPU_KLEIDIAI=1 via env ≈ no-op (±1%):
   the flag is baked at build time; runtime env does not flip it (measured, matches audit).
-- 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. The 6400 profile was rolled back the same day it was achieved (FACTS §4); board is 5500 stock, re-apply not run yet — "6400 stays the right config" is no longer the live state.
+- 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. The 6400 profile was rolled back the same day it was achieved (FACTS §4), but as of 2026-12-21 the board is at 6400 again (measured: DMI `Configured` ×4 + `ddrc*_dficlk` 800 MHz — route unrecorded), so "6400 stays the right config" IS the live state again.
 
 ## Action queue (order matters; all under bq once matrix frees the board) — **Board window required (lead-authored contention rule, bench/README.md — not an order from anyone): assets pre-built/unrun; matrix already complete (22ced12), so "once matrix frees the board" is moot.**
 ## SPEC-DECODE MEASURED (2026-12-19 13:16Z; cli-regime `[Prompt | Generation]` t/s, -n 128, temp 0, fixed prompt; original bq IDs 1316*/1325* INVALIDATED per H9 hollow-capture — values corroborated by re-run output tails + valid re-runs)

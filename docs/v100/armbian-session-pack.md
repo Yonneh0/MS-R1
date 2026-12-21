@@ -157,7 +157,7 @@ chmod 600 /etc/netplan/01-static.yaml && netplan apply
 ```
 dmidecode -t 17 | grep -i speed        # install first if missing: apt-get install -y dmidecode
 ```
-Expected right now: `Speed: 5500 MT/s` — the 2026-12-19 `-f` rollback wiped memconfig (FLASH-SPEC:19; MEM-6400:58; NEEDLE-MTP-CHECKPOINT:67 "mem 5500-reverted (expected)"). After a re-apply (`FU.efi -mem mem6400.bin`, ~90 s, MEM-6400.md:46): `Speed: 6400 MT/s` + `Configured Memory Speed: 6400 MT/s` (anchor: firmware\post-oc\postoc-dmi.txt lines 29/35; BENCH1.txt:15). The DMI speed field was verified accurate post-OC even though other DMI fields on this soldered LPDDR5 are unreliable (MEM-6400 fact 2).
+**Re-verified 2026-12-21 — SUPERSEDES THIS LINE: the board reads `Speed: 6400 MT/s` + `Configured Memory Speed: 6400 MT/s`, with `ddrc*_dficlk = 800 MHz` confirming the controller (`FACTS.md` §4; nothing records what re-applied the profile).** Historical expectation written before that check: `Speed: 5500 MT/s` — the 2026-12-19 `-f` rollback wiped memconfig (FLASH-SPEC:19; MEM-6400:58; NEEDLE-MTP-CHECKPOINT:67 "mem 5500-reverted (expected)"). After a re-apply (`FU.efi -mem mem6400.bin`, ~90 s, MEM-6400.md:46): `Speed: 6400 MT/s` + `Configured Memory Speed: 6400 MT/s` (anchor: firmware\post-oc\postoc-dmi.txt lines 29/35; BENCH1.txt:15). The DMI speed field was verified accurate post-OC even though other DMI fields on this soldered LPDDR5 are unreliable (MEM-6400 fact 2).
 
 ## 6. Artifacts to copy OUT on success (field-report appendix -> /mnt/art/)
 1. `config-6.6.10-cix-build-generic` full file + the ARM_SMMU grep result (sec.4.0 - already copied).

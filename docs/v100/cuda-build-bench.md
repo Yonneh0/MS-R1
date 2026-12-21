@@ -417,7 +417,7 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
 | tg32   | **62.51 ± 0.23** |
 | tg128  | **61.88 ± 0.11** |
 
-> **STANDING CAVEAT — memory speed unconfirmed (SMBIOS 6400 vs recorded 5500).** Every CPU-side
+> **CAVEAT — RESOLVED 2026-12-21 as to the board's CURRENT rate; still open for the individual runs below.** The board now reads 6400 on two independent interfaces (DMI `Configured Memory Speed` ×4 + `ddrc0..3_dficlk` 800 MHz / `aclk` 1066), settling the SMBIOS-vs-recorded contradiction — see `FACTS.md` §4. What is NOT settled is which rate each run in this file executed at (none captured it), so every number below keeps "rate unconfirmed". Original caveat: memory speed unconfirmed (SMBIOS 6400 vs recorded 5500). Every CPU-side
 > number in this table (and any future CPU control) is being compared against a DRAM rate we have
 > not independently proven. See "Open discrepancy" below; do not treat CPU↔CPU deltas across
 > sessions as meaningful until the rate is confirmed.

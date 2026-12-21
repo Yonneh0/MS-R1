@@ -155,7 +155,10 @@ Inbound links from `C:\Projects\docs\hardware\R1.md` (outside this repo, referen
 4. **`bench/mali-thermal-gate.sh` has never run on hardware**; its 75/85 °C thresholds are firmware
    trip + convention, not measurement, and the fan kick is advisory (the node reverts written values
    within ~2 s).
-5. **Memory is at 5500.** The 6400 profile is one `FU.efi -mem mem6400.bin` (~90 s) away, in UEFI —
+5. **Memory is at 6400** (corrected the same day by measurement: DMI `Configured Memory Speed: 6400` on
+all four rows + `ddrc0..3_dficlk = 800 MHz` / `ddrc0_aclk = 1066 MHz` — see `FACTS.md` §4, which also
+records that nothing documents what re-applied it). This line read "at 5500" when written. The profile
+remains re-applicable by hand if a future `-f` erases it: `FU.efi -mem mem6400.bin` (~90 s), in UEFI —
    board access.
 6. **The quarantine directory's own notes are a cautionary artifact**: they placed it outside the
    repo (it was inside) and gave a re-extract path that does not exist (`ref/20260419-…`; the real

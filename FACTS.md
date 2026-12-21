@@ -157,15 +157,30 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - **SMBIOS on this platform is not evidence.** `[MEASURED]` `dmidecode -t 16` reports
   "Single-bit ECC" on ECC-less LPDDR5, so the SE populates fields it does not verify. Do not treat
   any `dmidecode` field as proof of hardware state; cross-check elsewhere or mark it unconfirmed.
-- **DRAM rate is unresolved: 5500 (recorded here) vs 6400 (`dmidecode -t 17` shows all four banks
-  at Speed *and* Configured 6400).** In-OS undecidable — no DDR/training line in dmesg, and the
-  authoritative object is the CDCB memconfig in the firmware domain, which we do not touch from a
-  bench lane. Resolvable only by reading the CDCB memconfig in firmware setup (or by re-applying a
-  known blob) — not from Linux. **Every CPU-side
-  number in §5 carries "DRAM rate unconfirmed" until then.**
-
-- Live now: **5500 stock**. 6400 achieved 2026-12-19 and rolled back same day (an `-f`
-  factory-side-event wiped the profile); re-applying is the `FU.efi -mem` flow, 90 s — not re-applied.
+- **DRAM rate: RESOLVED 2026-12-21, live rate is 6400 MT/s.** `[MEASURED]` `dmidecode -t 17` reads
+  `Configured Memory Speed: 6400 MT/s` on all four 16 GB rows, and the memory controller agrees
+  independently: `ddrc0..3_dficlk = 799999999` (800 MHz) and `ddrc0_aclk = 1066666666` (1066 MHz) in
+  `/sys/kernel/debug/clk/clk_summary`. The discriminator is ours, established on this board by
+  measurement at **both** rates during the 2026-12-19 OC session: 687.5 MHz ↔ 5500 (687.5 × 8 = 5500)
+  and 800 MHz ↔ 6400 (800 × 8 = 6400). Two unrelated interfaces (SMBIOS + clock tree) agreeing on a
+  mapping we derived from the board's own two states is what makes this a measurement, not a guess.
+  - **Correction to the rule, not just the value.** This bullet previously asserted the rate was
+    "in-OS undecidable … not from Linux". **That was wrong.** It is decidable from Linux via
+    `clk_summary`, and the mapping needed for the inference was already recorded in this same section
+    ("Related clocks follow (dficlk 800 MHz, aclk 1067)") — the resolution was sitting in our own file
+    unused. The surviving rule is the one directly above this bullet: no single SMBIOS field is proof;
+    cross-check, and that is exactly what settled it.
+  - **Open provenance gap (honest):** WHAT re-applied the 6400 profile is not recorded anywhere —
+    no commit, no board artifact, no window. `firmware/FLASH-HISTORY.md` ends its ledger at "mem 5500"
+    (E15, 2026-12-19). Do not attribute it. If it was applied blind, it was applied without a record,
+    and that is itself worth knowing before the next `-f` restore erases it again.
+  - **What stays unresolved:** the DRAM rate of the historical CPU baselines in §5
+    (37.2 / 33.7 / 11.31 and siblings, measured inside the 5500↔6400 window on 2026-12-19) is still
+    unrecorded per-run. Those numbers keep their "rate unconfirmed" caveat. This bullet resolves the
+    board's CURRENT rate, not what past runs ran at.
+- Live now: **6400** (see above). 6400 first achieved 2026-12-19, wiped same day by an `-f`
+  factory-side-event, and is back at 6400 as of 2026-12-21 by an unrecorded route. The re-apply flow
+  if it is ever lost again: `FU.efi -mem r1-mem-6400.bin`, ~90 s, 2 reboots, UEFI console required.
 - Method: CDCB memconfig blob (container type 3, @0x3F8000); 12-byte patch = 4×u16 MaxFreq
   0x0ABE→0x0C80 at CONF+16 + 4 checksums; flash `FU.efi -mem r1-mem-6400.bin`, ~90 s, 2 reboots.
 - **6400 is the wall:** vendor BCL5/PADC training tables end at 3200 MHz; 7500/8533 do not
@@ -180,9 +195,12 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   trained and ran 6400 MT/s on stock cooling with a 49 °C sustained peak, and STREAM moved 42.68 →
   44.22 GB/s. If the priority claim is going to be published, it needs a dated survey with sources —
   not a stronger adjective here. ECC off/no-op on LPDDR5.
-- **Cross-check (2026-12-21):** `clpeak` CPU-backend DRAM at the current 5500 stock rate reads read
-  43.5 / copy 43.2 / triad 40.7 GB/s — same ~44 GB/s fabric wall this section describes from STREAM,
-  from an independent tool. `evidence/mali/clpeak-cpu-dram-bw-20261221.txt`.
+- **Cross-check (2026-12-21, twice):** `clpeak` CPU-backend DRAM reads **43.5 / copy 42.9 / triad
+  40.4 GB/s** (19:3x run, `evidence/mali/clpeak-full-20261221.txt`); the morning capture read
+  43.5 / 43.2 / 40.7 (`evidence/mali/clpeak-cpu-dram-bw-20261221.txt`). Same ~44 GB/s fabric wall this
+  section describes from STREAM, from an independent tool. Note this **also corroborates the rate
+  resolution above**: measured at a now-confirmed 6400, clpeak lands on the 6400-era STREAM figure
+  (44.22), not the 5500-era one (42.68) — three independent interfaces agree.
 - Evidence: `firmware/MEM-6400.md`, `firmware/post-oc/`, `evidence/bench/bench1_6400_*.txt`,
   harnesses `bench/oc/`.
 

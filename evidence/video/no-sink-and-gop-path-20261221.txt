@@ -1,0 +1,77 @@
+R1 video: the measured state, and what is actually blocking it
+===============================================================
+Date 2026-12-21, host r1 (MS-R1, kernel 6.6.10-cix-build-generic, boot after reboot 23:37 UTC).
+
+WHY: "get video working" requires knowing whether the block is software, wiring, or the absence of a
+sink. Every claim below is the command plus what it returned; none of it is inferred from memory.
+
+1. The display stack is healthy and fully bound.
+
+       ls -d /sys/bus/platform/devices/CIXH502F:*          -> 5
+       ls /sys/bus/platform/drivers/trilin-dptx-cix/       -> CIXH502F:00 .. :04 (all five)
+       dmesg | grep -a 'CIXH502F:00'                      -> probe end, drm init begin,
+                                                             trilin_dp_host_init [OK.], hdcp misc reg
+       lsmod | grep -iE 'linlon|trilin'                   -> linlon_dp, trilin_dpsub, drm_display_helper
+       dmesg | grep -aiE 'trilin|dptx' | grep -aiE 'error|fail|defer|-517|-16|-22'   -> (nothing)
+
+   DRM exposes exactly what the vendor driver intends: card0-DP-1, card1-DP-2, card2-eDP-1,
+   card3-DP-3, card4-DP-4, plus five renderD nodes.
+
+2. There is no display sink attached anywhere - measured electrically, not assumed.
+
+       dmesg | grep -a 'init hpd high'   -> all five instances print "init hpd high is 0"
+       for c in /sys/class/drm/card[0-9]-DP-*; do wc -c < $c/edid; done   -> 0, 0, 0, 0
+       i2cdetect -y -r 7 .. 11            -> all five "Trilin DP AUX" adapters return no address at
+                                             all (0x50 EDID absent, 0x30 absent, nothing on the bus)
+
+   HPD low and an electrically silent DDC bus on all five transmitters is the signature of nothing
+   being plugged in. A broken cable or a dead sink's EDID chip would normally still show something.
+
+3. Which output Linux can drive at all (from the held DSDT, `docs/platform/connectors.md`):
+
+   * **DP-3 = `CIXH502F:03` / card3 is the USB-C DP alt-mode socket** - the only DRM connector wired to
+     a socket Linux can actually light.
+   * **HDMI 2.0 is an EFI-GOP path.** All five `linlon_dp` DPTX instances carry
+     `"enabled_by_gop" = Zero` in the held DSDT, and the HDMI socket goes through an on-SoC
+     "DP to HDMI" converter fed by the DP lanes. The console the BIOS paints is not a Linux console;
+     at handoff it goes black. This is why the box looks dead even when the stack is fine.
+   * **eDP-1 (card2) has no panel fitted** on this board.
+   * All ten DPTX/KMS pairs are individually NVRAM-gated (`GETV(0x23..0x27)`), so a firmware setting
+     can remove a whole pair.
+
+4. `enable_fb` is probe-time, not a runtime switch.
+
+       ls -l /sys/module/linlon_dp/parameters/enable_fb   -> -rw-r--r--  (writable)
+       echo Y > ... ; ls /dev/fb*                          -> nothing appears, no dmesg registration
+       echo N > ...                                        -> back to N
+
+   So the vendor default (`enable_fb=N`, `dmesg: linlondp enable fb is 0`) can only be changed on the
+   kernel command line or via a module option at load, and a runtime write does nothing.
+
+5. What was changed and what was put back.
+
+   I staged a fourth GRUB entry (`linlon_dp.enable_fb=1`, everything else identical to entry 1) with
+   `msr1-esp-stage`, validated with `grub-script-check`, and left `set default=1` untouched. It was
+   then **reverted**: the ESP is byte-identical to the documented config again
+   (`sha256 b14803b5...` == the manifest line, 3 menuentries, `msr1-esp-check: rc=0`, previous
+   versions kept in `/var/backups/msr1-esp/20261221-234257` and `-234404`). Reason for reverting:
+   boot-testing a display change while no sink is attached proves nothing (no CRTC, no mode, no fb
+   either way) and spends a boot on a production-class board, and `grub-reboot` does not exist on this
+   box so there is no one-shot mechanism to make that test self-healing.
+
+6. Therefore the blocker is physical, and it is narrow.
+
+   To get video in Linux: a DisplayPort-capable monitor (or a DP-capable USB-C monitor / a passive
+   USB-C-to-DP cable) in **the USB-C socket that carries DP alt-mode** - DP-3 / `CIXH502F:03`. Note
+   `docs/hardware/R1.md` records that the two USB-C sockets' PD controllers fight over one interrupt
+   (`genirq: Flags mismatch irq 133 ... i2c-CIXH200D:00` vs `:01`), so only one socket's attach path
+   has a handler; which physical socket that is remains open. HDMI stays BIOS-only under Linux.
+
+   The moment something is attached, the reads that decide everything are: `dmesg | grep 'init hpd
+   high'` (which instance sees 1), `cat /sys/class/drm/card*/status`, and `wc -c < /sys/class/drm/card3-DP-3/edid`.
+   Only then does persisting `enable_fb=1` become a testable change instead of a blind one.
+
+7. Also measured today, so it is on record: my earlier iGPU-at-boot change was NOT the cause of the
+   dead video. After disabling `msr1-mali-enable.service` + the rearm timer, running
+   `msr1-mali-enable.sh never`, and rebooting with 0 mali modules loaded, every connector still read
+   `disconnected` and every AUX bus was still silent.

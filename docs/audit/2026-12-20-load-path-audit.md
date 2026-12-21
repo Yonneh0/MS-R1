@@ -135,6 +135,23 @@ candidate laws for `verify_va`, one run pins the exact translation law; then dec
 program the aperture the way this board/GPU actually wants (if the block-window law is what
 the vendor programs on *this* SKU) or route aperture traffic via BAR1/PRAMIN in bring-up.
 
+## Geometry reconciliation (before v13 ran)
+
+The "hidden VAs sit beyond the 32 MiB BAR" suspicion is **refuted for the pattern test**:
+`Plan::verify_va()` is **0**, `page_levels_va()` = `rm_aperture_limit + 1 − PAGE −
+level_pages·PAGE` ≈ 15.9 MiB, `bar2_mapping_bytes` = 16 MiB — all inside the 32 MiB BAR
+(`lspci` Region 3 = 32 M; the vendor healthy transcript uses offsets 0–0xc / 0xfa9000 /
+0xfae000 / 0xfb5d48 — same layout class). `hidden_limit` from our placement = `0x0a090fff`,
+**bit-identical to the vendor-verified VA limit**. The BAR2 **host** address (`0x20_00000000`)
+is inside the host-bridge window (`18_00000000-27_ffffffff`) and the c0:00.0 bridge prefetch
+window (`...-23_ffffffff`); host RAM ends at 0x8_87ffffff, so no RAM alias; iomem shows no
+conflicting claim. The walk itself is therefore the next suspect: **v13** walks VA 0
+root→leaf through PRAMIN (`42320039..3d`) plus the raw `0x1710` bind status (`3e`). If every
+level is valid, the remaining self-referential object is the **instance block itself**
+(`0x1714` → FB `0xFFFA_1000`): if its PDB words were written through the aperture they too
+never landed, the aperture walks a bogus PDB, and everything above falls out — v14 reads it
+via PRAMIN.
+
 ## Safety notes
 
 - Writes to the host reserved region are known from this run: image `0x7_fdf79000..+0x4700`,

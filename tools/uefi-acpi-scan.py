@@ -41,12 +41,17 @@ WATCH = (
 )
 
 
+def printable(b):
+    """AML is bytecode; this renders only what a human can read out of it for triage."""
+    return "".join(chr(c) if 32 <= c < 127 else "." for c in b)
+
+
 def candidates(d):
     """Offsets where an LZMA1-alone header could start."""
     return [i for i, b in enumerate(d) if b == 0x5D]
 
 
-def scan(path, budget, verbose):
+def scan(path, budget, verbose, near=None, window=1200):
     d = open(path, "rb").read()
     print(f"{path}  size={len(d)}  md5={hashlib.md5(d).hexdigest()}")
     t0 = time.time()
@@ -59,14 +64,31 @@ def scan(path, budget, verbose):
             break
         tried += 1
         try:
-            # max_length bounds output so a bogus dict size cannot exhaust memory.
-            out = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE).decompress(d[off:], max_length=8 << 20)
+            # The cap must exceed the largest plausible firmware volume payload or the search silently
+            # runs over a TRUNCATED view — 8 MiB did exactly that, returning output whose length equalled
+            # the cap. 128 MiB bounds memory while staying well above any real payload; a truncated
+            # stream is now reported instead of being quietly counted.
+            out = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE).decompress(d[off:], max_length=128 << 20)
         except Exception:
             continue
         if len(out) < 16:
             continue
         ok += 1
+        if len(out) >= (128 << 20):
+            print(f"  WARNING stream@0x{off:08x} hit the 128 MiB cap — counts are TRUNCATED")
+        # ACPI table headers inside the payload: signature + 4-byte little-endian length.
+        for sig in (b"DSDT", b"SSDT"):
+            for m in re.finditer(re.escape(sig), out):
+                i = m.start()
+                if i + 8 <= len(out):
+                    ln = out[i + 4] | out[i + 5] << 8 | out[i + 6] << 16 | out[i + 7] << 24
+                    if 40 < ln < (1 << 22):
+                        print(f"  {sig.decode()}@0x{i:06x} declared_length={ln}")
         tags = [n for n in NEEDLES if n in out]
+        if near:
+            for m in re.finditer(re.escape(near), out):
+                lo, hi = max(0, m.start() - window), m.start() + window
+                print(f"  near@0x{m.start():06x}: {printable(out[lo:hi])}")
         z = list(ZONE.finditer(out))
         counts = {w.decode(): out.count(w) for w in WATCH if out.count(w)}
         if counts:
@@ -91,11 +113,14 @@ def main():
     ap.add_argument("images", nargs="+")
     ap.add_argument("--budget", type=float, default=180.0, help="seconds per image")
     ap.add_argument("--quiet", action="store_true", help="suppress per-hit context lines")
+    ap.add_argument("--near", default=None, help="dump a readable window around every occurrence of this byte string")
+    ap.add_argument("--window", type=int, default=1200, help="window size for --near, bytes each side")
     a = ap.parse_args()
+    near = a.near.encode() if a.near else None
     res = {}
     for p in a.images:
         try:
-            res[p] = scan(p, a.budget, not a.quiet)
+            res[p] = scan(p, a.budget, not a.quiet, near, a.window)
         except OSError as e:
             print(f"{p}: ERROR {e}")
             return 1

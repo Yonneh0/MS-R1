@@ -196,3 +196,34 @@ For objective 1 the premise is now **unattributed**: we do not know whether the 
 survives a firmware restore, because nobody has measured video on the factory description. That
 ordering matters more than any further analysis of the Q3 tables — a restore would answer objective 1
 and objective 4 in one act, and would also remove the intervention the operator objected to.
+
+### C3-addendum — the delta at table level (2026-12-21, offline)
+
+Re-run with the decompression cap raised from 8 MiB to 128 MiB. Nothing hit the new cap, and every
+artifact cited above sits below the old 8 MiB boundary (the furthest is Q3's `TZGT` at `0x564ac3`), so
+the earlier counts were **not** truncation artifacts — verified rather than assumed.
+
+ACPI inventory, taken from each table's own declared length:
+
+| table | factory `8f5ac387…` | Q3 `a8706fdc…` | delta |
+|---|---|---|---|
+| `DSDT` | 65,836 B | **71,269 B** | **+5,433 B** |
+| `SSDT` (a) | 3,328 B | 3,328 B | identical |
+| `SSDT` (b) | 8,034 B | 8,034 B | identical |
+| `SSDT` (c) | — | **3,229 B** | **Q3 adds an entire SSDT** |
+
+Device level, from a readable window around each `CIXH502F` (AML triage, not a disassembly): the five
+DP controllers `DP00…DP04` are described in **both** images on the same skeleton — `_HID CIXH502F`,
+`_UID`, `_STA`, a `_DSD`, `port@0`/`endpoint@0` chained by `remote-endpoint` to `&DPU<n>.pipeline@1`,
+a `CLKT` list (`vid_clk0.DPxx`, `vid_clk1.DPxx`, `apb_clk.DPxx`) and an `RSTL` list
+(`DPxx.dp_reset`; `DP02` additionally `phy_reset` and `dp_rcsu_reset`), with `DLKL`/`EDP0` on the
+factory `DP02` block. What differs is what the `_DSD` carries: Q3 adds the `linlon`/`dptx`/`display`
+properties, plus a GPU-side package holding `tzgt` → `\TZGT` next to `gpu-microvolt` and
+`power-supply` → `GPUP`.
+
+So the display **hardware** description is not new in Q3 — the vendor **driver binding surface** is.
+That sharpens the objective-1 statement instead of settling it: the same five DP controllers exist on
+factory firmware with a `_DSD` naming none of the properties `linlon_dp` reads, which is why the
+restore answer is "re-measure", not "expect video". What the factory `_DSD` does ask for
+(`simple-framebuffer`, an EFI-GOP handoff, nothing) needs `iASL -d` on the extracted DSDT — answerable
+from the images already in `firmware/`, and the next offline step.

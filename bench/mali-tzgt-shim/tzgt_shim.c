@@ -1,57 +1,97 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * tzgt_shim — close the thermal-zone NAME gap between the Q3 DSDT and mali_kbase.
+ * tzgt_shim - close the two thermal gaps between the Q3 DSDT and mali_kbase.
  *
- * The Q3 firmware publishes the GPU's thermal binding as _DSD { "thermal-zone",
- * "tzgt" } and defines ThermalZone (TZGT) with a live sensor (PMMX.SENG 0x0D),
- * 85 °C passive / 98 °C critical trips, and _PSL { GPU }. Linux registers the
- * zone fine — thermal_zone4, device/path \_SB_.TZGT — but every AML thermal
- * zone carries type "acpitz" (hardcoded by the in-tree ACPI thermal driver,
- * CONFIG_ACPI_THERMAL=y), and mali_kbase resolves its zone with
- * thermal_zone_get_zone_by_name("tzgt"), which compares the zone *type*. The
- * name never matches: -ENODEV → power-model recalc -517 → IPA init fails →
- * (with the sky1 power model on, the shipped default) NULL deref in
- * kbase_get_real_power_locked → panic → dst forced reboot.
+ * GAP 1 - the NAME.
+ *   Q3 publishes the GPU's thermal binding as a _DSD property
+ *   { "thermal-zone", "tzgt" } and defines ThermalZone (TZGT) (DSDT line
+ *   2262) whose _TMP reads the PMM mailbox (PMMX.SENG) and returns
+ *   C2DK(TEMP), or Ones when STAT != 0. Linux registers that zone fine, but
+ *   every AML thermal zone is registered with type "acpitz" (hardcoded by the
+ *   in-tree ACPI thermal driver), and mali_kbase resolves its zone with
+ *   thermal_zone_get_zone_by_name("tzgt"), which compares the zone *type*.
+ *   The name never matches: -ENODEV, and the GPU power-model recalculation
+ *   fails.
  *
- * This module registers one additional thermal zone whose type is exactly
- * "tzgt", whose trips mirror the firmware zone's (_CRT 98 C / _PSV 85 C), and
- * whose get_temp evaluates _TMP on \_SB_.TZGT, so the vendor's existing lookup
- * succeeds unmodified. No governor, no hwmon entry, no polling: mali pulls the
- * temperature on demand, exactly as it would with a correctly-named vendor zone.
+ * GAP 2 - the ACTUATION (measured; this is what made v1 decorative).
+ *   TZGT declares Name (_PSL, Package (0x01) { GPU }) at DSDT line 2299,
+ *   naming the GPU's own ACPI device (Device (GPU), _HID "CIXH5000"). The
+ *   GPU's cooling device does exist (devfreq cooling, type
+ *   "devfreq-CIXH5000:00", max_state 5). Yet on the live board the
+ *   firmware-registered zone reads "cdevs=0": Linux binds no cooling device
+ *   from this _PSL, so the 85 C passive and 98 C critical trips could trigger
+ *   nothing. The four other AML zones use Method (_PSL) { Return (CPB0) } and
+ *   do bind six Processor cooling devices each; only the GPU one fails.
+ *   v1 registered the zone with polling_delay = 0 (sysfs mode reads
+ *   "disabled") and bound no cooling device, so it fixed GAP 1 and left
+ *   GAP 2 entirely untouched.
  *
- * Registration calls thermal_zone_device_register_with_trips() directly. The
- * tripless wrapper (thermal_tripless_zone_device_register) oopsed on this tree:
- * 2026-12-20 measured run, insmod faulted inside
- * thermal_zone_device_register_with_trips+0x43c writing through a pointer into
- * this module's read-only .rodata (ESR 0x9600004f, write abort; console capture
- * evidence/mali/task4-run2-console-oops-20261220.txt). Direct registration with
- * an explicit, writable trips array avoids that path entirely.
+ * THE ORDERING CONSTRAINT (measured 2026-12-21, cost a failed insmod)
+ *   The GPU device and its devfreq/OPP table are children of mali_kbase:
+ *   unloading mali_kbase removes /sys/class/devfreq/CIXH5000:00, and
+ *   dev_pm_opp_get_opp_count() on the platform device returns -ENODEV because
+ *   the table is registered as "genpd:0:CIXH5000:00". But the tzgt zone has
+ *   to exist BEFORE mali_kbase probes, because with
+ *   enable_sky1_power_model=Y (the shipped default) a missing zone leads to
+ *   the recorded NULL dereference. So the frequency ladder cannot be built at
+ *   module init. Actuation is therefore initialised lazily, on the first
+ *   state change, by which time mali_kbase is up.
  *
- * Safety property: init REFUSES to keep the zone registered unless a full
- * end-to-end read succeeds (lookup + _TMP evaluation + sanity bounds). A zone
- * that exists but reads -EIO would send mali's power-model recalculation down
- * the same failed-init path that crashes the board, so a failed self-test
- * unregisters and fails the load instead.
+ * WHAT THIS DOES
+ *   1. Registers a zone whose type is exactly "tzgt" so the vendor's lookup
+ *      resolves, reading temperature from the firmware zone's own _TMP.
+ *   2. Polls at the firmware's own period _TZP (0x0A = tenths of a second ->
+ *      1000 ms), falling back to 1000 ms if _TZP is absent or absurd, so the
+ *      core actually evaluates the trips and mode reads "enabled".
+ *   3. Registers a cooling device "tzgt-gpu" and binds it to that zone. It
+ *      actuates through PM QoS (DEV_PM_QOS_MAX_FREQUENCY), the same constraint
+ *      the devfreq core consumes for the devfreq device's max_freq attribute.
+ *      No devfreq internals are touched and no struct devfreq field is
+ *      written. State 0 is the top frequency (no limit); the deepest state is
+ *      the lowest. The ladder comes from the freqs= parameter when given
+ *      (ascending Hz), otherwise from the GPU device's OPP table on first
+ *      use; the default state count is 6, matching the observed devfreq
+ *      cooling device (max_state 5).
+ *   4. Never fabricates a temperature. _TMP returns Ones when the mailbox
+ *      reports STAT != 0; that is out of range, so get_temp returns an error
+ *      and the core skips the update instead of acting on a bogus value.
  *
- * Unload order matters: rmmod mali_kbase BEFORE rmmod tzgt_shim — mali holds
- * a pointer to this zone; unregistering underneath it is a use-after-free.
+ * SAFETY
+ *   - init refuses to keep the zone registered unless the name lookup and one
+ *     in-range _TMP read both succeed. A zone that exists but cannot read
+ *     would drive mali's power-model recalculation down the same failed-init
+ *     path as the missing name itself.
+ *   - Actuation is verified after mali_kbase is up, not claimed at init; see
+ *     README for the emul_temp test that proves a trip crossing moves
+ *     max_freq. Until actuation succeeds, every state change logs and returns
+ *     an error rather than pretending to throttle.
+ *   - Teardown order: QoS request -> cooling device -> zone -> device ref, so
+ *     no bound object outlives the constraint it applies.
+ *   - mali_kbase holds a pointer to this zone: rmmod mali_kbase BEFORE
+ *     rmmod tzgt_shim. Unregistering underneath it is a use-after-free.
+ *   - If a real zone named "tzgt" ever appears (a fixed firmware image), this
+ *     module refuses to load rather than double-registering.
  *
- * Evidence, procedure, and the vendor report: docs/platform/mali-kbase.md
- * (canonical) and docs/platform/upstream-cix-mali.md. Task-4.
- * Build/run recipe: bench/mali-tzgt-shim/README.md.
+ * Evidence and the vendor report: docs/platform/mali-kbase.md (canonical),
+ * docs/platform/upstream-cix-mali.md. Test procedure: README.md
  */
+
+#define pr_fmt(fmt) "tzgt_shim: " fmt
 
 #include <linux/module.h>
 #include <linux/kernel.h>
 #include <linux/init.h>
+#include <linux/workqueue.h>
+#include <linux/device.h>
+#include <linux/platform_device.h>
+#include <linux/pm_qos.h>
+#include <linux/pm_opp.h>
 #include <linux/thermal.h>
 #include <linux/acpi.h>
+#include <linux/string.h>
 
-#define pr_fmt(fmt) "tzgt_shim: " fmt
-
-/* The Q3 namespace carries the zone as \_SB_.TZGT (sysfs device/path confirms;
- * the DSDT's own references print as \_SB_.DPRG.DPWR). Try that spelling
- * first, then the bare _SB one, then root — whichever resolves wins. */
+/* The Q3 namespace carries the zone as \_SB_.TZGT; the DSDT's own references
+ * print as \_SB_.DPRG.DPWR, so try the spellings in order. */
 static const char *const tzgt_paths[] = {
 	"\\_SB_.TZGT",
 	"\\_SB.TZGT",
@@ -62,38 +102,104 @@ static acpi_handle tzgt_handle;
 static bool tzgt_handle_ok;
 static const char *tzgt_resolved_path;
 
-/* No governor, no hwmon aux device: the zone exists for name resolution and
- * on-demand temperature only. Keeps hwmon numbering and the governor space
- * untouched. */
+static struct thermal_zone_device *tzgt_zone;
+
+/* No hwmon aux device: the zone exists for name resolution, on-demand
+ * temperature and trip evaluation. Keeps hwmon numbering untouched. */
 static struct thermal_zone_params tzgt_tzp = {
 	.no_hwmon = true,
 };
 
-static struct thermal_zone_device *tzgt_zone;
-
-/* _TMP returns deci-Kelvin on this platform (the DSDT converts via C2DK);
- * the thermal core speaks millidegrees Celsius. The AML returns Ones when
- * PMMX.SENG reports STAT != 0, which lands outside these bounds and is
- * rejected rather than passed on as a temperature. */
-#define TZGT_DECIK_MIN 2000	/* -73.15 °C */
-#define TZGT_DECIK_MAX 6000	/* 326.85 °C */
+/* Units contract for every number this module touches. Three of these are
+ * defined elsewhere and cannot be negotiated; two are this file's choice, and
+ * the choices are the ones that can quietly go wrong:
+ *
+ *   DEFINED
+ *     AML _TMP          deci-Kelvin (0.1 K). ACPI spec; the AML reaches it via
+ *                       C2DK, and the live reads (3102, 3103, 3132) are integers.
+ *     AML _PSV/_CRT     deci-Kelvin: 0x0DFE = 3582, 0x0E80 = 3712.
+ *     AML _TZP          tenths of a second: 0x0A -> 1 s.
+ *     thermal core      millidegrees Celsius, for get_temp() AND for
+ *                       struct thermal_trip.temperature (kernel-headers
+ *                       thermal.h: "@hysteresis: relative hysteresis in
+ *                       miliCelsius"; note the kernel's own typo there).
+ *     PM QoS frequency  kHz.  devfreq sysfs and struct dev_pm_opp: Hz.
+ *
+ *   CHOSEN BY THIS FILE
+ *     Trip values       taken EXACT from _PSV/_CRT (85050 / 98050 mdegC), not
+ *                       rounded. An earlier version used 85000 / 98000, i.e.
+ *                       50 mdegC below the firmware's own thresholds: nothing
+ *                       was "wrong" arithmetically, but it silently made this
+ *                       zone trip earlier than TZGT itself, and with
+ *                       hysteresis 0 a sensor sitting exactly at 85.05 C
+ *                       disagrees between the two zones. One definition wins.
+ *     get_temp rounding  exact (multiples of 100 mdegC). The in-tree ACPI path
+ *                       rounds the same sensor to whole degrees, which is why
+ *                       the two TZGT zones read 38050 vs 38000 side by side.
+ *                       Neither is wrong; do not "fix" it by averaging, and do
+ *                       not compare the two zones' raw values in a test.
+ *
+ * Ones, and anything outside these bounds, is rejected rather than passed on
+ * as a temperature. */
+#define TZGT_DECIK_MIN 2000	/* -73.15 C  (200 K) */
+#define TZGT_DECIK_MAX 6000	/* 326.85 C  (600 K) */
 
 static int tzgt_get_temp(struct thermal_zone_device *tz, int *temp)
 {
 	unsigned long long deci_k;
+	long long mk;
 	acpi_status st;
 
 	if (!tzgt_handle_ok)
 		return -ENODEV;
 
 	st = acpi_evaluate_integer(tzgt_handle, "_TMP", NULL, &deci_k);
-	if (ACPI_FAILURE(st))
+	if (ACPI_FAILURE(st)) {
+		pr_err_ratelimited("_TMP evaluation failed (%s)\n",
+				   acpi_format_exception(st));
 		return -EIO;
+	}
 
-	if (deci_k < TZGT_DECIK_MIN || deci_k > TZGT_DECIK_MAX)
+	if (deci_k < TZGT_DECIK_MIN || deci_k > TZGT_DECIK_MAX) {
+		/* Includes Ones, i.e. the mailbox reports STAT != 0. Skip the
+		 * update; never act on a fabricated value. Logged in BOTH units
+		 * when the second one is meaningful: a deci-K number alone
+		 * invites the reader to divide by 10 and call it Celsius, which
+		 * is off by 273.15.
+		 *
+		 * c100 = hundredths of a degree C = deci_k * 10 - 27315
+		 *   3582 -> 35820 - 27315 = 8505  -> 85.05 C   (_PSV, checks out)
+		 *   2000 -> 20000 - 27315 = -7315 -> -73.15 C  (TZGT_DECIK_MIN)
+		 * The <= 47315 ceiling is arbitrary but conservative: it keeps
+		 * deci_k * 10 far inside s64 so that a Ones-class return
+		 * (18446744073709551615) cannot become signed overflow in the
+		 * display path. Display arithmetic is separate from *temp so a
+		 * logging change can never alter what the governor sees. */
+		if (deci_k <= 47315ULL) {
+			s64 c100 = (s64)deci_k * 10 - 27315;
+
+			pr_err_ratelimited("_TMP out of range (%llu deci-K = %s%lld.%02lld C) - update skipped\n",
+					   deci_k, c100 < 0 ? "-" : "",
+					   c100 < 0 ? (long long)(-c100 / 100) : (long long)(c100 / 100),
+					   c100 < 0 ? (long long)((-c100) % 100) : (long long)(c100 % 100));
+		} else {
+			pr_err_ratelimited("_TMP out of range (%llu deci-K, not a plausible temperature) - update skipped\n",
+					   deci_k);
+		}
 		return -EIO;
+	}
 
-	*temp = (int)(deci_k * 100 - 273150);
+	/* deci-K -> millidegrees C: x100 to millikelvin, minus 273.15 C.
+	 * Signed on purpose. deci_k is unsigned long long, so the expression
+	 * "deci_k * 100 - 273150" is unsigned arithmetic and wraps for any
+	 * reading below -27.315 C - and TZGT_DECIK_MIN deliberately admits
+	 * down to -73.15 C. On a two's-complement target the truncated (int)
+	 * result lands on the right answer by accident, which is exactly the
+	 * kind of correctness that does not survive a comparison, a wider type
+	 * or a different target. No float anywhere: deci-K is exact in integer
+	 * milli-degrees, so a float round-trip would only add error. */
+	mk = (long long)deci_k * 100LL - 273150LL;
+	*temp = (int)mk;
 	return 0;
 }
 
@@ -101,20 +207,322 @@ static struct thermal_zone_device_ops tzgt_ops = {
 	.get_temp = tzgt_get_temp,
 };
 
-/* Trips mirror the firmware's TZGT zone as measured 2026-12-20
- * (evidence/mali/thermal-zone-map-20261220.txt): trip0 critical 98000 mdegC
- * (_CRT), trip1 passive 85000 mdegC (_PSV). Writable, non-const: registration
- * paths on this tree must not be handed read-only memory. */
+/* Trips mirror the firmware TZGT zone read out of the live DSDT, EXACT:
+ * _CRT 0x0E80 = 3712 deci-K = 98050 mdegC, _PSV 0x0DFE = 3582 deci-K =
+ * 85050 mdegC. Do not round these to 98000/85000 - see the units contract
+ * above for what that divergence actually does. The AML also defines
+ * SWIT 0x0D68 = 3432 deci-K = 70050 mdegC, a third threshold this shim does
+ * NOT replicate, and SSTP 0x3A98 = 15000, which is NOT a temperature: read as
+ * deci-K it is 1473 C. The four names look like a family; two of them are not
+ * the same quantity, and nothing identifies that except the magnitude.
+ * Writable, non-const: registration paths on this tree must not be handed
+ * read-only memory. */
 static struct thermal_trip tzgt_trips[] = {
-	{ .temperature = 98000, .type = THERMAL_TRIP_CRITICAL },
-	{ .temperature = 85000, .type = THERMAL_TRIP_PASSIVE },
+	{ .temperature = 98050, .type = THERMAL_TRIP_CRITICAL },
+	{ .temperature = 85050, .type = THERMAL_TRIP_PASSIVE },
 };
+
+/* ---------------------------------------------------------------- actuation */
+
+#define TZGT_GPU_NAME "CIXH5000:00"
+#define TZGT_MAX_STATES 32
+#define TZGT_DEFAULT_STATES 6
+#define TZGT_POLL_DEFAULT_MS 1000
+
+/* Polling is armed at init by default. The knob exists because of two board
+ * deaths, and the story about them changed twice - the measurements, not a
+ * theory:
+ *   19:08  insmod mali_kbase with NO tzgt zone present (this module's own
+ *          self-test had just failed) -> board dead. This one is the
+ *          documented power-model crash, not a new failure mode.
+ *   19:24  insmod mali_kbase with this zone present, mode=enabled, cooling
+ *          device bound and a PM QoS request already added to CIXH5000:00 ->
+ *          board dead. Mechanism not established.
+ *   19:26  the SAME build, mode=enabled, polling running, mali_kbase loaded ->
+ *          survived, then survived a clpeak run.
+ * So "polling armed across mali's probe window" is DISPROVED as the cause
+ * (19:26 is the counterexample) and the 15 s delay that reasoning produced is
+ * not justified by evidence. It is kept only as a bench option, defaulting to
+ * 0, because a delay in arming is a delay in protection. Full record with the
+ * remaining candidates: docs/platform/mali-kbase.md section 8c. */
+static int arm_delay_ms;
+module_param(arm_delay_ms, int, 0444);
+MODULE_PARM_DESC(arm_delay_ms,
+		 "Milliseconds after load before polling is armed (default 0 = arm at init). Non-zero is a bench option only: the delay was introduced for a causal story about two board deaths that the 2026-12-21 19:26 run disproved");
+
+/* Declared before tzgt_arm_polling() uses it; declaring it further down is what
+ * broke the 2026-12-21 19:2x build ("act_lock undeclared"). */
+static DEFINE_MUTEX(act_lock);
+
+static struct delayed_work tzgt_arm_work;
+
+static void tzgt_arm_polling(struct work_struct *w)
+{
+	int ret;
+
+	mutex_lock(&act_lock);
+	ret = thermal_zone_device_enable(tzgt_zone);
+	if (ret)
+		pr_warn("arming polling failed (%d) - trips will not be evaluated\n", ret);
+	mutex_unlock(&act_lock);
+
+	if (!ret)
+		pr_info("polling armed %d ms after load (mode=enabled)\n", arm_delay_ms);
+}
+
+static char *freqs;
+module_param(freqs, charp, 0444);
+MODULE_PARM_DESC(freqs,
+		"Ascending GPU frequency ladder in Hz, comma separated. Omit to read the GPU device OPP table on first use.");
+
+static unsigned int max_states = TZGT_DEFAULT_STATES;
+module_param(max_states, uint, 0444);
+MODULE_PARM_DESC(max_states,
+		 "Number of cooling states to advertise before the ladder is known (default 6, matching the devfreq cooling device)");
+
+static struct device *gpu_dev;
+static struct dev_pm_qos_request gpu_maxreq;
+static bool qos_added;
+static bool act_ready;
+static struct thermal_cooling_device *tzgt_cdev;
+static unsigned long ladder_hz[TZGT_MAX_STATES];	/* ascending */
+static unsigned int ladder_count;
+static unsigned long cdev_state;
+static bool act_warned;
+
+/* Parse the freqs= parameter: ascending Hz, comma separated. */
+static int tzgt_ladder_from_param(void)
+{
+	char *copy, *p, *tok;
+	unsigned int n = 0;
+	unsigned long prev = 0;
+	int ret = -EINVAL;
+
+	copy = kstrdup(freqs, GFP_KERNEL);
+	if (!copy)
+		return -ENOMEM;
+
+	p = copy;
+	while ((tok = strsep(&p, ",")) != NULL && n < TZGT_MAX_STATES) {
+		unsigned long v;
+
+		if (!*tok)
+			continue;
+		if (kstrtoul(tok, 10, &v) || !v) {
+			pr_err("freqs: bad entry '%s'\n", tok);
+			goto out;
+		}
+		/* Unit guard. The ladder is Hz, but every number a person sees
+		 * near a GPU on this board is printed in MHz, so freqs=72,216,350
+		 * parses clean, is "ascending", and caps the GPU at
+		 * 72/1000 = 0 kHz. That is a GPU pinned to nothing, reported as a
+		 * working driver. The bound below is a choice, not a spec; it
+		 * rejects anything smaller than 1 MHz with a message naming the
+		 * mistake. Upper bound keeps the (s32) kHz cast below from
+		 * wrapping. */
+		if (v < 1000000UL || v > 4000000000UL) {
+			pr_err("freqs: %lu is outside 1 MHz..4 GHz - this parameter is in Hz, not MHz (the devfreq OPP list is 72000000..1000000000)\n",
+			       v);
+			goto out;
+		}
+		/* The cap is computed as ladder_hz / 1000 for the kHz QoS
+		 * request, which floors. A non-multiple-of-1000 entry would ask
+		 * for a cap slightly BELOW its own OPP and devfreq would answer
+		 * with the next state down. Requiring the multiple makes that
+		 * division exact instead of approximately right. */
+		if (v % 1000UL) {
+			pr_err("freqs: %lu is not a multiple of 1000 Hz; the kHz cap would floor below this OPP\n",
+			       v);
+			goto out;
+		}
+		if (n && v <= prev) {
+			pr_err("freqs: not ascending at %lu (previous %lu)\n", v, prev);
+			goto out;
+		}
+		ladder_hz[n++] = v;
+		prev = v;
+	}
+
+	if (n < 2) {
+		pr_err("freqs: need at least two frequencies, got %u\n", n);
+		goto out;
+	}
+
+	ladder_count = n;
+	ret = 0;
+out:
+	kfree(copy);
+	return ret;
+}
+
+/* Read the ladder from the GPU device's OPP table. The table may be a genpd
+ * one, in which case this fails and freqs= must be used. */
+static int tzgt_ladder_from_opp(void)
+{
+	unsigned long freq = 1;
+	unsigned int i, avail;
+
+	avail = dev_pm_opp_get_opp_count(gpu_dev);
+	if ((int)avail <= 0 || avail > TZGT_MAX_STATES) {
+		pr_info("no usable OPP table on %s (count=%d); use freqs=\n",
+			dev_name(gpu_dev), (int)avail);
+		return -ENODEV;
+	}
+
+	for (i = 0; i < avail; i++) {
+		struct dev_pm_opp *opp = dev_pm_opp_find_freq_ceil(gpu_dev, &freq);
+
+		if (IS_ERR(opp))
+			break;
+		ladder_hz[i] = freq;
+		freq++;	/* step past this OPP for the next lookup */
+	}
+
+	if (i < 2)
+		return -ENODEV;
+
+	ladder_count = i;
+	return 0;
+}
+
+/* Must be called with act_lock held. Safe to call repeatedly. */
+static int tzgt_ensure_actuation(void)
+{
+	int ret;
+
+	if (act_ready)
+		return 0;
+
+	if (!gpu_dev) {
+		gpu_dev = bus_find_device_by_name(&platform_bus_type, NULL,
+						  TZGT_GPU_NAME);
+		if (!gpu_dev)
+			return -ENODEV;
+	}
+
+	if (freqs && *freqs)
+		ret = tzgt_ladder_from_param();
+	else
+		ret = tzgt_ladder_from_opp();
+	if (ret)
+		return ret;
+
+	ret = dev_pm_qos_add_request(gpu_dev, &gpu_maxreq,
+				     DEV_PM_QOS_MAX_FREQUENCY,
+				     (s32)(ladder_hz[ladder_count - 1] / 1000));
+	/* Positive is informational here (the aggregated constraint changed);
+	 * only negative is an error. v2.1 tested "if (ret)" and threw away a
+	 * request the kernel had just accepted (measured: add returned 1, the
+	 * cap was never applied, trips stayed uncovered). */
+	if (ret < 0) {
+		pr_err("PM QoS request add failed (%d)\n", ret);
+		return ret;
+	}
+	qos_added = true;
+	act_ready = true;
+
+	pr_info("actuation ready on %s: %u states, %lu Hz (deepest) .. %lu Hz (no limit)\n",
+		dev_name(gpu_dev), ladder_count, ladder_hz[0],
+		ladder_hz[ladder_count - 1]);
+	return 0;
+}
+
+static int tzgt_cdev_get_max_state(struct thermal_cooling_device *cdev,
+				   unsigned long *state)
+{
+	mutex_lock(&act_lock);
+	*state = ladder_count ? ladder_count - 1 : max_states - 1;
+	mutex_unlock(&act_lock);
+	return 0;
+}
+
+static int tzgt_cdev_get_cur_state(struct thermal_cooling_device *cdev,
+				   unsigned long *state)
+{
+	*state = cdev_state;
+	return 0;
+}
+
+static int tzgt_cdev_set_cur_state(struct thermal_cooling_device *cdev,
+				   unsigned long state)
+{
+	s32 cap_khz;
+	int ret;
+
+	mutex_lock(&act_lock);
+
+	ret = tzgt_ensure_actuation();
+	if (ret) {
+		if (!act_warned) {
+			pr_err("cannot throttle (%d): GPU device or ladder unavailable - trips are not covered\n",
+			       ret);
+			act_warned = true;
+		}
+		mutex_unlock(&act_lock);
+		return ret;
+	}
+
+	if (state > ladder_count - 1)
+		state = ladder_count - 1;
+
+	/* PM QoS frequency requests are kHz. */
+	cap_khz = (s32)(ladder_hz[state] / 1000);
+
+	ret = dev_pm_qos_update_request(&gpu_maxreq, cap_khz);
+	if (ret < 0) {
+		pr_err("PM QoS update to %d kHz failed (%d)\n", cap_khz, ret);
+		mutex_unlock(&act_lock);
+		return -EIO;
+	}
+
+	if (state != cdev_state)
+		pr_info("state %lu -> %lu (GPU capped at %lu Hz)\n",
+			cdev_state, state, ladder_hz[state]);
+
+	cdev_state = state;
+	mutex_unlock(&act_lock);
+	return 0;
+}
+
+static const struct thermal_cooling_device_ops tzgt_cooling_ops = {
+	.get_max_state = tzgt_cdev_get_max_state,
+	.get_cur_state = tzgt_cdev_get_cur_state,
+	.set_cur_state = tzgt_cdev_set_cur_state,
+};
+
+/* The firmware's own polling period, _TZP, in tenths of a second. */
+static int tzgt_polling_delay_ms(void)
+{
+	unsigned long long tzp;
+	acpi_status st;
+
+	st = acpi_evaluate_integer(tzgt_handle, "_TZP", NULL, &tzp);
+	if (ACPI_FAILURE(st) || tzp == 0 || tzp > 36000)
+		return TZGT_POLL_DEFAULT_MS;
+
+	return (int)(tzp * 100);
+}
+
+/* ------------------------------------------------------------------- setup */
 
 static void tzgt_shim_teardown(void)
 {
+	if (qos_added) {
+		dev_pm_qos_remove_request(&gpu_maxreq);
+		qos_added = false;
+	}
+	act_ready = false;
+	if (tzgt_cdev) {
+		thermal_cooling_device_unregister(tzgt_cdev);
+		tzgt_cdev = NULL;
+	}
 	if (tzgt_zone) {
 		thermal_zone_device_unregister(tzgt_zone);
 		tzgt_zone = NULL;
+	}
+	if (gpu_dev) {
+		put_device(gpu_dev);
+		gpu_dev = NULL;
 	}
 	tzgt_handle_ok = false;
 }
@@ -122,9 +530,8 @@ static void tzgt_shim_teardown(void)
 static int __init tzgt_shim_init(void)
 {
 	unsigned int i;
-	int probe;
+	int probe, poll_ms, ret;
 	acpi_status st = AE_ERROR;
-	int ret;
 
 	for (i = 0; i < ARRAY_SIZE(tzgt_paths); i++) {
 		st = acpi_get_handle(NULL, tzgt_paths[i], &tzgt_handle);
@@ -159,12 +566,25 @@ static int __init tzgt_shim_init(void)
 		}
 	}
 
+	/* Validate the ladder parameter at load time when it is given, so a
+	 * typo fails here rather than on the first over-temperature event. */
+	if (freqs && *freqs) {
+		ret = tzgt_ladder_from_param();
+		if (ret) {
+			tzgt_handle_ok = false;
+			return ret;
+		}
+		ladder_count = 0;	/* not actuating yet; validated only */
+	}
+
+	poll_ms = tzgt_polling_delay_ms();
+
 	tzgt_zone = thermal_zone_device_register_with_trips("tzgt", tzgt_trips,
 							    ARRAY_SIZE(tzgt_trips),
 							    0,   /* mask */
 							    NULL,  /* devdata */
 							    &tzgt_ops, &tzgt_tzp,
-							    0, 0);
+							    0, poll_ms);
 	if (IS_ERR(tzgt_zone)) {
 		pr_err("thermal_zone_device_register_with_trips failed: %pe\n", tzgt_zone);
 		tzgt_handle_ok = false;
@@ -183,9 +603,9 @@ static int __init tzgt_shim_init(void)
 		}
 	}
 
-	/* Self-test 2: the full path (AML _TMP → deci-K → m°C) must read once.
-	 * A zone that cannot read would fail mali's power-model recalculation
-	 * the same way the missing name does - do not leave that armed. */
+	/* Self-test 2: the full path (AML _TMP -> deci-K -> mdegC) must read
+	 * once, in range. A zone that cannot read would fail mali's
+	 * power-model recalculation the same way the missing name does. */
 	ret = thermal_zone_get_temp(tzgt_zone, &probe);
 	if (ret) {
 		pr_err("first _TMP read failed (%d) - unregistering rather than leaving a zone that would fail mali's power-model recalc\n",
@@ -194,14 +614,50 @@ static int __init tzgt_shim_init(void)
 		return ret;
 	}
 
-	pr_info("zone 'tzgt' up via %s: _TMP reads %d mdegC; thermal_zone_get_zone_by_name(\"tzgt\") resolves\n",
-		tzgt_resolved_path, probe);
+	tzgt_cdev = thermal_cooling_device_register("tzgt-gpu", NULL,
+						    &tzgt_cooling_ops);
+	if (IS_ERR(tzgt_cdev)) {
+		pr_err("cooling device register failed: %pe\n", tzgt_cdev);
+		tzgt_cdev = NULL;
+		tzgt_shim_teardown();
+		return PTR_ERR(tzgt_cdev);
+	}
+
+	ret = thermal_zone_bind_cooling_device(tzgt_zone, 0, tzgt_cdev,
+					       THERMAL_NO_LIMIT,
+					       THERMAL_NO_LIMIT,
+					       THERMAL_NO_LIMIT);
+	if (ret) {
+		pr_err("bind cooling device failed (%d) - a trip that throttles nothing is not a fix\n",
+		       ret);
+		tzgt_shim_teardown();
+		return ret;
+	}
+
+	cdev_state = 0;
+
+	/* This tree leaves a by-name registered zone in "disabled" mode:
+	 * measured on the live board, all five acpitz zones read
+	 * mode=enabled while only this one read disabled, and its trips were
+	 * evaluated only after writing mode=enabled by hand. The core arms the
+	 * polling timer from thermal_zone_device_enable(); it is not called
+	 * here because of the mali_kbase window above - it runs from
+	 * tzgt_arm_polling() once arm_delay_ms has passed. */
+	INIT_DELAYED_WORK(&tzgt_arm_work, tzgt_arm_polling);
+	schedule_delayed_work(&tzgt_arm_work,
+			      msecs_to_jiffies(arm_delay_ms < 0 ? 0 : arm_delay_ms));
+
+	pr_info("zone 'tzgt' up via %s: _TMP reads %d mdegC, polling %d ms (_TZP), trips %d/%d mdegC, bound 'tzgt-gpu' (actuation deferred until mali_kbase is up)\n",
+		tzgt_resolved_path, probe, poll_ms,
+		tzgt_trips[0].temperature, tzgt_trips[1].temperature);
 	return 0;
 }
 
 static void __exit tzgt_shim_exit(void)
 {
+	cancel_delayed_work_sync(&tzgt_arm_work);
 	tzgt_shim_teardown();
+	pr_info("zone and actuation removed\n");
 }
 
 module_init(tzgt_shim_init);
@@ -209,5 +665,5 @@ module_exit(tzgt_shim_exit);
 
 MODULE_LICENSE("GPL"); /* required: every symbol used is EXPORT_SYMBOL_GPL */
 MODULE_AUTHOR("MS-R1 campaign");
-MODULE_DESCRIPTION("ACPI-backed thermal zone named 'tzgt' (\\_SB_.TZGT _TMP) so mali_kbase's by-name lookup resolves");
-MODULE_VERSION("1.0");
+MODULE_DESCRIPTION("ACPI-backed thermal zone named 'tzgt' with PM-QoS GPU throttling, so mali_kbase's by-name lookup resolves and the AML trips do something");
+MODULE_VERSION("2.4");

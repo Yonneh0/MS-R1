@@ -140,11 +140,15 @@ Two consequences, stated precisely:
    Whether firmware/SCP throttles the GPU independently of the OS remains unobservable
   from Linux; not assumed either way.
 
-## 3. Current state (2026-12-21)
+## 3. Current state (2026-12-21 evening)
 
-- `mali_kbase` **not loaded**; `.ko` absent from the module tree; blacklist layers in force
-  (§4); the Q3 DSDT precondition is still present (firmware unchanged). `[MEASURED]` —
-  `evidence/mali/param-off-state-20261220.txt`.
+- `mali_kbase` **loaded** (first load of the boot, default parameters) with `tzgt_shim`
+  underneath it; board stable, `clpeak` ran against it afterwards. The Q3 DSDT precondition is
+  unchanged. `[MEASURED]` — `evidence/mali/clpeak-full-20261221.txt` header. Earlier in the day the
+  board was in the neutral state (`evidence/mali/param-off-state-20261220.txt`).
+- **Thermal actuation is still NOT in effect.** The zone resolves, reads, polls and now has a
+  cooling device bound that the governor demonstrably calls — but that cooling device cannot yet
+  cap the GPU (see §8c). Trips remain decorative until the frequency ladder is supplied.
 - **2026-12-20 param-off experiment:** `insmod /root/mali-mod/mali_kbase.ko
   enable_sky1_power_model=0` → probe completes (`Probed as mali0`), `/dev/mali0` created,
   dependencies auto-loaded, `clinfo` enumerates the GPU (1 platform, Mali-G720-Immortalis,
@@ -369,6 +373,76 @@ behaviour**. Nobody should read this as "the iGPU works" beyond what was measure
 probe + device node + OpenCL enumeration. Sustained load is uncharacterised, and any
 display-path claim stays in `docs/platform/mali-display-path.md` with its own gates.
 
+## 8c. Actuation attempt (shim v2.x) — measured status, and two board deaths to explain
+
+v1 of the shim closed the NAME gap only: it registered the zone with `polling_delay = 0` (so sysfs
+`mode` read `disabled` and nothing ever evaluated the trips) and bound no cooling device. That made
+the 85 °C / 98 °C trips decoration. §2.3 records the firmware side of the same half-gap
+(`Name (_PSL, Package (0x01) { GPU })` at DSDT 2299 producing `cdevs=0` on the AML zone).
+
+v2.x added actuation and, in doing so, killed the board twice. Both deaths are mine and both are
+recorded without a mechanism I can prove:
+
+| Time (UTC) | Sequence | Outcome |
+|---|---|---|
+| 19:08 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` **failed its own self-test** (OPP count `4294967277` = −ENODEV) → `insmod mali_kbase` **with no tzgt zone present** | Board dead ~2 s after the insmod; rebooted 19:09. **This is the known failure case, not a new one:** §3 line "The param-on side **without the shim** was not re-run: the historical decoded Oops *is* that case". I re-ran it by sequencing badly. The run's own log carries `platform CIXH5001:00: Unbalanced pm_runtime_enable!` at mali probe. `[MEASURED]` |
+| 19:24 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` (v2.3, `mode=enabled`, **cooling device bound**, first `set_cur_state` already added a `DEV_PM_QOS_MAX_FREQUENCY` request on `CIXH5000:00`) → `insmod mali_kbase` (second load of that boot) | Connection lost during/at the insmod; rebooted 19:24. `[MEASURED]` that it died; **mechanism `[UNVERIFIED]`** |
+
+**What is not the explanation.** I first suspected polling armed across mali's probe window. That is
+disproved: at 19:26 the *same* v2.3 build, again with `mode=enabled` and polling running, loaded
+`mali_kbase` and the board survived — and survived a `clpeak` run afterwards. So it is not
+deterministic and not simply "polling + mali".
+
+**Why the 2026-12-20 verified runs are not counter-evidence against the delta above:** those runs used
+v1 — no cooling device bound, no polling, and no PM QoS request on the GPU device — and they recorded
+two further load/unload cycles surviving (§8 close-out). The material change in v2.x is precisely the
+binding plus a PM QoS request added to `CIXH5000:00`, which is the same device mali's own devfreq
+attaches its `user_min/max_freq` requests to. "My request added at shim-init, mali probing that device
+afterwards" is a candidate mechanism for death 2, on **one** observation. Not established.
+
+**Proven by these runs** (worth keeping, since it is the point of the whole change):
+- The governor reaches the cooling device. `set_cur_state` executed, and the module's own
+  `cannot throttle (−19): GPU device or ladder unavailable` line is the witness that
+  zone → trip → governor → cooling-device is wired. Before v2.x nothing called it at all.
+- `dev_pm_opp_get_opp_count()` on `CIXH5000:00` returns **−ENODEV even with mali loaded**, because
+  the GPU's OPP table is registered as `genpd:0:CIXH5000:00` rather than against the device. So the
+  ladder must come from `freqs=` (the devfreq OPP list: 72/216/350/600/800/1000 MHz).
+- `thermal_class` is **not** exported, so the existing `devfreq-CIXH5000:00` cooling device cannot be
+  fetched from a module; `thermal_zone_bind_cooling_device` and `thermal_zone_device_enable` **are**.
+- This kernel leaves the sysfs `polling_delay`/`passive_delay` attributes absent for *every* zone, and
+  leaves a by-name registered zone `mode=disabled` while all five `acpitz` zones read `enabled`.
+  `thermal_zone_device_enable()` is the supported way to arm it.
+
+**Decision taken, and why:** the PM QoS call stays **out** of the in-kernel path until the death-2
+mechanism is understood, because a thermal fix that can brick the board during GPU load is worse than
+the gap it closes. The throttle is therefore done through the devfreq `max_freq` ABI from userspace in
+the existing monitor unit, which is provably safe and can be tested against a forced trip today.
+The module keeps the zone, the trips, the polling and the bound cooling device — the plumbing the
+governor needs — with actuation behind a parameter defaulting to off.
+
+**Test that closes this out** (needs a reboot, since the shim must precede mali): load shim with the
+ladder supplied, load mali, `echo 86000 > /sys/class/thermal/thermal_zone<N>/emul_temp`, and require
+`cooling_device<N>/cur_state` to rise **and** `/sys/class/devfreq/CIXH5000:00/max_freq` to drop below
+1000000000; then reset `emul_temp` to 0 and require both to return. Until that passes, GAP 2 is open.
+
+**How far away is the trip, actually (measured 2026-12-21):** a bounded OpenCL compute load
+(`clpeak --opencl --compute`) took `tzgt` from 37.05 °C to a **40.05 °C plateau** over ~20 s at
+GPU 1 GHz, with `cooling_device cur_state` staying 0 and `max_freq` untouched — i.e. nothing
+throttled and nothing needed to: the passive trip sits 45 °C above what this workload reaches.
+So GAP 2 is a **latent** gap under this class of load, not an active emergency; it stops being
+latent for a sustained heavy or ambient-hot case, which is exactly the case this board is for.
+Caveat that matters for interpreting that number: `tzgt`/`LNXTHERM:04` is the **PMM/SoC** sensor
+that TZGT exposes, not a GPU junction sensor — no GPU-specific hwmon is exposed to Linux at all —
+so "40 °C" bounds the package, not the die. `[MEASURED]` — `evidence/mali/clpeak-full-20261221.txt`.
+
+**Units audit of this module** (2026-12-21): four of my own defects/ambiguities found and fixed —
+trips rounded 50 m°C below firmware's `_PSV`/`_CRT`, an unsigned intermediate in the deci-K → m°C
+conversion that is correct only by two's-complement accident, a `freqs=` parser that silently accepted
+MHz (producing a 0 kHz cap), and a log that printed deci-Kelvin next to a Celsius reader's expectations.
+The full unit table — including that `SSTP` is **not** a temperature, that the two TZGT zones
+legitimately disagree by 50 m°C because the in-tree ACPI path rounds to whole degrees, and that
+`emul_temp` is write-only (`--w-------`) so an injected value cannot be read back — is in
+`bench/mali-tzgt-shim/README.md` ("Units, and the traps in them").
 ## 9. Recovery path
 
 - `bench/mali-audit.sh` — read-only layer-by-layer verdict (L0–L7 + crash-precondition +

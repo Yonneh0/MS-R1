@@ -73,6 +73,82 @@ Two findings from the run, correctly attributed:
   `thermal_zone_device_register_with_trips` directly with an explicit, writable
   trips array.
 
+# Units, and the traps in them (audited 2026-12-21)
+
+Temperature on this board exists in at least four units and one non-unit. Nothing
+in the names tells you which is which — only the magnitude does — so every
+quantity this module touches is written down:
+
+| Quantity | Unit | Defined by | Note |
+|---|---|---|---|
+| AML `_TMP` | deci-Kelvin (0.1 K) | ACPI spec | live returns 3102/3103/3132 = integer deci-K |
+| AML `_PSV` / `_CRT` | deci-Kelvin | DSDT 2299 region | `0x0DFE` = 3582 → 85.05 °C; `0x0E80` = 3712 → 98.05 °C |
+| AML `SWIT` | deci-Kelvin | same region | `0x0D68` = 3432 → 70.05 °C — a **third** threshold; this shim does not replicate it |
+| AML `SSTP` | **not a temperature** | same region | `0x3A98` = 15000; as deci-K that is 1473 °C. Reads as a count/steps. The four names look like one family |
+| AML `_TZP` | tenths of a second | ACPI spec | `0x0A` → 1000 ms |
+| `get_temp()` return, `struct thermal_trip.temperature`, sysfs `temp`, `emul_temp`, trip files | **millidegrees Celsius** | kernel thermal core | kernel tree's `include/linux/thermal.h` (on the board under `/usr/src/linux-headers-$(uname -r)`, not in this repo) — its `@hysteresis` comment misspells "milliCelsius" as "miliCelsius"; the unit is still m°C |
+| PM QoS frequency request | **kHz** | `kernel/power/qos.c` | this is why the ladder divides by 1000 |
+| devfreq sysfs, `struct dev_pm_opp`, `freqs=` | **Hz** | devfreq core | every number a person sees near this GPU prints in **MHz**, which is the trap below |
+
+Three concrete findings, all fixed in `tzgt_shim.c` on 2026-12-21:
+
+1. **Trip values were mine, not the firmware's.** They were `85000` / `98000`
+   m°C while the comment above them cited 85.05 / 98.05 — i.e. each trip sat
+   50 m°C **below** TZGT's own threshold. Nothing was arithmetically wrong, which
+   is exactly why it survived review: with `hysteresis = 0`, a sensor sitting at
+   exactly 85.05 °C is passive here and not passive in firmware. Now `85050` /
+   `98050`, exact from `_PSV` / `_CRT`, so there is one definition of the threshold.
+2. **Unsigned intermediate in the deci-K → m°C conversion.** `_TMP` is
+   `unsigned long long`, so `deci_k * 100 - 273150` is unsigned arithmetic and
+   wraps for any reading below −27.315 °C — and `TZGT_DECIK_MIN` deliberately
+   admits down to −73.15 °C. On a two's-complement target the truncated `(int)`
+   lands on the right answer **by accident**. Now done in signed arithmetic
+   deliberately. No floating point anywhere: deci-K is exact in integer
+   milli-degrees, so a float round-trip could only add error.
+3. **`freqs=` accepted a value in the wrong unit.** The ladder is Hz, but
+   `freqs=72,216,350` (MHz, the natural thing to type after reading a GPU spec)
+   parses clean *and* satisfies the ascending check, then computes a cap of
+   `72 / 1000 = 0 kHz` — a GPU pinned to nothing, reported by everything above it
+   as a working driver. The parser now rejects anything outside 1 MHz…4 GHz with a
+   message naming the Hz/MHz mistake, and requires a multiple of 1000 so the
+   `/1000` for the kHz request is **exact** rather than flooring below its own OPP.
+
+Two unit facts to keep in mind when reading measurements, not bugs:
+
+- **The two TZGT zones legitimately disagree.** The in-tree ACPI path rounds the
+  same sensor to whole degrees; this shim returns it exactly. Measured side by
+  side, same instant: `tzgt=38050` vs `thermal_zone4=38000`. Do not compare the
+  raw values of the two zones in a test — compare each against its own trips.
+- **`emul_temp` is write-only**: `-w-------` (mode 0200), so `cat` returns
+  `Permission denied` and you cannot read back what you injected. Verify the
+  override is cleared by watching `temp` track the sensor again (it moves under
+  load), not by reading `emul_temp`. An `emul_temp` left set silently masquerades
+  as a real reading on a zone whose only source is the mailbox.
+
+# Actuation status (2026-12-21): plumbing proven, throttle NOT yet in effect
+
+- **Proven:** the governor reaches this module's cooling device. `set_cur_state`
+  runs and the module's own `cannot throttle (-19): GPU device or ladder
+  unavailable` line is the witness. Before v2.x nothing ever called it, which is
+  what made the 85/98 °C trips decorative.
+- **Blocked:** `dev_pm_opp_get_opp_count(CIXH5000:00)` returns `-ENODEV` even
+  with `mali_kbase` loaded, because the GPU's OPP table attaches as
+  `genpd:0:CIXH5000:00`. So the ladder must come from `freqs=`, from
+  `/sys/class/devfreq/CIXH5000:00/available_frequencies` =
+  `72000000 216000000 350000000 600000000 800000000 1000000000`.
+- **Deliberately off:** the PM QoS request stays out of the loaded path until the
+  2026-12-21 19:24 board death is understood. Record: docs/platform/mali-kbase.md
+  §8c. A thermal fix that can brick the board during GPU load is worse than the
+  gap it closes.
+- **Test that closes it** (needs a reboot — the shim must load before mali):
+  `insmod tzgt_shim.ko freqs=72000000,216000000,350000000,600000000,800000000,1000000000`
+  → `insmod /root/mali-mod/mali_kbase.ko` →
+  `echo 86050 > /sys/class/thermal/thermal_zoneN/emul_temp` (m°C; 86.05 °C, i.e.
+  just over the 85.05 °C passive trip) → require `cooling_deviceN/cur_state` to
+  rise **and** `/sys/class/devfreq/CIXH5000:00/max_freq` to fall below
+  1000000000 → then `echo 0 > .../emul_temp` and require both to return.
+  Locate both by `cat type` (`tzgt`, `tzgt-gpu`); the numbers are dynamic.
+
 # Why this exists (one paragraph)
 
 The Q3 DSDT binds the GPU to thermal zone name `"tzgt"`; Linux registers every

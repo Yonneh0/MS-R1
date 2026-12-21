@@ -1,0 +1,368 @@
+clpeak — full output, MS-R1 (CIX P1 / Sky1), 2026-12-21 ~19:30 UTC
+RUN BY THE OPERATOR in an interactive shell on the board (`yonneh@R1:~$ clpeak`), pasted verbatim.
+Recorded because it is the first full three-backend capture on this unit and because it disagrees
+with two documented live facts (see the notes at the end).
+
+Board state at capture (measured immediately after, same boot):
+  mali_kbase loaded (first load since boot), tzgt_shim loaded (zone 'tzgt', mode=enabled,
+  cooling device 'tzgt-gpu' bound; actuation NOT yet effective - see notes), firmware 2026Q3,
+  GPU devfreq governor=simple_ondemand max_freq=1000000000.
+  Memory: dmidecode -t 17 -> 4 x 16 GB LPDDR5, Rank 2, Speed 6400 MT/s,
+          "Configured Memory Speed: 6400 MT/s" on all four rows.
+          /sys/kernel/debug/clk/clk_summary -> ddrc0..3_dficlk = 799999999 (800 MHz),
+          ddrc0_aclk = 1066666666 (1066 MHz), ci700_pll = 1500000000 (1.5 GHz).
+  No libLiteRt / onnxruntime / WebGPU library present in /usr/lib/aarch64-linux-gnu.
+
+===============================================================================
+$ clpeak
+Backend: Vulkan
+  Device 0: Mali-G720-Immortalis
+    Driver version   : 53.0.0
+    API version      : 1.3.296
+    VRAM             : 63798 MB
+    Compute units    : 10
+
+    Single-precision compute
+      float    : 2.46 TFLOPS
+      float2   : 2.50 TFLOPS
+      float4   : 2.51 TFLOPS
+
+    Half-precision compute fp16xfp16+fp16
+      half     : 2.46 TFLOPS
+      half2    : 4.88 TFLOPS
+      half4    : 4.93 TFLOPS
+
+    Mixed-precision compute fp16xfp16+fp32
+      mp       : 2.46 TFLOPS
+      mp2      : 2.48 TFLOPS
+      mp4      : 2.49 TFLOPS
+
+    Integer compute int32
+      int      : 320 GOPS
+      int2     : 320 GOPS
+      int4     : 321 GOPS
+
+    Global memory bandwidth
+      float    : 43.6 GB/s
+      float2   : 46.3 GB/s
+      float4   : 48.9 GB/s
+
+    Local memory bandwidth
+      float    : 147 GB/s
+      float2   : 254 GB/s
+      float4   : 315 GB/s
+
+    Image memory bandwidth
+      float4   : 58.1 GB/s
+
+    Transfer bandwidth
+      h2d      : 20.4 GB/s
+      d2h      : 21.2 GB/s
+
+    Kernel launch latency
+      dispatch : 44.9 us
+      roundtrip : 125 us
+
+Backend: OpenCL
+  Platform 0: ARM Platform
+    Device 0: Mali-G720-Immortalis r0p0
+      Driver version   : 3.0
+      Compute units    : 10
+      Clock frequency  : 1000 MHz
+
+      Single-precision compute
+        float    : 1.99 TFLOPS
+        float2   : 2.49 TFLOPS
+        float4   : 2.50 TFLOPS
+        float8   : 2.50 TFLOPS
+        float16  : 2.45 TFLOPS
+
+      Half-precision compute
+        half     : 2.45 TFLOPS
+        half2    : 4.87 TFLOPS
+        half4    : 4.92 TFLOPS
+        half8    : 4.92 TFLOPS
+        half16   : 4.78 TFLOPS
+
+      Mixed-precision compute fp16xfp16+fp32
+        mp       : 2.38 TFLOPS
+        mp2      : 2.44 TFLOPS
+        mp4      : 2.43 TFLOPS
+        mp8      : 2.42 TFLOPS
+        mp16     : 2.43 TFLOPS
+
+      Integer compute
+        int      : 319 GOPS
+        int2     : 319 GOPS
+        int4     : 319 GOPS
+        int8     : 319 GOPS
+        int16    : 319 GOPS
+
+      Integer compute Fast 24bit
+        int      : 319 GOPS
+        int2     : 319 GOPS
+        int4     : 319 GOPS
+        int8     : 319 GOPS
+        int16    : 319 GOPS
+
+      Integer char (8bit) compute
+        char     : 442 GOPS
+        char2    : 605 GOPS
+        char4    : 900 GOPS
+        char8    : 919 GOPS
+        char16   : 917 GOPS
+
+      Integer short (16bit) compute
+        short    : 319 GOPS
+        short2   : 637 GOPS
+        short4   : 638 GOPS
+        short8   : 638 GOPS
+        short16  : 638 GOPS
+
+      INT8 dot-product compute
+        int8_dp  : 8.04 TOPS
+        int8_dp2 : 7.33 TOPS
+        int8_dp4 : 6.97 TOPS
+        int8_dp8 : 5.64 TOPS
+        int8_dp16 : 5.67 TOPS
+
+      Global memory bandwidth
+        float    : 42.3 GB/s
+        float2   : 46.1 GB/s
+        float4   : 48.7 GB/s
+        float8   : 33.1 GB/s
+        float16  : 14.4 GB/s
+
+      Image memory bandwidth
+        float4   : 52.8 GB/s
+
+      Transfer bandwidth
+        h2d_pinned : 8.29 GB/s
+        d2h_pinned : 11.2 GB/s
+
+      Kernel launch latency
+        dispatch : 17.8 us
+        roundtrip : 72.7 us
+
+WebGPU: WebGPU library not found
+
+Backend: CPU
+  Device 0: CIX P1 CP8180
+    Vendor           : Arm
+    ISA              : SVE2 (VL=128b)
+    Cores            : 12 threads / 12 cores
+    ST core          : Cortex-A720, cpu0
+    Clock            : 2600 MHz
+    L1d              : 640 KB (64 KB x 8 + 32 KB x 4)
+    L2               : 4 MB (512 KB x 8)
+    L3               : 12 MB
+    RAM              : 62.3 GB
+
+    Single-precision compute [NEON]
+      float ST : 27.6 GFLOPS
+      float MT : 237 GFLOPS
+
+    Single-precision compute [SVE2]
+      float ST : 41.4 GFLOPS
+      float MT : 345 GFLOPS
+
+    Half-precision compute [NEON FP16]
+      half ST  : 73.9 GFLOPS
+      half MT  : 641 GFLOPS
+
+    Double-precision compute [NEON]
+      double ST : 13.9 GFLOPS
+      double MT : 119 GFLOPS
+
+    Double-precision compute [SVE2]
+      double ST : 20.8 GFLOPS
+      double MT : 172 GFLOPS
+
+    Mixed-precision compute fp16xfp16+fp32 [NEON FP16FML]
+      mp ST    : 30.2 GFLOPS
+      mp MT    : 246 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [NEON BF16]
+      bf16 ST  : 83.1 GFLOPS
+      bf16 MT  : 648 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [SVE BF16]
+      bf16 ST  : 82.7 GFLOPS
+      bf16 MT  : 648 GFLOPS
+
+    Divide and square-root throughput [NEON]
+      fdiv fp32 ST : 2.58 GFLOPS
+      fdiv fp32 MT : 20.8 GFLOPS
+      fdiv fp64 ST : 2.51 GFLOPS
+      fdiv fp64 MT : 19.8 GFLOPS
+      fsqrt fp32 ST : 2.58 GFLOPS
+      fsqrt fp32 MT : 21.2 GFLOPS
+      fsqrt fp64 ST : 2.57 GFLOPS
+      fsqrt fp64 MT : 19.6 GFLOPS
+
+    Divide and square-root throughput [SVE2]
+      fdiv fp32 ST : 1.30 GFLOPS
+      fdiv fp32 MT : 10.9 GFLOPS
+      fdiv fp64 ST : 1.30 GFLOPS
+      fdiv fp64 MT : 10.2 GFLOPS
+      fsqrt fp32 ST : 1.30 GFLOPS
+      fsqrt fp32 MT : 10.6 GFLOPS
+      fsqrt fp64 ST : 1.29 GFLOPS
+      fsqrt fp64 MT : 9.79 GFLOPS
+
+    Integer compute [NEON]
+      int ST   : 17.7 GOPS
+      int MT   : 140 GOPS
+
+    Integer compute [SVE2]
+      int ST   : 20.8 GOPS
+      int MT   : 191 GOPS
+
+    Integer dot-product compute [NEON DotProd]
+      int8_dp ST : 166 GOPS
+      int8_dp MT : 1.38 TOPS
+
+    Integer dot-product compute [SVE2]
+      int8_dp ST : 1.32 TOPS
+      int8_dp MT : 10.7 TOPS
+
+    Integer divide compute u64
+      u64 ST   : 144 MOPS
+      u64 MT   : 1.48 GOPS
+
+    CPU matrix engine [BFMMLA]
+      bf16 ST  : 166 GFLOPS
+      bf16 MT  : 1.32 TFLOPS
+
+    CPU matrix engine [SVE BFMMLA]
+      bf16 ST  : 166 GFLOPS
+      bf16 MT  : 1.32 TFLOPS
+
+    CPU matrix engine [SMMLA]
+      int8 ST  : 333 GOPS
+      int8 MT  : 2.68 TOPS
+
+    CPU matrix engine [SVE SMMLA]
+      int8 ST  : 2.66 TOPS
+      int8 MT  : 21.4 TOPS
+
+    AES-128 encrypt [NEON AES]
+      aes ST   : 7.56 GB/s
+      aes MT   : 65.5 GB/s
+
+    SHA-256 hash [NEON SHA2]
+      sha256 ST : 2.81 GB/s
+      sha256 MT : 24.4 GB/s
+
+    SHA-512 hash [NEON SHA512]
+      sha512 ST : 802 MB/s
+      sha512 MT : 6.38 GB/s
+
+    CRC32-C checksum [ARMv8 CRC32]
+      crc32c ST : 20.7 GB/s
+      crc32c MT : 211 GB/s
+
+    String scan [NEON]
+      byte_scan ST : 33.0 GB/s
+      byte_scan MT : 273 GB/s
+
+    String scan [SVE2]
+      byte_scan ST : 28.4 GB/s
+      byte_scan MT : 209 GB/s
+
+    UTF-8 validate [NEON]
+      utf8 ST  : 4.86 GB/s
+      utf8 MT  : 40.5 GB/s
+
+    DRAM bandwidth
+      read     : 43.5 GB/s
+      copy     : 42.9 GB/s
+      triad    : 40.4 GB/s
+
+    Cache bandwidth (read)
+      L1 ST    : 81.9 GB/s
+      L1 MT    : 687 GB/s
+      L2 ST    : 53.8 GB/s
+      L2 MT    : 397 GB/s
+      L3 ST    : 39.4 GB/s
+      L3 MT    : 241 GB/s
+
+    L1 bandwidth (write / copy)
+      write ST : 82.9 GB/s
+      write MT : 699 GB/s
+      copy ST  : 121 GB/s
+      copy MT  : 918 GB/s
+
+    Memory latency (pointer-chase)
+      L1       : 1.54 ns
+      L2       : 3.50 ns
+      L3       : 5.47 ns
+      DRAM     : 228 ns
+      DRAM linear : 3.11 ns
+      DRAM x8     : 25.0 ns
+      DRAM x32    : 7.96 ns
+      TLB miss    : 4.42 ns
+
+    Atomic fetch-add latency
+      uncontended ST : 3.13 ns
+      contended MT   : 6.05 ns
+
+    Branch mispredict penalty
+      predicted : 0.62 ns
+      random    : 3.41 ns
+      penalty   : 5.58 ns
+
+    Store-to-load forwarding
+      st->ld ST : 2.31 ns
+
+LiteRT: LiteRT library (libLiteRt) not found
+ONNX: onnxruntime library not found
+
+===============================================================================
+READING (mine, 2026-12-21; each claim checked against the board or this repo)
+
+1. The "library not found" lines are expected, not failures. This `clpeak`
+   (/usr/local/bin/clpeak, patched fork - see docs/platform/opencl-mali-on-the-r1.md)
+   probes three optional backends. None of libLiteRt, onnxruntime or a WebGPU library is
+   installed on the board (checked /usr/lib/aarch64-linux-gnu: none present). No action implied.
+
+2. Bandwidth numbers agree with the already-documented fabric wall, and the mechanism is
+   visible in this same capture: ci700_pll is at 1.50 GHz, and this repo's own conclusion
+   (docs/platform/community-intel-2026-12-19.md, firmware/MEM-6400.md) is that ~44 GB/s is
+   the fabric ceiling at that clock, independent of DRAM rate. CPU DRAM read 43.5 / copy 42.9 /
+   triad 40.4 and GPU global 42.3-48.9 all land in that one band, which is what a shared
+   fabric predicts. The low bandwidth is therefore not a GPU defect and not a driver defect.
+
+3. DRAM is running 6400, not 5500. dmidecode -t 17 says "Configured Memory Speed: 6400 MT/s"
+   on all four rows, and the controller agrees: ddrc0..3_dficlk = 800 MHz (800 x 8 = 6400),
+   ddrc0_aclk = 1066 MHz. Those are exactly the values firmware/MEM-6400.md recorded for the
+   6400 profile (687.5 -> 800, aclk -> 1067). The docs said the live config was 5500 after the
+   `-f` restore; that is now false and has been corrected. WHO/WHAT re-applied the 6400 profile
+   is NOT recorded - no artifact on the board and no commit. Stated as an unknown, not guessed.
+
+4. The compute numbers are the ones to question, and they look HIGH rather than low.
+   10 compute units at 1.0 GHz reporting 2.46 TFLOPS FP32 implies ~246 GFLOPS per unit,
+   i.e. ~123 FP32 FMAs per clock per unit. A Mali G7xx-class shader core is far narrower than
+   that, which would put the whole GPU nearer ~0.3 TFLOPS FP32 - a factor of ~8 off.
+   Supporting evidence for doubt: the same device reports int32 at 320 GOPS, so clpeak is
+   claiming 7.7 FP32 FLOP per int32 op on hardware where those paths are comparable width.
+   The tool's CPU section does match first-principles (SVE2 MT 345 GFLOPS vs ~333 computed for
+   8 x Cortex-A720 at 16 FLOP/cycle x 2.6 GHz), so the method is not obviously broken, which is
+   exactly why the GPU figure needs an independent check (fixed-FLOP kernel, wall clock) before
+   anyone quotes 2.46 TFLOPS in a capability argument. Flagged, not asserted either way.
+
+5. Run-to-run variance against this morning's capture (evidence/mali/clpeak-mali-bw-20261221.txt,
+   GPU float4 52.2 GB/s): this run reads 48.7 (OpenCL) / 48.9 (Vulkan) float4, ~7 % lower.
+   Per docs/platform/mali-kbase.md, values taken under the Q3 stack are Q3-state measurements,
+   not platform constants.
+
+6. Kernel launch latency is the operationally interesting number here: Vulkan dispatch 44.9 us
+   (roundtrip 125 us) vs OpenCL dispatch 17.8 us (roundtrip 72.7 us). The Vulkan path is ~2.5x
+   the OpenCL path on the same silicon. Any Vulkan-based offload experiment on this board starts
+   from that penalty; Mali SF/CSF firmware dispatch is the suspect, not verified.
+
+7. Thermal: at capture the tzgt zone was registered, polled and had a cooling device bound, but
+   actuation was NOT in effect (the module could not build a frequency ladder: dev_pm_opp_get_opp_count()
+   on CIXH5000:00 returns -ENODEV, shown as count=-19, even with mali_kbase loaded, because the GPU's
+   OPP table is the genpd-attached one). So nothing throttled during this run; the numbers are
+   unthrottled. That also means this capture does not exercise the thermal path either way.

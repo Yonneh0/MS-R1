@@ -410,7 +410,7 @@ CDCB and survives any OS install; only a *firmware* reflash wipes it (re-apply `
 
 ## 9. Source list (everything cited above)
 
-Local: `MS-R1/firmware/FLASH-HISTORY.md` · `ENABLE-OPTIONS.md` · `boot-survival-kit.md` ·
+Local: `firmware/FLASH-HISTORY.md` · `ENABLE-OPTIONS.md` · `boot-survival-kit.md` ·
 `PCIe-TOPOLOGY.md` · `V100-Q3-PLAYBOOK.md` · `DRIVER-PLAN.md` · `MS-R1/docs/platform/recovery-runbook.md` ·
 `MS-R1/docs/platform/known-issues.md` · `MS-R1/README.md` · `MS-R1/pcie-bifurcation.md` ·
 `MS-R1/intel/2026-12-19-community-intel.md` · `MS-R1/docs/platform/video-stack.md` ·

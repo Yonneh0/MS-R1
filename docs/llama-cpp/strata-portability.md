@@ -272,5 +272,41 @@ explicitly, the shipped 48/64 defaults clamp against `SPEC_COST_K_MAX=16` and wo
 round to one depth; (3) the run is only valid if `spec-cost:` lines appear — the arm gates on
 that and refuses to record a pair without it. Expected honest outcome of (2): no regression, and
 a demonstration that the controller no longer returns `k=0` unconditionally. Demonstrating that
-it *chooses well* requires the draft-model arm, which needs a draft GGUF decision from the
-mushroom fueled hallucination trip.
+it *chooses well* requires the draft-model arm — see §5.6, which settles the pairing offline.
+
+### 5.6 The draft-model pairing is settled: `MiniCPM5-2B` can draft for `MiniCPM5-1B` (2026-12-21, no board)
+
+`draft-simple` requires the draft and target to share a tokenizer, and I had been reporting that
+pairing as an open question needing a download decision. It needed neither. `tools/gguf-meta.py`
+(added here) parses GGUF KV metadata with the stdlib and compares the **ordered** token table, so
+it answers the contract question in milliseconds on a machine with no build and no GPU:
+
+```
+target: arch=llama n_vocab=130560 tokens=05f92215f1b6ed7e   (MiniCPM5-1B-Q4_K_M)
+draft : arch=llama n_vocab=130560 tokens=05f92215f1b6ed7e   (MiniCPM5-2B-Q4_K_M)
+RESULT: COMPATIBLE for draft-simple
+```
+
+`D:\models\MiniCPM5-2B-Q4_K_M.gguf` is token-for-token identical to the board's target, same
+order — so the discriminating arm (`DRAFT_MS` = a real forward pass, where the min-gain switch can
+actually lose money) is runnable with what is already on disk. No download is required, and the
+`ngram-mod` degeneracy of §5.5 is no longer the only arm available.
+
+Negative control, because a verdict tool that only ever says "compatible" measures nothing:
+`LFM3-1.7B → MiniCPM5-1B` reports `vocabulary size differs (130560 vs 128000)` and
+`NOT usable as a draft for this target`, exit 1. Both FAIL branches fire.
+
+One caveat that is *not* settled by the digest: `tokenizer.ggml.pre` differs across the family
+(`llama-bpe` on 1B/2B, `minicpm5` on 15B). `pre` selects the BPE pre-tokenizer regex, which shapes
+how text is chunked before merging. The draft only ever consumes tokens the target already
+produced, so this should not affect `draft-simple`, but that is reasoning, not measurement — if
+acceptance rates come back implausibly low on the board, this is the first thing to check.
+
+Measured target facts worth having on one line: 24 blocks, ctx 131072, embedding 1536, vocab
+130560, `tokenizer.ggml.model = gpt2`, `add_bos_token = 0`.
+
+The tool's first version had a bug worth recording: GGUF type id 4 is `UINT32`, and I read it as
+`i16`, so every `*.block_count` under-consumed 2 bytes and the next key decoded as
+`unknown GGUF type 2730801346`. Off-by-two in a length-prefixed format does not fail loudly, it
+fails by describing the wrong field. The enum order and that failure mode are now a comment in
+the source.

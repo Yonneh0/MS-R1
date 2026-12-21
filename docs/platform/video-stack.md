@@ -325,7 +325,7 @@ readout after a physical change is what distinguishes them — guessing is not.
 - Not established, and not claimed: whether video works on the factory image. The factory `_DSD` requests something these counters do not name; resolving it needs `iASL -d` on the extracted DSDT.
 - Any connector/HPD test must record which firmware image the board is running, or the result is unattributable.
 
-## Live state under Q3 (captured by command, current boot)
+## Live state under Q3 (as-of the 2026-12-20/21 boots — re-read with the commands, not this text)
 
 - Firmware: `bios_version=1.0`, `bios_date=11/17/2026` — DMI reports `1.0` on Q3, so `bios_version` does not identify the image; only the date/string tail does.
 - Connectors: `card0-DP-1`, `card1-DP-2`, `card3-DP-3`, `card4-DP-4`, `card2-eDP-1` — all `status=disconnected`, `enable=disabled`, including after writing `detect` to each connector `status` file. No framebuffer, no `/dev/dri` render nodes reported for the DP cards.
@@ -333,8 +333,8 @@ readout after a physical change is what distinguishes them — guessing is not.
 - USB-C: `rts5453h` PD controller on `i2c-CIXH200D:00` and `:01`. At probe both ports log **`USB role switch handle is error.` / `No switch control for port`**. `cix-usbdp-phy` (`CIXH2033:0x`) probes and its `usbdp_typec_mux_set mode:` runs, and `typec orientation switch: 1` occurs, but the PD controller holds no switch handle.
 - Type-C classification of the attached monitor: `port1.data_role=[host]`, `power_role=[source]`, `port1-partner.accessory_mode=none`, `port1-partner.supports_usb_power_delivery=no`. Only `alt mode(Alt Mode:USB)` is registered; **no DP SVID altmode device exists anywhere in sysfs**.
 - IRQ: `rts5453h i2c-CIXH200D:00: irq 133 already registerd`.
-- Thermal: 5 × `acpitz` zones plus a 6th zone of type `tzgt` at `devices/virtual/thermal/thermal_zone5` — a module-registered zone, not an ACPI one. `tzgt_shim` is loaded.
-- `mali_kbase` is loaded although `/etc/modprobe.d/` contains `blacklist mali_kbase` **and** `install mali_kbase /bin/false`; `modinfo -n mali_kbase` fails ("Module mali_kbase not found"), i.e. it was loaded by path from outside the module tree. `msr1-mali-enable.service` is `enabled` but `inactive` at the time of capture.
+- Thermal: at capture, 5 × `acpitz` zones plus a 6th of type `tzgt` at `thermal_zone5` — module-registered, not ACPI. Re-read: `grep -l tzgt /sys/class/thermal/thermal_zone*/type` · `lsmod | grep tzgt_shim`.
+- At capture `mali_kbase` was loaded although `/etc/modprobe.d/` holds `blacklist mali_kbase` **and** `install mali_kbase /bin/false`, and `modinfo -n mali_kbase` fails ("Module mali_kbase not found") — i.e. loaded by path, outside the module tree. Re-read: `lsmod | grep mali_kbase` · `modinfo -n mali_kbase` · `systemctl is-active msr1-mali-enable.service` · `cat /var/lib/msr1/mali-state`.
 
 ### Reading
 

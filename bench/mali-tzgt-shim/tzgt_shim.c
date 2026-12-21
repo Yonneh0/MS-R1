@@ -22,6 +22,9 @@
  *   from this _PSL, so the 85 C passive and 98 C critical trips could trigger
  *   nothing. The four other AML zones use Method (_PSL) { Return (CPB0) } and
  *   do bind six Processor cooling devices each; only the GPU one fails.
+ *   v2.5 (2026-12-21 21:13 UTC): with this module loaded and no userspace poller running,
+ *       mali_kbase's async probe wedged in __thermal_cooling_device_register; the actuation work
+ *       is now deferred off the cooling-device op (see defer_actuation below).
  *   v1 registered the zone with polling_delay = 0 (sysfs mode reads
  *   "disabled") and bound no cooling device, so it fixed GAP 1 and left
  *   GAP 2 entirely untouched.
@@ -443,22 +446,44 @@ static int tzgt_cdev_get_cur_state(struct thermal_cooling_device *cdev,
 	return 0;
 }
 
-static int tzgt_cdev_set_cur_state(struct thermal_cooling_device *cdev,
-				   unsigned long state)
+/* Applying a cap means touching the GPU device OPP table and PM QoS list. The thermal core
+ * calls this op under its own locks (tz->lock, then cdev->lock) - and while ANOTHER cooling
+ * device registers, __thermal_cooling_device_register runs the governor inline, in the
+ * registering task, under thermal_list_lock. Doing the OPP + dev_pm_qos work there can block
+ * that task on locks of the very device it is mid-devfreq-registration on. Measured 2026-12-21
+ * 21:13 UTC: tzgt_shim loaded, msr1-gpu-thermal-monitor verified inactive, insmod mali_kbase.ko
+ * -> kworker/u24:0 D at __thermal_cooling_device_register.part.0+0x2a4, insmod D at
+ * async_synchronize_full, no /dev/mali0, no error line, hung-task detector silent, reboot the
+ * only recovery (evidence/mali/kbase-probe-deadlock-20261221.txt). Mainline 6.6 has no
+ * thermal-core lock inversion, which is what pointed the finger at this op rather than at the
+ * zone or at polling. defer_actuation=Y (default) reduces the op to a flag write and does the
+ * work on our own workqueue; =N restores the inline shape and reproduces the hang. */
+	static bool defer_actuation = true;
+module_param(defer_actuation, bool, 0444);
+MODULE_PARM_DESC(defer_actuation, "Apply the GPU cap from a workqueue instead of inline in the cooling-device op (default Y; N reproduces the 2026-12-21 mali_kbase probe deadlock)");
+
+/* no_cdev=1 registers the zone but no cooling device at all. Bench knob: it separates "my
+ * cooling device in the bind/update loop" from "my zone exists" as causes of the same hang. */
+	static bool no_cdev;
+module_param(no_cdev, bool, 0444);
+MODULE_PARM_DESC(no_cdev, "Zone only, no cooling device - isolation experiment for the 2026-12-21 probe deadlock");
+
+static unsigned long pending_state;
+static bool pending_valid;
+
+/* Must be called with act_lock held. */
+static int tzgt_apply_locked(unsigned long state)
 {
 	s32 cap_khz;
 	int ret;
-
-	mutex_lock(&act_lock);
 
 	ret = tzgt_ensure_actuation();
 	if (ret) {
 		if (!act_warned) {
 			pr_err("cannot throttle (%d): GPU device or ladder unavailable - trips are not covered\n",
-			       ret);
+				   ret);
 			act_warned = true;
 		}
-		mutex_unlock(&act_lock);
 		return ret;
 	}
 
@@ -466,27 +491,61 @@ static int tzgt_cdev_set_cur_state(struct thermal_cooling_device *cdev,
 		state = ladder_count - 1;
 
 	/* PM QoS frequency requests are kHz.
-	 * ladder_hz[] is ASCENDING (72 MHz .. 1 GHz), but the thermal cooling-device
-	 * contract is cur_state 0 = no cooling and max_state = deepest cooling. Index it
-	 * inverted: state 0 -> the top of the ladder (no effective limit), max_state -> the
-	 * floor. Measured wrong on 2026-12-21: state 0 pinned the GPU to 72 MHz and state 4
-	 * raised the ceiling to 800 MHz, so the governor would have accelerated the GPU as
-	 * it tried to cool it. See evidence/mali/tzgt-actuation-20261221.txt.
+	 * ladder_hz[] is ASCENDING (72 MHz .. 1 GHz), but the thermal cooling-device contract is
+	 * cur_state 0 = no cooling and max_state = deepest cooling, so the index is inverted.
+	 * Measured wrong on 2026-12-21: state 0 pinned the GPU to 72 MHz and state 4 raised the
+	 * ceiling to 800 MHz, so the governor would have accelerated the GPU as it tried to cool
+	 * it. See evidence/mali/tzgt-actuation-20261221.txt.
 	 */
 	cap_khz = (s32)(ladder_hz[ladder_count - 1 - state] / 1000);
 
 	ret = dev_pm_qos_update_request(&gpu_maxreq, cap_khz);
 	if (ret < 0) {
 		pr_err("PM QoS update to %d kHz failed (%d)\n", cap_khz, ret);
-		mutex_unlock(&act_lock);
 		return -EIO;
 	}
 
+	/* The log names the frequency actually applied, so it uses the same inverted index as the
+	 * cap; the pre-fix line printed ladder_hz[state] and so reported the opposite end. */
 	if (state != cdev_state)
 		pr_info("state %lu -> %lu (GPU capped at %lu Hz)\n",
-			cdev_state, state, ladder_hz[state]);
+			cdev_state, state, ladder_hz[ladder_count - 1 - state]);
 
 	cdev_state = state;
+	return 0;
+}
+
+static void tzgt_act_work_fn(struct work_struct *w)
+{
+	unsigned long state;
+
+	mutex_lock(&act_lock);
+	if (!pending_valid) {
+		mutex_unlock(&act_lock);
+		return;
+	}
+	state = pending_state;
+	pending_valid = false;
+	tzgt_apply_locked(state);
+	mutex_unlock(&act_lock);
+}
+static DECLARE_WORK(tzgt_act_work, tzgt_act_work_fn);
+
+static int tzgt_cdev_set_cur_state(struct thermal_cooling_device *cdev,
+					   unsigned long state)
+{
+	if (defer_actuation) {
+		/* Returns 0 before the cap is applied; the work item runs it shortly after and logs any
+		 * failure. Reporting an error here instead would make the governor treat the trip as
+		 * unhandled and re-try it on every update. */
+		pending_state = state;
+		pending_valid = true;
+		queue_work(system_unbound_wq, &tzgt_act_work);
+		return 0;
+	}
+
+	mutex_lock(&act_lock);
+	tzgt_apply_locked(state);
 	mutex_unlock(&act_lock);
 	return 0;
 }
@@ -621,6 +680,11 @@ static int __init tzgt_shim_init(void)
 		return ret;
 	}
 
+	if (no_cdev) {
+		pr_info("no_cdev=1: zone only, no cooling device registered (isolation boot)\n");
+		goto armed;
+	}
+
 	tzgt_cdev = thermal_cooling_device_register("tzgt-gpu", NULL,
 						    &tzgt_cooling_ops);
 	if (IS_ERR(tzgt_cdev)) {
@@ -641,6 +705,7 @@ static int __init tzgt_shim_init(void)
 		return ret;
 	}
 
+armed:
 	cdev_state = 0;
 
 	/* This tree leaves a by-name registered zone in "disabled" mode:
@@ -663,6 +728,7 @@ static int __init tzgt_shim_init(void)
 static void __exit tzgt_shim_exit(void)
 {
 	cancel_delayed_work_sync(&tzgt_arm_work);
+	cancel_work_sync(&tzgt_act_work);
 	tzgt_shim_teardown();
 	pr_info("zone and actuation removed\n");
 }
@@ -673,4 +739,4 @@ module_exit(tzgt_shim_exit);
 MODULE_LICENSE("GPL"); /* required: every symbol used is EXPORT_SYMBOL_GPL */
 MODULE_AUTHOR("MS-R1 campaign");
 MODULE_DESCRIPTION("ACPI-backed thermal zone named 'tzgt' with PM-QoS GPU throttling, so mali_kbase's by-name lookup resolves and the AML trips do something");
-MODULE_VERSION("2.4");
+MODULE_VERSION("2.5");

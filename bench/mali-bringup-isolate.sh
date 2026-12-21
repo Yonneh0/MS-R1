@@ -12,6 +12,37 @@ SHIM=/root/msr1/mali-tzgt-shim/tzgt_shim.ko
 KBASE=/root/mali-mod/mali_kbase.ko
 log() { echo "[$(date -u +%T)] $*"; }
 
+zone_report() {
+  local t d
+  t=$(grep -l tzgt /sys/class/thermal/thermal_zone*/type 2>/dev/null | head -1)
+  [ -n "$t" ] || { log "zone=NONE"; return; }
+  d=$(dirname "$t")
+  log "zone=$d temp=$(cat $d/temp 2>/dev/null) crit=$(cat $d/trip_point_0_temp 2>/dev/null) pass=$(cat $d/trip_point_1_temp 2>/dev/null) mode=$(cat $d/mode 2>/dev/null)"
+  log "cooling=$(grep -l tzgt /sys/class/thermal/cooling_device*/type 2>/dev/null | tr '\n' ' ')"
+}
+
+# boot: one experiment boot. $2 = extra insmod args for the shim, e.g.
+#   sh bringup-isolate.sh boot ''                       # v2.5 default (defer on)
+#   sh bringup-isolate.sh boot 'defer_actuation=N'      # reproduce the inline shape
+#   sh bringup-isolate.sh boot 'no_cdev=1'              # zone only, no cooling device
+if [ "$VAR" = boot ]; then
+  shift; shift || true
+  log "shim args: [$*]"
+  insmod "$SHIM" $* || { log "shim insmod failed rc=$?"; exit 1; }
+  log "shim srcversion=$(cat /sys/module/tzgt_shim/srcversion) defer=$(cat /sys/module/tzgt_shim/parameters/defer_actuation 2>/dev/null) no_cdev=$(cat /sys/module/tzgt_shim/parameters/no_cdev 2>/dev/null)"
+  zone_report
+  log "monitor=$(systemctl is-active msr1-gpu-thermal-monitor.service) (want inactive)"
+  log "before kbase: /dev/mali0=$(ls /dev/mali0 2>/dev/null || echo absent) - if this is the last line for >30s the probe is hung"
+  insmod "$KBASE"; log "insmod kbase exit=$?"
+  log "after: /dev/mali0=$(ls /dev/mali0 2>/dev/null || echo absent) mali_kbase_in_lsmod=$(lsmod | grep -c '^mali_kbase')"
+  dmesg | grep -a 'mali\|tzgt_shim' | tail -6 | log
+  for p in $(pgrep -x insmod) $(pgrep -f 'kworker'); do
+    s=$(cat /proc/$p/stack 2>/dev/null | grep -c 'cooling_device_register')
+    [ "$s" != "0" ] && log "HUNG: pid $p $(cat /proc/$p/comm) state=$(awk '/^State/{print $2}' /proc/$p/status)"
+  done
+  exit 0
+fi
+
 # step0 (idempotent, do first, then reboot once): stop the units from racing us.
 if [ "$VAR" = step0 ]; then
   systemctl disable msr1-mali-enable.service msr1-gpu-thermal-monitor.service 2>&1 | log
@@ -24,9 +55,7 @@ fi
 if [ "$VAR" = step1 ]; then
   lsmod | grep -q '^tzgt_shim' || { log "insmod shim md5=$(md5sum $SHIM | cut -c1-8)"; insmod "$SHIM"; }
   log "shim srcversion=$(cat /sys/module/tzgt_shim/srcversion 2>/dev/null || echo MISSING)"
-  Z=$(grep -l tzgt /sys/class/thermal/thermal_zone*/type 2>/dev/null | head -1)
-  log "zone=${Z:-NONE} temp=$(cat $Z/temp 2>/dev/null) crit=$(cat $Z/trip_point_0_temp 2>/dev/null) pass=$(cat $Z/trip_point_1_temp 2>/dev/null)"
-  log "cooling=$(grep -l tzgt /sys/class/thermal/cooling_device*/type 2>/dev/null | tr '\n' ' ')"
+  zone_report
   log "monitor state=$(systemctl is-active msr1-gpu-thermal-monitor.service)"
   exit 0
 fi

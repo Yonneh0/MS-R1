@@ -165,9 +165,8 @@ Two unit facts to keep in mind when reading measurements, not bugs:
   isolated.** With the shim (`2C5838B6`) loaded, `insmod mali_kbase.ko` never returned — the async
   probe sat in state D at `kbase_devfreq_init → of_devfreq_cooling_register_power →
   __thermal_cooling_device_register`, no `/dev/mali0`, and the only recovery is reboot (a D-state
-  `insmod` is unkillable). Cause not established: this build, the shim-load-order/monitor-polling
-  interaction, or pre-existing vendor behaviour in that OF-path registration on an ACPI board are
-  all still live. Stack traces + isolation plan:
+  `insmod` is unkillable). Front runner is this module: its `set_cur_state` did OPP lookups and `dev_pm_qos_add_request()` on `CIXH5000:00` inline, and the thermal core calls that op under `cdev->lock` - including from inside another cooling device's registration, in the registering task, under `thermal_list_lock`. Both other candidates are dead: the hang reproduced with `msr1-gpu-thermal-monitor` verified `inactive`, and in 6.6 `thermal_of_cooling_device_register()` is a passthrough that never waits on an OF node. v2.5 defers that work to a workqueue (`defer_actuation=N` reproduces the inline shape; `no_cdev=1` registers the zone only).
+- Stack traces + isolation plan:
   `evidence/mali/kbase-probe-deadlock-20261221.txt`.
 - Bring-up discipline for those experiments: `systemctl disable` both `msr1-*` units (`mask` fails —
   they are real files, not symlinks), reboot, `insmod` shim, verify the `tzgt` zone, `insmod` kbase

@@ -1,7 +1,9 @@
 # mali_kbase probe deadlock with the tzgt shim loaded — 2026-12-21 21:00–21:05 UTC, boot 0, live board
 
-Status: **GPU unusable this boot.** Cause NOT established. What is established is the hang site and
-that an uninterruptible `insmod` leaves reboot as the only recovery.
+Status: reproduced twice (21:00 and 21:13 UTC, second with no userspace poller running). The hang site is
+fixed; a userspace poller and the OF thermal path are excluded; the front runner is this module doing
+OPP + PM QoS work inline in its cooling-device op while the thermal core holds its locks - see
+"Hypothesis status". An uninterruptible `insmod` makes reboot the only recovery.
 
 ## How it got here (facts, in order)
 1. Boot at 20:59 UTC. `msr1-mali-enable.service` failed with `status=203/EXEC`:
@@ -46,23 +48,52 @@ And my `insmod` (pid 1456, state **D**), from `echo w > /proc/sysrq-trigger`:
     insmod /root/mali-mod/mali_kbase.ko                  # never returns
     cat /proc/$(pgrep -f 'kworker.*events_unbound' | head -1)/stack
 
-## What is NOT yet separated (the three live hypotheses)
-1. **This shim build** (`2C5838B6`, ladder fix, trips 98050/85050) vs the module that ran fine on
-   the previous boot (`564943AB`, trips 98000/85000). The ladder edit is an index expression and
-   cannot itself block, but the shipped build differs from the one with a known-good probe.
-2. **Load order / timing**: this boot kbase was insmod'd by hand at ~181 s while
-   `msr1-gpu-thermal-monitor.service` (started because the enable unit had failed) was already
-   polling the same `tzgt` zone every 5 s. Registering a devfreq cooling device binds it to every
-   thermal zone, so a poller on `tzgt` and the register path can meet on zone/cdev locks — an ABBA
-   candidate that the normal boot sequence may not exercise.
-3. **Pre-existing vendor-kernel behaviour** in `of_devfreq_cooling_register_power` on an ACPI-only
-   board (no OF thermal nodes), independent of the shim.
+## Second reproduction, with the monitor stopped (21:13:46 UTC, fresh boot)
+    systemctl is-active msr1-gpu-thermal-monitor.service      # inactive, before and during
+    insmod /root/msr1/mali-tzgt-shim/tzgt_shim.ko             # srcversion 2C5838B68CC37DF8680FA1D
+    grep -l tzgt /sys/class/thermal/thermal_zone*/type        # thermal_zone5
+    ls /sys/class/thermal/cooling_device*/type                # cooling_device12 = tzgt-gpu
+    insmod /root/mali-mod/mali_kbase.ko                       # never returns
+    cat /proc/$(pgrep -x insmod)/stack                        # async_synchronize_cookie_domain <- do_init_module
+    cat /proc/11/stack                                        # __thermal_cooling_device_register.part.0+0x2a4
+Full capture: /root/msr1/hang-stacks-step2.txt (on board).
 
-Isolation plan (controlled, manual, one variable per boot, no `rmmod` anywhere):
-disable both `msr1-*` units → reboot → `insmod` shim, verify zone → `insmod` kbase, verify
-`/dev/mali0` with the monitor **stopped**. If it completes, the monitor's polling is implicated;
-if it hangs identically, rebuild the module from `tzgt_shim.c.pre-ladder-fix.bak` (srcversion
-`5534A09…`) and repeat to isolate this build.
+## Hypothesis status
+1. **This shim build vs the previous one** - still open, but no longer the front runner: the block
+   is in kernel lock paths, and the shim edit since the known-good boot is an index expression.
+2. **`msr1-gpu-thermal-monitor.service` polling `tzgt` while a cooling device registers** - **dead**.
+   Reproduced with the unit verified `inactive`; no userspace poller was running.
+3. **The OF path waiting on an OF thermal node on an ACPI-only board** - **dead**. In 6.6
+   `thermal_of_cooling_device_register()` is a passthrough to `__thermal_cooling_device_register()`
+   that only stores `cdev->np`; no `of_find_*`, no deferred sensor match. The stack is already past
+   that, inside the thermal core.
+4. **My own cooling-device op running kernel work under the thermal core locks** - **front runner**.
+   `__thermal_cooling_device_register()` runs `thermal_zone_device_update()` inline, in the
+   registering task, under `thermal_list_lock`; the governor then calls
+   `cdev->ops->set_cur_state()` on *my* cooling device under `cdev->lock`. That op in this module
+   does `bus_find_device_by_name()`, `dev_pm_opp_get_opp_count()` + `dev_pm_opp_find_freq_ceil()`
+   and `dev_pm_qos_add_request()` on `CIXH5000:00` - the same device whose devfreq instance the
+   blocked task is mid-registration on. Mainline 6.6 shows no inversion among `thermal_list_lock`,
+   `tz->lock`, `cdev->lock` (checked: `gov_step_wise.c`, `thermal_helpers.c`, `thermal_core.c`), so
+   a same-task re-entry on the devfreq/OPP/PM-QoS side fits better than an ABBA does: it explains
+   D-state with no message and no hung-task report, and reboot as the only recovery.
+
+## Fix under test (shim v2.5, `bench/mali-tzgt-shim/tzgt_shim.c`)
+`defer_actuation=Y` (default) reduces `set_cur_state` to a flag write plus `queue_work()` on
+`system_unbound_wq`; the OPP lookup and PM QoS add/update run there, off the thermal-core lock
+paths. `defer_actuation=N` restores the inline shape and should reproduce the hang. `no_cdev=1`
+registers the zone only. Decision tree, one variable per boot, never `rmmod`:
+
+| boot | shim | expected if hypothesis 4 is right |
+|---|---|---|
+| A | v2.5 default | `/dev/mali0` appears |
+| B | v2.5 `defer_actuation=N` | hangs again |
+| C | v2.5 `no_cdev=1` | `/dev/mali0` appears |
+| D | v2.4 (pre-fix) | hangs (control for A) |
+
+If A hangs and C succeeds, the trigger is my cooling device in the bind/update loop, not the work
+inside it. If A and C both hang, the zone is implicated and the next variable is a shim that
+registers neither zone nor cdev (then it is not my module at all).
 
 ## Damage I caused in the process (mine, recorded here, not anyone else's)
 - `file_patch` on `/usr/local/sbin/msr1-mali-enable.sh` dropped `+x` → enable unit 203/EXEC →

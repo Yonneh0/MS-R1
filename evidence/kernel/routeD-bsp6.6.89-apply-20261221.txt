@@ -1,0 +1,76 @@
+Route D feasibility on the REAL public CIX BSP — the AER storm port applies cleanly
+====================================================================================
+Date: 2026-12-21T22:47:55Z .. 22:47:58Z (board clock), host r1 (MS-R1), kernel 6.6.10-cix-build-generic.
+Why this exists: an earlier `git apply --check` "CLEAN" result for this port was produced against a
+STUB tree (two vendored files in a throwaway `git init`), which proved nothing about the vendor tree.
+This run repeats the test against the actual public CIX BSP source. Script kept at
+`/root/msr1/kbuild/bsp-check.sh` (also reproduced at the bottom of this file).
+
+Commands, run as one script on the board (network read + writes confined to /root/msr1/kbuild):
+
+    cd /root/msr1/kbuild
+    git clone --depth 1 --single-branch --branch cix_p1_k6.6_master \
+      --filter=blob:none --sparse https://github.com/cixtech/cix_opensource__linux bsp-6.6.89
+    cd bsp-6.6.89
+    git sparse-checkout set drivers/pci/controller/cadence
+    git log -1 --format='HEAD %H %ad %s'
+    grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION)' Makefile
+    sha256sum drivers/pci/controller/cadence/pci-sky1.c drivers/pci/controller/cadence/pci-sky1.h
+    grep -n 'PCI_ERR_ROOT_COMMAND' drivers/pci/controller/cadence/pci-sky1.c
+    git apply --check -v /root/msr1/kbuild/4016-6.6.10-final.patch    # rc recorded
+    git apply          /root/msr1/kbuild/4016-6.6.10-final.patch      # rc recorded
+    grep -c 'clear_local_aer\|SKY1_AER_SPURIOUS_LIMIT\|aer_guard' \
+      drivers/pci/controller/cadence/pci-sky1.c drivers/pci/controller/cadence/pci-sky1.h
+    git diff --stat
+    git checkout -- drivers/pci/controller/cadence/                  # leave the clone pristine
+
+Output (verbatim):
+
+    Cloning into 'bsp-6.6.89'...
+    clone_rc=0
+    sparse_rc=0
+    HEAD 9c2c8c53ac83654ec452345ad0e539a265f02cf2 Wed Jul 29 15:34:11 2026 +0800 usb: audio: Suppress spurious -ENODEV errors during disconnect
+    VERSION = 6
+    PATCHLEVEL = 6
+    SUBLEVEL = 89
+    EXTRAVERSION =
+    -rw-r--r-- 1 root root 69897 Dec 21 22:47 drivers/pci/controller/cadence/pci-sky1.c
+    -rw-r--r-- 1 root root  4303 Dec 21 22:47 drivers/pci/controller/cadence/pci-sky1.h
+    e79d7eb570a5076d6876ad8399de7297c1dc976e3b8973aab9699e0eb36a90d0  drivers/pci/controller/cadence/pci-sky1.c
+    a1df3870c75fc883bc6f7d139922a176e167a55db6660a3e36de5caeba1fc700  drivers/pci/controller/cadence/pci-sky1.h
+    --- Root Error Command offset bug still present in BSP?
+    603:	reg32 = readl(reg_base + aer_offset + PCI_ERR_ROOT_COMMAND);
+    606:	writel(reg32, reg_base + aer_offset + PCI_ERR_ROOT_COMMAND);
+    620:	reg32 = readl(reg_base + aer_offset + PCI_ERR_ROOT_COMMAND);
+    623:	writel(reg32, reg_base + offset + PCI_ERR_ROOT_COMMAND);
+    --- apply --check against the real tree:
+    Checking patch drivers/pci/controller/cadence/pci-sky1.c...
+    Checking patch drivers/pci/controller/cadence/pci-sky1.h...
+    apply_check_rc=0
+    --- if clean, apply for real and confirm fingerprints:
+    apply_rc=0
+    drivers/pci/controller/cadence/pci-sky1.c:29
+    drivers/pci/controller/cadence/pci-sky1.h:2
+    --- diffstat of the port on the BSP:
+     drivers/pci/controller/cadence/pci-sky1.c | 319 +++++++++++++++++++++++++++---
+     drivers/pci/controller/cadence/pci-sky1.h |  13 ++
+     2 files changed, 300 insertions(+), 32 deletions(-)
+    reverted_rc=0
+
+What this establishes, and what it does not:
+
+* `pcie/aer-port/refs/6.6-pci-sky1.{c,h}` ARE the public CIX BSP 6.6.89 files: the hashes above were
+  computed on the board from the clone, and the same two SHA-256 values were computed independently on
+  Windows from the vendored refs (and by the auditor) - `E79D7EB570A5076D...`, `A1DF3870C75FC883...`.
+* The AER storm port (`4016-6.6.10-final.patch`) is **not obsolete**: `apply --check` rc=0 and `apply`
+  rc=0 against the vendor-lineage tree, with 29 matching fingerprint lines in the .c (`clear_local_aer`,
+  `SKY1_AER_SPURIOUS_LIMIT`, `aer_guard`) and 2 in the .h, +300/-32. No CIX branch, tag or patch set
+  carries this fix (auditor T4.3 grepped all 105 `patches-6.18`, plus 7.0/7.3).
+* The Root-Error-Command offset bug the port fixes is present in the BSP as published: line 623 writes
+  with `offset` (the PCI_EXP capability offset) where the three surrounding accesses at :603/:606/:620
+  use `aer_offset`. One-line bug, publicly visible, unfixed in every public CIX tree.
+* NOT established by this file: that a 6.6.89 kernel carrying the port boots on the MS-R1 (it is a newer
+  kernel than the running 6.6.10 and the exact running tree is not public, so the vendor delta is
+  unknown - config, patches and any out-of-tree modules must be reconciled), that the port's hunks are
+  semantically complete against 6.6.89 beyond the fingerprints, or that the storm cannot recur for
+  another reason. Building it is the next step; installing it needs the backup + rollback plan.

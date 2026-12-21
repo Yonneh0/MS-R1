@@ -1,0 +1,88 @@
+### E1 kbase's runtime zone name + power-model coefficients (debugfs)
+$ cat /sys/kernel/debug/mali0/mali-simple-power-model/thermal-zone | od -c | head -2
+0000000   t   z   g   t  \0
+0000005
+$ for f in static-coefficient dynamic-coefficient temp-poll-interval-ms ts.0 ts.1 ts.2 ts.3; do cat ...; done
+static-coefficient=2427750
+
+dynamic-coefficient=4687
+
+temp-poll-interval-ms=200
+
+ts.0=20000
+
+ts.1=2000
+
+ts.2=-20
+
+ts.3=2
+
+$ cat /sys/kernel/debug/mali0/ipa_current_power ; cat .../ipa_force_fallback_model
+total_power: 405 static_power: 0 dynamic_power: 405
+0
+
+### E2 no tzgt / acpitz literal compiled into the shipped module
+$ strings -a /root/mali-mod/mali_kbase.ko | grep -ic tzgt   # (no head: the cap once hid this)
+0
+$ strings -a /root/mali-mod/mali_kbase.ko | grep -ic acpitz
+0
+
+### E3 the lookup site: name is runtime data, with an explicit empty-name fallback
+$ objdump -d --no-show-raw-insn --start-address=0x7f14c --stop-address=0x7f1f0 /root/mali-mod/mali_kbase.ko
+000000000007f14c <kbase_simple_power_model_recalculate>:
+   7f14c:	paciasp
+   7f150:	stp	x29, x30, [sp, #-80]!
+   7f154:	mrs	x1, sp_el0
+   7f158:	mov	x29, sp
+   7f15c:	stp	x19, x20, [sp, #16]
+   7f160:	mov	x19, x0
+   7f164:	stp	x21, x22, [sp, #32]
+   7f168:	ldr	x21, [x19, #8]
+   7f16c:	ldr	x0, [x1, #1144]
+   7f170:	str	x0, [sp, #72]
+   7f174:	mov	x0, #0x0                   	// #0
+   7f178:	mov	x1, #0x14                  	// #20
+   7f17c:	add	x20, x21, #0x18
+   7f180:	mov	x0, x20
+   7f184:	bl	0 <strnlen>
+   7f188:	cbnz	x0, 7f1d8 <kbase_simple_power_model_recalculate+0x8c>
+   7f18c:	str	xzr, [x21, #48]
+   7f190:	adrp	x1, 0 <kbase_cache_enabled>
+   7f194:	mov	w2, #0xd6d8                	// #55000
+   7f198:	add	x1, x1, #0x0
+   7f19c:	ldr	x0, [x19]
+   7f1a0:	ldr	x0, [x0, #40]
+   7f1a4:	bl	0 <_dev_warn>
+   7f1a8:	mov	w0, #0x0                   	// #0
+   7f1ac:	mrs	x1, sp_el0
+$ objdump -d --no-show-raw-insn /root/mali-mod/mali_kbase.ko | grep -B8 "bl.*thermal_zone_get_zone_by_name" | tail -10
+   7f1e8:	mov	x22, #0x2838                	// #10296
+   7f1ec:	stp	xzr, xzr, [x3, #48]
+   7f1f0:	str	wzr, [sp, #68]
+   7f1f4:	bl	0 <strscpy>
+   7f1f8:	ldr	x0, [x19]
+   7f1fc:	add	x0, x0, x22
+   7f200:	bl	0 <mutex_unlock>
+   7f204:	add	x0, sp, #0x34
+   7f208:	bl	0 <thermal_zone_get_zone_by_name>
+
+### E4 the firmware supplies the name: DSDT _DSD for the GPU device
+$ grep -al tzgt /sys/firmware/acpi/tables/*
+/sys/firmware/acpi/tables/DSDT
+grep: /sys/firmware/acpi/tables/data: Is a directory
+grep: /sys/firmware/acpi/tables/dynamic: Is a directory
+$ dd if=DSDT bs=1 skip=48088 count=260 | strings -a -n 3   (window around 2nd literal)
+static-coefficient|2427750|dynamic-coefficient|4687|20000|2000|-20|thermal-zone|tzgt|CLKT|gpu_clk_core|GPU_|gpu_clk_stacks|GPU_|gpu_clk_200M|GPU_|gpu_clk_400M|GPU_|RSTL|RST0|	GPU_|gpu_reset|
+$ dd if=DSDT bs=1 skip=47763 count=260 | strings -a -n 3   (window around 1st literal)
+-memory-group-manager|PMGM|power-domains|^.SCMIDVFS|power-domain-names|perf|gpu-microvolt|tzgt|TZGT|power-supply|GPUP|pbha|IIOR|power_model|PWRM|IIOR|int_id_overrid|
+### E5 the vendor switch: writable at runtime, default from the image
+$ stat -c "%A %n" /sys/module/mali_kbase/parameters/enable_sky1_power_model; cat same
+-rw-rw---- /sys/module/mali_kbase/parameters/enable_sky1_power_model
+Y
+$ nm /root/mali-mod/mali_kbase.ko | grep -E " (O|t) .*(enable_sky1_power_model)" | head -8
+0000000000015528 t enable_sky1_power_model_show
+000000000001544c t enable_sky1_power_model_store
+$ readelf -S ... .data header; dd bs=1 skip=$((0x888d8+0x5540)) count=1 | od -tx1
+  [19] .data             PROGBITS         0000000000000000  000888d8
+       0000000000005770  0000000000000000  WA       0     0     8
+ 01

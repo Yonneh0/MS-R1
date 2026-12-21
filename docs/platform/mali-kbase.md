@@ -111,12 +111,37 @@ The zone **is registered in Linux, and alive**:
 **98000 m°C**. The other four zones map to `\_SB_.TZB0/TZB1/TZM0/TZM1` with the identical
 trip structure. `[MEASURED]` — `evidence/mali/thermal-zone-map-20261220.txt`.
 
-So the failure is **not** a missing sensor and not a missing zone. It is the **name**:
-every AML thermal zone registers with type `acpitz` — the in-tree ACPI thermal driver
-(`CONFIG_ACPI_THERMAL=y`) hardcodes that string — while `mali_kbase` resolves its zone with
-`thermal_zone_get_zone_by_name("tzgt")`, which compares the zone *type*. `-ENODEV` →
-−517 → IPA init fails. `[MEASURED]` (sysfs) + `[SOURCE]` (hardcoded type; the lookup is
-evidenced by the driver's own error string and `nm -u`). `mali_kbase` has **no zone-name
+So the failure is **not** a missing sensor and not a missing zone. It is the **name**: every AML
+thermal zone registers with type `acpitz` - the in-tree ACPI thermal driver (`CONFIG_ACPI_THERMAL=y`)
+hardcodes that string - while `mali_kbase` looks its zone up by a name **the firmware hands it**. The
+GPU device's `power_model` firmware child node carries `thermal-zone = "tzgt"` alongside the power-model
+coefficients (`static-coefficient 2427750`, `dynamic-coefficient 4687`, `ts.0 20000|ts.1 2000|ts.2 -20`),
+and those are the same values live under `/sys/kernel/debug/mali0/mali-simple-power-model/` while the
+driver works. `tzgt` is **not** a literal in the shipped module (`strings -a mali_kbase.ko |
+grep -ic tzgt` = 0, and 0 for `acpitz`): the name is read at runtime from firmware into
+`model_data->tz_name`. The disassembly of `kbase_simple_power_model_recalculate` shows the consequence
+- it `strnlen`s a 20-byte buffer at `(*dev + 8) + 0x18` and, only when non-empty, `strscpy`s it into a
+stack buffer and calls `thermal_zone_get_zone_by_name()`, which compares the zone **type** with
+`strncasecmp`. Empty takes the other branch (`"No thermal zone specified, will use the default
+temperature value of %u"`, 55000) and no lookup is attempted at all. So the observed
+`Error -19 getting thermal zone 'tzgt'` means exactly: name non-empty, no zone of that type present.
+`[MEASURED]` - `evidence/mali/kbase-thermal-zone-name-20261221.txt` (runtime value `tzgt`, the
+coefficients, both disassembly windows) and `evidence/mali/thermal-zone-map-20261220.txt`.
+
+**Do not chain this into defect 2.** A failed zone lookup makes `recalculate` return
+`-EPROBE_DEFER` (517 - which is what the `recalculation of power model returned -517` log line is)
+and leaves `ipa.configured_model` **set**: `kbase_ipa_init` assigns it from the model list without
+ever touching a thermal zone. The NULL-deref therefore needs IPA *init* to fail, a different
+condition, which is why the r54p1 `if (!kbdev->ipa.configured_model) return;` guard is a separate fix
+from the name problem and neither one substitutes for the other. Whether the zone miss on this board
+also drives init failure is **not established** - it is a log-ordering question, and `sky1_power_wq`
+panics 8 ms after init in the captures. `[SOURCE]` - `reports/cix-source-audit-T9-20261221.md`
+(`mali_kbase_ipa.c:293-352`, `ipa_simple.c:291-369`, `mali_kbase_ipa.c:183-220`).
+
+Prediction, untested: CIX `0042` makes the zone type the firmware bus id (`TZGT`) instead of the
+hardcoded `acpitz`, and the compare is `strncasecmp`, so the lookup would succeed natively and this
+shim stops being load-bearing for name resolution. That is the check a 6.18 trial boot has to make.
+`mali_kbase` has **no zone-name
 parameter**: 17 module params total (`modinfo -p`), `enable_sky1_power_model` is the only
 thermal-adjacent one. `[MEASURED]` — same evidence file.
 
@@ -235,7 +260,7 @@ Two consequences, stated precisely:
 
 `blacklist` alone is not enough, and **no layer covers `insmod`**. Boot-load paths on this
 box are udev modalias autoload and `systemd-modules-load` only; nothing else modprobes at
-boot. `[MEASURED]` — audit §2.
+boot. `[MEASURED]` — `evidence/mali/vendor-switch-and-boot-paths-20261221.txt` SS1/SS1b (commands and the searched scope are inline: `/etc/modules` and both `modules-load.d` files are comment-only skeletons, and every `modprobe|insmod` hit under `/etc/systemd/system`, `/lib/systemd/system`, `/etc/udev/rules.d`, `/lib/udev/rules.d` is listed).
 
 ### 4.1 The one path the blacklist cannot cover
 
@@ -244,7 +269,7 @@ boot. `[MEASURED]` — audit §2.
 `install` rule, so against that script the only defense is that `find` returns nothing. It
 is not scheduled (no unit/timer/cron) — a manual/tool path, not a boot path. Never "repair"
 the missing `.ko` to silence this script or the Mali GL suites beside it; the box dies
-instead. `[MEASURED]` — audit §5.
+instead. `[MEASURED]` — `evidence/mali/vendor-switch-and-boot-paths-20261221.txt` SS2 (the script is quoted in full; `grep -rn check_gpu_driver` over every unit dir and cron dir returns nothing and no `systemctl list-unit-files` entry names it).
 
 **Doctrine for any permanent enable:** `insmod` ignores `modprobe.d` `options`, so restoring
 the `.ko` plus an `options mali_kbase enable_sky1_power_model=0` file would still leave the
@@ -257,18 +282,18 @@ the `.ko` out of the module tree, load explicitly by path with the parameter, an
 
 - `enable_sky1_power_model` is a data symbol with `__param` **and** a sysfs attribute with
   `show`/`store` — module param and runtime toggle. `[MEASURED]` (`nm`/`objdump` on the
-  factory `.ko`, lead 2026-12-20).
+  factory `.ko`: `nm` shows `__param_enable_sky1_power_model` in `__param`, `dev_attr_enable_sky1_power_model`, and both `_show` and `_store` in `.text`; the sysfs node is `-rw-rw----`, so the runtime toggle is real. `evidence/mali/kbase-thermal-zone-name-20261221.txt` SS5, SS7.
 - `objdump -s -j .data` shows its **default is `0x01` — on**. That is why the vendor's own
   autoload panics: the faulting path is enabled out of the box, with no user action.
-  `[MEASURED]` (lead 2026-12-20).
+  `[MEASURED]` - by byte read, not by eye: `.data` is at file offset `0x888d8` (size `0x5770`), the symbol is at section offset `0x5540`, and `dd bs=1 skip=581144 count=1` of the `.ko` returns `01`. Live value reads `Y`. `evidence/mali/kbase-thermal-zone-name-20261221.txt` SS7
 - `nm -u` shows undefined `thermal_zone_get_zone_by_name` and `thermal_zone_get_temp`;
   strings carry `thermal-zone` and `kbase_simple_power_model_recalculate` — **the by-name
-  lookup and the power model both live in the module, not the kernel.** `[MEASURED]` (lead
+  lookup and the power model both live in the module, not the kernel.** `[MEASURED]` - `evidence/mali/vendor-switch-and-boot-paths-20261221.txt` SS5
   2026-12-20).
 - Kernel config: `CONFIG_ACPI_TABLE_UPGRADE=y`, `CONFIG_ARCH_HAS_ACPI_TABLE_UPGRADE=y`;
   **no** `CONFIG_ACPI_INITRD_TABLE_OVERRIDE`, **no** `CONFIG_ACPI_CUSTOM_DSDT`. There is no
   kernel-side DSDT-override hatch on this build — the fix has to come from firmware or from
-  the module. `[MEASURED]` (lead 2026-12-20, kernel config read).
+  the module. `[MEASURED]` - `grep -E "ACPI_TABLE_UPGRADE|ACPI_INITRD_TABLE_OVERRIDE|ACPI_CUSTOM_DSDT" /boot/config-$(uname -r)` returns only `CONFIG_ARCH_HAS_ACPI_TABLE_UPGRADE=y` and `CONFIG_ACPI_TABLE_UPGRADE=y`; the other two are absent. `/lib/modules/$(uname -r)/config` does not exist on this kernel, so `/boot/config-...` is the only readable config. `evidence/mali/kbase-thermal-zone-name-20261221.txt` SS6b.
 
 ## 6. Proven vs unproven
 

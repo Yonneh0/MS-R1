@@ -1,0 +1,140 @@
+=== recapture 2026-12-21T22:49:55Z kernel=6.6.10-cix-build-generic host=R1
+### S1 boot-load paths for mali_kbase (scope is exhaustive over these dirs)
+$ ls /etc/modules; ls /etc/modules-load.d/ /lib/modules-load.d/ 2>/dev/null
+/etc/modules
+/etc/modules-load.d/:
+modules.conf
+
+/lib/modules-load.d/:
+$ grep -rlE "modprobe|insmod" /etc/systemd/system /lib/systemd/system /etc/udev/rules.d /lib/udev/rules.d 2>/dev/null
+/etc/systemd/system/msr1-mali-enable.service
+/lib/systemd/system/systemd-logind.service
+/lib/systemd/system/sys-kernel-config.mount
+/lib/systemd/system/systemd-repart.service
+/lib/systemd/system/auth-rpcgss-module.service
+/lib/systemd/system/sys-fs-fuse-connections.mount
+/lib/systemd/system/modprobe@.service
+/lib/systemd/system/systemd-pstore.service
+$ lsmod | grep -E "mali_kbase|tzgt_shim"   # what is loaded right now
+mali_kbase           1146880  0
+tzgt_shim              16384  0
+
+### S2 vendor script that bypasses every blacklist, and whether it is scheduled
+$ cat /usr/share/cix/bin/gpu/check_gpu_driver.sh
+#!/bin/bash
+
+if [ -e "/dev/mali0" ]; then
+    echo "gpu driver already insmod"
+else
+    memory_group_module=$(find /lib/modules/ -name "memory_group_manager.ko")
+    if [ -n "$memory_group_module" ]; then
+        insmod "$memory_group_module"
+    else
+        echo "Error: memory_group_manager.ko not found"
+        exit 1
+    fi
+
+    protected_allocator_module=$(find /lib/modules/ -name "protected_memory_allocator.ko")
+    if [ -n "$protected_allocator_module" ]; then
+        insmod "$protected_allocator_module"
+    else
+        echo "Error: protected_memory_allocator.ko not found"
+        exit 1
+    fi
+
+    mali_kbase_module=$(find /lib/modules/ -name "mali_kbase.ko")
+    if [ -n "$mali_kbase_module" ]; then
+        insmod "$mali_kbase_module"
+    else
+        echo "Error: mali_kbase.ko not found"
+        exit 1
+    fi
+
+    if [ -e "/dev/mali0" ]; then
+        echo "gpu kernel driver insmod success"
+    else
+        echo "Error: gpu kernel driver insmod failed"
+        exit 1
+    fi
+fi
+
+if [ -e "/lib/aarch64-linux-gnu/libmali.so" ]; then
+    echo "gpu umd driver installed"
+else
+    echo "Error: gpu umd driver not found"
+    exit 1
+fi
+
+if [ -e "/usr/share/cix/bin/mali_vulkan_integration_suite" ]; then
+    /usr/share/cix/bin/mali_vulkan_integration_suite --suite="vulkan1_integration" --test="clear_color" --testid=1 > temp.txt
+    sleep 0.1
+    if grep -q "All 1 tests passed" temp.txt; then
+        echo "vulkan1_integration test pass"
+    else
+        echo "vulkan1_integration test failed"
+    fi
+    rm temp.txt
+else
+    echo "Error: mali_vulkan_integration_suite file not found"
+    exit 1
+fi
+
+echo  "GPU unit test pass"
+
+$ grep -rn check_gpu_driver /etc/systemd /lib/systemd /etc/cron* /var/spool/cron 2>/dev/null | head
+$ systemctl list-unit-files 2>/dev/null | grep -iE "gpu|mali|cix"
+cix-audio-switch.service                   enabled         enabled
+cix-check-display.service                  disabled        enabled
+cix-fan-policy.service                     enabled         enabled
+cix-network-recovery.service               masked          enabled
+cix_resume.service                         enabled         enabled
+cix_resume_prepare.service                 enabled         enabled
+msr1-gpu-thermal-monitor.service           disabled        enabled
+msr1-mali-enable.service                   disabled        enabled
+msr1-mali-rearm.service                    static          -
+msr1-mali-rearm.timer                      disabled        enabled
+
+### S3 the vendor switch: symbol class, sysfs attribute, live value
+$ nm "$K" | grep -i enable_sky1_power_model
+00000000000006cb r __UNIQUE_ID_enable_sky1_power_model503
+0000000000000713 r __UNIQUE_ID_enable_sky1_power_modeltype502
+00000000000001e0 r __param_enable_sky1_power_model
+000000000000ae50 r __param_str_enable_sky1_power_model
+0000000000002298 d dev_attr_enable_sky1_power_model
+0000000000005540 D enable_sky1_power_model
+0000000000015528 t enable_sky1_power_model_show
+000000000001544c t enable_sky1_power_model_store
+$ ls -l /sys/module/mali_kbase/parameters/enable_sky1_power_model; cat same
+-rw-rw---- 1 root root 4096 Dec 21 22:13 /sys/module/mali_kbase/parameters/enable_sky1_power_model
+Y
+
+### S4 default value in the image (.data), via the symbol address
+$ nm "$K" | grep -i " enable_sky1_power_model$"; objdump -t "$K" | grep -i enable_sky1_power_model
+0000000000005540 D enable_sky1_power_model
+000000000001544c l     F .text	00000000000000dc enable_sky1_power_model_store
+0000000000015528 l     F .text	0000000000000034 enable_sky1_power_model_show
+0000000000002298 l     O .data	0000000000000020 dev_attr_enable_sky1_power_model
+000000000000ae50 l     O .rodata	0000000000000018 __param_str_enable_sky1_power_model
+00000000000006cb l     O .modinfo	0000000000000048 __UNIQUE_ID_enable_sky1_power_model503
+0000000000000713 l     O .modinfo	0000000000000026 __UNIQUE_ID_enable_sky1_power_modeltype502
+00000000000001e0 l     O __param	0000000000000028 __param_enable_sky1_power_model
+0000000000005540 g     O .data	0000000000000001 enable_sky1_power_model
+symbol_address=0000000000005540
+  # bytes at that address from the containing section:
+  (window grep by 4-hex-digit prefix found nothing; use the objdump -t line and read manually)
+
+### S5 by-name zone lookup and power model live in the module, not the kernel
+$ nm -u "$K" | grep -E "thermal_zone_get_zone_by_name|thermal_zone_get_temp"
+                 U thermal_zone_get_temp
+                 U thermal_zone_get_zone_by_name
+$ strings -a "$K" | grep -E "^thermal-zone$|kbase_simple_power_model_recalculate|tzgt" | sort -u | head
+kbase_simple_power_model_recalculate
+thermal-zone
+
+### S6 no kernel-side DSDT-override hatch on this build
+$ grep -E "ACPI_TABLE_UPGRADE|ACPI_INITRD_TABLE_OVERRIDE|ACPI_CUSTOM_DSDT" /lib/modules/$(uname -r)/config
+grep: /lib/modules/6.6.10-cix-build-generic/config: No such file or directory
+$ ls /boot/config-$(uname -r) /lib/modules/$(uname -r)/config 2>&1
+ls: cannot access '/lib/modules/6.6.10-cix-build-generic/config': No such file or directory
+/boot/config-6.6.10-cix-build-generic
+=== done 2026-12-21T22:49:56Z

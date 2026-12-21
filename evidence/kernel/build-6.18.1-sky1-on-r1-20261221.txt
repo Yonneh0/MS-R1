@@ -1,0 +1,68 @@
+6.18.1 CIX kernel BUILT on the MS-R1 — the forward kernel route executed, not proposed
+=======================================================================================
+Date: 2026-12-21. Host r1 (Minisforum MS-R1, 12 cores, kernel 6.6.10-cix-build-generic running).
+Location: /root/msr1/kbuild/ksrc-sky1-6.18.1 (repo) + /root/msr1/kbuild/*.deb (artifacts).
+
+What this is. A CIX Sky1 kernel of the 6.18 LTS line, built from public sources on this board:
+`Sky1-Linux/linux-sky1` tag `v6.18.1-1` (Debian packaging, "Rebase to Linux 6.18.1 stable with 55
+Sky1 patches") + kernel.org `linux-6.18.1.tar.xz` + `debian/config/arm64/config`. It is **not
+installed** and nothing on the running system changed: see "Not done / gated" at the bottom.
+
+Commands (the repo's own recipe, read from `debian/rules`; run detached because the build is long):
+
+    cd /root/msr1/kbuild
+    git clone --depth 1 --branch v6.18.1-1 https://github.com/Sky1-Linux/linux-sky1 ksrc-sky1-6.18.1
+    wget -O ksrc-sky1-6.18.1/linux-6.18.1.tar.xz \
+      https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.1.tar.xz     # dl_rc=0 size=154284200
+    cd ksrc-sky1-6.18.1
+    dpkg-buildpackage -b -us -uc -j12 > build2.log 2>&1                    # the -b matters, see below
+
+Result:
+
+    build_rc=0
+    /root/msr1/kbuild/linux-image-6.18-sky1_6.18.1-sky1.1_arm64.deb    75714628 B  sha256 5d2b4d3acf1254c694133cbb...
+    /root/msr1/kbuild/linux-headers-6.18-sky1_6.18.1-sky1.1_arm64.deb   1439968 B
+    /root/msr1/kbuild/linux-dtbs-6.18-sky1_6.18.1-sky1.1_arm64.deb        14328 B
+    dpkg-deb -f linux-image-6.18-sky1_6.18.1-sky1.1_arm64.deb:
+      Package: linux-image-6.18-sky1  Version: 6.18.1-sky1.1  Architecture: arm64  Installed-Size: 440007
+    contents: ./boot/System.map-6.18.1-sky1  ./boot/config-6.18.1-sky1  ./boot/vmlinuz-6.18.1-sky1
+    localversion = "-sky1"      (so the kernel banner is 6.18.1-sky1)
+
+Integrity of the patch phase, checked independently because the recipe cannot report it.
+`override_dh_auto_configure` runs all patches as one shell without `set -e`, so a failed hunk
+mid-series does not stop the build and a clean `build_rc` is not evidence that the 55 patches
+landed. Checked separately:
+
+    grep -c '^patching file' build2.log                    -> 310
+    find ksrc-sky1-6.18.1/linux-6.18.1 -name '*.rej' | wc -l -> 0
+    grep -cE 'error:' build2.log                           -> 0
+
+So: 310 files patched, zero `.rej`, zero compiler errors, three debs produced, in ~20 minutes on
+12 cores (load 14.4 at peak). The first build attempt (`dpkg-buildpackage -us -uc -j12`) failed
+before any patching with `dpkg-source: error: can't build with source format '3.0 (native)': native
+package version may not have a revision` — the version `6.18.1-sky1.1` is native with no Debian
+revision — which is why `-b` is the working invocation.
+
+What this kernel does and does not give this board (config read from `debian/config/arm64/config`):
+
+* `CONFIG_ACPI_THERMAL=y`, `CONFIG_ACPI_THERMAL_LIB=y`, `CONFIG_CPU_THERMAL=y`,
+  `CONFIG_DEVFREQ_THERMAL=y`, `CONFIG_THERMAL=y` → the thermal zone and cooling-device classes the
+  tzgt work depends on are present.
+* `CONFIG_DRM_PANTHOR=m` is enabled, but the Sky1 panthor support in this patch set is DT-only
+  (`of_device_is_compatible`, `of_device_id` `arm,mali-valhall`), so it will not enumerate on this
+  ACPI/UEFI board. `mali_kbase` (ACPI `CIXH5000`) stays the only GPU driver that can bind here,
+  and it is out-of-tree: nothing in this config builds it.
+* `linlon-dp`/`trilin` (patch 0012) carry ACPI device tables, so the display half is enumerable.
+
+Not done / gated (deliberately, in this order):
+1. **Not installed.** The running kernel is still 6.6.10-cix-build-generic; no boot entry was
+   touched and the ESP remains mounted read-only. Installing needs first, per the standing
+   rollback rule: backup of `/root/msr1`, `/var/lib/msr1`, the `msr1-*` units,
+   `/root/mali-mod/mali_kbase.ko`, the llama fork + build, and SPI/NVRAM state; plus the existing
+   6.6.10 entry kept and verified bootable (the Dec-17 failure mode was a 0-byte initrd with an
+   orphaned dpkg entry).
+2. **No out-of-tree modules built against it yet** — `mali_kbase` (vendor r53p0) and `tzgt_shim`
+   both need to compile against 6.18 headers before this kernel could run the GPU at all, and the
+   vendor kmd targets 6.6-lineage kernels.
+3. **ACPI-vs-DT integration is unverified on hardware**: the GPU half of the patch set is
+   DT-shaped (see above), and the DTS patches in the series target Radxa Orion O6, not this board.

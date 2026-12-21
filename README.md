@@ -75,6 +75,42 @@ MS-R1/
     └── firmware-builds/           fw-20251115 / fw-20260312 / fw-20260429 vendor builds
 ```
 
+## Bulk and cleanup — what was removed, what was kept, and why
+
+Measured 2026-12-21. "Temp file" means ours; a corpus we did not author is not temp no matter how
+big it is, and deleting re-downloadable-at-4-GB costs bandwidth we are told to conserve.
+
+| Path | Size | Disposition | Reason |
+|---|---|---|---|
+| `.git` | **6.3 GB → 5.2 MB** | **pruned** | Zero packs, 2 057 loose objects, one **6.09 GB loose blob** that `git log --all --find-object` proved **unreachable** (a vendor image committed then removed). Reflog-expired + `gc --prune=now`. All 196 commits still reachable, connectivity fsck clean, 440 tracked files. Nothing reachable was removed |
+| `tools/__pycache__` | 46 KB | **deleted** | Regenerable build residue; already gitignored |
+| `ref/` | 61.3 GiB (81 files) | **kept in place** | The vendor/community corpus of record (BIOS zips, OS fs archives, live ACPI dumps, 27 CIX dtbs). Gitignored, sha anchors per directory. Re-obtaining it is a multi-GB download, so it is data, not litter — but it is *not* documentation, which is why it sits outside `docs/` |
+| `reference/` | 880 MB | **kept** | Third-party clones (`strata` 12,696 commits, `q3-research`, `firmware-builds`). Each keeps its own history; only `reference/README.md` is ours and committed |
+| `nvdriver-msr1/` | 668 MB | **kept** | The closed-driver analysis clone, its own remote. Cited from `docs/v100/` — cites into it now name the tree explicitly |
+| board `/root/msr1/log`, `/root/msr1/strata-ab` | ~1 MB | **kept on board** | Working captures; the ones that back a claim were copied into `evidence/` so the claim resolves from this repo |
+
+Not deleted, deliberately: any file under `evidence/` (even the **corrupt** 103-byte
+`evidence/pstore/fb0-shot.png` — its corruption is the finding that disproved a "we captured a
+framebuffer" claim), and the two dated audit files whose now-stale "does not exist" statements are
+themselves the record of what the audits found.
+
+## What the documentation tree is for
+
+Three pillars, one hub. If you are adding a document, it belongs in exactly one of them:
+
+| Pillar | Canonical files | Question it answers |
+|---|---|---|
+| **MS-R1 platform RE** | [`docs/platform/`](docs/platform) (mali-kbase · video-stack · connectors · known-issues · recovery-runbook · upstream-cix-mali · forensics/), [`firmware/`](firmware) (FLASH-HISTORY ★ · FLASH-SPEC · MEM-6400), [`docs/pcie/`](docs/pcie) | How does this board actually work — boot chain, firmware, PCIe, thermal, display, iGPU, every socket |
+| **Tesla V100 32G RE** | [`docs/v100/`](docs/v100) + [`reports/`](reports) | What does an OCuLink Volta card need on a CIX host, what was proven, and exactly where the driver load dies |
+| **llama.cpp performance** | [`docs/llama-cpp/`](docs/llama-cpp) + [`docs/b60/`](docs/b60) + [`patches/`](patches) + [`bench/`](bench) | What makes inference faster here, which patches shipped, and which numbers are real |
+
+Cross-cutting: [`FACTS.md`](FACTS.md) (evidence-classed factbook), [`docs/audit/`](docs/audit)
+(point-in-time audits — read with their banners), [`docs/meta/`](docs/meta) (migration,
+consolidation, [citation integrity](docs/meta/citation-integrity-2026-12-21.md)).
+
+The fleet-wide static card for this board is `C:\Projects\docs\hardware\R1.md` — reference facts
+only, commands never answers; live state belongs here.
+
 ## Explored — end states
 
 | # | Rabbit hole | End state | Where |

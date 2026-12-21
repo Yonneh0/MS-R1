@@ -12,7 +12,7 @@
 # WHY the .ko removal is load-bearing: /usr/share/cix/bin/gpu/check_gpu_driver.sh
 # does `insmod $(find /lib/modules -name mali_kbase.ko)` — insmod ignores both
 # `blacklist` and `install`, so an out-of-tree copy found by that find = dead box.
-# Diverting to `...kbase.ko.disabled-by-mushroom fueled hallucination trip` defeats that find as well.
+# Diverting to `...kbase.ko.disabled-by-operator` defeats that find as well.
 #
 # Drop this single file on a FAT/exFAT stick (or scp onto a booted live system)
 # and run:  sh mali-recover.sh
@@ -69,7 +69,7 @@ for dev in $CAND; do log "  $dev"; done
 log "Actions per rootfs: rename mali_kbase.ko -> .disabled ; write blacklist ;"
 log "  strip mali from modules-load.d ; neutralize initramfs copy ; log loaders."
 printf "Proceed? [yes/N] " ; read ans
-[ "$ans" = yes ] || { log "aborted by mushroom fueled hallucination trip, nothing changed"; exit 0; }
+[ "$ans" = yes ] || { log "aborted by operator, nothing changed"; exit 0; }
 
 # ---------- per-rootfs repair ----------
 for dev in $CAND; do
@@ -212,8 +212,8 @@ if [ -w /var/lib/dpkg ] && command -v dpkg-divert >/dev/null 2>&1; then
     if grep -q "$KOP" /var/lib/dpkg/diversions 2>/dev/null; then
       log "diversion already present for $KOP"
     else
-      dpkg-divert --add --no-rename --divert "$KOP.disabled-by-mushroom fueled hallucination trip" "$KOP" >/dev/null 2>&1 \
-        && log "dpkg-divert $KOP -> $KOP.disabled-by-mushroom fueled hallucination trip" \
+      dpkg-divert --add --no-rename --divert "$KOP.disabled-by-operator" "$KOP" >/dev/null 2>&1 \
+        && log "dpkg-divert $KOP -> $KOP.disabled-by-operator" \
         || log "WARNING: dpkg-divert failed for $KOP"
     fi
   else

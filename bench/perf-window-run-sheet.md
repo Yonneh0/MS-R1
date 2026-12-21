@@ -4,8 +4,8 @@
 over as one block the moment a window is posted.
 
 **Ban status:** the bench ban was retracted 2026-12-20 (`bench/README.md:76` — the
-"mushroom fueled hallucination trip order" traced entirely to our own commits cross-citing one another; no
-mushroom fueled hallucination trip-authored record exists). The queue is open, but `bq` discipline stands: numbers are
+"operator order" traced entirely to our own commits cross-citing one another; no operator-authored
+record exists). The queue is open, but `bq` discipline stands: numbers are
 citable **only** from `bq` runs marked `valid`; manual benches are fiction.
 
 **Nothing in the Strata backport had been benchmarked on this box until 2026-12-21, and the first

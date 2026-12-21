@@ -95,7 +95,7 @@ Expected timing: ~5-6 min/arm (one-time 6.6K prefill ~225s dominates; probes
 2-4 near-free via KV cache reuse). If bq marks a run "suspect": own 8-thread
 load > 0.7x12 threshold — explain, not contention (board verified quiet pre-run).
 
-## Resume plan (after BOARD-BACK — board was manually flashed by, NOT a crash)
+## Resume plan (after BOARD-BACK — board was manually flashed by operator, NOT a crash)
 Context: 14:36 UTC board went dark mid plain-arm re-run (bq 20261219T143034Z-
 needle-plain, probe-25 prefill 92%). Lead: reboot consumed armed
 BootNext → UEFI Shell → deadman script parse failure → manual FU.efi flash in

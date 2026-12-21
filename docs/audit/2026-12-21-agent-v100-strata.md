@@ -30,7 +30,7 @@ number.** The repo says so itself: "Nothing in the Strata backport has been benc
 (`bench/perf-window-run-sheet.md:9`); "NOT verified: any performance claim (no board window yet)"
 (`docs/llama-cpp/strata-portability.md:174`).
 
-The mushroom fueled hallucination trip's two questions, answered bluntly:
+The operator's two questions, answered bluntly:
 - *"20 hours on the V100 — what progress?"* → The failure was narrowed from "the driver is wrong"
   to one hardware/platform data-plane defect with ~16–25 alternative causes excluded by artifact.
   That is real diagnostic work (`docs/audit/2026-12-21-claims-audit.md:173-178` says exactly this),

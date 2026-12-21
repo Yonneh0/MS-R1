@@ -327,13 +327,13 @@ readout after a physical change is what distinguishes them â€” guessing is not.
 
 ## Live state under Q3 (captured by command, current boot)
 
-- Firmware: `bios_version=1.0`, `bios_date=11/17/2026` — DMI reports `1.0` on Q3, so `bios_version` does not identify the image; only the date/string tail does.
-- Connectors: `card0-DP-1`, `card1-DP-2`, `card3-DP-3`, `card4-DP-4`, `card2-eDP-1` — all `status=disconnected`, `enable=disabled`, including after writing `detect` to each connector `status` file. No framebuffer, no `/dev/dri` render nodes reported for the DP cards.
-- Drivers: five `linlondp` cards (`acpi:CIXH5010:0`…`:4`), each bound to a `trilin-dptx-cix` DPTX (`CIXH502F:0x`); `trilin_dp_init_config` reports `init hpd high is 0` on every controller.
+- Firmware: `bios_version=1.0`, `bios_date=11/17/2026` â€” DMI reports `1.0` on Q3, so `bios_version` does not identify the image; only the date/string tail does.
+- Connectors: `card0-DP-1`, `card1-DP-2`, `card3-DP-3`, `card4-DP-4`, `card2-eDP-1` â€” all `status=disconnected`, `enable=disabled`, including after writing `detect` to each connector `status` file. No framebuffer, no `/dev/dri` render nodes reported for the DP cards.
+- Drivers: five `linlondp` cards (`acpi:CIXH5010:0`â€¦`:4`), each bound to a `trilin-dptx-cix` DPTX (`CIXH502F:0x`); `trilin_dp_init_config` reports `init hpd high is 0` on every controller.
 - USB-C: `rts5453h` PD controller on `i2c-CIXH200D:00` and `:01`. At probe both ports log **`USB role switch handle is error.` / `No switch control for port`**. `cix-usbdp-phy` (`CIXH2033:0x`) probes and its `usbdp_typec_mux_set mode:` runs, and `typec orientation switch: 1` occurs, but the PD controller holds no switch handle.
 - Type-C classification of the attached monitor: `port1.data_role=[host]`, `power_role=[source]`, `port1-partner.accessory_mode=none`, `port1-partner.supports_usb_power_delivery=no`. Only `alt mode(Alt Mode:USB)` is registered; **no DP SVID altmode device exists anywhere in sysfs**.
 - IRQ: `rts5453h i2c-CIXH200D:00: irq 133 already registerd`.
-- Thermal: 5 × `acpitz` zones plus a 6th zone of type `tzgt` at `devices/virtual/thermal/thermal_zone5` — a module-registered zone, not an ACPI one. `tzgt_shim` is loaded.
+- Thermal: 5 Ã— `acpitz` zones plus a 6th zone of type `tzgt` at `devices/virtual/thermal/thermal_zone5` â€” a module-registered zone, not an ACPI one. `tzgt_shim` is loaded.
 - `mali_kbase` is loaded although `/etc/modprobe.d/` contains `blacklist mali_kbase` **and** `install mali_kbase /bin/false`; `modinfo -n mali_kbase` fails ("Module mali_kbase not found"), i.e. it was loaded by path from outside the module tree. `msr1-mali-enable.service` is `enabled` but `inactive` at the time of capture.
 
 ### Reading

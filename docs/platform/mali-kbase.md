@@ -136,7 +136,7 @@ Two consequences, stated precisely:
   `Probed as mali0` (§3, §8). The driver's power model now consumes the sensor — but
   sustained-load thermal behaviour is still uncharacterised (§6), so compute windows keep
   the rule: **`thermal_zone4` is the GPU — log it, abort at 85 °C (the passive trip).**
-  `bench/mali-thermal-gate.sh` is the enforcement layer for that rule (zone resolved by `type`, warn 75 / stop 85, SIGTERM then SIGKILL, CSV log, fail-safe if the sensor disappears; written 2026-12-21, not yet run on hardware).
+  `bench/mali-thermal-gate.sh` is the enforcement layer for that rule (zone resolved by `type`, warn 75 / stop 85, SIGTERM then SIGKILL, CSV log, fail-safe if the sensor disappears; written and **hardware-verified 2026-12-21** — the stop path fired at 41 °C under a `--stop 35` gate → SIGTERM → exit 124, see §3 below — and deployed as `msr1-gpu-thermal-monitor.service`, running `--type tzgt --monitor --fan --interval 5`).
    Whether firmware/SCP throttles the GPU independently of the OS remains unobservable
   from Linux; not assumed either way.
 
@@ -320,7 +320,7 @@ The exact factory module, recovered and hash-matched:
 
 `bench/mali-tzgt-shim/` — a ~110-line out-of-tree module (`tzgt_shim.c`, GPL, built
 against `/lib/modules/6.6.10-cix-build-generic/build`) that registers a thermal zone whose
-type is exactly `"tzgt"` (trips mirroring firmware: critical 98000 / passive 85000 mdegC),
+ type is exactly `"tzgt"` (trips mirroring firmware **exactly**: critical `98050` / passive `85050` mdegC — the literal `_PSV`/`_CRT` values; an earlier draft carried the in-tree-rounded `98000`/`85000`, fixed 2026-12-21, see `bench/mali-tzgt-shim/README.md` "Units". The in-tree `acpitz` zone legitimately still reads 85000/98000 — the two zones differ by 50 m°C by ACPI rounding, not by error),
 backed by `acpi_evaluate_integer` on `_TMP` of `\_SB_.TZGT` (handle resolved at init;
 deci-Kelvin → m°C conversion; sensor-failure returns rejected). Registered via
 `thermal_zone_device_register_with_trips` **directly** — the vendor
@@ -380,18 +380,80 @@ v1 of the shim closed the NAME gap only: it registered the zone with `polling_de
 the 85 °C / 98 °C trips decoration. §2.3 records the firmware side of the same half-gap
 (`Name (_PSL, Package (0x01) { GPU })` at DSDT 2299 producing `cdevs=0` on the AML zone).
 
-v2.x added actuation and, in doing so, killed the board twice. Both deaths are mine and both are
-recorded without a mechanism I can prove:
+v2.x added actuation and, in doing so, killed the board twice. Both deaths are mine. As of
+2026-12-21 ~20:2x UTC **both have measured signatures** — read out of journald for the dead boots
+(`journalctl -b -2`, `journalctl -b -1`), which was available the whole time and which I had not read.
+I had recorded "deaths leave no oops" on the strength of an *empty pstore*, contradicting a line in this
+same repo (`docs/v100/maintainer-package/crash-forensics.md:15`: "Journal persisted on rootfs - that is
+why we have this"). Method failure, not missing hardware: read the journal of the dead boot.
 
 | Time (UTC) | Sequence | Outcome |
 |---|---|---|
-| 19:08 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` **failed its own self-test** (OPP count `4294967277` = −ENODEV) → `insmod mali_kbase` **with no tzgt zone present** | Board dead ~2 s after the insmod; rebooted 19:09. **This is the known failure case, not a new one:** §3 line "The param-on side **without the shim** was not re-run: the historical decoded Oops *is* that case". I re-ran it by sequencing badly. The run's own log carries `platform CIXH5001:00: Unbalanced pm_runtime_enable!` at mali probe. `[MEASURED]` |
-| 19:24 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` (v2.3, `mode=enabled`, **cooling device bound**, first `set_cur_state` already added a `DEV_PM_QOS_MAX_FREQUENCY` request on `CIXH5000:00`) → `insmod mali_kbase` (second load of that boot) | Connection lost during/at the insmod; rebooted 19:24. `[MEASURED]` that it died; **mechanism `[UNVERIFIED]`** |
+| 19:08 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` **failed its own self-test** (OPP count `4294967277` = −ENODEV) → `insmod mali_kbase` **with no tzgt zone present** | Board dead ~2 s after the insmod; rebooted 19:09. **This is the known failure case, not a new one:** §3 line "The param-on side **without the shim** was not re-run: the historical decoded Oops *is* that case". I re-ran it by sequencing badly. The run's own log carries `platform CIXH5001:00: Unbalanced pm_runtime_enable!` at mali probe. `[MEASURED]` — boot `-2`: `Internal error: Oops: 0000000096000004 [#1] PREEMPT SMP`, `Comm: kworker/u25:0`, **`pc : kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]`** (same `lr`), → `Kernel panic - not syncing: Oops: Fatal exception`. The vendor power-model worker itself faulted. |
+| 19:24 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` (v2.3, `mode=enabled`, **cooling device bound**, first `set_cur_state` already added a `DEV_PM_QOS_MAX_FREQUENCY` request on `CIXH5000:00`) → `insmod mali_kbase` (second load of that boot) | Connection lost during/at the insmod; rebooted 19:24. `[MEASURED]` — boot `-1` has a **two-stage** fault: `19:23:17 Comm: rmmod`, **`pc : _opp_table_kref_release+0x150/0x158`** (`lr : _opp_table_kref_release+0x74/0x158`); then `19:23:20 Internal error: Oops: 0000000096000004 [#1]`, `Comm: kworker/u24:6`, **`pc : plist_add+0x60/0xc0`**, **`lr : pm_qos_update_target+0x164/0x188`** → `Kernel panic - not syncing`. |
 
 **What is not the explanation.** I first suspected polling armed across mali's probe window. That is
 disproved: at 19:26 the *same* v2.3 build, again with `mode=enabled` and polling running, loaded
 `mali_kbase` and the board survived — and survived a `clpeak` run afterwards. So it is not
 deterministic and not simply "polling + mali".
+
+**Death 2's sequence, measured (was `[UNVERIFIED]` until 2026-12-21).** Read from journald for boot
+`-1` in time order (`journalctl -b -1 --no-pager --since "2026-12-21 19:23:10" --until "19:23:21"`,
+then filtered — full registers in the journal):
+
+```
+19:23:10–15  pid 2854 mali-simple-pow : "Error reading temperature for gpu thermal zone: -19" ×N
+                                        ("poll_temperature: 15 callbacks suppressed")
+19:23:17     pid 8559 rmmod            : WARNING at drivers/opp/core.c:1613
+                                         _opp_table_kref_release+0x150/0x158   (a WARN, not the kill)
+                                         Modules linked in: tzgt_shim(O) mali_kbase(O-) …
+19:23:17     pid 144  kworker/u24:6    : mali CIXH5000:00 probes AGAIN in the same boot —
+                                         "Kernel DDK version r53p0-00eac0" → "sky1_gpu_attach_pd" →
+                                         "platform CIXH5001:00: Unbalanced pm_runtime_enable!" →
+                                         "GPU identified as 0x0 arch 12.8.7 r0p0" → init perf opp[1..5]
+19:23:17–20  pid 144  kworker/u24:6    : Unable to handle kernel paging request at
+                                         virtual address fffffffffffffff8  (ESR 0x96000004)
+                                         pc : plist_add+0x60/0xc0
+                                         lr : pm_qos_update_target+0x164/0x188
+                                         Kernel panic - not syncing: Oops: Fatal exception
+19:23:20                                NMI backtraces (cpu4, cpu5, …); "SMP: stopping secondary CPUs"
+```
+
+Reading, corrected against my first hasty grep: the `rmmod` produced a **WARNING** (refcount underflow at
+`core.c:1613`) — it was **not** the fatal event. The fatal fault happened **during the second probe**:
+the async probe worker (`kworker/u24:6`) brought mali up again in the same boot and died with a
+`NULL−8` deref inside `plist_add` called from `pm_qos_update_target`, in the OPP/devfreq init path. So
+the shape is *"unloading tore the OPP table down with a refcount still out, and the re-probe's PM-QoS
+update walked the result"* — the two modules share that OPP table and my shim had put a
+`DEV_PM_QOS_MAX_FREQUENCY` request on the same `CIXH5000:00`. **I initially wrote this up as "the
+teardown path, not probing"; that was wrong** and the block above is the corrected reading — the fault
+is in the re-probe, the teardown contributed the WARN.
+Still not root-caused to a source line, still one observed chain.
+Also unresolved by this log: at 19:23:10 mali's poll thread was already failing to read the GPU thermal
+zone (`−19`) for ≥5 s, which means the shim's zone was **not resolvable at that moment**. Either my
+recorded command order (`rmmod mali_kbase` → `rmmod tzgt_shim`) is inverted from what actually ran, or
+the zone was gone for another reason. Flagged, not resolved.
+
+**Doctrine change — the operative result.** One `rmmod`-context fault is on record (the
+`_opp_table_kref_release` WARNING above, both modules linked), and it landed in the OPP/PM-QoS path the
+two modules share. **Whether it is shim-independent is NOT established** — the shim's cooling device and
+PM QoS request sat on the very device whose OPP table faulted, so nothing here licenses an `rmmod` test
+with the shim absent. The doctrine is therefore conservative on evidence, not on proof of driver guilt:
+**load once per boot; never `rmmod` `mali_kbase`, `tzgt_shim` or `linlon_dp`** (the last one *is*
+independently pstore-proven: `docs/platform/video-stack.md:34`); a shim change means edit → reboot →
+load once. Any earlier note here saying "`rmmod` is clean" stays **withdrawn** — the two surviving
+first-loads of a boot supported the safe half of that rule, and the unload half was never tested safely
+with the shim's actuation in place.
+
+**AER is not the mechanism for either death.** The strong evidence is the journals of the dead boots
+themselves: `journalctl -b -1` and `-b -2` contain **no AER error events at all** — only the boot-init
+`pcieport …: AER: enabled with IRQ n` lines and irqbalance notes — and `-1` ends with the Mali/OPP oops
+above rather than any PCIe fault. (Corroborating, weak, and current-boot-only: live `/proc/interrupts`
+shows `pcie-aer-c/f/nf` and `pcie-local` at 0 — counters reset at reboot, so this says nothing about the
+dead boots on its own.) The ported-but-unbuilt AER fix
+(`pcie/aer-port/4016-6.6.10-final.patch`; `pcie/aer-port/README.md`) addresses a different failure class
+(LTSSM-transition IRQ storms → the V100 retest hangs) and stays relevant *for that*; see
+`docs/platform/kernel-upgrade-6.18.md` §6.
 
 **Why the 2026-12-20 verified runs are not counter-evidence against the delta above:** those runs used
 v1 — no cooling device bound, no polling, and no PM QoS request on the GPU device — and they recorded
@@ -399,6 +461,11 @@ two further load/unload cycles surviving (§8 close-out). The material change in
 binding plus a PM QoS request added to `CIXH5000:00`, which is the same device mali's own devfreq
 attaches its `user_min/max_freq` requests to. "My request added at shim-init, mali probing that device
 afterwards" is a candidate mechanism for death 2, on **one** observation. Not established.
+> [2026-12-21 ~20:2x UTC, corrected same hour — superseded by the ordered journald read above. The
+> PM-QoS path *is* implicated, but the fatal deref is in the **second probe's** OPP/devfreq init
+> (`plist_add` ← `pm_qos_update_target`), preceded by an OPP refcount **WARNING** during `rmmod`. My
+> first wording ("teardown, not probing") had it backwards. Safe posture unchanged and now
+> better-founded: PM QoS stays out of the loaded path, and `rmmod` is off the table entirely.]
 
 **Proven by these runs** (worth keeping, since it is the point of the whole change):
 - The governor reaches the cooling device. `set_cur_state` executed, and the module's own

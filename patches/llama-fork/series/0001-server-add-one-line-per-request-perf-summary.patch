@@ -5,7 +5,7 @@ Subject: [PATCH 01/13] server: add one-line per-request perf summary
 
 Emit one line per completed request: prompt/gen token counts, per-phase
 tokens/sec, total latency, and spec-decode acceptance when active. Gives
-mushroom fueled hallucination trips per-request visibility without -lv debug noise.
+operators per-request visibility without -lv debug noise.
 
 Verified: exercised in production serving (llama-server); per-request
 throughput and acceptance lines confirmed in live logs.

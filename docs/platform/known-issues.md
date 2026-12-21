@@ -18,7 +18,7 @@ Curated from probes/incidents/upstream trackers. Static board facts: `C:\Project
 
 ## Boot / firmware
 - EC will not restore power after AC loss without power-key press or internal auto-power-on switch.
-- "Hard watchdog permanently disabled" on this kernel: lockup detector failed (-19) → hangs are silent; serial console is the witness.
+- "Hard watchdog permanently disabled" on this kernel: lockup detector failed (-19) → **lockups** are silent; serial console is the witness. Precision (2026-12-21): an **Oops/panic is journalled** — journald persists on the rootfs, so read the dead boot with `journalctl -b -1 --no-pager`. Recorded after I mis-classified one of my own board deaths as having left no evidence; only pstore is empty (`ACPI GTDT: found 1 SBSA generic Watchdog(s)` + `watchdog: Hard watchdog permanently disabled` are what the boot says about it).
 - 7.3.9 mainline attempt (Dec 17) purged its own package on a 0-byte initrd and left orphaned dpkg entries; vendor 6.6.10 is the kernel of record (`README.md` row).
 
 ## Boot-log noise baseline (`dmesg -l err`, 2026-12-20 boot) — do not re-investigate

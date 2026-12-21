@@ -37,6 +37,11 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   result into the canonical file for that subject, replace the superseded text, and delete dead
   hypotheses, ranked tables of things that turned out false, interim statuses, hunt logs and
   duplicated tables. Git history is the archive — retired prose does not belong in the tree.
+  * **No progress logs, no diaries.** A correction replaces the sentence it corrects; it does not
+    narrate the correction, the attempt, or the mistake behind it — the commit message is the
+    record. Keep a wrong-claim story only where the wrongness is itself load-bearing (a trap a
+    reader could walk into), and then in **one sentence**. Docs are consumed, not read for
+    process: a section that needs its own history to be understood is a section that is too long.
 - Keep three things, in this order: **end state**, **proof** (the numbers plus the artifact path),
   **recreation** (exact commands, hashes, configure lines, module parameters, recovery path). Raw
   captures — oops text, register dumps, traces, logs — live in `evidence/` or `reports/`; the doc

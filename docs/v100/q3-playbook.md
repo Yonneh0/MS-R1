@@ -8,13 +8,13 @@ Date: 2026-12-19. Author: v100-plan (delegated by lead). **Board is offline; thi
 
 | Alias | Root | What it is |
 |---|---|---|
-| `` | `C:\Projects\MS-R1\reference/q3-research/edk2-cix-sky1\` | HeyMeco/edk2-cix-sky1 clone (HEAD `166f3e4`), the repo that builds the 2026Q3 image: board packages in `edk2-project\`, patch queue in `patches\2026Q3\`, docs in `docs\` |
-| `` | `C:\Projects\MS-R1\docs/v100/_research\cix-edk2-platforms\` | cixtech/cix_opensource__release__edk2-platforms @ `e5cb70f` "CIX P1 2026Q3 RC2.3 RELEASE" — the pristine SoC/base tree the Q3 image is built on (`docs\architecture.md:8`) |
+| `REPO\` | `C:\Projects\MS-R1\reference/q3-research/edk2-cix-sky1\` | HeyMeco/edk2-cix-sky1 clone (HEAD `166f3e4`), the repo that builds the 2026Q3 image: board packages in `edk2-project\`, patch queue in `patches\2026Q3\`, docs in `docs\` |
+| `PLAT\` | `C:\Projects\MS-R1\docs/v100/_research\cix-edk2-platforms\` | cixtech/cix_opensource__release__edk2-platforms @ `e5cb70f` "CIX P1 2026Q3 RC2.3 RELEASE" — the pristine SoC/base tree the Q3 image is built on (`docs\architecture.md:8`) |
 | `MSR1\` | `C:\Projects\MS-R1\` | project root: `docs/v100/` docs, `docs\platform\known-issues.md` |
 | `Q3\` | `reference/q3-research\` | q3-mine's research clone: `edk2-cix-sky1\` (same repo), `cix.config` (vendor kernel config fragment), `wdt-Kconfig` |
 | `REF\` | `MSR1\docs/v100/_ref\` | kept references, incl. `kernel-parameters-6.6.txt` |
 
-Layering fact used throughout: the shipped 2026Q3 firmware = `` base + `patches\2026Q3\edk2-platforms\*.patch` applied in order (`docs\architecture.md:203-223`), with board packages from `edk2-project\` (`docs\architecture.md:10-16`). Where base and patched behavior differ, both are cited.
+Layering fact used throughout: the shipped 2026Q3 firmware = `PLAT\` base + `REPO\patches\2026Q3\edk2-platforms\*.patch` applied in order (`docs\architecture.md:203-223`), with board packages from `edk2-project\` (`docs\architecture.md:10-16`). Where base and patched behavior differ, both are cited.
 
 Prior context (all in `MSR1\docs/v100/`): `enable-options.md` (why Q3, ranked options), `pcie-topology.md` (which RC backs the slot), `boot-survival-kit.md` (defensive cmdline, blind-revert, do-not list), `driver-plan.md` (580.x-only driver branch), `volta-capability.md` (card capability), `FLASH-EVENT-2026-12-19.md` (the 2026Q3 flash + boot-loop incident), `known-issues.md`.
 

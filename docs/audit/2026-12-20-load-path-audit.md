@@ -240,6 +240,30 @@ and PRAMIN (`5a`). If all three read the expected values, the production fix
 is architecture-aware PDE flags in `bar2_setup::directory_entry` (and an
 audit of every other hardcoded v1 bit in this file).
 
+**v21 result — bit0 alone is not the lever**
+(`reports/evidence/dmesg-v21-flag-test-20261220.txt`): rewriting the four
+chain PDEs with `(child >> 4) | 1` via PRAMIN + `invalidate_bar` changed
+nothing on the BAR2 plane — `58` = `a5a51234` (the root-slot read still
+echoes the v11/v12 marker, not FB), `59` = `beef0001` (fresh BAR2 write
+echoes), `5a` = `abcdabdd` (FB unchanged by the BAR2 write). Two readings
+remain: the PRAMIN rewrite never reached what the walker reads, or the BAR2
+translation never consults our page tables at all. v22 (note `4232005b`)
+re-reads the root PDE slot through PRAMIN after the rewrite: `0fffa301`
+splits toward the second reading (walk config), `0fffa302` toward the first
+(write visibility).
+
+**Also surviving:** in the vendor trace *every* page-table word is written
+through the PRAMIN window (zero writes at self-map offsets); the port's
+`map_slot` writes PTEs through the BAR2 self-map instead. On r1 that plane
+echoes, so `map_slot`'s PTE write — like the pattern writes — never lands:
+the leaf stays SPARSE. The end-to-end consequence is identical whichever
+plane-config reason holds, and it explains `42320005 = 42320100` directly.
+Production fix candidate regardless of the v22 outcome: make `map_slot` (and
+`verify`'s pattern path) write page entries and data through the PRAMIN
+window — the vendor's op class, proven 100%-landing on r1 by the v16 raw
+dump — with `invalidate_bar` after each batch (the vendor repeats the triple
+throughout).
+
 ## Geometry reconciliation (before v13 ran)
 
 The "hidden VAs sit beyond the 32 MiB BAR" suspicion is **refuted for the pattern test**:

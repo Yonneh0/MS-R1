@@ -4,7 +4,7 @@
 
 # OOPS-DECODE-DEC20 — `console-ramoops-dec20-microboot.txt` decoded
 
-
+Compiled 2026-12-19. Method: read-only, local files only. Every claim tagged
 **READ-VERIFIED(file:line)** or **INFERRED**. Line numbers for the dec20 capture refer to the
 568-line file as stored; line numbers for `pstore-oops-dec18.txt` refer to the text after
 UTF-16LE decode (the file on disk is UTF-16LE with BOM, 246,198 B, 1,115 decoded lines — the
@@ -14,7 +14,6 @@ quoted source line.
 
 Artifacts read: `evidence/pstore/console-ramoops-dec20-microboot.txt` (568 L),
 `evidence/pstore/pstore-oops-dec18.txt` (1,115 L decoded), `docs/platform/forensics/crash-2026-12-19.md`,
-`[internal audit]`, `[static board reference doc]`.
 
 ---
 
@@ -63,7 +62,7 @@ Artifacts read: `evidence/pstore/console-ramoops-dec20-microboot.txt` (568 L),
 | 6.050224 | — | `Sending NMI from CPU 6 to CPUs 0,2-5,7-11`. | 250 | RV |
 | 6.050230–6.050840 | — | NMI backtraces: **cpu0 and cpu9 are inside `load_module → kick_all_cpus_sync → finit_module`** (module load still in progress at the moment of panic); cpu2/3/4/5/7/8/10 idle; **cpu11 in `__do_softirq → ... → console_flush_all → console_unlock → vt_ioctl → tty_ioctl → ioctl`** (a bystander doing a normal console flush, interrupted — NOT a deadlock, NOT the cause). | 251-353 | RV |
 | 6.055230 | — | `SMP: stopping secondary CPUs`. | 354 | RV |
-| 6.873–8.345 | — | Second (post-stop) dump: `kernel_dump_panic_notify â† atomic_notifier_call_chain â† panic+0x190 â† die â† ... â† kbase_get_real_power_locked+0xc8`; Kernel Offset, PHYS_OFFSET, CPU features. | 355-524 | RV |
+| 6.873–8.345 | — | Second (post-stop) dump: `kernel_dump_panic_notify ← atomic_notifier_call_chain ← panic+0x190 ← die ← ... ← kbase_get_real_power_locked+0xc8`; Kernel Offset, PHYS_OFFSET, CPU features. | 355-524 | RV |
 | 8.379–8.409 | — | `dst::ap_panic_notify` / `dst::rdr_system_error` blackbox (modid 0x80000000 [AP], etype 0x61). | 525-528 | RV |
 | 8.408980 | — | Full `Linux version ... #2 SMP PREEMPT Sat Oct 11 18:51:40 UTC 2025`. | 528 | RV |
 | 8.437–8.570 | — | `rdr_system_error` call trace (same kbase frames). | 529-550 | RV |
@@ -181,9 +180,9 @@ What dec18 actually contains (single oops, "Oops#1 Part1", dec18:1):
   `Oops: 0000000096000044` (dec18:881), with **x0 = dead000000000100, x1 = dead000000000122**
   (dec18:898) — the arm64 list-poison values — and `WnR = 1` (write fault, dec18:878), faulting
   code `(f9000020)` = `STR` into the poison address (dec18:1113).
-- Trace: `__clk_put â† clk_put â† devm_clk_release â† release_nodes â† devres_release_group â†
-  component_master_del â† linlondp_platform_remove [linlon_dp] â† ... â†
-  linlondp_platform_driver_exit [linlon_dp] â† __arm64_sys_delete_module` (dec18:845-867, 1090-1112).
+- Trace: `__clk_put ← clk_put ← devm_clk_release ← release_nodes ← devres_release_group ←
+  component_master_del ← linlondp_platform_remove [linlon_dp] ← ... ←
+  linlondp_platform_driver_exit [linlon_dp] ← __arm64_sys_delete_module` (dec18:845-867, 1090-1112).
 - Firmware: `BIOS 1.0 10/25/2025` (dec18:630,884) — a *different, older* BIOS build than dec20's
   `11/17/2026`, same kernel `6.6.10-cix-build-generic #2` (dec18:629,883).
 
@@ -232,7 +231,7 @@ display activity. Measured behavior to expect:
 
 ## 6. Correction to the prior "second crash class" read
 
-CRASH-FORENSICS:31-32 records the the user read of the storm tail
+CRASH-FORENSICS:31-32 records the interim read of the storm tail
 (`console_flush_all → console_unlock → vt_ioctl` in irq context) as a **separate vendor-kernel
 console-deadlock bug class**. This capture does **not** support that split:
 - There is exactly **one** fault (Oops `[#1]`, line 26) — the kbase NULL-deref — and it fully
@@ -240,7 +239,7 @@ console-deadlock bug class**. This capture does **not** support that split:
   `dst` blackbox → `reboot now!` (568).
 - The `vt_ioctl/console_flush_all` stack (lines 333-353) is the **NMI backtrace of a bystander CPU
   (cpu11)** that was performing a normal ioctl-driven console flush when the panic NMI arrived
-  (`__do_softirq â† ... â† irq_exit_rcu â† el1_interrupt â† console_flush_all â† vt_ioctl`). It is a
+  (`__do_softirq ← ... ← irq_exit_rcu ← el1_interrupt ← console_flush_all ← vt_ioctl`). It is a
   snapshot of an interrupt, not a CPU spinning on a lock, and it is on a different CPU from the
   crash. READ-VERIFIED(333-353); "bystander, not deadlock" INFERRED.
 - The tail is therefore an **artifact of where the ring ends** (the last console flush captured

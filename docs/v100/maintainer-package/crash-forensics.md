@@ -9,7 +9,7 @@
 - tzgt thermal-zone error (Error -19 getting thermal zone 'tzgt', mali CIXH5000) present in crash-era boots ONLY.
 
 ## Mechanism (high confidence)
-Q3 ACPI adds `ThermalZone(TZGT)` and names it in the GPU `_DSD` (`"thermal-zone"="tzgt"`), but the kernel registers every AML zone as `acpitz`, so kbase's by-name lookup fails (`Error -19 getting thermal zone 'tzgt'`) -> IPA/power-model init fails ('recalculation of power model returned -517', 'IPA initialization failed', 'Continuing without devfreq') -> ~8 ms later the vendor power-model workqueue (`sky1_power_wq`) NULL-derefs (0x10 level-0 translation fault, DABT, PREEMPT SMP Oops) -> panic -> warm reset ~2-4 s into userspace (at the Debian splash). Kernel hard lockup detector is disabled on this kernel (-19), so the reset is panic-policy, not watchdog. Explains ALL negative tests: nomodeset (mali is platform dev, not KMS), iommu.passthrough, SMMU toggle (unrelated table), panic=-1 (if edits reached kernel; micro-boot lifetimes suggest it never got to apply or panic-policy bypassed), and the 'video-init-timed' the user observation.
+Q3 ACPI adds `ThermalZone(TZGT)` and names it in the GPU `_DSD` (`"thermal-zone"="tzgt"`), but the kernel registers every AML zone as `acpitz`, so kbase's by-name lookup fails (`Error -19 getting thermal zone 'tzgt'`) -> IPA/power-model init fails ('recalculation of power model returned -517', 'IPA initialization failed', 'Continuing without devfreq') -> ~8 ms later the vendor power-model workqueue (`sky1_power_wq`) NULL-derefs (0x10 level-0 translation fault, DABT, PREEMPT SMP Oops) -> panic -> warm reset ~2-4 s into userspace (at the Debian splash). Kernel hard lockup detector is disabled on this kernel (-19), so the reset is panic-policy, not watchdog. Explains ALL negative tests: nomodeset (mali is platform dev, not KMS), iommu.passthrough, SMMU toggle (unrelated table), panic=-1 (if edits reached kernel; micro-boot lifetimes suggest it never got to apply or panic-policy bypassed), and the 'video-init-timed' operator observation.
 
 ## pstore
 /sys/fs/pstore empty (no ramoops backend; volatile evidence lost otherwise). Journal persisted on rootfs - that is why we have this.
@@ -55,12 +55,17 @@ not syncing: Oops: Fatal exception` (line 221) and the panic-notifier chain (lin
 (lines 29, 356); board state per the user = factory 1.0 restored
 ([internal log]; FLASH-EVENT RESOLUTION).
 **DMI date RESOLVED:** `11/17/2026` is a Q3-generation build date (repo tag: 2026Q3 commit
-11/16, vendor build lands 11/17) - the micro-boot storm ran on the the user's Q3 RE-FLASH
+11/16, vendor build lands 11/17) - the micro-boot storm ran on the operator's Q3 RE-FLASH
 ("BIOS update failed"), which produced the identical kbase crash-loop signature; the the user
 then restored factory (post-restore boot 00:43 CST reads `1.0 / 10/25/2025`, verified twice).
 Consistent firmware matrix from all captures: factory 10/25/2025 = no kbase crash (dec18
 2h20m uptime + dec19 daytime boots); Q3-generation = crash loop; **0429 (April 2026) = the
 unfilled matrix cell** and the staged surgical `-s ... 7` target.
+  > **[2026-12-21 correction]** both halves are superseded: the 0429 matrix cell is now filled
+  > (clean at probe level, 16 GiB hard-wired, cannot host a 32 GiB BAR1 — `firmware/FLASH-HISTORY.md`
+  > §6), and the surgical flash was EXECUTED successfully (E12, Dec 19 12:44 = Dec 20 01:44 CST,
+  > `firmware/FLASH-HISTORY.md` §1). This file stays a dated 2026-12-19 15:52 UTC capture.
+
 **Open (bounded):** tzgt line absent from the dec20 ring, but the ring window (ends 4.187 s)
 predates where the analogous thermal message sits on dec18 (4.327 s) - inconclusive either way;
 settles with first post-flash boot greps (canary list in OOPS-DECODE-DEC20.md §5).

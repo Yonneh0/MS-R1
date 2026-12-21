@@ -146,14 +146,23 @@ Two unit facts to keep in mind when reading measurements, not bugs:
   `cur_freq`/`max_freq` (not `*_frequency`); it read 72 MHz throughout because `clpeak -g` put no
   work on the GPU in that invocation. Needs a verified-load run (device named in clpeak output +
   nonzero `trans_stat` delta) with a state held.
-- **Three revisions of this module are in play — know which one you are reading.** The
-  **loaded** module logs `trips 98000/85000`, so it came from a build before the units fix. The
-  **on-disk** `/root/msr1/mali-tzgt-shim/tzgt_shim.ko` (md5 `e305c611…`, Dec 21 19:44) is newer
-  and has never been loaded (never `rmmod` — §`docs/platform/mali-kbase.md` 8c). The board's
-  **source tree does not match this repo's** (`grep cap_khz` hits nothing there, while this tree
-  has the PM-QoS actuation path): reconcile that one file before the next build, or the fix ships
-  as a no-op. Rebuild + reboot then carries trip fix + ladder fix + verified-load measurement in
-  one window.
+- **Three revisions of this module are in play — know which one you are reading**
+  (`cat /sys/module/tzgt_shim/srcversion` vs `modinfo -F srcversion <ko>`):
+  | which | srcversion | md5 | notes |
+  |---|---|---|---|
+  | loaded | `564943AB966671B5E3BC95E` | — | logs `trips 98000/85000` ⇒ built before the units fix |
+  | prior on-disk | `5534A09FDA873419B5DAEB2` | `e305c611…` | Dec 21 19:44, never loaded |
+  | **fixed build** | `2C5838B68CC37DF8680FA1D` | `f1f47ade…` | Dec 21 20:52, ladder fix; not loaded |
+- **The board source *did* match this repo** (apart from my fix): `diff <(tr -d '\r' <
+  tzgt_shim.c.pre-ladder-fix.bak) <(tr -d '\r' < tzgt_shim.c)` = 11 lines, all of them the ladder
+  change. An earlier draft of this bullet claimed the trees differed because `grep cap_khz` found
+  nothing — that was a `head -6` truncating the grep, and the claim was wrong. Removed.
+- **Build warning to keep watching:** `the compiler differs from the one used to build the kernel`
+  (module: Debian gcc 12.2.0-14+deb12u1; kernel: aarch64-none-linux-gnu-gcc 12.3.1 Arm 12.3.Rel1).
+  `vermagic` still matches (`6.6.10-cix-build-generic SMP preempt mod_unload modversions aarch64`),
+  so it loads in principle; a module touching PM QoS wants the vendor toolchain if ever in doubt.
+- **Deploy needs a reboot window** (the shim must load before `mali_kbase`; never `rmmod`), and it
+  carries trip fix + ladder fix + the verified-load measurement in one boot.
   `insmod tzgt_shim.ko freqs=72000000,216000000,350000000,600000000,800000000,1000000000`
   → `insmod /root/mali-mod/mali_kbase.ko` →
   `echo 86050 > /sys/class/thermal/thermal_zoneN/emul_temp` (m°C; 86.05 °C, i.e.

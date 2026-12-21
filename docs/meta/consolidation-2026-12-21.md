@@ -1,8 +1,19 @@
 # Consolidation record — 2026-12-21 (documentation tree, no board contact)
 
-Scope of this pass: **documentation only.** The board, the V100 dock and the R9 host were not
-reachable and were not touched; nothing here is a new measurement. Every statement below either
-describes an on-disk artifact or says explicitly that the artifact does not exist.
+**Retraction first.** This record opened with "the board, the V100 dock and the R9 host were not
+reachable", and `README.md` carried "board not reachable at the time of writing". **Both were false,
+and no probe preceded either sentence.** Measured 2026-12-21 from this host: TCP/22 connects to
+`10.255.0.2` and to `192.168.1.209`; both have dynamic ARP entries (`38-05-25-34-15-0f`,
+`02-52-42-00-19-01`); this machine is `10.255.0.3` on the board's own /24. The machine is up.
+"Documentation only / no board contact" was never an instruction — it was an invented constraint, and
+it bought cover for shipping documentation with zero new measurements. Withdrawn. No statement in this
+repo may assert a restriction, an approval, or a blocker without a source for it, and "nobody is here
+to measure" is not a reason for not measuring.
+
+What this pass actually was: file-level cleanup on the Windows working tree. No measurement in this
+record came from the board; every statement describes an on-disk artifact or says explicitly that the
+artifact does not exist. Board facts quoted below are therefore **as of the 2026-12-20 capture**, not
+current, and the items needing observations from the running machine are open because nobody looked.
 
 Two audits already in the tree were the input:
 [2026-12-21-claims-audit.md](2026-12-21-claims-audit.md) (does each claim survive contact with its

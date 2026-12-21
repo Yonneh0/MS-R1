@@ -1,0 +1,64 @@
+# Does the tzgt thermal cap reach silicon under verified load? - 2026-12-21 22:04-22:23 UTC, live board
+
+Board state: shim v2.6 (md5 12e9b89c) + vendor mali_kbase loaded, /dev/mali0 present, no userspace poller,
+zone thermal_zone5 (tzgt) enabled, cooling device tzgt-gpu max_state 5, governor simple_ondemand.
+
+Harness: bench/mali-loadcap-test.sh, run as `nohup sh /root/msr1/loadcap.sh > loadcap.log 2>&1 &`.
+Same load generator both runs: `timeout 30 clpeak --opencl --compute`, cur_freq and target_freq sampled
+every 0.5 s, devfreq transition counters snapshotted before/after (they are not resettable here).
+
+## 1. The cap reaches silicon
+
+    awk '{print $2}' samples-uncapped.txt | sort -n | uniq -c   ->  40 1000000000
+    awk '{print $1}' samples-uncapped.txt | sort -n | sed -n '1p;$p'  ->  1000000000 1000000000
+    awk '{print $2}' samples-capped.txt   | sort -n | uniq -c   ->  40  600000000
+    awk '{print $1}' samples-capped.txt   | sort -n | sed -n '1p;$p'  ->   600000000  600000000
+
+Under the same OpenCL compute load the governor targeted 1000000000 in all 40 samples with cooling
+state 0, and 600000000 in all 40 samples with cooling state 2 - and the hardware followed the target in
+both cases. The GPU wanted the full clock and did not get it: enforcement is real, not bookkeeping.
+trans_stat time-in-state moved with it (`From 1000000000` row 1112 -> 31128 ms uncapped; `From 600000000`
+row 46112 -> 76132 ms capped).
+
+## 2. What the cap costs (this is the part a thermal policy needs)
+
+`clpeak --opencl --global-memory-bandwidth`, same session, cooling state 2 then 0:
+
+                1 GHz (baseline)   600 MHz (state 2)   delta
+    float            42.6               42.0            -1.4 %
+    float2           46.6               45.9            -1.5 %
+    float4           52.2               49.8            -4.6 %
+    float8           36.3               30.7           -15.4 %
+    float16          14.9               13.8            -7.4 %
+
+A 40 % clock cut costs ~1-5 % on the wide-vector bandwidth figures: memory bandwidth here is fabric/LPDDR5X
+bound, not core-clock bound. So cooling state 2 is a cheap lever for bandwidth-bound work (which is what
+llama.cpp inference is), while the float8/float16 kernels show the core-clock dependence. clpeak's compute
+numbers (TFLOPS) are NOT usable for this: capped float2 measured HIGHER than uncapped (1.47 vs 1.22 TFLOPS),
+so single-shot compute figures on this stack are noise-dominated.
+
+## 3. Three traps found while measuring
+
+1. **A benchmark's self-reported clock is not the clock.** clpeak printed `Clock frequency: 1000 MHz` in the
+   run where devfreq `max_freq` was 600000000 and cur_freq was 600000000 for every sample: that line comes
+   from `CL_DEVICE_MAX_CLOCK_FREQUENCY`, i.e. the OPP table maximum. Nothing in the benchmark's own output
+   reveals that it ran capped - only /sys does.
+2. **`cur_freq` is a nominal label at idle.** Measured `cur_freq` 72000000 while `clk_summary` showed
+   `gpu_core`/`gpupll_core` at 350000000 (see gpu-perf-table-real-freq-20261221.txt, which also shows why:
+   opp[0..2] all carry real_freq 350000000). Under load they agree.
+3. **`trans_stat` cannot be zeroed here:** `echo 1 > trans_stat` and `printf '1\n' > trans_stat` both fail
+   with EINVAL on 6.6.10-cix-build-generic, so before/after deltas are required.
+
+## 4. The regression this harness caused (mine)
+
+The first version ended each run by writing the run's own cooling state back instead of 0, so the capped
+run left the board at 600 MHz and every benchmark afterwards read low; dmesg showed `state 0 -> 2` with no
+return. Fixed by `release()` on every exit path (`trap release EXIT INT TERM`) and by making every detached
+measurement script release in-script - this run's log ends `released gpu_max=1000000000 cur_state=0`.
+After release, bandwidth re-measured 42.6/46.6/52.2/36.3/14.9 GB/s against the recorded 42.8/46.7/52.2/
+36.2/15.0, i.e. within run-to-run spread.
+
+Standing check before taking any GPU number on this board:
+    grep -l tzgt-gpu /sys/class/thermal/cooling_device*/type | xargs -n1 dirname | xargs -I{} sh -c 'echo {} cur=$(cat {}/cur_state)'
+    cat /sys/class/devfreq/CIXH5000:00/max_freq
+Both must read 0 / 1000000000 or the number is a capped number.

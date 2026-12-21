@@ -1,0 +1,51 @@
+# tzgt cooling-device actuation test — 2026-12-21 20:39–20:42 UTC, boot 0, live board (192.168.1.209)
+# Reproduce: ssh root@192.168.1.209, then the block below. Read-only except the two sysfs writes,
+# each restored to 0 in the same session.
+
+## module identity (loaded build, NOT the tree's current source)
+$ md5sum /root/msr1/mali-tzgt-shim/tzgt_shim.ko
+e305c611948f9bb92ab783ee2509be77
+$ grep -c 98050 /root/msr1/mali-tzgt-shim/tzgt_shim.c   # source has the units fix; loaded .ko does not
+3
+$ dmesg | grep tzgt_shim | head
+[    0.454504] ACPI: thermal: Thermal Zone [TZGT] (37 C)
+[  165.043945] tzgt_shim: no usable OPP table on CIXH5000:00 (count=-19); use freqs=
+[  165.043956] tzgt_shim: cannot throttle (-19): GPU device or ladder unavailable - trips are not covered
+[  165.055307] tzgt_shim: zone 'tzgt' up via \_SB_.TZGT: _TMP reads 37050 mdegC, polling 1000 ms (_TZP),
+               trips 98000/85000 mdegC, bound 'tzgt-gpu' (actuation deferred until mali_kbase is up)
+
+## zone / cooling device
+$ cat /sys/class/thermal/thermal_zone5/type temp   -> tzgt  39050
+$ cat /sys/class/thermal/thermal_zone5/trip_point_1_type temp -> passive 85000
+$ echo 30000 > /sys/class/thermal/thermal_zone5/trip_point_1_temp
+bash: thermal_zone5/trip_point_1_temp: Permission denied      # trip attrs are read-only in sysfs:
+                                                              # the force-a-trip route is closed by the
+                                                              # driver, not by a person
+$ cat /sys/class/thermal/cooling_device12/{type,cur_state,max_state} -> tzgt-gpu 0 5
+
+## direct cooling-state writes: ACCEPTED, read back, and logged by the shim
+$ echo 1 > /sys/class/thermal/cooling_device12/cur_state ; cat -> 1
+$ echo 3 > /sys/class/thermal/cooling_device12/cur_state ; cat -> 3
+$ dmesg | grep 'tzgt_shim: state'
+[ 4583.391341] tzgt_shim: actuation ready on CIXH5000:00: 6 states, 72000000 Hz (deepest) .. 1000000000 Hz (no limit)
+[ 4583.391376] tzgt_shim: state 0 -> 1 (GPU capped at 216000000 Hz)
+[ 4585.399734] tzgt_shim: state 1 -> 3 (GPU capped at 600000000 Hz)
+[ 4587.437601] tzgt_shim: state 3 -> 0 (GPU capped at 72000000 Hz)
+[ 4626.081923] tzgt_shim: state 0 -> 1 (GPU capped at 216000000 Hz)
+[ 4639.102836] tzgt_shim: state 1 -> 0 (GPU capped at 72000000 Hz)
+[ 4687.635017] tzgt_shim: state 1 -> 4 (GPU capped at 800000000 Hz)
+
+  ==> DEFECT (ours): the state->frequency ladder runs the wrong way for the thermal framework.
+      Observed mapping: state 0 = 72 MHz, 1 = 216 MHz, 3 = 600 MHz, 4 = 800 MHz (5 = 1000 MHz/no limit).
+      The framework contract is cur_state 0 = no cooling, max_state = deepest cooling, so engaging
+      cooling would RAISE the GPU ceiling, and the "unthrottled" state 0 pins the GPU to its floor.
+      Fix = index the ladder inverted (state s -> freq[len-1-s]) or rebuild it ascending, and only
+      install the PM QoS request while a non-zero state is held.
+
+## what was NOT shown here
+$ F=/sys/class/devfreq/CIXH5000:00/cur_freq   # NOTE: cur_freq/max_freq, NOT cur_frequency
+$ cat $F   idle 72000000 · during clpeak 72000000 · state1 72000000 · state4 72000000 · released 72000000
+  The GPU never left 72 MHz because clpeak did not actually put work on it in this invocation
+  (no platform via that command line), so frequency stayed at min and these reads say nothing
+  about whether the cap reaches hardware. Measuring the ceiling needs a load that is verifiably
+  running (clpeak output confirming the device + a nonzero trans_stat delta).

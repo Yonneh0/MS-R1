@@ -131,16 +131,24 @@ Two unit facts to keep in mind when reading measurements, not bugs:
   runs and the module's own `cannot throttle (-19): GPU device or ladder
   unavailable` line is the witness. Before v2.x nothing ever called it, which is
   what made the 85/98 °C trips decorative.
-- **Blocked:** `dev_pm_opp_get_opp_count(CIXH5000:00)` returns `-ENODEV` even
-  with `mali_kbase` loaded, because the GPU's OPP table attaches as
-  `genpd:0:CIXH5000:00`. So the ladder must come from `freqs=`, from
-  `/sys/class/devfreq/CIXH5000:00/available_frequencies` =
-  `72000000 216000000 350000000 600000000 800000000 1000000000`.
-- **Deliberately off:** the PM QoS request stays out of the loaded path until the
-  2026-12-21 19:24 board death is understood. Record: docs/platform/mali-kbase.md
-  §8c. A thermal fix that can brick the board during GPU load is worse than the
-  gap it closes.
-- **Test that closes it** (needs a reboot — the shim must load before mali):
+- **Actuation path works (2026-12-21, boot 0):** writes to `cooling_device12/cur_state` are
+  accepted, read back, and logged by the shim — `actuation ready on CIXH5000:00: 6 states,
+  72000000 Hz (deepest) .. 1000000000 Hz (no limit)`, then `state 0 -> 1 (GPU capped at
+  216000000 Hz)`. Trip attributes are read-only in sysfs, so forcing a trip is not a route; the
+  cooling device is. Transcript + repro commands: `evidence/mali/tzgt-actuation-20261221.txt`.
+- **DEFECT (ours), and it is what GAP 2 now blocks on: the ladder is inverted.** Measured
+  mapping is `state 0 = 72 MHz, 1 = 216, 3 = 600, 4 = 800`, i.e. deeper cooling state = *higher*
+  ceiling, and the idle "no cooling" state 0 maps to the GPU's floor. The framework contract is
+  `cur_state 0 = no cooling, max_state = deepest`, so as shipped the governor would raise the cap
+  when it tries to cool. Fix: index the ladder inverted (`s → freq[len-1-s]`), and hold the PM QoS
+  request only while `cur_state > 0` (death-2 reason: `docs/platform/mali-kbase.md` §8c).
+- **Not yet measured:** that the cap reaches silicon. `/sys/class/devfreq/CIXH5000:00` exposes
+  `cur_freq`/`max_freq` (not `*_frequency`); it read 72 MHz throughout because `clpeak -g` put no
+  work on the GPU in that invocation. Needs a verified-load run (device named in clpeak output +
+  nonzero `trans_stat` delta) with a state held.
+- **Loaded `.ko` (md5 `e305c611…`) predates the units fix** — it logs `trips 98000/85000` while
+  the source ships `98050/85050`. Rebuild + reboot carries the trip fix and the ladder fix
+  together, and is the same reboot the verified-load measurement needs.
   `insmod tzgt_shim.ko freqs=72000000,216000000,350000000,600000000,800000000,1000000000`
   → `insmod /root/mali-mod/mali_kbase.ko` →
   `echo 86050 > /sys/class/thermal/thermal_zoneN/emul_temp` (m°C; 86.05 °C, i.e.

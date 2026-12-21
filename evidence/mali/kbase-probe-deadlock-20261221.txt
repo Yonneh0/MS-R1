@@ -67,16 +67,35 @@ Full capture: /root/msr1/hang-stacks-step2.txt (on board).
    `thermal_of_cooling_device_register()` is a passthrough to `__thermal_cooling_device_register()`
    that only stores `cdev->np`; no `of_find_*`, no deferred sensor match. The stack is already past
    that, inside the thermal core.
-4. **My own cooling-device op running kernel work under the thermal core locks** - **front runner**.
-   `__thermal_cooling_device_register()` runs `thermal_zone_device_update()` inline, in the
-   registering task, under `thermal_list_lock`; the governor then calls
-   `cdev->ops->set_cur_state()` on *my* cooling device under `cdev->lock`. That op in this module
-   does `bus_find_device_by_name()`, `dev_pm_opp_get_opp_count()` + `dev_pm_opp_find_freq_ceil()`
-   and `dev_pm_qos_add_request()` on `CIXH5000:00` - the same device whose devfreq instance the
-   blocked task is mid-registration on. Mainline 6.6 shows no inversion among `thermal_list_lock`,
-   `tz->lock`, `cdev->lock` (checked: `gov_step_wise.c`, `thermal_helpers.c`, `thermal_core.c`), so
-   a same-task re-entry on the devfreq/OPP/PM-QoS side fits better than an ABBA does: it explains
-   D-state with no message and no hung-task report, and reboot as the only recovery.
+4. **kbase blocked acquiring a thermal-core lock that someone else holds** - **what the stacks
+   actually show, and it corrects what I wrote here an hour ago.** The innermost frame (first line of
+   `/proc/PID/stack`) is `__thermal_cooling_device_register.part.0` itself. If the block were in this
+   module's `set_cur_state` doing OPP lookups and `dev_pm_qos_add_request()`, those calls would appear
+   as deeper frames. They do not appear. So the probe is waiting inside the thermal core, and the
+   task that matters is the lock holder.
+   **Gap in my own capture: I read one kworker stack and never enumerated every D-state task**, so the
+   holder is unidentified. On the next hang: `echo w > /proc/sysrq-trigger` (dumps all blocked tasks),
+   plus `for t in /proc/[0-9]*/task/*/state; do grep -q D "$t" && echo "$t"; done`.
+5. **This module's inline OPP/PM-QoS work as the indirect cause** - still possible one step removed:
+   if some path holds `thermal_list_lock`, runs the governor over `tzgt`, and blocks inside my
+   `set_cur_state`, then kbase waits behind it and my op is the root cause while every captured stack
+   shows only a waiter. The `defer_actuation=N` vs `Y` boot pair distinguishes this from a thermal-core
+   problem that has nothing to do with my op.
+
+### Mainline v6.6 facts checked in source (board runs vendor 6.6.10-cix, so these are the baseline
+### the vendor tree may differ from - the vendor delta is itself still unchecked)
+- `gov_step_wise.c`/`thermal_helpers.c`: the throttle path asserts `tz->lock` and takes `cdev->lock`
+  inside it; it never takes `thermal_list_lock`. Register order is `thermal_list_lock -> tz->lock ->
+  cdev->lock`, so mainline has no inversion among the three. Polling and event updates take the same
+  locks, so `_TZP` changes frequency, not lock shape.
+- `devfreq_cooling.c`: `get_max_state`/`get_cur_state` are plain field reads; `set_cur_state` does a
+  freq-table lookup then `dev_pm_qos_update_request()`. None take `devfreq->lock`, none call
+  `update_devfreq()`. `of_devfreq_cooling_register_power` returns `-EINVAL` on missing OPP/EM rather
+  than blocking, and it calls `dev_pm_qos_add_request` for its own MAX_FREQUENCY request *before*
+  `thermal_of_cooling_device_register` - so that request already succeeded when the hang happens.
+- `drivers/base/power/qos.c`: `dev_pm_qos_add_request()` takes the global `dev_pm_qos_mtx` and
+  `device_lock` appears nowhere in the file, which rules out the "cooling op takes `device_lock` on a
+  device mid-`really_probe`" self-deadlock.
 
 ## Fix under test (shim v2.5, `bench/mali-tzgt-shim/tzgt_shim.c`)
 `defer_actuation=Y` (default) reduces `set_cur_state` to a flag write plus `queue_work()` on

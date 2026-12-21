@@ -50,7 +50,9 @@ hangwatch() { # hangwatch <outfile> - fire 45 s later: a wedged insmod blocks th
 #   sh bringup-isolate.sh boot 'defer_actuation=N'      # reproduce the inline shape
 #   sh bringup-isolate.sh boot 'no_cdev=1'              # zone only, no cooling device
 if [ "$VAR" = boot ]; then
-  shift; shift || true
+  # one shift only: VAR already holds "boot", a second shift ate the shim args and silently ran
+  # the module defaults (measured 21:42:09: `boot "defer_actuation=N"` logged `shim args: []`).
+  shift || true
   log "shim args: [$*]"
   insmod "$SHIM" $* || { log "shim insmod failed rc=$?"; exit 1; }
   log "shim srcversion=$(cat /sys/module/tzgt_shim/srcversion) defer=$(cat /sys/module/tzgt_shim/parameters/defer_actuation 2>/dev/null) no_cdev=$(cat /sys/module/tzgt_shim/parameters/no_cdev 2>/dev/null)"

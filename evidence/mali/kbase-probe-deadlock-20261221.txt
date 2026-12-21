@@ -123,6 +123,15 @@ inline build performed while holding the thermal-core lock path. Deferring it tu
 logged `-19` plus a working cap later. What is now established by measurement: inline shape -> wedge
 (twice, 21:00 and 21:13), deferred shape -> no wedge (21:36), everything else equal.
 
+**Reproducibility, and a defect in the harness itself.** A second clean boot ran the same command at
+21:42:09 and again returned 0 (`/dev/mali0` present, `no insmod process`), so "no wedge" is not a
+one-boot fluke. That run was *labelled* control B but was not: `bringup-isolate.sh` did `shift; shift`
+after `${1}` already held `boot`, so `boot "defer_actuation=N"` lost its argument and logged
+`shim args: []` / `defer=Y` - it silently repeated the module default. The harness bug is fixed (one
+shift); the real control is the next boot, and the log line `shim args: [defer_actuation=N]` plus
+`defer=N` is the precondition for believing its result. Lesson recorded because it is my recurring
+defect: a check that cannot fail reports success.
+
 **Control still owed (boot B):** `sh bringup-isolate.sh boot "defer_actuation=N"` on a clean boot. If
 it hangs with the same build otherwise, the variable is the deferral and nothing else; the 45 s
 `hangwatch` dump (every D-state task, not one kworker) should show whether deeper OPP/QoS frames appear

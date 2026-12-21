@@ -11,6 +11,39 @@ README). The userspace is a packaging decision, and re-imaging R1 is an availabl
 is work with a first step, not a gate.** Effort **L**, risk **M**. Nothing here has been executed on
 the board.
 
+## The buildable substrate: `linux-sky1` 6.18.1-sky1.1 (community Debian packaging of the CIX tree)
+
+Found and cloned on-board 2026-12-21 (`git ls-remote` + `git clone --depth 1 --branch v6.18.1-1
+https://github.com/Sky1-Linux/linux-sky1`, 3.4 MB): a Debian-packaged kernel for the CIX Sky1 SoC -
+`debian/changelog`: "linux-sky1 (6.18.1-sky1.1) unstable ... Rebase to Linux 6.18.1 stable with 55
+Sky1 patches". `RandomLemon/linux-sky1` is a single-branch fork; `cixtech/cix-linux-main` carries one
+branch and no tags. **No public CIX 6.6 BSP exists anywhere searched**, which is why route D (rebuild
+vendor 6.6.10 with the AER port) is not currently executable: `pci-sky1.c` is BSP-only.
+
+Build recipe (read from `debian/rules`, not assumed): drop kernel.org `linux-6.18.1.tar.xz` beside the
+repo, `patch -p1` each of `debian/patches/*.patch`, copy `debian/config/arm64/config`, `localversion
+-sky1`, then `make ARCH=arm64 olddefconfig` + `-j$(nproc) Image modules dtbs`, install into
+`linux-image-6.18-sky1`. Build-Depends are all present on the R1 already (debhelper 13.11.4, bc, bison,
+cpio, flex, kmod, libelf-dev 0.188, libssl-dev 3.0.22, rsync, patch, dpkg-dev, fakeroot).
+
+### What the patch set means for this machine (measured from the patch files themselves)
+
+| patch | what it does | does it reach an ACPI board like the MS-R1 |
+|---|---|---|
+| 0051/0053/0018/0020/0021/0043 `drm/panthor` Sky1 G720 | open-source GPU driver path: match switched from `cix,sky1-mali` to `arm,mali-valhall`, plus power-on/reset | **No, as shipped.** Selection is DT-only (`of_device_is_compatible(...)`, `of_device_id dt_match[]`). The MS-R1 enumerates via ACPI/UEFI, so panthor would never bind here without an ACPI path or a software node. The vendor `mali_kbase` (ACPI `CIXH5000`) stays the only bound GPU driver on this board. |
+| 0012 `drm/cix` display (linlon-dp, trilin) | adds the CIX display drivers | **Yes, potentially.** It carries `struct acpi_device_id cix_display_acpi_ids[]` + `MODULE_DEVICE_TABLE(acpi, ...)` alongside the DT table. |
+| 0054 `PCI: cadence: sky1: Disable portdrv AER/PME` | `bridge->native_aer = 0; bridge->native_pme = 0` so portdrv stops claiming the root port legacy IRQ ("irq N: nobody cared" on WiFi hotplug) | Complements, **does not replace**, the CIX PR #103 storm fix (`pcie/aer-port/4016-6.6.10-final.patch`): PR #103 acks the unacked LTSSM level latch (`I_LOCAL_ERR_STS_REG0` bit 31) that produced the 62k-line/13-min storm and hard lockups; 0054 removes a duplicate claimant. Both live in `pci-sky1.c`, so they can coexist. Vendored for comparison: `pcie/aer-port/refs/upstream-sky1-0054-portdrv-aer-pme.patch`. |
+| 0003/0004/0007/0009 `pci-cadence-sky1` | capability-finder API fix, ATU/ECAM register layout, vendor-style resource assignment, graceful fail when link down | Shared code path; the MS-R1's PCIe problems (AER storm, V100 link) live here. |
+| 0011 `PCI: quirk to disable MSI for CIX CD8180 PCIe root port` | MSI quirk on the root port | Root-port level, applies regardless of DT/ACPI. |
+| 0041 PDC thermal + DT nodes, 0042 `irqchip/pdc` opt-in | thermal/IRQ chip enablement | DT-node-driven; on ACPI the equivalent must come from firmware `_DSD`/`_PSL` - exactly the binding gap measured here (`thermal_zone4` acpitz with zero cooling devices bound). |
+| 0001/0002/0006/0010/0013 `arm64/dts` cix | Sky1 SoC + **Radxa Orion O6** boards, mailbox addresses, 5GBE, x16 slot, USBDP PHYs | **Not applicable to the MS-R1** (no DT). They are the map of what the MS-R1's ACPI tables must express instead. |
+
+Consequence for the board-partner job: a 6.18.1 build of this tree is the executable forward route (it
+builds on the R1 with the packages already installed), but the GPU half of it is DT-shaped, so on this
+board the open driver needs an ACPI enumeration path before it can replace `mali_kbase` - and the
+display half is already ACPI-aware. Neither is a reason to stay on 6.6.10; they are the two concrete
+integration tasks that the vendor never did.
+
 ## 0. Evidence classes in this file
 
 | Tag | Meaning |

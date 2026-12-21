@@ -618,11 +618,6 @@ static void tzgt_cdev_register_fn(struct work_struct *w)
 		return;
 	}
 
-	pr_info("cooling device 'tzgt-gpu' registered after " TZGT_GPU_NAME
-			" resolved: %u states bound to trip 0\n", ladder_count - 1);
-}
-static DECLARE_DELAYED_WORK(tzgt_cdev_work, tzgt_cdev_register_fn);
-
 /* The firmware's own polling period, _TZP, in tenths of a second. */
 static int tzgt_polling_delay_ms(void)
 {

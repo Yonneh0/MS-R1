@@ -21,6 +21,30 @@ zone_report() {
   log "cooling=$(grep -l tzgt /sys/class/thermal/cooling_device*/type 2>/dev/null | tr '\n' ' ')"
 }
 
+hangwatch() { # hangwatch <outfile> - fire 45 s later: a wedged insmod blocks this script
+  local out=$1
+  ( sleep 45
+    { echo "=== hangwatch $(date -u) insmod still present: $(pgrep -a -x insmod || echo none)"
+      echo "--- every D-state task"
+      for d in /proc/[0-9]*/task/[0-9]*; do
+        st=$(awk '/^State:/{print $2}' $d/status 2>/dev/null)
+        [ "$st" = "D" ] || continue
+        echo "-- $d comm=$(cat $d/comm 2>/dev/null)"
+        cat $d/stack 2>/dev/null | sed 's/^/   /'
+      done
+      echo "--- kallsyms bound for the frame in question"
+      grep -w '__thermal_cooling_device_register.part.0\|__thermal_cooling_device_register' /proc/kallsyms 2>/dev/null
+      echo "--- debug symbols present?"
+      ls -l /usr/lib/debug/lib/modules/$(uname -r)/ 2>&1 | head -5
+      echo "--- sysrq blocked-task dump"
+      echo w > /proc/sysrq-trigger 2>/dev/null
+      sleep 2
+      dmesg | tail -80
+    } > "$out" 2>&1
+  ) &
+  echo "hangwatch armed (writes $out in 45 s)"
+}
+
 # boot: one experiment boot. $2 = extra insmod args for the shim, e.g.
 #   sh bringup-isolate.sh boot ''                       # v2.5 default (defer on)
 #   sh bringup-isolate.sh boot 'defer_actuation=N'      # reproduce the inline shape
@@ -33,6 +57,7 @@ if [ "$VAR" = boot ]; then
   zone_report
   log "monitor=$(systemctl is-active msr1-gpu-thermal-monitor.service) (want inactive)"
   log "before kbase: /dev/mali0=$(ls /dev/mali0 2>/dev/null || echo absent) - if this is the last line for >30s the probe is hung"
+  hangwatch /root/msr1/hangdump.txt
   insmod "$KBASE"; log "insmod kbase exit=$?"
   log "after: /dev/mali0=$(ls /dev/mali0 2>/dev/null || echo absent) mali_kbase_in_lsmod=$(lsmod | grep -c '^mali_kbase')"
   dmesg | grep -a 'mali\|tzgt_shim' | tail -6 | log

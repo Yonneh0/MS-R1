@@ -310,3 +310,29 @@ The tool's first version had a bug worth recording: GGUF type id 4 is `UINT32`, 
 `unknown GGUF type 2730801346`. Off-by-two in a length-prefixed format does not fail loudly, it
 fails by describing the wrong field. The enum order and that failure mode are now a comment in
 the source.
+
+### 5.7 The exported series is verified to reproduce the branch (2026-12-21, no board)
+
+`patches/strata/series/0001..0009` are the deliverable, so they were checked as deliverables instead
+of trusted as exports:
+
+```
+git clone --shared --no-checkout C:/Projects/llama/llama.cpp <tmp>
+git checkout -B verify 8c0c0a61a
+git am patches/strata/series/00*.patch     # 9 x "Applying:", no rejects, no fuzz
+git diff ea4b00caf..HEAD                   # EMPTY
+clang++ -std=c++17 tests/test-spec-cost.cpp common/spec_cost.cpp -o t && ./t
+                                           # all 154 checks passed
+```
+
+Applied to the declared base, the series yields a tree identical to the fork's real tip, and the
+test shipped inside `0009` compiles and passes from that rebuilt tree. A reviewer holding only the
+patch files and an upstream checkout ends up with the same code, which is the property that makes
+them worth exporting at all.
+
+That run also caught me reporting a false success, which is the more useful note here. The first
+attempt piped `git am` through `tail`, so the exit code PowerShell reported belonged to `tail`: it
+said success while `git am` had never run, and the clone was still parked on the base commit with
+zero commits over it. An exit code behind a pipeline is the last stage's, not the interesting one's.
+Anything that decides a claim now gets its output redirected to a file and its status taken from the
+process itself — which is what produced the lines above.

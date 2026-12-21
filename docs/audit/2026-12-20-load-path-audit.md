@@ -50,7 +50,8 @@ notes `1af0..1b17` v2/v3 read-backs + `1c00..1c0a` diag v4), host `/proc/iomem` 
 
 ## Next (in order)
 
-1. Measure our card's true FB decode end (NV_PFB ramcfg via bring-up register reads; diag note).
+1. Measure our card's true FB decode end — deployed as diag v5 (nvdriver commit `b5e252c2`):
+   `1C0B` = `NV_USABLE_FB_SIZE_IN_MB` (0x1183a4), `1C0C` = `NV_PFB_CSTATUS` (0x100800).
 2. Move placement end + flush constant for stage-8 allocations to a region measured below the FB
    boundary (single placement change on `msr1-acr-optional`), rebuild, re-run diag v4: expect the
    image read-back to match source through BOTH BAR2 and BAR1, and SEC2 to halt status-OK.

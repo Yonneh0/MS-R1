@@ -122,7 +122,7 @@ one-shot `grub-reboot 2`; no `rmmod`.
 
 | # | Prerequisite | How measured | Status |
 |---|---|---|---|
-| P1 | Type-C link trains (HPD + EQ + EDID) | `dmesg` HPD/`chanel_eq_ok` lines; `/sys/class/drm/card3-DP-3/{status,edid}`; connector `link-status` property | **Assumed-failing warm** (`chanel_eq_ok[0]`, measured); cold-attach untested — `video-stack.md` §9 experiment |
+| P1 | Type-C link trains (HPD + EQ + EDID) | `dmesg` HPD/`chanel_eq_ok` lines; `/sys/class/drm/card3-DP-3/{status,edid}`; connector `link-status` property | **Assumed-failing warm** (`chanel_eq_ok[0]`, measured); cold-attach untested — `video-stack.md` “FIRST EXPERIMENT” |
 | P2 | KMS modeset on card3 | `modetest -M linlondp` list + commit; connector state transitions | **Partially evidenced**: enumeration works (Dec-18 probe: connectors/modes/EDID listed, exit 0 — `evidence/usbdp/modetest_probe.txt`); commit/paint never performed |
 | P3 | linlon imports an external dma-buf as fb (PRIME) | `DRM_IOCTL_MODE_ADDFB2` with a mali-exported dma-buf fd on card3 → valid fb id (small C test, or strace a compositor) | **Assumed** — kernel-side wiring evidenced (§2: `drm_gem_dma_prime_import_sg_table` + GEM handle machinery imported); runtime unproven |
 | P4 | libmali renders into an importable BO (GBM/EGL) | `gbm_bo_create_with_modifiers2` → `gbm_bo_get_fd` → EGL render → fd importable as fb | **Assumed** — `EGL_KHR_platform_gbm` + vendor libgbm present (§1); negotiation unproven |

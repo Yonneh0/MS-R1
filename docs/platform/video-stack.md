@@ -72,7 +72,7 @@ Prechen plugged → DP-3 reads `connected/enabled` (stable ×12/60s, P5B) and ED
 
 ## 8. EVIDENCE-SOURCE COVERAGE (all 10)
 1 `/root/.bash_history` — **EMPTY of video** (85 ln; only apt). +`/home/yonneh` (230 ln) EMPTY of video. 2 modprobe.d/modules-load/modules — **no video blacklist in /etc**; `/lib/modprobe.d/blacklist.conf:470 blacklist mali-dp` (+drm helpers), `fbdev-blacklist.conf`=old PCI fb only. 3 `/boot` — single 6.6.10 kernel, **no 7.3.9 image, no .bak config**; `/boot/config`==`build/.config` (diff empty). 4 journal — **persists** (Sep23→now); **NO crash** (ramoops false-positives only); crash is in **pstore**. 5 services/ps/bin — **no DM/compositor** (gdm masked, no weston/Xorg); modetest present. 6 card map — 5×linlondp, card3-DP-3=Type-C, fb0=EFI-VGA, mali-dp blacklisted. 7 CMA — 632M/640M free, **not a factor**. 8 module params — **`enable_fb=N`** (the knob), trilin defaults. 9 hung/modetest — **none** (no blocked tasks; load=LLM bench). 10 local repo — README.md:63 (7.3.9 boot-break); **git has NO video/drm/mali commits**; `evidence/pstore/`=fb0-shot.py+103B png only; `firmware/`=flash/mem docs, no video-recovery doc.
-## 9. FIRST EXPERIMENT — REDESIGNED (2026-12-20): which part of the Type-C handoff is missing?
+## FIRST EXPERIMENT — REDESIGNED (2026-12-20): which part of the Type-C handoff is missing?
 
 The t=727 s event (task-4 window grab, `evidence/usbdp/rts5453h-genirq-20261220.txt`)
 changes the question: a live Type-C attach produced alt-mode entry (`Alt Mode:USB`),
@@ -173,7 +173,7 @@ Sizing: steps 1–6 are the handoff; 7 is conditional; 8 is gated behind a train
 the lead's window. Nothing in this sheet requires more than one power cycle per
 configuration.
 
-## decision point + BOUNCE CHECKLIST v3 (2026-12-19, GRUB-native; supersedes v1/v2)
+### decision point + BOUNCE CHECKLIST v3 (2026-12-19, GRUB-native; supersedes v1/v2)
 Console is status/monitoring only: **pin 1920×1080**; no 2560/4K framebuffer memory reservation. **NEVER `rmmod linlon_dp`** (pstore-oops-dec18.txt = proof).
 **RETRADED (see docs/llama-cpp/corrections-2026-12-19.md H1/H2):** "no GRUB / initramfs carries linlon_dp / update-initramfs needed / efibootmgr clone+bootnext". All false: boot policy is the ESP text file `GRUB.CFG`; the ESP-carried initrd contains NO display modules (video-mine's own state table said "initramfs clean" — correct); `/etc/modprobe.d` applies normally; the stray rootfs initrd copy grepped earlier is not what boots. Stale `/etc/modprobe.d/linlon-fb.conf` removed from board 2026-12-19.
 **BOUNCE CHECKLIST (agent-side decision, no approval (none was recorded) on record; one-shot, self-reverting):**

@@ -74,16 +74,18 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   **PRC0** = the OCuLink "x16-length" slot (ECAM 0x2C000000, buses C0-FF, 64 GiB 64-bit
   window at 0x18_0000_0000, slot-class resources, dualmode) — the V100 dock lives here;
   PRC1 x4 = boot NVMe (Gen4 live); PRC2 x2 = Wi-Fi; PRC3/PRC4 x1 = the NICs.
-- **Physical topology at the dock (unverified 2026-12-20 — the splitter account has no primary
-  record; our own prose is its only source; what IS measured is the negotiated Gen3 x4):** the OCuLink connector feeds a
-  **2-port OCuLink splitter** breaking the x8 into **2× x4 OCuLink ports**; the V100 is in port A.
-  **Negotiated Gen3 x4 is therefore expected — it is the splitter, not a fault.** Port B has no
-  partner root port and stays dead: Sky1 has **no x8→x4x4 bifurcation** (the only split structure
-  is the x211 macro, already consumed by Wi-Fi + 2 NICs). A 2nd GPU has to come from a *different*
-  RC — PRC1 (the M.2 x4, own PHY + own reset) is the only x4 candidate, with the 2×250 W power
-  question attached. (The "M.2 drops when the V100 is present" symptom once cited here was
-  **ours** — a boot failure from our own 2026-12-19 bifurcation/lane experiments, misrecorded as a
-  pre-existing operator-reported condition; retracted 2026-12-20, see §8 retraction entry.)
+- **Physical topology at the dock — `[OPERATOR]` 2026-12-20 (live statement; corroborated by the
+  measured negotiated Gen3 x4):** the PRC0 x8 reaches the docks through the **existing x8→4× x4
+  splitter + 2 OCuLink docks**; the V100 sits on one x4 leg. **Negotiated Gen3 x4 is therefore
+  expected — it is the splitter, not a fault.** No partner root port exists for the other legs:
+  Sky1 has **no x8→x4x4 bifurcation** (the only split structure is the x211 macro, already
+  consumed by Wi-Fi + 2 NICs), so the extra legs carry endpoints but not distinct host bridges.
+  Second GPU: **the sanctioned path is this same splitter/dock topology** — an **M.2→OCuLink
+  adapter is ruled out by the operator** (dead, do not re-propose; see bifurcation-impl.md §2A).
+  The 2×250 W rail question remains for any second card. (The "M.2 drops when the V100 is
+  present" symptom once cited here was **ours** — a boot failure from our own 2026-12-19
+  bifurcation/lane experiments, misrecorded as a pre-existing operator-reported condition;
+  retracted 2026-12-20, see §8 retraction entry.)
 - **Width: firmware says 8, silicon says 4.** Live DSDT `Device (PRC0)` = `Name (NUML, 0x08)`
   (`/root/acpi/DSDT-q3-live-20261220.dsl:5986`, `_INI` overwrites `NUML = Local1` at :6017 from the
   setup width byte), yet the controller's own capability register reads `LnkCap: Speed 16GT/s,
@@ -428,8 +430,9 @@ contention); canary ladder first; ≤2-min arms.
   int8-TC** (DP4A present ⇒ Q4/Q8 fine), no BF16 ⇒ full offload of Q4/Q8 is the play (~60–120
   t/s estimated vs CPU 12–19); no display outputs; HBM2 ECC on + `nvidia-persistenced`.
 - eGPU alternatives: **dead** — board has no USB4/TB (DSDT: DWC3 10 Gbps Type-C + TCPC only);
-  TB-chip chains 2.2–2.8 GB/s fail the ≥3.5 GB/s bar; M.2/PRC1 riser marginal-pass (weights
-  resident only). `docs/v100/usb4-egpu.md`.
+  TB-chip chains 2.2–2.8 GB/s fail the ≥3.5 GB/s bar; ~~M.2/PRC1 riser marginal-pass~~ **ruled
+  out by operator 2026-12-20 (no M.2→OCuLink adapters, any form)** (weights resident only).
+  `docs/v100/usb4-egpu.md`.
 - **Card is GV100 stepping A1.0 (PCI rev `a1`).** `[MEASURED]` off BAR0: `PMC_BOOT_0 = 0x140000a1`
   (exact match to nvdriver's GV100 ID constant; the `a1` suffix is chip-type, not stepping) and
   `PMC_BOOT_42 = 0x140a1000` → A1.0. So stage 8 is not an identification failure. nvdriver's ACR

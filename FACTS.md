@@ -84,7 +84,7 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
  - **Maintenance status:** Minisforum has **discontinued** the MS-R1 and support is effectively dead on
    their side (`docs/platform/community-intel-2026-12-19.md`: CIX declines MGP1WSB BIOS support, Minisforum's
    open tree is a stale beta, production possibly ceased - MS-R1-Docs#23). CIX itself keeps publishing
-   fixes (`cixtech/cix-linux-main` `patches-6.18`, ~55 patches) that the product firmware/OS never took.
+   fixes (`cixtech/cix-linux-main` `patches-6.18`, **105** patches: 96 `0xxx` + 8 `1xxx` linlon-dp + 3 `2xxx`) that the product firmware/OS never took.
    **So this project is the board partner:** where a defect has a CIX fix, the job is to integrate the
    CIX fix on this machine - not to engineer a workaround around a vendor who is no longer shipping.
  - **Risk posture that follows:** nothing runs against either machine without a verified rollback — SPI

@@ -17,8 +17,18 @@ Found and cloned on-board 2026-12-21 (`git ls-remote` + `git clone --depth 1 --b
 https://github.com/Sky1-Linux/linux-sky1`, 3.4 MB): a Debian-packaged kernel for the CIX Sky1 SoC -
 `debian/changelog`: "linux-sky1 (6.18.1-sky1.1) unstable ... Rebase to Linux 6.18.1 stable with 55
 Sky1 patches". `RandomLemon/linux-sky1` is a single-branch fork; `cixtech/cix-linux-main` carries one
-branch and no tags. **No public CIX 6.6 BSP exists anywhere searched**, which is why route D (rebuild
-vendor 6.6.10 with the AER port) is not currently executable: `pci-sky1.c` is BSP-only.
+branch and no tags. **A public CIX 6.6 BSP does exist**: `github.com/cixtech/cix_opensource__linux`, default branch
+`cix_p1_k6.6_master` (auditor T4, 2026-12-21; its `Makefile` says **6.6.89**, with tags `p1_6.6.89_v1.0.0
+/v2.0.0/v3.0.0`), and its `drivers/pci/controller/cadence/pci-sky1.{c,h}` are **byte-identical to our
+`pcie/aer-port/refs/6.6-pci-sky1.{c,h}`** (SHA-256 `E79D7EB570A5076D...` / `A1DF3870C75FC883...` - the
+auditor and I computed these independently and they match), so those two refs files *are* the CIX BSP
+6.6.89 sources and route D (build a vendor-lineage kernel carrying the AER port) is executable. What is
+still not public is the tree for the **exact** running kernel: no 6.6.10 branch or tag exists anywhere,
+and the package's git fragment `b5b0f59a94f9` (from `6.6.10-gb5b0f59a94f9-2`) returns 404 "No commit
+found" in `cix_opensource__linux`, `linux_repo__cix_build_scripts`, `cix-manifest`,
+`cix_p1_ubuntu_adaption_debs` and `linux-mainline` (a known-good SHA resolves there, so the probe works).
+An earlier sentence here said no public 6.6 BSP exists anywhere searched; that was a generalisation from
+two forks and is withdrawn - `pci-sky1.c` is BSP-only, and the BSP is public at 6.6.89.
 
 Build recipe (read from `debian/rules`, not assumed): drop kernel.org `linux-6.18.1.tar.xz` beside the
 repo, `patch -p1` each of `debian/patches/*.patch`, copy `debian/config/arm64/config`, `localversion
@@ -102,7 +112,14 @@ plus whatever the vendor folded in (vendor delta not audited: **UNVERIFIED**).
 
 | Patch | Size | Why it matters here |
 |---|---|---|
-| `0042-thermal-set-thermal_zone-type-from-firmware-in-acpi_.patch` | — | The title *is* the mechanism: set `thermal_zone_device` type from firmware instead of hardcoded `acpitz`. This is the fix for the defect my `tzgt_shim` works around. **Caveat: it does not provably produce the literal string `tzgt`** — `acpi_device_bid()` yields the ACPI unique-id/namespace form, so case/path may not match kbase's `thermal_zone_get_zone_by_name("tzgt")`. Must be read off a live boot, not assumed. (mechanism detail CHILD, name SELF) |
+| `0042-thermal-set-thermal_zone-type-from-firmware-in-acpi_.patch` | — | The title *is* the mechanism: set `thermal_zone_device` type from firmware instead of hardcoded `acpitz`. This is the fix for the defect my `tzgt_shim` works around. **Name half now settled (auditor T5): it resolves.** `acpi_device_bid()` returns `d->pnp.bus_id`,
+documented as the object name and set in `scan.c:1114-1144` from `acpi_get_name(ACPI_SINGLE_NAME)` - "the
+device's Bus ID is simply the object name" - so `\_SB_.TZGT` yields `"TZGT"`; and
+`thermal_zone_get_zone_by_name()` compares with `strncasecmp(name, pos->type, THERMAL_NAME_LENGTH)`
+(`drivers/thermal/thermal_core.c:1507-1532` in the 6.6.89 BSP, identical at `:1492-1518` in torvalds
+v6.6), i.e. **case-insensitive**, so `TZGT` matches kbase's `"tzgt"` and uniqueness holds (`found>1`
+->`-EEXIST`, `found==0`->`-ENODEV`). A live boot is still the cheap final proof, but the case/namespace
+worry that blocked this conclusion was unfounded. (mechanism detail CHILD, name SELF) |
 | `0060-ACPI-thermal-bind-devfreq-cooling-devices-via-devfre.patch` | 7,988 B | Binds devfreq cooling devices into ACPI thermal zones — i.e. vendor-side plumbing for exactly the "trip fires but nothing throttles" gap in `bench/mali-tzgt-shim/README.md`. |
 | `0063-DPTSW-16421-thermal-Register-the-GPU-Energy-Model-us.patch` | 13,252 B | GPU energy model for IPA (kbase's IPA init needs this class of thing). |
 | `0053-DPTSW-25537-drm-cix-dptx-HPD-fast-replug-link-train-.patch` | 10,082 B | **DPTX HPD + link training on replug.** Our video root cause is HPD (`init hpd high is 0` on all five DPTX instances, `docs/platform/video-stack.md` §9) **but this is not that fix**: read in full it re-trains the link on hotplug *replug* while the pipeline is already enabled (`if (old_status != connector_status_disconnected) return;`, needs `DPTX_STATE_ENABLED` + `active_stream_cnt`), a state our board never reaches. Vendor 6.6 does not carry it — `linlon_dp` exposes only `enable_fb`, `trilin_dpsub` only `aux_timeout_ms`/`power_on_delay_ms`/`enable_fb`, never the `hpd_plug_link_train` param this patch adds. |
@@ -215,10 +232,11 @@ whether that is the same shape as the quirked case is **UNVERIFIED**.
 
 ### 5.1 Thermal (`tzgt`) — the shim may be deletable, *if* the produced name matches
 `0042` stops the collapse of every ACPI zone to `acpitz`. Our measured zone list (§4b) is precisely the
-symptom it fixes. **Do not conclude kbase would find `tzgt`**: the resulting string is
-`acpi_device_bid()`-shaped, and kbase looks up the literal lowercase `tzgt`. Test = apply `0042` on a
-trial boot, read `thermal_zone*/type`, and check the literal. **UNVERIFIED**, and it is the one claim in
-this doc that could delete a week of my work or waste it. No upstream fix exists: lore search for
+symptom it fixes. The name half is settled, so the shim's *name* workaround is not load-bearing once `0042` is in:
+`thermal_zone_get_zone_by_name()` matches case-insensitively (`strncasecmp`, see §3), so the
+`acpi_device_bid()`-shaped `"TZGT"` satisfies kbase's lookup for `"tzgt"`. What `0042` does **not** fix
+is defect 2 (the `power_model_work_handler` NULL deref) or the unbound `devfreq-CIXH5000:00` cooling
+device. Test on a trial boot: read `thermal_zone*/type` and confirm kbase logs a resolved zone. No upstream fix exists: lore search for
 `thermal_zone_get_zone_by_name` (CHILD) and for `CIXH` (**0 hits — I verified this one myself**) shows the
 ACPI thermal-naming problem has never been posted upstream.
 
@@ -379,8 +397,7 @@ reassurance.
 Armbian-branded "cix-7.3" patch kit (the attribution in `docs/b60/REPORT.md:204` is **not supported** —
 what exists is CIX `patches-6.18/7.0`, Sky1-Linux tracks, and jbuck's personal 7.3 forward-port);
 R1-specific public mainline 7.3.9 attempt (only "files removed from ESP" in board history); exact
-`patches-6.18` total (my listing truncated after `0065`); `0042`'s resulting zone-type string on *our*
-namespace; `CIXHA024` fan driver existence; Ubuntu 24.04 Mesa version; vendor delta between
+`patches-6.18` total is now measured at **105** (96 `0xxx` + 8 `1xxx` linlon-dp + 3 `2xxx`) and `0042`'s zone-type string is answered in §3 (yields `"TZGT"`, matched case-insensitively); `CIXHA024` fan driver existence; Ubuntu 24.04 Mesa version; vendor delta between
 `6.6.10-cix-build-generic` and vanilla 6.6.10; whether our deaths were AER-class (§6); MAINTAINERS
 entries for CIX; Radxa kernel repo branches; Sky1-Linux README known-issues section.
 

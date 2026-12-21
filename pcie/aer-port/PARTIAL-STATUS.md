@@ -19,13 +19,14 @@ Goal: port upstream PR #103 (AER storm fix, written against cix 7.3 tree) to ven
   6.6 `refs/6.6-pci-sky1.c` differs in this function (member `cdns_pcie_rc` likely named differently,
   maybe `rc`, and/or guard structure). FIX: locate the 6.6 function by name, re-wrap the patch hunk
   to 6.6's actual lines (preserve intent: NULL-guard bridge + bridge->bus before list walk).
-- **B. pci-sky1.h struct hunk**: patch anchors after `struct sky1_aer_stats aer_stats;` /
-  `bool aer_uncor_dump;` — **these are 7.3-era members that DO NOT EXIST in 6.6** (verified: no
-  aer_* in refs .h). FIX: add BOTH new members the hunk introduces (aer_guard[3] + whatever the
-  +lines add) anchored after `struct mutex pme_mutex;` instead, and check whether 6.6's struct/
-  init path needs any of the referenced 7.3-only fields (aer_stats etc.) — if the .c hunks use
-  aer_stats-like fields the 6.6 struct lacks, ADD them to the .h hunk (self-contained, upstream style)
-  OR strip those uses minimally (prefer adding — keep hunks verbatim).
+- **B. pci-sky1.h struct hunk - MISDIAGNOSED; this bullet was false.** It claimed the anchors are
+  "7.3-era members that DO NOT EXIST in 6.6 (verified: no aer_* in refs .h)". They do exist: our own
+  `refs/6.6-pci-sky1.h` has `struct sky1_aer_stats` at :85, `struct sky1_aer_stats aer_stats;` at :165
+  and `bool aer_uncor_dump;` at :166, re-read on 2026-12-21, and the same members are in the public CIX
+  6.6.89 BSP. So the .h hunk anchors on lines that are present; the error came from the stub harness
+  below (two vendored files, no real tree), and "verified" was the worst word in the sentence. Real
+  remaining work: A only, plus the Root-Error-Command offset bug that PR #103 fixes - the 6.6.89 BSP
+  still writes `reg_base + offset + PCI_ERR_ROOT_COMMAND` with the PCI_EXP `offset` (`pci-sky1.c:623`).
 - Also watch: predecessor noted one hunk with 7.3 `return -EINVAL` where 6.6 has `return ret`
   (context-only fix, will surface when A/B resolved).
 

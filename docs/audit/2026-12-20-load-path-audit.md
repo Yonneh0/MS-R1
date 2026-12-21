@@ -215,14 +215,30 @@ showing the page's old content `abcdabdd`), and v15 `43 = a5a51234` (a BAR2
 read of the *correct* root-slot self-map offset returning a marker written
 through BAR2 in an earlier module lifetime). So the divergence is real:
 **the BAR2 plane and the PRAMIN plane see different memory for the same
-address.** Leading hypothesis: BAR2 writes are held write-back in the GPU's
-L2, and the BAR2 translation's page-table fetches can hit L2 lines from an
-earlier module lifetime, while PRAMIN/BAR1 reaches DRAM. Next experiment:
-pull the vendor's own page-table words from the healthy trace (b3 trace
-138290+: the `0x7fffa`-window reserved region, entries like
-`W 70dd50 0x7fffa201`) and diff their validity/volatile/ aperture bits
-against our `encode_pte`/`directory_entry`; and grep the healthy trace for an
-L2/cache-flush method (PFB) around the vendor's BAR2 data use.
+address.**
+
+**v20 — the corrected walk reads a fully-valid chain** (`39 → 3a → 3b → 3c`
+`0fffa302 → 0fffa402 → 0fffa502 → 0fffa602`, leaf `3d = 0ff77e01`, bind
+`3e = 0`): `reports/evidence/dmesg-v20-walk-ok-20261220.txt`.
+
+**v21 — the leading root-cause hypothesis: wrong VALID bit.** Our
+`directory_entry` writes `((table >> 4)) | 2` — bit 1 — which is the **v1**
+(MMU ver1) VALID bit. On GV100 the MMU is **v2**, where **VALID = bit 0**
+(`v2_map.rs:228`; consistent with `SPARSE_PTE = 8` = `VOL=1, VALID=0`,
+`bar1_dynamic.rs:69`). The healthy GV100 trace confirms: the vendor's
+directory entries are `W 70dd50 0x7fffca01`-style — flag `0x0001`. So every
+PDE this port wrote is INVALID on GV100, the GMMU walk fails below the root,
+and the aperture plane serves stale/garbage data for every address — while
+the control plane, the PRAMIN writes, and the leaf PTE (written with
+`encode_pte`, which IS v2, bit 0) are all fine. That fits every surviving
+observation, including a stage-8 failure if SEC2 fetches through the BAR2
+aperture. v21 (board test, notes `42320058..5a`): rewrite the four chain PDEs
+as `(child >> 4) | 1` via PRAMIN, `invalidate_bar`, then BAR2-read the root
+PDE slot (expect FB truth `0fffa301` instead of an echo), write `beef0001`
+via BAR2 at VA 0 through the mapping v11 restored, read back via BAR2 (`59`)
+and PRAMIN (`5a`). If all three read the expected values, the production fix
+is architecture-aware PDE flags in `bar2_setup::directory_entry` (and an
+audit of every other hardcoded v1 bit in this file).
 
 ## Geometry reconciliation (before v13 ran)
 

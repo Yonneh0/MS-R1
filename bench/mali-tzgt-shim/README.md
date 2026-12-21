@@ -134,6 +134,11 @@ Two unit facts to keep in mind when reading measurements, not bugs:
 - **Actuation path works (2026-12-21, boot 0):** writes to `cooling_device12/cur_state` are
   accepted, read back, and logged by the shim — `actuation ready on CIXH5000:00: 6 states,
   72000000 Hz (deepest) .. 1000000000 Hz (no limit)`, then `state 0 -> 1 (GPU capped at
+   Only four of those six advertised states have distinct clock effects (1000/800/600/350 MHz): kbase's own
+   perf table gives `opp[0..2]` (72/216/350) the same `real_freq = 350000000` and separates them by
+   `core_mask`, so cooling states 3/4/5 all land on 350 MHz while still reading as different `cur_state`
+   values (`evidence/mali/gpu-perf-table-real-freq-20261221.txt`). Enforcement under load and its cost:
+   `evidence/mali/loadcap-under-load-20261221.txt`.
   216000000 Hz)`. Trip attributes are read-only in sysfs, so forcing a trip is not a route; the
   cooling device is. Transcript + repro commands: `evidence/mali/tzgt-actuation-20261221.txt`.
 - **DEFECT (ours), and it is what GAP 2 now blocks on: the ladder is inverted.** Measured

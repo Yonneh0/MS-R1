@@ -203,6 +203,17 @@ Two consequences, stated precisely:
   is fighting. These are single-shot order-of-magnitude fabric numbers — **not** a sustained-load or
   thermal-throttling characterisation of the GPU. `[MEASURED]` —
   `evidence/mali/clpeak-mali-bw-20261221.txt`, `evidence/mali/clpeak-cpu-dram-bw-20261221.txt`.
+ - **The thermal cap reaches silicon, and it is cheap for bandwidth-bound work.** Identical OpenCL compute
+   load with cooling state 0 vs 2: devfreq targeted and achieved `1000000000` Hz in all 40 samples uncapped,
+   and `600000000` Hz in all 40 samples capped - the governor wanted the full clock and was held down, so the
+   enforcement is real rather than bookkeeping. That 40 % clock cut costs only float 42.6->42.0, float2
+   46.6->45.9, float4 52.2->49.8 GB/s (bandwidth here is fabric-bound), though float8 falls 36.3->30.7 - a
+   shallow cap is therefore nearly free for bandwidth-bound inference, which is what this box runs. Two traps
+   in reading any GPU number here: clpeak prints `Clock frequency: 1000 MHz` even while `max_freq` and
+   `cur_freq` sit at 600000000 (that line is `CL_DEVICE_MAX_CLOCK_FREQUENCY`, the OPP table maximum, not the
+   clock), and its single-shot TFLOPS figures are noise-dominated (capped float2 measured *higher* than
+   uncapped). `[MEASURED]` - `evidence/mali/loadcap-under-load-20261221.txt`, harness
+   `bench/mali-loadcap-test.sh`.
 - **New vendor-defect candidate:** with mali loaded, a kernel thread
   `mali-simple-power-model-temp-poll` sits in D state (`wchan` blocked) alongside `bbox_main` and a
   `usb_hub_wq` kworker, pinning loadavg near 2.1 with no CPU consumption. Cosmetic for the GPU, but it

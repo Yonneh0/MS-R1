@@ -119,3 +119,32 @@ unconfirmed** and must not be re-sent or quoted as established.
 captured while the board was running an image **we** selected. Those numbers describe a firmware
 state, not a platform constant. If the image changes, they are stale by construction, which is the
 same failure mode as C1 in a different layer.
+
+### VERDICT (2026-12-21, resolved offline) — the `tzgt` gap came in on Q3. We brought it.
+
+`tools/uefi-acpi-scan.py` decompresses the LZMA firmware volume in each image and searches it like
+for like. Both yield the same table set (`DSDT`, `SSDT`, `APIC`, `MCFG`, `FACP`), so this is not a
+coverage artifact:
+
+| image | `TZGT` occurrences | what they are |
+|---|---|---|
+| `r1-spi-backup.bin` (factory, md5 `8f5ac387…`) | **0** | — |
+| `ms-r1_2026Q3.bin` (md5 `a8706fdc…`) | **4** | `TZGT` zone object with `_PSV`/`_CRT`; GPU `_DSD` property `"tzgt"` → `\TZGT`; property `"thermal-zone" = "tzgt"` |
+
+Decoded AML context from Q3, verbatim: `…\rgpu-microvolt\0…\rtzgt\0TZGT…\rpower-supply\0GPUP…` and
+`…\rthermal-zone\0\rtzgt\0\08CLKT…\rgpu_clk_core\0…`.
+
+Therefore:
+1. **The operator was right, twice.** Mali works fine without our custom stack, and the reason is
+   now visible in the firmware: the shipping image never had the name gap, so there was nothing to
+   shim. Objective 4 ("wire up the broken Mali thermal triggering") describes a defect **that exists
+   only because we flashed Q3**, not a platform property.
+2. `upstream-cix-mali.md` defect 1 remains a defect in vendor `2026Q3` code — the AML is theirs —
+   but the report now carries a provenance banner so it cannot read as "this board ships broken".
+   Defects 2–5 are unaffected by this finding.
+3. **The fix for what I installed is already in the tree**: restore `r1-spi-backup.bin` via
+   `FU.efi -f backup.bin`, the procedure recorded as previously executed successfully in
+   `evidence/firmware/flash-event-2026-12-19.md`. That is a firmware write on a bricking path and
+   needs the box plus the operator present — neither of which I have — so it stays a runbook, not an
+   action taken. After it, the tzgt shim and the enable/rearm units come off, and the thermal-zone
+   map, the 98/85 trips, and the iGPU figures in C1 are re-taken on stock firmware.

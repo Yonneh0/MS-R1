@@ -9,6 +9,17 @@ r0p0, 10 CUs, ACPI `Device (GPU)` / `_HID "CIXH5000"`.
 Each item below is reproducible from the artifacts cited. We are not asking you to endorse
 any local workaround; we mitigated on our side because the defects are unfixed.
 
+> **PROVENANCE, established 2026-12-21 — read before relying on defect 1.** Defect 1 is a
+> regression introduced by the `2026Q3` image relative to the firmware this board shipped with. The
+> factory SPI backup (`firmware/r1-spi-backup.bin`, md5 `8f5ac3871a99bf7a92f637f76f64d8e5`) contains
+> **no `TZGT` object and no `tzgt` device property at all**; `2026Q3` contains both (4 occurrences:
+> the `TZGT` zone object with `_PSV`/`_CRT`, and the GPU device properties `"tzgt"` → `\TZGT` and
+> `"thermal-zone" = "tzgt"`). Both images were decompressed and searched with
+> `tools/uefi-acpi-scan.py`, which finds `DSDT`/`SSDT`/`APIC`/`MCFG`/`FACP` in each, so the tables
+> were compared like-for-like. It is still your code and still a real defect in `2026Q3` — but the
+> board did not ship broken, and we flashed the affected image onto it. Defects 2–5 are not covered
+> by this statement and stand as written.
+
 ---
 
 ## Defect 1 — The GPU thermal zone is published under a name the kernel's zone lookup cannot resolve

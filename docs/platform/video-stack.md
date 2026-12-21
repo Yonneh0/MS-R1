@@ -333,8 +333,8 @@ readout after a physical change is what distinguishes them — guessing is not.
 - USB-C: `rts5453h` PD controller on `i2c-CIXH200D:00` and `:01`. At probe both ports log **`USB role switch handle is error.` / `No switch control for port`**. `cix-usbdp-phy` (`CIXH2033:0x`) probes and its `usbdp_typec_mux_set mode:` runs, and `typec orientation switch: 1` occurs, but the PD controller holds no switch handle.
 - Type-C classification of the attached monitor: `port1.data_role=[host]`, `power_role=[source]`, `port1-partner.accessory_mode=none`, `port1-partner.supports_usb_power_delivery=no`. Only `alt mode(Alt Mode:USB)` is registered; **no DP SVID altmode device exists anywhere in sysfs**.
 - IRQ: `rts5453h i2c-CIXH200D:00: irq 133 already registerd`.
-- Thermal: at capture, 5 × `acpitz` zones plus a 6th of type `tzgt` at `thermal_zone5` — module-registered, not ACPI. Re-read: `grep -l tzgt /sys/class/thermal/thermal_zone*/type` · `lsmod | grep tzgt_shim`.
-- At capture `mali_kbase` was loaded although `/etc/modprobe.d/` holds `blacklist mali_kbase` **and** `install mali_kbase /bin/false`, and `modinfo -n mali_kbase` fails ("Module mali_kbase not found") — i.e. loaded by path, outside the module tree. Re-read: `lsmod | grep mali_kbase` · `modinfo -n mali_kbase` · `systemctl is-active msr1-mali-enable.service` · `cat /var/lib/msr1/mali-state`.
+- Thermal zones — re-read: `grep -l tzgt /sys/class/thermal/thermal_zone*/type` · `lsmod | grep tzgt_shim`. At the 2026-12-20/21 capture: 5 × `acpitz` plus a 6th of type `tzgt` at `thermal_zone5`, module-registered (not ACPI).
+- `mali_kbase` — re-read: `lsmod | grep mali_kbase` · `modinfo -n mali_kbase` · `systemctl is-active msr1-mali-enable.service` · `cat /var/lib/msr1/mali-state`. At capture it was loaded by path, outside the module tree, although `/etc/modprobe.d/` holds `blacklist mali_kbase` **and** `install mali_kbase /bin/false` and `modinfo -n mali_kbase` fails ("Module mali_kbase not found").
 
 ### Reading
 

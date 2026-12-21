@@ -19,6 +19,10 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 ## 0. Writing rules (all docs in this repo)
 - Document **current state**. Found a wrong claim? Replace it in place — no "corrected on <date>",
   no strikethroughs, no record of the mistake surviving in the body.
+- **Record live board state as the command that produces it, not as a present-tense assertion.**
+  Prose like “the module is loaded” is stale at the next reboot: give the read command
+  (`lsmod | grep …`, `cat /var/lib/msr1/mali-state`) plus a dated `as of` snapshot, and treat that
+  command's output as the only source of truth.
 - **No changelogs, no process narrative.** Evidence class plus an artifact pointer is the whole
   justification: `[MEASURED]` (ran it) · `[SOURCE]` (read in code) · `[TRACED]` (from the vendor
   trace) · `[INFERRED]` (reasoned, not checked). If a sentence explains how we got a fact rather than

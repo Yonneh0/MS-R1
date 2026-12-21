@@ -1,0 +1,23 @@
+# Mali enablement + telemetry capture 2026-12-21 (board UTC)
+## mali-state
+ts=2026-12-21T06:34:15Z state=ok reason=shim+default-params; Y kernel=6.6.10-cix-build-generic uptime=61.55
+## enable unit journal
+Dec 21 06:34:13 R1 systemd[1]: Starting msr1-mali-enable.service - MS-R1 arm-once Mali iGPU enablement (tzgt shim + vendor mali_kbase)...
+Dec 21 06:34:13 R1 msr1-mali-enable.sh[699]: armed at 2026-12-21T06:32:43Z; flag consumed, proceeding
+Dec 21 06:34:13 R1 msr1-mali-enable.sh[699]: shim up: thermal_zone5 reads 41050 m°C
+Dec 21 06:34:15 R1 msr1-mali-enable.sh[699]: verdict: ok (shim+default-params; Y)
+Dec 21 06:34:15 R1 msr1-mali-enable.sh[699]: iGPU up: /dev/mali0, power model Y
+Dec 21 06:34:15 R1 systemd[1]: msr1-mali-enable.service: Deactivated successfully.
+Dec 21 06:34:15 R1 systemd[1]: Finished msr1-mali-enable.service - MS-R1 arm-once Mali iGPU enablement (tzgt shim + vendor mali_kbase).
+## rearm journal
+Dec 21 06:36:17 R1 systemd[1]: Starting msr1-mali-rearm.service - MS-R1 Mali re-arm gate (healthy-boot proof before next boot)...
+Dec 21 06:36:18 R1 msr1-mali-enable.sh[1709]: always-mode: healthy at 184s, re-armed for next boot
+Dec 21 06:36:18 R1 systemd[1]: msr1-mali-rearm.service: Deactivated successfully.
+Dec 21 06:36:18 R1 systemd[1]: Finished msr1-mali-rearm.service - MS-R1 Mali re-arm gate (healthy-boot proof before next boot).
+## thermal_zone for mali
+thermal_zone0 acpitz
+thermal_zone1 acpitz
+thermal_zone2 acpitz
+thermal_zone3 acpitz
+thermal_zone4 acpitz
+thermal_zone5 tzgt

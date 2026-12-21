@@ -11,9 +11,19 @@
 #   out-of-band, reads sysfs, signals a process. It changes nothing about the
 #   driver.
 #
-# STATUS: repo-side implementation. NOT RUN ON HARDWARE — the board is not
-#   reachable, so no threshold here is a measurement. Run the smoke test below
-#   before trusting it in a compute window, and record the result.
+# STATUS: RUN AND PROVEN ON HARDWARE (2026-12-21, r1, kernel 6.6.10-cix-build-generic,
+#   mali up via the tzgt shim). Proven, in this order:
+#     --print-zones                 lists all 6 zones incl. the shim's tzgt zone
+#     smoke (--interval 1 -- sleep 3)  exit 0, 5 CSV rows
+#     kill path (--type tzgt --warn 30 --stop 35 -- sleep 300, real GPU temp 41 °C)
+#         -> "STOP: thermal_zone5 at 41 C >= stop 35 C — SIGTERM", exit 124
+#     stubborn workload (traps TERM) -> "still alive after 5 s — SIGKILL", exit 124
+#     --type tzgt resolves the shim's zone (thermal_zone5) by type, not by index
+#   One real defect was found and fixed the same day: in `--type auto` an exact
+#   temperature tie kept the FIRST candidate, which is always an acpitz board zone
+#   because the shim zone enumerates last — so a warm window could silently guard
+#   the wrong sensor. `auto` now prefers a tzgt-typed zone as documented.
+#   Use `--type tzgt` explicitly in any recorded window regardless.
 #
 # ZONE RESOLUTION (never hardcode a thermal_zoneN index)
 #   Zone indices follow probe order and move between boots — loading the tzgt
@@ -75,6 +85,10 @@
 #                         node is documented as {normal,performance} and
 #                         reverts written values within ~2 s)
 #     --fan-node PATH     fan mode node     (default /sys/cix_fan/mode)
+#     --fan-demand PATH   demand file the fan policy honours
+#                         (default /run/msr1-fan-demand; must match the policy's
+#                         FAN_DEMAND, else the request is ignored and the policy
+#                         reverts the direct write within one policy pass)
 #     --watch PID         guard an existing process instead of spawning one
 #     --monitor           sample only; never signal anything
 #     --on-sensor-loss X  stop (default) | ignore
@@ -95,6 +109,9 @@ set -u
 
 TYPE=auto; ZONE=""; WARN=75; STOP=85; INTERVAL=2; CSV=""
 FAN=0; FAN_NODE=/sys/cix_fan/mode; FAN_VALUE=performance; WATCH_PID=""; MONITOR=0
+# Same path cix-fan-policy.sh reads (its FAN_DEMAND default). One writer on
+# /sys/cix_fan/mode — everyone else expresses a request through this file.
+FAN_DEMAND=${FAN_DEMAND:-/run/msr1-fan-demand}
 ON_LOSS=stop; REQUIRE_VALID=0; PRINT_ZONES=0
 CMD=()
 
@@ -111,6 +128,7 @@ while [ $# -gt 0 ]; do
     --fan)              FAN=1; shift ;;
     --fan-value)        FAN_VALUE="$2"; shift 2 ;;
     --fan-node)         FAN_NODE="$2"; shift 2 ;;
+    --fan-demand)       FAN_DEMAND="$2"; shift 2 ;;
     --watch)            WATCH_PID="$2"; shift 2 ;;
     --monitor)          MONITOR=1; shift ;;
     --on-sensor-loss)   ON_LOSS="$2"; shift 2 ;;
@@ -170,7 +188,7 @@ resolve_zone() {
     [ -e "/sys/class/thermal/thermal_zone$ZONE/temp" ] || die "zone $ZONE has no temp file"
     printf '%s' "$ZONE"; return 0
   fi
-  local found=() z t
+  local found=() fallback=() z t
   for d in /sys/class/thermal/thermal_zone*; do
     [ -d "$d" ] || continue
     z=${d##*thermal_zone}
@@ -178,10 +196,21 @@ resolve_zone() {
     case "$TYPE" in
       tzgt)   [ "$t" = tzgt ] && found+=("$z") ;;
       acpitz) [ "$t" = acpitz ] && found+=("$z") ;;
-      auto)   case "$t" in tzgt|acpitz) found+=("$z") ;; esac ;;
+      auto)   # tzgt wins when present (documented); acpitz is only the fallback.
+              # Mixing both into one candidate list let a temperature tie keep the
+              # first-probed zone, which is always an acpitz board zone: the shim
+              # zone enumerates last, so the GPU sensor lost every tie.
+              case "$t" in
+                tzgt)   found+=("$z") ;;
+                acpitz) fallback+=("$z") ;;
+              esac ;;
       *)      die "--type must be tzgt|acpitz|auto (got $TYPE)" ;;
     esac
   done
+  if [ "$TYPE" = auto ] && [ "${#found[@]}" -eq 0 ] && [ "${#fallback[@]}" -gt 0 ]; then
+    found=("${fallback[@]}")
+    note "auto: no tzgt-typed zone (shim not loaded?) — falling back to acpitz"
+  fi
   [ "${#found[@]}" -gt 0 ] || die "no thermal zone of type '$TYPE' — is the tzgt shim loaded? (--print-zones)"
   if [ "${#found[@]}" -eq 1 ]; then printf '%s' "${found[0]}"; return 0; fi
   # Several candidates: take the highest max-trip (the GPU zone carries 98000),
@@ -221,21 +250,30 @@ fan_raise() {
   [ "$FAN" -eq 1 ] || return 0
   [ -n "$FAN_PREV" ] && return 0
   FAN_PREV=$(cat "$FAN_NODE" 2>/dev/null) || { note "fan: $FAN_NODE unreadable — skipping fan control"; FAN=0; return 0; }
-  if printf '%s' "$FAN_VALUE" > "$FAN_NODE" 2>/dev/null; then
-    sleep 2
+  # Ask the fan's owner; do not fight it. cix-fan-policy is the only writer of
+  # $F that survives: measured 2026-12-21, a direct write of `performance` here
+  # read back `normal` within one 5 s policy pass — the kick did nothing. Touching
+  # the demand file makes the request durable and keeps exactly one writer. The
+  # direct write is still attempted for windows run with the policy agent stopped.
+  : > "$FAN_DEMAND" 2>/dev/null \
+    || note "fan: cannot create demand file $FAN_DEMAND — direct write only, expect the policy agent to revert it"
+  printf '%s' "$FAN_VALUE" > "$FAN_NODE" 2>/dev/null
+  # Verify across a full policy cycle (5 s pass + slack), not a fixed 2 s sleep.
+  local i now=""
+  for i in 1 2 3 4 5 6 7 8; do
+    sleep 1
     now=$(cat "$FAN_NODE" 2>/dev/null)
-    if [ "$now" = "$FAN_VALUE" ]; then
-      note "fan: $FAN_NODE $FAN_PREV -> $FAN_VALUE (held on read-back)"
-    else
-      note "fan: wrote $FAN_VALUE, reads back '$now' — reverted by the policy agent (known behaviour, evidence/diaries/impl10_state.md:29); continuing, the kill is the safety action"
-    fi
+    [ "$now" = "$FAN_VALUE" ] && break
+  done
+  if [ "$now" = "$FAN_VALUE" ]; then
+    note "fan: $FAN_PREV -> $FAN_VALUE (held on read-back; demand $FAN_DEMAND)"
   else
-    note "fan: $FAN_NODE not writable (mode was $FAN_PREV) — continuing, kill is the safety action"
-    FAN=0
+    note "fan: wrote $FAN_VALUE + demand, reads back '$now' — fan NOT engaged; continuing (SIGTERM/SIGKILL stays the safety action)"
   fi
 }
 fan_restore() {
   [ -n "$FAN_PREV" ] || return 0
+  rm -f "$FAN_DEMAND" 2>/dev/null
   printf '%s' "$FAN_PREV" > "$FAN_NODE" 2>/dev/null \
     && note "fan: $FAN_NODE restored to $FAN_PREV" \
     || note "fan: could not restore $FAN_NODE (was $FAN_PREV)"
@@ -267,8 +305,14 @@ kill_pid() {
 }
 
 cleanup() {
+  # Terminating, not just tidying. Without the exit the handler returned into the
+  # sample loop and the gate never stopped: measured 2026-12-21, stopping the
+  # monitor unit left it `deactivating` until systemd's 90 s TimeoutStopSec SIGKILL,
+  # which also skipped the fan restore.
+  trap '' INT TERM
   [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null && { note "cleanup: gate interrupted, stopping workload $PID"; kill -TERM "$PID" 2>/dev/null; }
   fan_restore
+  exit 143
 }
 trap cleanup INT TERM
 

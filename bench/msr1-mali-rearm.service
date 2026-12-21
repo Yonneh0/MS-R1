@@ -1,0 +1,12 @@
+# msr1-mali-rearm.service — re-arm for the NEXT boot only if this boot proved healthy.
+#
+# Fired well after boot by msr1-mali-rearm.timer. It re-arms only when
+# /var/lib/msr1/mali-always exists AND /dev/mali0 is present AND uptime has passed
+# the threshold — so a load that panics never gets re-armed, and the box cannot
+# boot-loop. See bench/msr1-mali-enable.sh (arm-once contract).
+[Unit]
+Description=MS-R1 Mali re-arm gate (healthy-boot proof before next boot)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/msr1-mali-enable.sh rearm-check

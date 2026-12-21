@@ -1,0 +1,21 @@
+# msr1-mali-enable.service — consume the arm-once flag at boot.
+#
+# Safe to leave enabled permanently: with no /var/lib/msr1/mali-arm flag it does
+# nothing at all. The flag is consumed by the script *before* any insmod, so a
+# panic during load leaves the next boot clean (bench/msr1-mali-enable.sh).
+# Nothing here is a modules-load.d entry and no module enters /lib/modules: the
+# load is by explicit path, which is the documented safe pattern
+# (docs/platform/mali-kbase.md §4.1).
+[Unit]
+Description=MS-R1 arm-once Mali iGPU enablement (tzgt shim + vendor mali_kbase)
+After=systemd-modules-load.service
+Wants=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=no
+ExecStart=/usr/local/sbin/msr1-mali-enable.sh enable
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

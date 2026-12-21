@@ -140,7 +140,7 @@ Two consequences, stated precisely:
    Whether firmware/SCP throttles the GPU independently of the OS remains unobservable
   from Linux; not assumed either way.
 
-## 3. Current state (2026-12-20)
+## 3. Current state (2026-12-21)
 
 - `mali_kbase` **not loaded**; `.ko` absent from the module tree; blacklist layers in force
   (§4); the Q3 DSDT precondition is still present (firmware unchanged). `[MEASURED]` —
@@ -164,6 +164,47 @@ Two consequences, stated precisely:
   clean; board returned to neutral state. `[MEASURED]` — run record
   `evidence/mali/task4-run-record-20261220.txt`; §8. No module loads outside a posted
   window.
+
+**Changed 2026-12-21 — the enablement is no longer a manual, windowed act.**
+
+- **Durable, panic-safe enablement shipped and boot-proven.** `/usr/local/sbin/msr1-mali-enable.sh`
+  (+ `msr1-mali-enable.service`) performs the shim → kbase load under systemd. Modes
+  `arm|disarm|always|never|status|enable|rearm-check`; verdict written to `/var/lib/msr1/mali-state`.
+  The design point is ordering: `/var/lib/msr1/mali-arm` is **consumed before `insmod`**, so a load that
+  panics cannot boot-loop — the next boot is clean because nothing is armed. `msr1-mali-rearm.{service,
+  timer}` re-arms 180 s after a *healthy* boot, and only while `always` mode is on, so a panic on the
+  enabled boot cannot re-arm itself either. End-to-end across a real reboot: `armed … flag consumed,
+  proceeding` → `shim up: thermal_zone5 reads 41050 m°C` → `verdict: ok (shim+default-params; Y)` →
+  `/dev/mali0` at uptime 61 s; later `always-mode: healthy at 184s, re-armed for next boot`.
+  The kbase in use is the factory `.ko`, md5 `55d5669e3bfc29dc0d378c42ed8bd7e4` (§7 anchor), loaded by
+  explicit path — which is precisely the one route the blacklist cannot cover (§4.1). `[MEASURED]` —
+  `evidence/mali/mali-enable-20261221.txt`.
+- **Thermal enforcement is live, and running it found two defects reading had missed.**
+  `msr1-gpu-thermal-monitor.service` runs `mali-thermal-gate.sh --type tzgt --monitor --fan --interval 5`
+  with CSV to `/var/log/msr1-gpu-thermal.csv`. Verified on hardware: a `--stop 35` gate tripped at
+  41 °C → SIGTERM → **exit 124**, and a workload trapping SIGTERM was escalated to **SIGKILL** after 5 s.
+  Defect 1: `--type auto` resolved to an `acpitz` board zone every time (the shim zone enumerates last,
+  and ties went to the incumbent) — it would have guarded the wrong sensor. Fixed by preferring `tzgt`,
+  `acpitz` only as fallback. Defect 2: **the fan kick never held** — a direct write of `performance` to
+  `/sys/cix_fan/mode` read back `normal` within one 5 s `cix-fan-policy` pass, so the "GPU heat raises
+  the fan" path silently did nothing. Fixed by a demand handshake: the gate writes
+  `/run/msr1-fan-demand` (TTL 600 s), `cix-fan-policy` stays the single writer of `mode`, and the gate
+  verifies the mode actually changed over a full policy cycle. Now: `fan: normal -> performance (held on
+  read-back)`, and restored on exit. A third bug surfaced via systemd: the gate's trap cleaned up but did
+  not `exit`, so stopping the unit hung until the 90 s timeout (stop is now instant). `[MEASURED]`
+- **First bandwidth numbers.** `clpeak --opencl --global-memory-bandwidth` on the iGPU at 1000 MHz:
+  float 42.8 / float2 46.7 / **float4 52.2** / float8 36.2 / float16 15.0 GB/s. The same tool's CPU
+  backend on this board: DRAM read 43.5 / copy 43.2 / triad 40.7 GB/s. iGPU and CPU landing in one band
+  is what a shared-LPDDR5X fabric predicts, and ~43 GB/s is the ceiling any CPU-only llama.cpp run here
+  is fighting. These are single-shot order-of-magnitude fabric numbers — **not** a sustained-load or
+  thermal-throttling characterisation of the GPU. `[MEASURED]` —
+  `evidence/mali/clpeak-mali-bw-20261221.txt`, `evidence/mali/clpeak-cpu-dram-bw-20261221.txt`.
+- **New vendor-defect candidate:** with mali loaded, a kernel thread
+  `mali-simple-power-model-temp-poll` sits in D state (`wchan` blocked) alongside `bbox_main` and a
+  `usb_hub_wq` kworker, pinning loadavg near 2.1 with no CPU consumption. Cosmetic for the GPU, but it
+  makes **loadavg useless as a busy signal** while the iGPU is up — every "board is quiet" gate that
+  reads `/proc/loadavg` (e.g. `bench/r1-build.sh`) can wait forever on a box that is idle. `[MEASURED]`
+  — `ps -eo pid,stat,wchan:32,comm | awk '$2 ~ /D/'`.
 
 ## 4. The mitigation, layer by layer — and why each exists
 

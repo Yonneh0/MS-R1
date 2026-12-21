@@ -261,3 +261,48 @@ What the held sources do **not** settle: why a boot would have the `efi-framebuf
 **Honest complication:** the captured failure shows HPD **Plugged** + `clock_recovery_ok[1]` + `chanel_eq_ok[0]` (§4,54) — HPD *is* seen and clock recovery succeeds, but **channel equalization** fails. So it is not literally "HPD never seen"; the wiring hypothesis would have to be that the PHY isn't switched into DP mode (lane/config), which surfaces as EQ failure rather than missing HPD. That keeps it a hypothesis, not a conclusion.
 
 **The one experiment that falsifies it:** cold-attach a known-good monitor at boot and read `chanel_eq_ok` + HPD. Cold attach goes through the firmware/boot-time path, not the Linux warm-plug role-switch/mux path. If cold-attach yields HPD=1 **and** `chanel_eq_ok=1` (link trains), the warm-plug software-wiring hypothesis holds. If cold-attach yields HPD=1 but `chanel_eq_ok=0` (EQ still fails), the hypothesis is **falsified** — the failure is channel/signal integrity or DP config, not the warm-plug wiring. (Matches the §8 cold-vs-warm discriminator and §6-R1.)
+
+## 10. 2026-12-21 re-measurement — the discriminator fires the other way, and the PD-DP-bit gate is falsified
+
+**State this boot** (monitor attached to the same socket throughout, warm reboot, vendor 6.6.10 kernel):
+
+| Read | Result |
+|---|---|
+| `dmesg \| grep 'init hpd high'` | **`is 0` on all five DPTX** (`CIXH502F:00…04`) |
+| DRM connectors | all five `disconnected` |
+| `/dev/fb*` | absent; journal shows `Console: colour dummy device`, **no efifb probe at all** (firmware exported no GOP this boot — §9.5 resolves that way) |
+| PD00 @0x30 i2c-6 | all zero — **empty socket** |
+| PD01 @0x31 i2c-6 | `05 71 00 01` — the monitor's USB side (`alt mode(Alt Mode:USB)`) |
+| xHCI `CIXH2030:01` | `usb14-port1: Cannot enable. Maybe the USB cable is bad?` every ~4 s, on the monitor's own socket |
+
+**§9.4's discriminator ran and answered: `:03` stayed 0 with a monitor attached.** That is the branch its
+own text named — "HPD is not reaching the DPTX". But it stopped *before* the §9.6 experiment could even
+be scored: with HPD=0 there is no `clock_recovery`/`chanel_eq_ok` to read, so neither the "hypothesis
+holds" nor the "hypothesis falsified" arm was reached. The warm-plug wiring hypothesis is therefore
+**not tested by this boot**, not refuted by it.
+
+**What IS falsified — the gate claimed in `C:\Projects\docs\hardware\R1.md` and §7/§9.4 of this file.**
+The chain read: PD status byte[2] `DP_CONNECTION`=0 → driver takes the USB-only branch → `usbdp_set_
+dpphy_status` latch never written → DPTX never sees HPD. The Dec-20 capture that *did* bring DP-3 up has
+`CIXH502F:03` reading **`init hpd high is 1`** (`evidence/mali/task4-run3-dmesg-full-20261220.txt:1137`)
+while the PD block read **`05 71 00 01` on both ports in that same boot** — byte[2]=0, DP_CONNECTION
+clear. HPD was high with the bit low, so the bit is **one writer among several**, not a precondition.
+Downstream software state cannot be the blocker on its own; anything that reads HPD=0 on all five has
+nothing for the mux/latch/DPTX chain to act on.
+
+**No software lever exists.** `linlon_dp`'s only parameter is `enable_fb` (`modinfo`);
+`/sys/class/typec_mux/CIXH2033:0n-mux` exposes no writable mode; writing `/sys/cix_fan/mode`-style knobs
+does not apply here. The remaining variables are physical: cable, socket, and whether the alt-mode
+negotiation happens at all — and the ~4 s `Cannot enable. Maybe the USB cable is bad?` storm on the
+monitor's own port is the strongest physical-layer signal this stack has ever produced.
+
+**Next action, in order (needs one physical change — §6-R2):** (1) swap to a known-good DP-capable
+USB-C cable or move to the other socket; (2) re-read `dmesg | grep 'init hpd high'` — if `:03` returns
+to 1, the path is alive and the §9.6 experiment becomes scoreable again; (3) only then
+`grub-reboot 2` (entry 2 = `linlon_dp.enable_fb=1`, one-shot, self-reverting) for fbcon.
+**Never `rmmod linlon_dp`** — pstore-proven remove-path double `clk_put` oops (§2).
+
+**What changed between Dec-20 (HPD=1) and Dec-21 (HPD=0) is not established.** Same board, same monitor,
+same kernel. Candidate causes, unranked by evidence: cable/socket degradation, PHY left in a mode the
+firmware does not re-negotiate across a warm reboot, or attach-order timing at init. Re-running the
+readout after a physical change is what distinguishes them — guessing is not.

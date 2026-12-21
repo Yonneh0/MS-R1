@@ -8,12 +8,16 @@ over as one block the moment a window is posted.
 operator-authored record exists). The queue is open, but `bq` discipline stands: numbers are
 citable **only** from `bq` runs marked `valid`; manual benches are fiction.
 
-**Nothing in the Strata backport has been benchmarked on this box.** "Backported" describes
-code that exists on the branch (`feat/strata-backport` @ `73af05c87`, 7 commits over
-`8c0c0a61a`); it does not describe a measured benefit. Every benefit statement in
-`docs/llama-cpp/strata-portability.md` is INFERRED expectation, not measurement. If a file
-lets "backported" drift into "benefit measured", that file is wrong — fix it before filing
-anything based on it.
+**Nothing in the Strata backport had been benchmarked on this box until 2026-12-21, and the first
+measurement is a null.** `bench/strata-ab.sh` ran base `8c0c0a61a` vs tip `249fd1f82` (8 commits, not
+7 — the count in this file's earlier revision was stale) interleaved on MiniCPM5-1B: pp512 +0.12 %,
+tg128 −0.09 %, both inside within-arm spread → **no measurable throughput effect**, reported in
+`docs/llama-cpp/strata-portability.md` §5.4. That run is deliberately *not* this protocol (no `bq`,
+no identity sub-gate, no D1/D2 fix first, 3 pairs) and is not citable as a bench row. What the
+protocol still has to answer — R2 at a calibrated spec-decode arm, placement-variant ranking at long
+context — is untouched. Every benefit statement in `docs/llama-cpp/strata-portability.md` is INFERRED
+expectation, not measurement. If a file lets "backported" drift into "benefit measured", that file is
+wrong — fix it before filing anything based on it.
 
 **One heavy workload at a time.** Every step below is time-boxed.
 

@@ -149,9 +149,10 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - Images on disk (gitignored): `firmware/r1-spi-backup.bin` (md5 8f5ac387…, the factory SPI),
   `firmware/r1-uefi-factory-entry.bin`, `firmware/ms-r1_2026Q3.bin`, `reference/firmware-builds/`
   (fw-20251115/20260312/20260429) + `ref/` vendor corpus (BIOS zips + fs archives + ACPI DSL
-  dumps + dtbs, 21.9 GB).
+  dumps + dtbs — **61.3 GiB across 81 files**, measured on disk 2026-12-21; the 21.9 GB figure
+  this entry carried predates the corpus and was never re-measured).
 
-## 4. Memory overclock (first public MS-R1 6400)
+## 4. Memory overclock (MS-R1 6400 MT/s achieved here)
 
 - **SMBIOS on this platform is not evidence.** `[MEASURED]` `dmidecode -t 16` reports
   "Single-bit ECC" on ECC-less LPDDR5, so the SE populates fields it does not verify. Do not treat
@@ -172,9 +173,16 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - Measured: STREAM big8 42.68 GB/s @5500 → 44.22 @6400; the ~44 GB/s wall is `ci700_gclk0`
   fabric @1.5 GHz (bios#3: 1.7 GHz → 48). Thermal fine: 49 °C sustained peak (1.7/1.8 GHz
   GPU-load-only watchdog qualifier noted; CPU-only survived).
-- **First documented stable 6400 on MS-R1 with stock cooling**; the only other known
-  stable-6400 unit adds a heatsink; nothing above 6400 reported anywhere. Our data IS the
-  public dataset. ECC off/no-op on LPDDR5.
+- **Priority claim — unsourced, kept honest.** "First documented stable 6400 on MS-R1 with stock
+  cooling", "the only other stable-6400 unit adds a heatsink", "nothing above 6400 reported anywhere":
+  these are our reading of the public record as of 2026-12-19, **not** the result of a survey, and no
+  link or dated comparison backs them anywhere in this repo. What the artifacts DO support: this board
+  trained and ran 6400 MT/s on stock cooling with a 49 °C sustained peak, and STREAM moved 42.68 →
+  44.22 GB/s. If the priority claim is going to be published, it needs a dated survey with sources —
+  not a stronger adjective here. ECC off/no-op on LPDDR5.
+- **Cross-check (2026-12-21):** `clpeak` CPU-backend DRAM at the current 5500 stock rate reads read
+  43.5 / copy 43.2 / triad 40.7 GB/s — same ~44 GB/s fabric wall this section describes from STREAM,
+  from an independent tool. `evidence/mali/clpeak-cpu-dram-bw-20261221.txt`.
 - Evidence: `firmware/MEM-6400.md`, `firmware/post-oc/`, `evidence/bench/bench1_6400_*.txt`,
   harnesses `bench/oc/`.
 
@@ -206,7 +214,9 @@ contention); canary ladder first; ≤2-min arms.
   decode **63.9 → 18.8 @196K collapse** — open axis. `-sm tensor` = 3× CPU penalty; t32 rejected.
 - Upstream/Strata: Strata is NOT a llama.cpp fork (independent engine, x86-only); port verdicts
   R1+R7 worth-try (conditional), R2 conditional, R4/R5/R8 no-port. Patch stacks:
-  `patches/msr1/` (0001–0007 Belokopytov base + 0008–0014 on 79513e8fb), `patches/platform/`
+  `patches/msr1/` (**0001–0007** Belokopytov base only — the 0008–0014 set built on `79513e8fb`
+  was removed from the tree: the provenance survives in git history, the files do not),
+  `patches/platform/`
   (KleidiAI/runtime-switch), full final series incl. T6a + buffer-reset in
   `patches/llama-fork/series/` (0001–0013). **All fork branches + tags live and verified on
   `https://github.com/Yonneh0/llamap.cpp`** (b60-cap/b60-eff/b60-eff-t6a/master etc.).
@@ -230,11 +240,17 @@ contention); canary ladder first; ≤2-min arms.
   consume the sensor dies with it. `bench/mali-tzgt-shim` closes the name gap — **verified run
   2026-12-20**: shim + default params (power model on) → clean probe.
   **No GPU temperature ceiling has ever been enforced here:** nothing sampled the zone, no workload
-  was ever aborted on heat, and `/sys/cix_fan/mode` was never written by us. That layer is now
-  `bench/mali-thermal-gate.sh` — zone resolved by `type` (indices move when the shim loads), warn
-  75 °C / stop 85 °C chosen to match the firmware trip, optional fan kick, CSV log.
-  **Written and `bash -n` clean, not yet run on hardware** (the board is unreachable), so sustained
-  Mali load behaviour stays uncharacterised; its smoke test is in the script header.
+  was ever aborted on heat. That layer is now `bench/mali-thermal-gate.sh` — zone resolved by `type`
+  (indices move when the shim loads), warn 75 °C / stop 85 °C chosen to match the firmware trip,
+  fan kick, CSV log. **Deployed and hardware-verified 2026-12-21**: the stop path fired (`--stop 35`
+  tripped at 41 °C → SIGTERM, exit 124; a workload trapping SIGTERM was escalated to SIGKILL after
+  5 s), and `msr1-gpu-thermal-monitor.service` keeps CSV flowing to `/var/log/msr1-gpu-thermal.csv`.
+  Running it exposed two defects that reading the script had missed: `--type auto` lost the zone tie
+  to an `acpitz` board zone (the shim zone enumerates last) and would have watched the wrong sensor,
+  and the fan kick did not survive one `cix-fan-policy` pass (a direct write of `performance` read
+  back `normal`), so the fan is now raised through `/run/msr1-fan-demand` (TTL 600 s) with
+  `cix-fan-policy` kept as the single writer of `/sys/cix_fan/mode`. Sustained Mali load behaviour
+  stays uncharacterised; bandwidth-scale numbers are in §6.
 - **Demonstrated safe paths (2026-12-20):** (a) explicit by-path load of the factory `.ko`
   with `enable_sky1_power_model=0` probes clean (`Probed as mali0`), OpenCL enumerates —
   the DSDT is still broken, the parameter only stops the fault; (b) with the tzgt shim
@@ -430,10 +446,12 @@ contention); canary ladder first; ≤2-min arms.
   the whole §2 analysis rests on; keep the currently-booting kernel as an explicit GRUB fallback
   and never remove it; no `apt upgrade`/purges; and keep `nvdriver`'s DKMS **unregistered** so a
   future kernel update cannot auto-load a GPU driver on this board.
-- Link is **Gen3 8 GT/s × 4 — expected**, the OCuLink splitter breaks the x8 into 2× x4 (§2); do
-  not chase width. Budget **~3.9 GB/s raw / ~3.4 GB/s effective per GPU** for load / partial-offload
-  spill, and note that HBM-resident decode is not link-bound: this card is **`10de:1df0` = PCIe
-  V100S-32GB**, whose **rated** HBM2 clock is **1107 MHz (~1134 GB/s)** — ~1040 GB/s actually
+- Link trains at **Gen3 8 GT/s × 4**. Why x4 is **not settled**: this entry once explained it with an
+  x8→2×x4 OCuLink splitter, and that claim was dropped in §2 because nothing on this board measures how
+  the slot is wired — x4 is equally consistent with dock, cable, bifurcation latch, or slot. Width is
+  not the current blocker either way. Budget **~3.9 GB/s raw / ~3.4 GB/s effective per GPU** for load /
+  partial-offload spill, and note that HBM-resident decode is not link-bound: this card is
+  **`10de:1df0` = PCIe V100S-32GB**, whose **rated** HBM2 clock is **1107 MHz (~1134 GB/s)** — ~1040 GB/s
   reachable per upstream Triad on a V100 at that clock. **Trap:** `nvdriver` defaults all V100s to
   `v100_hbm_ndiv=0` = **877.5 MHz (~900 GB/s)** as a family-wide safety default aimed at the
   low-power SXM2 modules, so benching at its defaults silently costs ~26 % memory bandwidth on this
@@ -504,7 +522,10 @@ choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`
 
 ## 11. Provenance & what happened to the old files
 
-- Full event timeline = 46-commit git log (Dec 17–19) + `docs/firmware/flash-event-2026-12-19.md`.
+- Full event timeline = the git log + `docs/firmware/flash-event-2026-12-19.md`. Measured 2026-12-21:
+  **196 commits, first `90bdd45` on 2026-12-19** (66 on 12-19, 127 on 12-20, 3 on 12-21). An earlier
+  revision of this line said "46-commit git log (Dec 17–19)"; **zero commits exist on Dec 17–18**, so
+  both the count and the range were wrong, and the sentence had been copied forward without re-measuring.
 - Diaries kept (with corrections applied): `evidence/diaries/` (impl10_state.md — read its
   "intentional cycles" claims as **wrong**, see FLASH-HISTORY §4; STATE10.txt; f1-transfer-state.txt).
 - Raw benchmark transcripts kept: `evidence/bench/`. pstore captures: `evidence/pstore/`.

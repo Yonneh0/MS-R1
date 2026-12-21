@@ -1,0 +1,13 @@
+# msr1-mali-rearm.timer — run the re-arm gate 3 minutes into every boot.
+# 3 min is far past the ~2-4 s panic window of the unguarded load and past the
+# point where a bad module would have faulted; see bench/msr1-mali-enable.sh.
+[Unit]
+Description=MS-R1 Mali re-arm check after a healthy boot
+
+[Timer]
+OnBootSec=3min
+AccuracySec=30s
+Unit=msr1-mali-rearm.service
+
+[Install]
+WantedBy=timers.target

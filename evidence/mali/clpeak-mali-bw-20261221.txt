@@ -1,0 +1,14 @@
+Backend: OpenCL
+  Platform 0: ARM Platform
+    Device 0: Mali-G720-Immortalis r0p0
+      Driver version   : 3.0
+      Compute units    : 10
+      Clock frequency  : 1000 MHz
+
+      Global memory bandwidth
+        float    : 42.8 GB/s
+        float2   : 46.7 GB/s
+        float4   : 52.2 GB/s
+        float8   : 36.2 GB/s
+        float16  : 15.0 GB/s
+

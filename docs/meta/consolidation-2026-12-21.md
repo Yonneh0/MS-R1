@@ -111,9 +111,14 @@ Also fixed by hand from the audit defect lists: `bench/mali-tzgt-shim/tzgt_shim.
 that is a `.txt`; `docs/v100/cuda-build-bench.md` called 1018 GB/s "measured D2D" in three places —
 it is an upstream figure, never reproduced on this card, now labelled as such; `thermal_zone4` /
 "abort at 85 °C" rules in `mali-kbase.md` and `opencl-mali-on-the-r1.md` now point at
-`bench/mali-thermal-gate.sh` (the enforcement layer written tonight — **not yet run**, board is
-unreachable); `known-issues.md` and `gpu-sampler.sh` no longer claim a deploy "requires lead
-approval" (it waits on board access).
+`bench/mali-thermal-gate.sh` — that layer has since been **deployed and hardware-verified**
+(2026-12-21: stop path fired at 41 °C with a `--stop 35` gate → exit 124, SIGTERM-ignoring workload
+escalated to SIGKILL, CSV flowing under `msr1-gpu-thermal-monitor.service`; running it exposed and
+fixed the `--type auto` wrong-sensor tie and a fan kick that never survived one `cix-fan-policy`
+pass). The "board is unreachable" excuse attached to that line was **retracted** — see
+`docs/audit/2026-12-21-agent-docs-claims.md` D1; a claim of unreachability that outlives the board
+coming back is how a blocker stops being checked. `known-issues.md` and `gpu-sampler.sh` no longer
+claim a deploy "requires lead approval" (it waits on board access).
 
 Link/path repairs: `.gitignore` dead typo line removed and third-party trees ignored in place
 (`nvdriver-msr1/`, `minisforum-docs/`, `v100-research/`); `README.md` and

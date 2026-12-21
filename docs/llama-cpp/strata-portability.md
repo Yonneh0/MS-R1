@@ -171,10 +171,50 @@ llama.cpp (`C:\Projects\llama.cpp`, `8c0c0a61`): `common/common.cpp:82-108,120-1
 - Hardware record: sysfs shows five distinct cpu_capacity values {1024, 984, 905, 866, 279} tracking cpuinfo_max_freq (~2.6/2.5/2.3/2.2/1.8 GHz): an 8-core big band spanning 2.2-2.6 GHz (four frequency points — the README's 8x A720 + 4x A520 cluster mapping holds, but the big band is not one frequency) plus a 4-core 1.8 GHz little tier. Gap clustering splits them at the single 866->279 cliff into the pool band (8 cores) and the excluded tier (4 cores). No MIDR "CPU part" in /proc/cpuinfo; no device-tree access; DMI product "MS-R1"/board "P1WSB" identify nothing. 12 CPUs, no SMT.
 - Policy result (default invocation): pool = 8 workers on CPUs {0,1,6,7,8,9,10,11} (the 2.2-2.6 GHz band), main thread pinned to CPU 2 (1.8 GHz tier), placement line printed exactly once; `--pool-cores` and explicit `-t` honored; over-config warns, never forces.
 - Correctness gate (<= 2 min, no perf numbers; **described here, raw transcript not archived**): MiniCPM5-1B `-ngl 0`, greedy seed 42 -- two runs byte-identical after log-strip (deterministic); generation healthy (thinking-model preamble consumed the 12-token budget -- expected for this model); no crash/assert. GPU untouched throughout (no probes, per the standing rule).
-- NOT verified: any performance claim (no board window yet); R2 at runtime (env unset by default -> passthrough, by design).
+- NOT verified: R2 at runtime (env unset by default -> passthrough, by design); any ranking of placement variants. Throughput has now been measured, and came back neutral — §5.4.
 
 ### 5.3 Open items for the perf window (board window required)
 
 - Arms: t4-top (4 workers on the 2.5-2.6 GHz tier only) vs t8-band (policy default) vs t12-all vs explicit `--pool-cores`; crossed with `--pin-host on/off`. The top-only vs mixed-band question is explicitly unresolved -- the policy chose top-band-by-cliff (the 866->279 gap is 241%, 27x the next-largest gap, so the partition is not threshold-sensitive), and the earlier t8-best measurement is consistent with it, but that measurement predates the tier discovery.
 - R2: calibrate `LLAMA_SPEC_COST_*` on-board (dense_ms, cpu_all_miss_ms, draft_ms from measured primitives), then measure spec-decode gain vs static width. No gain expected uncalibrated -- that is the design, not a bug.
 - R5: run `tools/py/kv_quality_gate.py` for any `-ctk/-ctv` arm (e.g. q8_0/q4_0) before its numbers enter a bench table.
+
+### 5.4 First measured A/B (r1, 2026-12-21) — throughput-neutral, and that is the result
+
+Harness `bench/strata-ab.sh` (on-board `/root/msr1/strata-ab/`, run as unit `strata-ab.service`).
+Arms: base `8c0c0a61a` vs fork tip `249fd1f82`, built with the **identical** documented recipe
+(`-DGGML_NATIVE=off` + explicit `GGML_CPU_ARM_ARCH`, gcc 12.2 — the b5 recipe from `bench/r1-build.sh`),
+interleaved base→fork per pair. Command per arm: `llama-bench -m MiniCPM5-1B-Q4_K_M -ngl 0 -fa 1
+-p 512 -n 128 -r 2 -t 8`. Board uptime 18 min, mali loaded with the thermal monitor running (41 °C, far
+from the 75 °C warn, so the fan demand path was idle). Both arms built clean in ~4.5 min each and both
+smoke-tested before any timing. Artifacts: `evidence/strata/strata-ab-20261221.tgz` (raw per-run tables
+carry the `build: <sha>` line, which is how arm identity is verified rather than assumed).
+
+| arm | pairs | pp512 base | pp512 fork | Δpp | tg128 base | tg128 fork | Δtg |
+|---|---|---|---|---|---|---|---|
+| plain (`-t 8`, default placement) | 3 | 171.38 | 171.59 | **+0.12 %** | 61.49 | 61.44 | **−0.09 %** |
+| placement (`taskset -c 0-1,6-11`, A720 band only) | 2 | 171.23 | 171.49 | +0.16 % | 61.33 | 61.47 | +0.22 % |
+
+**This is a null, not a win.** Within-arm run-to-run spread on the plain arm is pp 171.06–171.63 (0.33 %)
+and tg 61.44–61.55 (0.18 %) — **both larger than the mean deltas**, so |Δ| < noise. Three consequences,
+each stated only as strongly as the data allows:
+
+1. **No throughput benefit is demonstrated for R1/R2/R5/R6/R7 on this box.** "Backported" means the code
+   is present and builds; these numbers do not upgrade that to "faster", and no file may imply otherwise.
+2. **Thread placement is not a pp/tg lever on this workload class.** Pinning to the A720 band moved base
+   pp by −0.09 % (171.38 → 171.23) versus leaving it unpinned — indistinguishable. Against a measured
+   ~43 GB/s fabric (`evidence/mali/clpeak-cpu-dram-bw-20261221.txt`) and a 1 B Q4 model, pp/tg is
+   memory-bound, so *which* big core a worker lands on is second-order to *how much bandwidth* it gets.
+   The per-core frequency spread that motivated R7 (2.2–2.6 GHz across the big band, §5.2) is real; its
+   effect here is below measurement. This is the §9-style "within noise ⇒ not demonstrated" case the run
+   sheet pre-registered, reached.
+3. **This is not the run-sheet protocol.** No `bq` wrapper (so by `bench/README.md` these are not
+   publishable-as-citable rows), no greedy-text identity sub-gate, D1/D2 not fixed first, 3+2 pairs
+   instead of ≥5, one small model, no `-sm`/context sweep. It supports the claim "no measurable pp/tg
+   change at pp512/tg128 on MiniCPM5-1B" and nothing broader.
+
+What would actually move the question: a **spec-decode** arm, because R2 only engages there — dflash2
+draft with `LLAMA_SPEC_COST_*` calibrated on-board (§5.3), plus D1 fixed first, since with the ratio
+arrays zero-initialised `choose()` returns k=0 forever and a spec-decode A/B would silently measure two
+identical code paths. And a long-context arm, where locality rather than frequency is the axis placement
+policy could plausibly move.

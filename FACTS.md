@@ -296,6 +296,14 @@ contention); canary ladder first; ≤2-min arms.
   placement model (geodd03-derived top-of-32GiB constants incl. flush page `0x7_fdf7_f000`)
   allocates into a region our board aliases to host RAM; SEC2 has been executing stale host
   contents in every stage-8 attempt. Fix: place below the card's measured FB boundary.**
+  **Deepened same day (v5..v8, same doc):** card reports full 32 GiB (`0x100ce0 = 0x20a`);
+  clamping placement low (`vram_limit_mb=4096` → image `0xff779000`) removed the host-code
+  reads but stage 8 still halts at ~4 s — because the **BAR2 window data path itself lands
+  nowhere on this board** (v8: 4509/4544 words absent via BAR1 after upload; a full BAR1
+  rewrite verified the image in VRAM and SEC2 still halted `0x10` after ≈3.73M polls).
+  BAR0/falcon-register paths work; all window-memory traffic (image, GMMU page tables,
+  instance blocks) is what never reaches VRAM. Next: vendor window-offset comparison +
+  BAR1 substitution of the window data path (diag v9).
   **Healthy-time anchor, measured from the
   vendor capture's inline timestamps: SEC2 START→HALT = 17.119 ms** (`b3-bar0.txt`; see the
   correction section of `reports/acr-2201-run-20261220.md`), so ~4 s ≈ 235× healthy and, with a

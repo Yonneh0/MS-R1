@@ -58,6 +58,41 @@ notes `1af0..1b17` v2/v3 read-backs + `1c00..1c0a` diag v4), host `/proc/iomem` 
 3. Re-verify DMEM descriptor contents land (1ab0..1ac7 range still correct after placement move).
 4. Only then re-ask whether stage 8 completes.
 
+## Follow-up runs the same day — v5..v8 (each: build, unbind/rmmod, run, decode)
+
+- **v5/v6 (FB size truth):** `1C0B = 0xbadf1100` — `NV_USABLE_FB_SIZE_IN_MB` (0x1183a4) does not
+  exist on Volta (classic bad-read; carried unchanged). `1C0C = 0x10` (`0x100800`) — not a size
+  here. `1C0D = 0x20a`: raw `placement::FRAMEBUFFER_RANGE` (0x100ce0) — `usable_bytes` decodes
+  `32<<30` = **32 GiB**: the card reports full FB; the model was never fed a wrong size. The
+  top-of-aperture zone is aliased by the platform, not by a model constant.
+- **v7 (clamp):** `vram_limit_mb=4096` now applied to the first-open word (nvdriver `39dbc0f9`,
+  reusing the production #174 opt-in ceiling; unset = production word exact). Placement moved:
+  HS image at **`0x00ff779000`**. BAR1 there reads `00000000`×6 (clean VRAM — **no host code**),
+  probe coherent — **BAR1 is the real aperture at low addresses**. But the BAR2-path read-backs
+  (v2/v3 diag notes) returned the *same* constant garbage (`f2a01020 f2c00080 d5380501`) as at
+  the dead top address — independent of the moved placement.
+- **v8 (upload verify/rewrite, nvdriver `93f1e338`):** right after the BAR2 image upload, BAR1
+  comparison: **`1C10 = 0x119d` of 0x11C0 words mismatch** — the upload landed nowhere real.
+  Full-image rewrite through BAR1: **`1C11 = 1`, `1C12 = 0x004000d0`** (verified word 0 = image
+  header) — the real ACR image is *in* the framebuffer at `0xff779000` before SEC2 start.
+  SEC2 still ran ≈3.73M polls (~4 s) and halted with value `0x10` (same shape as healthy halt;
+  second auto-open at +455 s reproduced identically).
+
+**Verdict (measured):** on this board the BAR2 **window data path** is a black hole — writes
+vanish, reads return constant register-ish garbage, *independent of placement address* — while
+BAR1 identity reads/writes behave as coherent RAM. IMEM/DMEM/falcon-register paths (BAR0) work
+(SEC2 starts and executes). Everything stage-8 writes through BAR2 window memory — image, GMMU
+page tables, instance blocks, region contents — therefore never reaches VRAM: SEC2 executes
+zeros/stale memory whatever placement is. The alias of the top 243 MiB to host RAM (above) is
+one symptom of the same platform; the fix target is the window path.
+
+**Next:** (a) compare our window control/data offset arithmetic against the vendor healthy
+stream in the clone's `reports/gpu-acr-bootstrap-rea/` (and the b3 trace's `b2=[…]` snapshots),
+and (b) diag v9 candidate: kernel `Io` captures the window BASE register write at `map_slot`
+time and re-routes all window data traffic through BAR1 at the mapped FB address — a
+transparent substitute that could make stage 8 complete *and* pin the offset arithmetic.
+Unbind-escape (`upstream-issue-stuck-refcount.md:120`) exercised ~6×, every time refcnt→0.
+
 ## Safety notes
 
 - Writes to the host reserved region are known from this run: image `0x7_fdf79000..+0x4700`,

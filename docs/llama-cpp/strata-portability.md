@@ -154,7 +154,7 @@ llama.cpp (`C:\Projects\llama.cpp`, `8c0c0a61`): `common/common.cpp:82-108,120-1
 
 ## 5. Implementation record (2026-12-20, backport session)
 
-### 5.1 What landed (forkgh `feat/strata-backport`, base `8c0c0a61a`, 8 commits, tip `249fd1f82`; exported as `patches/strata/series/0001..0008`)
+### 5.1 What landed (forkgh `feat/strata-backport`, base `8c0c0a61a`, 8 commits, tip `249fd1f82`; exported as `patches/strata/series/0001..0008`; a 9th, `0009` = fork `ea4b00caf`, landed 2026-12-21 — §5.5)
 
 | Commit | Content |
 |---|---|
@@ -218,3 +218,59 @@ draft with `LLAMA_SPEC_COST_*` calibrated on-board (§5.3), plus D1 fixed first,
 arrays zero-initialised `choose()` returns k=0 forever and a spec-decode A/B would silently measure two
 identical code paths. And a long-context arm, where locality rather than frequency is the axis placement
 policy could plausibly move.
+
+### 5.5 The controller was unmeasurable, and why (2026-12-21, fork `ea4b00caf` = series `0009`)
+
+§5.4 named D1 as a precondition. Writing the test for it found that the spec arm was **doubly**
+blocked, and that the earlier A/B could not have measured R2 for a more basic reason: it ran
+`llama-bench -p 512 -n 128` with no drafter, so the speculative path — where the entire cost model
+lives — was never entered. Numbers from that run describe the placement work only.
+
+Four defects, all found by `tests/test-spec-cost.cpp` (154 checks, red→green), none by hardware:
+
+1. **Ratio arrays defaulted to 0.0, not 1.0.** `std::array` value-initialises; the header said
+   "1.0 = flat". The ratios multiply their terms, so the minimal documented calibration
+   (three anchors, ratios unset) priced a verify round at `sync_ms` alone = 0, making
+   `base_rate = 1/0 = +inf`. No candidate can beat infinity, so a *fully calibrated* controller
+   answered `k = 0` — "do not speculate" — on every round, forever.
+2. **`calibrated_` rejected the models we run.** It required `dense_ms > 0` **and**
+   `cpu_all_miss_ms > 0`, which is false for a dense model (no expert term) and for a pure-MoE
+   isolation. What must hold is that the anchors are finite, non-negative, and price the baseline
+   round strictly above zero, since every rate divides by it.
+3. **`strtod` accepts `"nan"` and `"inf"`,** so a typo in `LLAMA_SPEC_COST_DENSE_MS=inf` claimed to
+   be a calibration and poisoned the whole ratio table with NaN. Non-finite entries are dropped now,
+   `choose()` re-prices its own baseline, and `consider()` skips unpriceable depths rather than
+   comparing against NaN.
+4. **The override was inline in `dflash2` only.** `ngram_mod`, `draft_simple`, `dflash` and
+   `dspark` — every other spec type, including both that need no second model — silently ignored
+   it. It is `common_speculative_impl::draft_depth()` now (cost model > adaptive > static
+   `n_max`), asked by those five. `eagle3`, `mtp` and `lilicorr` are deliberately **not** wired:
+   they size per-layer/anchor buffers from `params.n_max`, and rewiring that without a model to
+   run them is an unverified edit (named TODO in the source).
+
+Verified on X1: the test builds and passes (154/154, clang++ 20, `tests/test-spec-cost.cpp`
+compiled from `common/spec_cost.cpp` alone — no model, no GPU, no backend); `speculative.cpp`
+clean under `-fsyntax-only` against the in-tree headers. **Not** verified: the five wiring sites
+at runtime. That needs the board.
+
+**And the drafter choice decides whether the model can discriminate at all.** With
+`bench/ngram-draft-cost.cpp` measured on X1: one ngram lookup = **4.7 µs/1000 = 4.7e-5 ms**
+(best of 3, identical corpus each rep), against a MiniCPM5-1B decode step of ~16 ms. Drafting is
+four orders of magnitude cheaper than verifying, so `step_ms(k) = 16 + k·4.7e-5` is flat, and
+since expected-committed-tokens only grows with k, the controller's answer is `k_max` whenever
+acceptance is non-zero and `0` when it is not. **For lookup drafting the cost model has nothing
+to choose between** — the only real variable is acceptance, which the adaptive width already
+estimates. A discriminating arm needs a drafter that costs real time: `draft-simple` with a draft
+GGUF (then `DRAFT_MS` is a forward pass, ms-scale, and the min-gain switch starts biting).
+`bench/spec-cost-calibrate.sh` measures both anchors and prints the ratio with that warning, so
+this cannot be discovered after the fact again.
+
+What that means for the next board window, in order: (1) `bench/spec-cost-calibrate.sh` →
+`spec-cost.env`; (2) Arm 3 of `bench/strata-ab.sh` with `--spec-type ngram-mod`
+`--spec-ngram-mod-n-min 1 --spec-ngram-mod-n-max 8` — note `n_min`/`n_max` **must** be set
+explicitly, the shipped 48/64 defaults clamp against `SPEC_COST_K_MAX=16` and would pin every
+round to one depth; (3) the run is only valid if `spec-cost:` lines appear — the arm gates on
+that and refuses to record a pair without it. Expected honest outcome of (2): no regression, and
+a demonstration that the controller no longer returns `k=0` unconditionally. Demonstrating that
+it *chooses well* requires the draft-model arm, which needs a draft GGUF decision from the
+operator.

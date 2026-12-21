@@ -1,0 +1,701 @@
+From ea4b00cafa9ab52efa2a626dfe2973fd054908d7 Mon Sep 17 00:00:00 2001
+From: um780-agent <agent@um780.local>
+Date: Mon, 21 Dec 2026 12:42:19 -0500
+Subject: [PATCH 1/1] common: fix the spec-cost controller so it can answer,
+ and ask it in every drafter
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Three defects, found by the test that should have existed before the first benchmark.
+
+1. spec_cost_model's ratio arrays were value-initialised, i.e. 0.0, not the "1.0 = flat" the
+   header documents. The ratios multiply their terms, so the default calibration path
+   (DENSE_MS + CPU_ALL_MISS_MS + DRAFT_MS, ratios left unset — the minimal documented
+   calibration) priced a verify round at sync_ms alone. sync_ms defaults to 0, so
+   step_ms(0) = 0, base_rate = 1/0 = +inf, and no candidate could ever beat it: a fully
+   calibrated controller returned k = 0 ("speculate nothing") forever. Dense ratios now
+   default to flat via a helper, which keeps the struct an aggregate.
+
+2. calibrated_ required dense_ms > 0 AND cpu_all_miss_ms > 0, which rejects dense models
+   (no MoE term — cpu_all_miss_ms is legitimately 0) and pure-MoE models (dense_ms ~ 0)
+   alike. What actually has to hold is that the anchors are finite, non-negative, and price
+   the baseline round strictly above zero, because every rate in choose() divides by it.
+   Policy knobs are range-checked too: a non-finite min_gain disabled the off switch, an
+   out-of-range ema froze the acceptance learner.
+
+3. env_double / env_ratio_list accepted "nan" and "inf" (strtod parses both), which turned
+   the cost model into NaN and poisoned the whole ratio table. Non-finite or non-positive
+   entries are now dropped, choose() re-checks its own baseline pricing, and consider()
+   skips unpriceable depths instead of comparing against NaN.
+
+Also: the depth override was inline in common_speculative_impl_draft_dflash2::draft() only,
+so every other spec type — including ngram_mod and draft_simple, the two that need no draft
+model — silently ignored it. That is why the first on-box A/B of this backport measured
+nothing measurable: it ran llama-bench with no speculation at all, and even with speculation
+it would have needed dflash2 to touch the code. The decision is now
+common_speculative_impl::draft_depth() (cost model > adaptive > static n_max) and is asked by
+draft_simple, ngram_mod, dflash, dspark and dflash2; k = 0 skips the block instead of
+decoding one mask to produce nothing. eagle3, mtp and lilicorr are deliberately NOT wired:
+they size per-layer/anchor buffers from params.n_max, and changing that without a model to
+run them against is an unverified edit. TODO names them.
+
+tests/test-spec-cost.cpp: 154 checks, 12 cases, compiled from spec_cost.cpp alone — standard
+library only, so it runs with no model, no GPU and no backend. Red before the fix (13
+failures), green after. Registered in tests/CMakeLists.txt under the behavior label.
+
+Verified: clang++ -std=c++17 build+run of the test on Windows x86 (154/154); clang++
+-fsyntax-only over common/speculative.cpp with the in-tree ggml/llama headers, clean.
+Not verified: the five wiring sites at runtime — no draft model on this machine, and the
+board is unreachable. On-hardware proof is the spec-decode A/B with the log gate in
+bench/strata-ab.sh.
+---
+ common/spec_cost.cpp     |  41 +++--
+ common/spec_cost.hpp     |  19 ++-
+ common/speculative.cpp   |  88 ++++++++---
+ tests/CMakeLists.txt     |  10 ++
+ tests/test-spec-cost.cpp | 331 +++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 458 insertions(+), 31 deletions(-)
+ create mode 100644 tests/test-spec-cost.cpp
+
+diff --git a/common/spec_cost.cpp b/common/spec_cost.cpp
+index d9f435e48..14b6b497c 100644
+--- a/common/spec_cost.cpp
++++ b/common/spec_cost.cpp
+@@ -27,8 +27,20 @@ double spec_cost_model::step_ms(int k) const {
+ spec_depth_controller::spec_depth_controller(spec_cost_model cost, double min_gain, double ema)
+     : cost_(cost), min_gain_(min_gain), ema_(ema) {
+     per_pos_.fill(0.5);
+-    // calibrated iff the cost anchors that make step_ms meaningful are present
+-    calibrated_ = cost_.dense_ms > 0.0 && cost_.cpu_all_miss_ms > 0.0 && cost_.draft_ms > 0.0;
++    // Calibrated means the model can PRICE a plain decode round, which is what every rate in
++    // choose() is divided by. Requiring dense_ms > 0 outright would reject dense models (no MoE
++    // term — cpu_all_miss_ms is legitimately 0 there), and requiring cpu_all_miss_ms > 0 rejects
++    // them too; what actually matters is that the anchors are finite, non-negative, and price
++    // the baseline strictly above zero. A baseline priced at 0 makes base_rate infinite, and no
++    // candidate can beat infinite, so the controller would answer "speculate nothing" forever.
++    const auto sane = [](double x) { return std::isfinite(x) && x >= 0.0; };
++    const double base_cost = cost_.step_ms(0);
++    calibrated_ = sane(cost_.dense_ms) && sane(cost_.cpu_all_miss_ms) && sane(cost_.draft_ms)
++               && sane(cost_.sync_ms) && sane(cost_.extra_use_cost)
++               && std::isfinite(base_cost) && base_cost > 0.0;
++    // policy knobs out of range would silently disable the off switch or freeze the learner
++    if (!(std::isfinite(min_gain_) && min_gain_ >= 0.0)) { min_gain_ = 0.05; }
++    if (!(std::isfinite(ema_)     && ema_ > 0.0 && ema_ <= 1.0)) { ema_ = 0.05; }
+ }
+ 
+ namespace {
+@@ -37,21 +49,24 @@ bool env_double(const char * name, double & out) {
+     if (s == nullptr || *s == '\0') { return false; }
+     char * end = nullptr;
+     const double v = std::strtod(s, &end);
+-    if (end == s) { return false; }
++    // strtod accepts "nan" and "inf"; neither is a measurement. Treating them as calibration
++    // turns the cost model into NaN or infinity, which fails open as "never speculate".
++    if (end == s || !std::isfinite(v)) { return false; }
+     out = v;
+     return true;
+ }
+ void env_ratio_list(const char * name, std::array<double, SPEC_COST_K_MAX + 1> & out) {
+     const char * s = std::getenv(name);
+     if (s == nullptr || *s == '\0') { return; }   // keep the flat 1.0 defaults
+-    out.fill(1.0);
+     size_t i = 0;
+     const char * p = s;
+     while (*p != '\0' && i < out.size()) {
+         char * end = nullptr;
+         const double v = std::strtod(p, &end);
+         if (end == p) { break; }
+-        if (v > 0.0) { out[i++] = v; }
++        // a non-finite or non-positive entry is dropped rather than written: a ratio of 0 zeroes
++        // its term, and an infinite one poisons every rate downstream.
++        if (std::isfinite(v) && v > 0.0) { out[i++] = v; }
+         p = end;
+         while (*p == ',' || *p == ' ') { ++p; }
+     }
+@@ -92,21 +107,29 @@ spec_depth_choice spec_depth_controller::choose(int k_min, int k_max) const {
+     none.k = -1;                      // passthrough: caller keeps its static/adaptive width
+     if (!calibrated_) { return none; }
+ 
++    // Defensive re-check of the invariant calibrated_ establishes: if the baseline cannot be
++    // priced, no comparison below is meaningful and the static path is the safe answer.
++    const double base_cost = cost_.step_ms(0);
++    if (!std::isfinite(base_cost) || base_cost <= 0.0) { return none; }
++
+     const int lo = std::max(1, std::min(k_min, SPEC_COST_K_MAX));
+     const int hi = std::max(lo, std::min(k_max, SPEC_COST_K_MAX));
+ 
+     // baseline: plain decoding (k = 0)
+-    const double base_rate = 1.0 / cost_.step_ms(0);
++    const double base_rate = 1.0 / base_cost;
+     spec_depth_choice best;
+     best.k = 0;
+     best.expected_tokens = 1.0;
+     best.rate = base_rate;
+ 
+     auto consider = [&](int k) {
+-        const double rate = expected_tokens(per_pos_, k) / cost_.step_ms(k);
+-        if (rate > best.rate) {
++        const double step = cost_.step_ms(k);
++        if (!std::isfinite(step) || step <= 0.0) { return; }
++        const double e = expected_tokens(per_pos_, k);
++        const double rate = e / step;
++        if (std::isfinite(rate) && rate > best.rate) {
+             best.k = k;
+-            best.expected_tokens = expected_tokens(per_pos_, k);
++            best.expected_tokens = e;
+             best.rate = rate;
+         }
+     };
+diff --git a/common/spec_cost.hpp b/common/spec_cost.hpp
+index cb2f98ad7..7642adb16 100644
+--- a/common/spec_cost.hpp
++++ b/common/spec_cost.hpp
+@@ -34,15 +34,30 @@
+ // may exceed this; candidates above it are not considered (the static/adaptive path still can).
+ constexpr int SPEC_COST_K_MAX = 16;
+ 
++namespace spec_cost_detail {
++
++// Flat ratio table. The ratios MULTIPLY their terms, so "no information" must mean 1.0 — a
++// zero default silently deletes the dense and MoE costs of a verify round and prices it at
++// sync_ms alone (0 by default), which makes the baseline rate +inf and pins choose() at k = 0
++// forever. std::array value-initialises to 0.0 and has no "fill with 1" initialiser, hence
++// this helper. Kept as a free function so spec_cost_model stays an aggregate.
++inline std::array<double, SPEC_COST_K_MAX + 1> flat_ratios(void) {
++    std::array<double, SPEC_COST_K_MAX + 1> r;
++    r.fill(1.0);
++    return r;
++}
++
++}  // namespace spec_cost_detail
++
+ struct spec_cost_model {
+     // one-token dense (non-expert) verify pass, ms
+     double dense_ms = 0.0;
+     // verify cost multiplier by number of verified tokens n = k+1 (index n-1); 1.0 = flat
+-    std::array<double, SPEC_COST_K_MAX + 1> dense_ratio{};
++    std::array<double, SPEC_COST_K_MAX + 1> dense_ratio = spec_cost_detail::flat_ratios();
+     // single-token all-experts-miss CPU pass, ms (the MoE floor term)
+     double cpu_all_miss_ms = 0.0;
+     // distinct experts touched by n tokens, in units of one token's experts (index n-1); 1.0 = flat
+-    std::array<double, SPEC_COST_K_MAX + 1> distinct_ratio{};
++    std::array<double, SPEC_COST_K_MAX + 1> distinct_ratio = spec_cost_detail::flat_ratios();
+     // cost of each extra token routed to an already-missed expert, fraction of one read
+     double extra_use_cost = 0.0;
+     // fixed per-step synchronization overhead, ms
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index 4191d4186..f7aadf6a4 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -203,9 +203,16 @@ struct common_speculative_impl {
+     // Cost-model-driven depth choice (Strata backport, common/spec_cost.hpp): when calibrated via
+     // LLAMA_SPEC_COST_* env, choose() overrides the adaptive/static width -- including "speculate
+     // nothing" (k=0 -> plain decode block). Uncalibrated -> passthrough (k=-1) and the static /
+-    // adaptive path above stands. Note: with multiple simultaneous sequences the observed round
+-    // (last_round_k) is the most recent one drafted; single-sequence use (the bench workload) is
+-    // exact, multi-seq feeding is approximate and bounded by the min-gain off-switch.
++    // adaptive path above stands. The decision lives in draft_depth() below and is asked by
++    // draft_simple, ngram_mod, dflash, dspark and dflash2. It is NOT yet asked by eagle3, mtp and
++    // lilicorr: those size per-layer or anchor buffers from params.n_max, so honouring a smaller
++    // depth means reviewing that sizing, and doing it without a model on hand to run them would be
++    // an unverified edit. TODO(the three): wire draft_depth() after a build+run check with an
++    // eagle3/MTP model. Before this moved, the override was inline in dflash2 only, so any other
++    // spec type silently ignored the controller -- including every benchmark run made to date.
++    // Note: with multiple simultaneous sequences the observed round (last_round_k) is the most
++    // recent one drafted; single-sequence use (the bench workload) is exact, multi-seq feeding is
++    // approximate and bounded by the min-gain off-switch.
+     spec_depth_controller cost_ctrl;
+     int32_t last_round_k  = 0;    // depth drafted in the most recent round (for observe())
+     int32_t last_logged_k = -999; // depth last reported at LOG_INF (override events only)
+@@ -229,6 +236,29 @@ struct common_speculative_impl {
+         return std::min(std::max(target, lo), n_max);
+     }
+ 
++    // The single decision point for "how deep do I draft this round", asked by every
++    // implementation that can vary its depth. Precedence:
++    //     cost model (when calibrated)  >  adaptive width  >  configured static n_max
++    // k = 0 means "speculate nothing this round" and each caller handles it as a plain decode
++    // block (skip the block / return no drafts). Setting last_round_k here keeps observe()
++    // fed for every implementation, not just the one that used to own this logic.
++    int32_t draft_depth(int32_t n_min, int32_t n_max) {
++        int32_t n_draft = adaptive_n_draft(n_min, n_max);
++        if (cost_ctrl.calibrated()) {
++            const spec_depth_choice ch = cost_ctrl.choose(n_min, n_max);
++            if (ch.k >= 0) {
++                n_draft = ch.k;
++                if (ch.k != last_logged_k) {
++                    LOG_INF("spec-cost: depth %d (expected %.2f tok/step, rate %.4f tok/ms) overrides %s width\n",
++                            ch.k, ch.expected_tokens, ch.rate, adaptive ? "adaptive" : "static");
++                    last_logged_k = ch.k;
++                }
++            }
++        }
++        last_round_k = n_draft;
++        return n_draft;
++    }
++
+     // TODO: track performance of most recent calls
+     const bool gen_perf = true; // whether to generate performance stats.
+ 
+@@ -391,6 +421,14 @@ struct common_speculative_impl_draft_simple : public common_speculative_impl {
+ 
+         batch.clear();
+ 
++        // one depth decision for the whole round; this implementation then grows each sequence's
++        // draft one token at a time up to that ceiling (see the loop below)
++        const int32_t n_depth = draft_depth(params.n_min, params.n_max);
++        if (n_depth <= 0) {
++            // the controller priced every possible draft below a plain decode block
++            return;
++        }
++
+         // keep track of which sequences are still drafting
+         int n_drafting = 0;
+         std::vector<bool> drafting(n_seq);
+@@ -475,7 +513,7 @@ struct common_speculative_impl_draft_simple : public common_speculative_impl {
+                     dp.result_q->emplace_back(cur_p->data, cur_p->data + cur_p->size);
+                 }
+ 
+-                if ((params.n_max <= (int) result.size()) ||
++                if ((n_depth <= (int) result.size()) ||
+                     (dp.n_max > 0 && dp.n_max <= (int) result.size())) {
+                     drafting[seq_id] = false;
+                     n_drafting--;
+@@ -1353,7 +1391,11 @@ public:
+ 
+             const int32_t n = (int32_t) dp.pos0;
+ 
+-            const int32_t n_draft = params.n_max;
++            const int32_t n_draft = draft_depth(params.n_min, params.n_max);
++            if (n_draft <= 0) {
++                // no draft is cheaper than a block decoded to produce nothing
++                continue;
++            }
+             const int32_t n_block_tokens = n_draft + 1;
+             i_block_beg[seq_id] = batch.size();
+             n_block    [seq_id] = n_block_tokens;
+@@ -1562,7 +1604,11 @@ public:
+ 
+             const int32_t n = (int32_t) dp.pos0;
+ 
+-            const int32_t n_draft = params.n_max;
++            const int32_t n_draft = draft_depth(params.n_min, params.n_max);
++            if (n_draft <= 0) {
++                // no draft is cheaper than a block decoded to produce nothing
++                continue;
++            }
+             const int32_t n_block_tokens = n_draft + (sample_from_anchor ? 0 : 1);
+ 
+             // all blocks share one decode: a block that does not fit in the draft context fails every sequence's draft
+@@ -1736,19 +1782,13 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+ 
+             const int32_t n = (int32_t) dp.pos0;
+ 
+-            int32_t n_draft = adaptive_n_draft(params.n_min, params.n_max);
+-            if (cost_ctrl.calibrated()) {
+-                const spec_depth_choice ch = cost_ctrl.choose(params.n_min, params.n_max);
+-                if (ch.k >= 0) {
+-                    if (ch.k != last_logged_k) {
+-                        LOG_INF("spec-cost: depth %d (expected %.2f tok/step, rate %.4f tok/ms) overrides adaptive width\n",
+-                                ch.k, ch.expected_tokens, ch.rate);
+-                        last_logged_k = ch.k;
+-                    }
+-                    n_draft = ch.k;
+-                }
++            // the depth logic moved to common_speculative_impl::draft_depth() so that every
++            // implementation shares it; k = 0 now skips the block instead of decoding one mask
++            // to produce no draft
++            const int32_t n_draft = draft_depth(params.n_min, params.n_max);
++            if (n_draft <= 0) {
++                continue;
+             }
+-            last_round_k = n_draft;
+             const int32_t n_block_tokens = n_draft + 1;
+             i_block_beg[seq_id] = batch.size();
+             n_block    [seq_id] = n_block_tokens;
+@@ -2721,13 +2761,21 @@ struct common_speculative_impl_ngram_mod : public common_speculative_impl {
+             sinfo.i_last = cur_len - n;
+         }
+ 
+-        result.resize(n + params.n_max);
++        // one depth decision per round, shared with the model-drafting implementations: the cost
++        // model prices a speculative round against a plain decode regardless of who drafts it
++        const int32_t n_depth = draft_depth(params.n_min, params.n_max);
++        if (n_depth <= 0) {
++            // the controller priced every possible draft below a plain decode block
++            return;
++        }
++
++        result.resize(n + n_depth);
+         for (size_t i = 0; i < n - 1; ++i) {
+             result[i] = prompt.at(cur_len - n + 1 + i);
+         }
+         result[n - 1] = dparams.id_last;
+ 
+-        for (int i = 0; i < params.n_max; ++i) {
++        for (int i = 0; i < n_depth; ++i) {
+             const llama_token token = mod.get(result.data() + i);
+             if (token == common_ngram_mod::EMPTY) {
+                 if (i < params.n_min) {
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 906600858..6da629483 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -433,6 +433,16 @@ if (TARGET cpp-httplib)
+     endif()
+ endif()
+ 
++
++# The speculative-depth cost model (common/spec_cost.cpp) includes nothing outside the standard
++# library, so it is compiled into the test directly: no llama, no ggml, no model file, no backend.
++# That is deliberate — the controller decides how deep to speculate on every round, and it was
++# shipped with a value-initialised ratio table that made it answer "never speculate" forever.
++# A check that needs hardware to run is not a check. See tests/test-spec-cost.cpp.
++llama_build(test-spec-cost.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../common/spec_cost.cpp  LINK Threads::Threads)
++target_include_directories(test-spec-cost PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../common)
++llama_test(test-spec-cost  LABEL behavior)
++
+ # dummy executable - not installed
+ get_filename_component(TEST_TARGET test-c.c NAME_WE)
+ add_executable(${TEST_TARGET} test-c.c)
+diff --git a/tests/test-spec-cost.cpp b/tests/test-spec-cost.cpp
+new file mode 100644
+index 000000000..7ba441311
+--- /dev/null
++++ b/tests/test-spec-cost.cpp
+@@ -0,0 +1,331 @@
++// test-spec-cost.cpp — unit tests for the Strata cost-model depth controller (common/spec_cost).
++//
++// WHY THIS FILE EXISTS
++// The controller decides, every speculative round, how many tokens to draft. It was benchmarked
++// first and tested never — and the first test written found that the model was structurally
++// broken: `spec_cost_model`'s ratio arrays are value-initialised, so `dense_ratio{}` and
++// `distinct_ratio{}` default to **0.0**, not the "1.0 = flat" the header claims. Consequences of
++// the default path (calibrated via DENSE_MS/CPU_ALL_MISS_MS/DRAFT_MS, ratios left unset — the
++// documented minimal calibration):
++//   * dense term = dense_ms * 0 = 0            -> the dense cost of verifying disappears
++//   * distinct_ratio = 0 -> u = 1e-9           -> uses_per_expert = n / 1e-9
++//   * with extra_use_cost = 0, cpu term ~ 0    -> step_ms(0) = sync_ms
++//   * sync_ms defaults to 0 -> step_ms(0) = 0  -> base_rate = 1/0 = +inf
++// and `choose()` can never beat +inf, so it returns k = 0 (speculate nothing) forever. A
++// calibrated controller that always answers "do not speculate" is indistinguishable from an
++// off switch, which is exactly why the first on-box A/B measured nothing: there was nothing to
++// measure. Every case below is a behaviour the depth search depends on, pinned as an assertion.
++//
++// This test compiles with only the C++ standard library (spec_cost.cpp includes nothing else), so
++// the cost model is verifiable with no model file, no GPU and no backend — which is the whole
++// reason the bug survived to hardware.
++#include "spec_cost.hpp"
++
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <string>
++
++namespace {
++
++int g_failed = 0;
++int g_checks = 0;
++
++void report(const char * file, int line, const std::string & what) {
++    ++g_failed;
++    printf("FAIL %s:%d  %s\n", file, line, what.c_str());
++}
++
++#define CHECK(cond) \
++    do { ++g_checks; if (!(cond)) { report(__FILE__, __LINE__, #cond); } } while (0)
++#define CHECK_EQ_INT(actual, expect) \
++    do { ++g_checks; \
++        const long long _a = (actual), _e = (expect); \
++        if (_a != _e) { \
++            report(__FILE__, __LINE__, \
++                   std::string(#actual) + " == " + #expect + "  (got " + std::to_string(_a) + \
++                   ", want " + std::to_string(_e) + ")"); \
++        } } while (0)
++#define CHECK_NEAR(actual, expect, eps) \
++    do { ++g_checks; \
++        const double _a = (actual), _e = (expect); \
++        if (!std::isfinite(_a) || std::fabs(_a - _e) > (eps)) { \
++            report(__FILE__, __LINE__, \
++                   std::string(#actual) + " ~= " + #expect + "  (got " + std::to_string(_a) + \
++                   ", want " + std::to_string(_e) + ")"); \
++        } } while (0)
++
++// setenv/unsetenv are not portable; the controller reads plain environment variables.
++void env_set(const char * k, const char * v) {
++#ifdef _WIN32
++    _putenv_s(k, v);
++#else
++    setenv(k, v, 1);
++#endif
++}
++
++void env_clear_all(void) {
++    const char * names[] = {
++        "LLAMA_SPEC_COST_DENSE_MS", "LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "LLAMA_SPEC_COST_DRAFT_MS",
++        "LLAMA_SPEC_COST_DENSE_RATIOS", "LLAMA_SPEC_COST_DISTINCT_RATIOS",
++        "LLAMA_SPEC_COST_EXTRA_USE_COST", "LLAMA_SPEC_COST_SYNC_MS", "LLAMA_SPEC_COST_MIN_GAIN",
++        "LLAMA_SPEC_COST_EMA",
++    };
++    for (const char * n : names) { env_set(n, ""); }
++}
++
++void case_uncalibrated_passthrough(void) {
++    printf("case: uncalibrated -> passthrough (k = -1), never a guess\n");
++    env_clear_all();
++    const spec_depth_controller c = spec_depth_controller::from_env();
++    CHECK(!c.calibrated());
++    CHECK_EQ_INT(c.choose(1, 8).k, -1);
++    CHECK_EQ_INT(c.choose(4, 4).k, -1);
++    // passthrough must survive being fed observations: it is the static path, not a zero model
++    const_cast<spec_depth_controller &>(c).observe(4, 4);
++    CHECK_EQ_INT(c.choose(1, 8).k, -1);
++}
++
++void case_minimal_calibration_is_flat(void) {
++    printf("case: minimal calibration (three anchors, no ratio lists) means FLAT ratios\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++    const spec_depth_controller c = spec_depth_controller::from_env();
++    CHECK(c.calibrated());
++
++    // the regression that started this file
++    CHECK_NEAR(c.cost().dense_ratio[0], 1.0, 1e-12);
++    CHECK_NEAR(c.cost().dense_ratio[SPEC_COST_K_MAX], 1.0, 1e-12);
++    CHECK_NEAR(c.cost().distinct_ratio[0], 1.0, 1e-12);
++
++    // flat ratios + extra_use_cost 0 -> every verified-token count costs the same dense+cpu term,
++    // so step_ms(k) = dense + cpu_all_miss + sync + k * draft. If this drifts the search is
++    // optimising a different function from the one documented in the header.
++    CHECK_NEAR(c.cost().step_ms(0), 11.0, 1e-9);
++    CHECK_NEAR(c.cost().step_ms(1), 12.0, 1e-9);
++    CHECK_NEAR(c.cost().step_ms(5), 16.0, 1e-9);
++
++    // and a positive, finite baseline is what makes choose() able to answer anything but 0
++    CHECK(c.cost().step_ms(0) > 0.0);
++    CHECK(std::isfinite(c.cost().step_ms(0)));
++
++    // with the neutral 0.5 prior, E[tokens] grows with k while step_ms grows linearly, so a
++    // profitable depth must exist: k = 1 gives 1.5/12 = 0.125 against 1/11 = 0.0909 baseline.
++    const spec_depth_choice ch = c.choose(1, 8);
++    CHECK(ch.k >= 1);
++    CHECK(ch.rate > 1.0 / c.cost().step_ms(0));
++}
++
++void case_flat_zero_acceptance_never_speculates(void) {
++    printf("case: drafts that are never accepted must not be paid for (min-gain off switch)\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++    spec_depth_controller c = spec_depth_controller::from_env();
++    // teach it 0% acceptance at every position; then any k > 0 costs more than it commits
++    for (int round = 0; round < 200; ++round) { c.observe(1, 0); }
++    // Only position 0 is ever tested by observe(1, 0): position i is conditional on i-1 having
++    // been accepted, which never happens, so the deeper priors correctly stay neutral. Pinning
++    // that explicitly — a learner that overwrote untested positions would be inventing data.
++    CHECK(c.per_pos_acceptance(0) < 0.1);
++    CHECK(c.per_pos_acceptance(1) > 0.4 && c.per_pos_acceptance(1) < 0.6);
++    CHECK(c.per_pos_acceptance(5) > 0.4 && c.per_pos_acceptance(5) < 0.6);
++    CHECK_EQ_INT(c.choose(1, 8).k, 0);
++}
++
++void case_draft_cost_dominates(void) {
++    printf("case: an expensive draft model must collapse depth, not widen it\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "20");   // drafting costs more than a verify pass
++    const spec_depth_controller c = spec_depth_controller::from_env();
++    CHECK_EQ_INT(c.choose(1, 8).k, 0);
++}
++
++void case_env_ratio_lists(void) {
++    printf("case: DENSE_RATIOS / DISTINCT_RATIOS parse, index by verified-token count, tail flat\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "0");    // isolate the dense term
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++    env_set("LLAMA_SPEC_COST_DENSE_RATIOS",   "1.0, 2.0, 4.0");
++    const spec_depth_controller c = spec_depth_controller::from_env();
++    CHECK(c.calibrated());
++    CHECK_NEAR(c.cost().dense_ratio[0], 1.0, 1e-12);
++    CHECK_NEAR(c.cost().dense_ratio[1], 2.0, 1e-12);
++    CHECK_NEAR(c.cost().dense_ratio[2], 4.0, 1e-12);
++    CHECK_NEAR(c.cost().dense_ratio[3], 1.0, 1e-12);   // unspecified entries stay flat
++    // k drafts -> n = k + 1 verified tokens -> index n - 1
++    CHECK_NEAR(c.cost().step_ms(0), 10.0, 1e-9);
++    CHECK_NEAR(c.cost().step_ms(1), 21.0, 1e-9);       // 10*2.0 + 1*draft
++    CHECK_NEAR(c.cost().step_ms(2), 42.0, 1e-9);       // 10*4.0 + 2*draft
++    CHECK_NEAR(c.cost().step_ms(9), 19.0, 1e-9);       // past the list: flat tail 10 + 9*draft
++}
++
++void case_moe_term_shape(void) {
++    printf("case: distinct-ratio term grows with tokens and with extra_use_cost\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "0");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "100");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "0");
++    env_set("LLAMA_SPEC_COST_DISTINCT_RATIOS", "1.0,2.0,3.0");
++    const spec_depth_controller flat = spec_depth_controller::from_env();
++    // a zero dense term is a legitimate pure-MoE model and must still be calibrated
++    CHECK(flat.calibrated());
++    // cpu = miss * U * (1 + extra * (n/U - 1)); extra = 0 -> miss * U
++    CHECK_NEAR(flat.cost().step_ms(0), 100.0, 1e-9);
++    CHECK_NEAR(flat.cost().step_ms(1), 200.0, 1e-9);
++    CHECK_NEAR(flat.cost().step_ms(2), 300.0, 1e-9);
++    // with extra use cost, sharing an expert adds a fraction of a read per extra use
++    env_set("LLAMA_SPEC_COST_EXTRA_USE_COST", "0.5");
++    const spec_depth_controller shared = spec_depth_controller::from_env();
++    // n = 3, U = 3 -> uses/expert = 1 -> same as flat
++    CHECK_NEAR(shared.cost().step_ms(2), 300.0, 1e-9);
++    // n = 2, U = 2 -> 1.0; force n > U with a flat distinct list to see the extra term
++    env_set("LLAMA_SPEC_COST_DISTINCT_RATIOS", "1.0");
++    const spec_depth_controller one = spec_depth_controller::from_env();
++    // n = 3, U = 1 -> uses = 3 -> 100 * 1 * (1 + 0.5 * 2) = 200
++    CHECK_NEAR(one.cost().step_ms(2), 200.0, 1e-9);
++}
++
++void case_monotonic_step_cost(void) {
++    printf("case: step_ms must not decrease with depth (the search scans k upward)\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++    const spec_depth_controller c = spec_depth_controller::from_env();
++    double prev = -1.0;
++    for (int k = 0; k <= SPEC_COST_K_MAX; ++k) {
++        const double s = c.cost().step_ms(k);
++        CHECK(s >= prev);
++        CHECK(std::isfinite(s) && s > 0.0);
++        prev = s;
++    }
++}
++
++void case_window_clamping(void) {
++    printf("case: the [k_min, k_max] window is clamped to [1, SPEC_COST_K_MAX], never out of range\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++    const spec_depth_controller c = spec_depth_controller::from_env();
++    // a window entirely above the internal ceiling must still answer in range (or 0/-1)
++    const spec_depth_choice hi = c.choose(20, 30);
++    CHECK(hi.k == 0 || hi.k == -1 || (hi.k >= 1 && hi.k <= SPEC_COST_K_MAX));
++    // a nonsensical window must not read out of bounds
++    const spec_depth_choice lo = c.choose(-5, -1);
++    CHECK(lo.k == 0 || lo.k == -1 || (lo.k >= 1 && lo.k <= SPEC_COST_K_MAX));
++    // a single-point window is honoured when it pays: k = 4 here
++    const spec_depth_choice one = c.choose(4, 4);
++    CHECK(one.k == 0 || one.k == 4);
++    // k = SPEC_COST_K_MAX must be reachable and not read past per_pos_
++    const spec_depth_choice maxk = c.choose(SPEC_COST_K_MAX, SPEC_COST_K_MAX);
++    CHECK(maxk.k == 0 || maxk.k == SPEC_COST_K_MAX);
++}
++
++void case_observe_learning_is_bounded(void) {
++    printf("case: per-position acceptance stays in [0, 1] under any observation sequence\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++    spec_depth_controller c = spec_depth_controller::from_env();
++    // accepted > k (possible if a caller counts the target's own token) must be clamped, not
++    // indexed out of range
++    c.observe(1, 5);
++    c.observe(0, 3);
++    c.observe(SPEC_COST_K_MAX, SPEC_COST_K_MAX);
++    c.observe(SPEC_COST_K_MAX + 4, SPEC_COST_K_MAX + 4);
++    for (int i = 0; i < SPEC_COST_K_MAX; ++i) {
++        const double p = c.per_pos_acceptance(i);
++        CHECK(std::isfinite(p));
++        CHECK(p >= 0.0 && p <= 1.0);
++    }
++    // out-of-range reads report 0 rather than reading past the array
++    CHECK_NEAR(c.per_pos_acceptance(-1), 0.0, 1e-12);
++    CHECK_NEAR(c.per_pos_acceptance(SPEC_COST_K_MAX), 0.0, 1e-12);
++}
++
++void case_acceptance_moves_the_choice(void) {
++    printf("case: better acceptance must be able to raise depth (pull-toward-deeper)\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++    spec_depth_controller c = spec_depth_controller::from_env();
++    const int shallow = c.choose(1, 8).k;
++    for (int round = 0; round < 400; ++round) { c.observe(8, 8); }   // always fully accepted
++    const int deep = c.choose(1, 8).k;
++    CHECK(deep >= shallow);
++    CHECK(deep >= 4);
++}
++
++void case_invalid_env_is_not_calibration(void) {
++    printf("case: garbage calibration input must yield passthrough, not a zero/inf model\n");
++    const char * junk[] = { "nan", "inf", "-1", "abc" };
++    for (const char * v : junk) {
++        env_clear_all();
++        env_set("LLAMA_SPEC_COST_DENSE_MS",       v);
++        env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++        env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++        const spec_depth_controller c = spec_depth_controller::from_env();
++        CHECK(!c.calibrated());
++        CHECK_EQ_INT(c.choose(1, 8).k, -1);
++    }
++    // a junk entry inside an otherwise valid ratio list must not poison the array
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "1");
++    env_set("LLAMA_SPEC_COST_DENSE_RATIOS",   "1.0,inf,nan,0.0");
++    const spec_depth_controller c = spec_depth_controller::from_env();
++    for (int i = 0; i <= SPEC_COST_K_MAX; ++i) {
++        CHECK(std::isfinite(c.cost().dense_ratio[i]));
++        CHECK(c.cost().dense_ratio[i] > 0.0);
++    }
++    CHECK(c.cost().step_ms(0) > 0.0);
++}
++
++void case_min_gain_is_a_policy_knob(void) {
++    printf("case: LLAMA_SPEC_COST_MIN_GAIN trades eagerness for certainty\n");
++    env_clear_all();
++    env_set("LLAMA_SPEC_COST_DENSE_MS",       "10");
++    env_set("LLAMA_SPEC_COST_CPU_ALL_MISS_MS", "1");
++    env_set("LLAMA_SPEC_COST_DRAFT_MS",        "8");   // marginal: a little better than baseline
++    env_set("LLAMA_SPEC_COST_MIN_GAIN",        "0");
++    const int eager = spec_depth_controller::from_env().choose(1, 8).k;
++    env_set("LLAMA_SPEC_COST_MIN_GAIN",        "10");  // require 10x improvement
++    const int picky = spec_depth_controller::from_env().choose(1, 8).k;
++    CHECK(eager >= picky);
++    CHECK_EQ_INT(picky, 0);
++}
++
++}  // namespace
++
++int main(void) {
++    case_uncalibrated_passthrough();
++    case_minimal_calibration_is_flat();
++    case_flat_zero_acceptance_never_speculates();
++    case_draft_cost_dominates();
++    case_env_ratio_lists();
++    case_moe_term_shape();
++    case_monotonic_step_cost();
++    case_window_clamping();
++    case_observe_learning_is_bounded();
++    case_acceptance_moves_the_choice();
++    case_invalid_env_is_not_calibration();
++    case_min_gain_is_a_policy_knob();
++
++    if (g_failed != 0) {
++        printf("test-spec-cost: %d of %d checks FAILED\n", g_failed, g_checks);
++        return 1;
++    }
++    printf("test-spec-cost: all %d checks passed\n", g_checks);
++    return 0;
++}
+-- 
+2.56.0.windows.4
+

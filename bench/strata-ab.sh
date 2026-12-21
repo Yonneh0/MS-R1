@@ -10,13 +10,19 @@
 #             `feat/strata-backport` (tip 249fd1f82), built with the SAME recipe
 #             (bench/r1-build.sh b5: GGML_NATIVE=off + explicit ARM_ARCH — never native
 #             detection), on the only model resident on this board (MiniCPM5-1B-Q4_K_M).
-#   IT IS NOT: the full run-sheet protocol. No bq wrapper, no greedy-text identity
-#             sub-gate, no D1/D2 source fixes first, 3 pairs instead of >=5. Treat any
-#             number it prints as protocol-lite until the run-sheet gates are run.
+#   IT IS NOT: the full run-sheet protocol. No bq wrapper, no greedy-text identity sub-gate,
+#             3 pairs instead of >=5. Treat any number it prints as protocol-lite until the
+#             run-sheet gates are run.
 #
-# Arms chosen to the features actually backported: R1/R7 placement (thread/CPU-range mask)
-# and the spec-decode controller. Plain pp/tg throughput is the null hypothesis the run sheet
-# pre-registered — a null is a result, report it as one.
+# WHAT ARMS 1-2 COULD NOT MEASURE (kept, because the null is still a result): plain pp/tg with
+# no drafter never enters the speculative path, so the cost-model controller — the substantive
+# part of this backport — was not executing during those runs. They measure the pool-placement
+# work (R1/R7) and nothing else. Arm 3 is the arm that can measure the controller, and it
+# refuses to report unless it can show the controller overrode the draft width.
+#
+# Arm 3 needs a calibration file: run bench/spec-cost-calibrate.sh first. It will not be
+# invented here — Strata's published numbers are x86-with-GPU-tier numbers and would describe a
+# different machine (docs/llama-cpp/strata-portability.md §0, R2).
 set -u
 ROOT=${ROOT:-/root/msr1/strata-ab}
 FORK_URL=${FORK_URL:-https://github.com/Yonneh0/llamap.cpp}
@@ -114,5 +120,55 @@ for p in 1 2; do
   PREFIX="taskset -c $A720_RANGE" run_arm "P$p" fork "$FORK_REV" -t "$THREADS"
 done
 
+# --- Arm 3: speculative — the only arm that can see the controller -----------------------
+# ngram-mod drafts without needing a second model, which is what makes this measurable with the
+# one GGUF on this board. n_min/n_max are set explicitly because the shipped defaults are 48/64
+# and the controller clamps its window to [1, SPEC_COST_K_MAX=16] — leaving them at default
+# would pin every round to one depth and silently reduce the search to a no-op.
+# GATE: a run with no "spec-cost:" line did not exercise the controller. That is reported as a
+# gate failure and never written as a throughput pair.
+CAL=${CAL:-$ROOT/spec-cost.env}
+SPEC_N_MIN=${SPEC_N_MIN:-1}
+SPEC_N_MAX=${SPEC_N_MAX:-8}
+run_spec() { # run_spec <pair> <arm> <rev>
+  local pair=$1 arm=$2 rev=$3
+  local out="$ROOT/results/spec-$pair-$arm.txt"
+  # shellcheck disable=SC2046
+  timeout 1800 env $(grep -v '^#' "$CAL" | tr '\n' ' ') \
+    "$ROOT/build-$arm/bin/llama-bench" -m "$MODEL" -ngl 0 -fa 1 -t "$THREADS" \
+    -p 512 -n 128 -r 2 \
+    --spec-type ngram-mod --spec-ngram-mod-n-min "$SPEC_N_MIN" --spec-ngram-mod-n-max "$SPEC_N_MAX" \
+    > "$out" 2>&1
+  local rc=$?
+  local hits; hits=$(grep -c 'spec-cost:' "$out" 2>/dev/null || true)
+  local pp tg
+  pp=$(awk -F'|' '/pp512/ {gsub(/ /,"",$9); split($9,a,"±"); print a[1]}' "$out" | tail -1)
+  tg=$(awk -F'|' '/tg128/ {gsub(/ /,"",$9); split($9,a,"±"); print a[1]}' "$out" | tail -1)
+  if [ "${hits:-0}" -eq 0 ]; then
+    echo "GATE FAIL pair $pair arm $arm: no 'spec-cost:' override line in $out (rc=$rc)."
+    echo "           The controller did not run — this arm measured nothing. Not recorded as a pair."
+    return 12
+  fi
+  echo "spec-$pair,$arm,$rev,${THREADS},ngram-mod ${SPEC_N_MIN}-${SPEC_N_MAX},${pp:-NA},${tg:-NA},$(date -u +%FT%TZ),rc=$rc,override_lines=$hits" >> "$ROOT/results/spec.csv"
+  echo "spec pair $pair arm $arm pp=${pp:-NA} tg=${tg:-NA} overrides=$hits"
+}
+
+if [ ! -s "$CAL" ]; then
+  echo "Arm 3 SKIPPED: no calibration at $CAL — run bench/spec-cost-calibrate.sh."
+  echo "  (Skipping beats guessing: an uncalibrated controller returns passthrough, so a run"
+  echo "   without it would be an A/B of identical behaviour wearing a speculative flag.)"
+elif ! "$ROOT/build-fork/bin/llama-bench" --help 2>&1 | grep -q -- '--spec-type'; then
+  echo "Arm 3 SKIPPED: this llama-bench has no --spec-type; the spec path is unreachable."
+else
+  echo "arm 3 calibration: $(grep -v '^#' "$CAL" | tr '\n' ' ')"
+  echo "spec,pair,arm,rev,threads,spec,n_tok_s,tg_tok_s,ts,note" > "$ROOT/results/spec.csv"
+  for p in 1 2 3; do
+    echo "--- spec pair $p $(date -u)"
+    run_spec "$p" base "$BASE_REV" || true
+    run_spec "$p" fork "$FORK_REV" || true
+  done
+fi
+
 echo "=== strata-ab DONE $(date -u +%FT%TZ)"
-echo "RESULTS:"; cat "$ROOT/results/ab.csv"
+echo "RESULTS (placement/plain):"; cat "$ROOT/results/ab.csv"
+[ -s "$ROOT/results/spec.csv" ] && { echo "RESULTS (speculative):"; cat "$ROOT/results/spec.csv"; }

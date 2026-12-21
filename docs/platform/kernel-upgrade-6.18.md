@@ -6,9 +6,10 @@ the redirect turned out to be load-bearing — see §3.
 
 **Verdict: 6.18 LTS + CIX `patches-6.18` is the only supported forward path for this SoC, and R1's
 firmware looks like it would actually enumerate under it (measured, §4) — but it is an *open-stack
-migration*, not a kernel bump: the GPU becomes `panthor` + Mesa ≥ 25.1, and our Debian 12 userland
-cannot supply that (Mesa 22.3.6). The userland, not the kernel, is the hard gate.** Effort **L**,
-risk **M**. Nothing here has been executed on the board.
+migration*, not a kernel bump: the GPU becomes `panthor`, whose upstream floor is Mesa ≥ 25.1 (CIX
+README). The userspace is a packaging decision, and re-imaging R1 is an available route (§5.4), so it
+is work with a first step, not a gate.** Effort **L**, risk **M**. Nothing here has been executed on
+the board.
 
 ## 0. Evidence classes in this file
 
@@ -197,16 +198,35 @@ Hypothesis, **not verified**: binding the zone to the *devfreq* cooling device �
 reaches the ladder that my by-platform-device OPP lookup cannot. That is worth testing **on the current
 kernel**, independent of any upgrade.
 
-### 5.4 The cost: the GPU stack flips, and the userland can't currently pay for it
+### 5.4 The cost: the GPU stack flips (userspace status measured on the live board, 2026-12-21)
+
+Reproduce: `dpkg -l | grep -iE 'mesa|opencl'` · `vulkaninfo --summary` ·
+`readlink -f /usr/lib/aarch64-linux-gnu/libEGL.so.1` · `apt-cache policy libgl1 mesa-opencl-icd`
+
+* **Installed today:** `cix-mesa 24.0.4` (vendor package) alongside stock
+  `libgl1-mesa-dri / libegl-mesa0 / libglx-mesa0 = 22.3.6-1+deb12u2`. Quoting only the stock Debian
+  version, as an earlier draft of this file did, understates the userspace.
+* **Vulkan already enumerates the Mali:** `vulkaninfo --summary` → `deviceName = Mali-G720-Immortalis`.
+  So "no GL/Vulkan without 25.1" is false for the current r53/blob stack; the ≥ 25.1 number is the
+  requirement for *panthor + panvk*, not for the box having a Vulkan device.
+* **EGL is hijacked by the eGPU, not by the distro:** `libEGL.so.1 → libEGL.so.580.178.04` (NVIDIA
+  580), which is why `glxinfo` prints nothing here. Wiring fact — see `mali-display-path.md` :30.
+* **apt is one bookworm mirror** (mirrors.ustc.edu.cn), no trixie/backports entry, and
+  `mesa-opencl-icd` candidate is 22.3.6. So ≥ 25.1 is not a `apt-get install` away *as configured*.
 * `panthor` replaces `mali_kbase` (they cannot both claim the device). **Our r53 / "53.0.0" Vulkan blob
   stack goes away.** No report anywhere of vendor `libmali`/r53 kbase on ≥ 6.18 (searched; **ABSENT**).
-* panthor needs **Mesa ≥ 25.1** (CIX README). Measured package versions (CHILD, packages.debian.org):
-  **bookworm 22.3.6-1+deb12u2** (what R1 runs — cannot do panvk for this GPU), **trixie 25.0.7-2+deb13u1**
-  (still below CIX's floor, which is why Radxa's own Debian-13 guide installs `libgl1-mesa-dri` from
-  **trixie-backports** — exact backports version UNVERIFIED). Field-verified userspace: Ubuntu 26.04 +
-  Mesa 26.0.8 → panvk **Vulkan 1.4**, Panfrost GLES 3.1 (REPORTED-BY-USER, 2026-11-18).
-* So: **kernel upgrade ⇒ userland upgrade** (Debian 13 + backports Mesa, or a newer base). That reframes
-  the whole project cost — it is a distro migration with a kernel attached, not a kernel bump.
+* panthor needs **Mesa ≥ 25.1** (CIX README). Available userspaces that clear it: trixie +
+  trixie-backports (Radxa's own Debian-13 guide installs `libgl1-mesa-dri` from there; exact backports
+  version UNVERIFIED), or Ubuntu 26.04 + Mesa 26.0.8 → panvk Vulkan 1.4 / Panfrost GLES 3.1
+  (REPORTED-BY-USER, 2026-11-18).
+* **Route, not blocker:** if ≥ 25.1 cannot be installed into the current image, **re-image R1**.
+  Sequencing, because this destroys the only board: (1) get and verify an image *before* touching the
+  NVMe — no known-good R1 6.18 image exists in this repo or on X1 yet (the vendor artifact we hold is
+  *firmware*, not an OS image); (2) back up what the docs depend on: `/root/msr1/` (shim, usbdp-switch,
+  build dirs), `/var/lib/msr1/`, `/etc/systemd/system/msr1-*`, `/root/mali-mod/mali_kbase.ko` + its
+  md5, the llama fork and its build, and the flash/SPI backups; (3) keep the current NVMe image as a
+  bit copy so the vendor stack is restorable; (4) re-image, then re-run the boot-enumeration checks in
+  §4 before anything is called a regression.
 * Also lost/regressing: DP audio (TODO even in CIX's own table), VPU-decoded video via GL glitches, our
   `msr1-*` systemd units (they hardcode zone/cdev names that `0042` changes), and the ability to use the
   thermal shim work as-is.
@@ -261,7 +281,9 @@ available, which the §7 list was missing: see route **D** there.
 **A — 6.18 LTS + CIX `patches-6.18`, installed as a *second* kernel with vendor fallback. Recommended
 if the upgrade happens at all.** Effort **L** (userland dominates). Order that makes the risks cheap:
 1. Decide the userland first (Debian 13 + backports Mesa vs keep bookworm and accept no panvk). This step
-   gates everything: without Mesa ≥ 25.1 the open GPU stack gives you GL/Vulkan nothing.
+   is a packaging decision with a defined first step (§5.4 route: verify an image, back up /root/msr1 +
+   /var/lib/msr1 + units + the llama fork, bit-copy the current NVMe, then re-image). R1's current
+   stack does expose Vulkan (`Mali-G720-Immortalis`), so nothing is blocked on the *existing* setup.
 2. Read out our `CIXHA004/005/008/009`-class nodes and the `CLKT` shape from the **live** machine
    (`acpidump`, `/sys/bus/acpi/devices/`) and compare against the `2003/2004/2005` quirk conditions
    before building anything. (Not done.)

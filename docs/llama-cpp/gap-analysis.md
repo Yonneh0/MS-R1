@@ -10,10 +10,9 @@
 **pp512 37.2 · pp2048 33.7 · tg128 11.31 t/s** (measured 2026-12-19; DRAM rate at measurement unconfirmed — 5500 vs 6400 window, FACTS §4)
 (The earlier 2.04 tg was two benches fighting over big8 — see bench/README.md incident ledger.)
 
-## Reference point (operator)
-Another MS-R1 measured **32 t/s base / 40 MTP** — and that unit is handicapped: overheating at
-6500 MT/s, with **8-bit KV**. Our board at that measurement: 6400 achieved 2026-12-19 @ 49 °C peak, rolled back the same day (FACTS §4) — now 5500 stock. So we sat ~3× under a *hot* sibling —
-the gap is software, and this analysis localizes it exactly.
+## Reference point (unverified — no source on record; previously listed as operator-provided)
+A claim of another MS-R1 at **32 t/s base / 40 MTP** — and that unit handicapped: overheating at
+6500 MT/s, with **8-bit KV**. Treat the numbers as unreferenced hearsay, not a benchmark. Our board at comparison time: 6400 achieved 2026-12-19 @ 49 °C peak, rolled back the same day (FACTS §4) — now 5500 stock. If the 3×-under-sibling framing matters, re-derive it against a sourced reference; the software-gap localization below stands on our own measurements regardless.
 
 ## ~~Root cause found: build too old to spec-decode~~ — **RETRACTED (CORRECTIONS H8/H4, superseded by measurements below)**
 The `strings` probe missed `--spec-type` because args live in usage text formatting; b1 HAS full
@@ -139,8 +138,8 @@ Queue: R1/R6/R7 are CONFIG-LEVEL canaries (taskset/pin/mask — no port needed t
 7. Memory-screen posture: this unit historically clean (README row 5); evaluate Armbian-merged ipbloq RSVL-DMA-pool fix for backport.
 
 ## UPDATE 2026-12-19 (engram + serving kit audit)
-- Engram table audited via gguf-dtype-probe.py: shard2 = single tensor per_layer_token_embd.weight [128,160003584] = 20.48G elements at **IQ3_XS** (10.73 GB). Operator's X1 kit has the **Q8_0 engram** (20.27 GB, exact 8-bit twin) + standalone **mtp-Q8_0.gguf (1.87 GB)** + DFlash2 dir + mmproj-BF16 + IQ3/Q4_K_M variants. Local: D:\models\Qwen4-35B-A3B.
-- Engram Q3->Q8 = free-accuracy lever (operator domain knowledge): +9.5 GB resident -> ~41.5 GB on 62 GB board, fits. A/B as an arm under bq; measure tg delta (engram gather may cost bytes).
+- Engram table audited via gguf-dtype-probe.py: shard2 = single tensor per_layer_token_embd.weight [128,160003584] = 20.48G elements at **IQ3_XS** (10.73 GB). The X1 kit has the **Q8_0 engram** (20.27 GB, exact 8-bit twin) + standalone **mtp-Q8_0.gguf (1.87 GB)** + DFlash2 dir + mmproj-BF16 + IQ3/Q4_K_M variants — `[MEASURED]` 2026-12-20 dir-listing of `D:\models\Qwen4-35B-A3B`. Local: D:\models\Qwen4-35B-A3B.
+- Engram Q3->Q8 = free-accuracy lever: +9.5 GB resident -> ~41.5 GB on 62 GB board, fits. A/B as an arm under bq; measure tg delta (engram gather may cost bytes).
 - MTP arm simplified: standalone mtp-Q8_0 drafter removes any 'quantized heads inside UD' concern (Unsloth: 'we embed MTP in all quants' AND 'official Qwen MTP = 15-20% faster').
 - Unsloth quants are UD-dynamic blends (probe: experts=IQ4_NL x80, output=Q4_K, token_embd=Q3_K, 302x Q8_1, 40x Q2_K) - 'IQ4_XS' in filename is the expert-quant family name, not whole-model.
 

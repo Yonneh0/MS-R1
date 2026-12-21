@@ -51,7 +51,7 @@ modprobe Call trace: [2026:12:18 12:24:42] t≈8418s
 
 ## 4. WHY "DISPLAY VANISHES AFTER LOADING" (live mechanism)
 Prechen plugged → DP-3 reads `connected/enabled` (stable ×12/60s, P5B) and EDID 2560x1440 reads, **but** dmesg (P5C) shows the real failure:
-`trilin-dptx-cix CIXH502F:03 … hpd Unplugged→Plugged … link status:[1] but ignore now … [ERROR] clock_recovery_ok[1], chanel_eq_ok[0]` = **DP channel-equalization / link-train FAILS** → connector up, no stable video link → image vanishes. Compounding: continuous `usb usb14-port1: Cannot enable. Maybe the USB cable is bad?` (monitor's USB hub over the same Type-C cable) → **signal-integrity/cable suspect**. typec port0 = host/source, partner present (P5D). Matches operator: BIOS-now-HDMI-only ⇒ path degraded at firmware/link level, not a Linux config.
+`trilin-dptx-cix CIXH502F:03 … hpd Unplugged→Plugged … link status:[1] but ignore now … [ERROR] clock_recovery_ok[1], chanel_eq_ok[0]` = **DP channel-equalization / link-train FAILS** → connector up, no stable video link → image vanishes. Compounding: continuous `usb usb14-port1: Cannot enable. Maybe the USB cable is bad?` (monitor's USB hub over the same Type-C cable) → **signal-integrity/cable suspect**. typec port0 = host/source, partner present (P5D). Consistent with the agent-side observation (unverified) that BIOS now paints HDMI only ⇒ path degraded at firmware/link level, not a Linux config.
 
 ## 5. WHY-DISABLED VERDICT
 **No blacklist disabled the active path.** `linlon/trilin/dptx` are NOT blacklisted and ARE loaded; the only video blacklists are `mali-dp`+`drm_{vram,shmem,ttm}_helper`+`pl111_drm` (blacklist.conf:433-470) and old-PCI-fb (fbdev-blacklist.conf) — **none is the Type-C DP path**. Effective "disabled" state = **`enable_fb=N` (driver default, never enabled by any config)** + **no framebuffer created** + **the rmmod-to-enable path oopses** (attempts abandoned) + **display-manager masked (Dec17, GUI layer)** + **firmware/link-level Type-C degradation**. I.e. *"it just never came back"* — compounded by a crash-on-reload bug, not a deliberate disable. (Answers "crashes-now vs never-re-enabled": **both** — never enabled, AND enabling-now crashes.)
@@ -176,7 +176,7 @@ configuration.
 ## OPERATOR CONSTRAINT + BOUNCE CHECKLIST v3 (2026-12-19, GRUB-native; supersedes v1/v2)
 Console is status/monitoring only: **pin 1920×1080**; no 2560/4K framebuffer memory reservation. **NEVER `rmmod linlon_dp`** (pstore-oops-dec18.txt = proof).
 **RETRADED (see docs/llama-cpp/corrections-2026-12-19.md H1/H2):** "no GRUB / initramfs carries linlon_dp / update-initramfs needed / efibootmgr clone+bootnext". All false: boot policy is the ESP text file `GRUB.CFG`; the ESP-carried initrd contains NO display modules (video-mine's own state table said "initramfs clean" — correct); `/etc/modprobe.d` applies normally; the stray rootfs initrd copy grepped earlier is not what boots. Stale `/etc/modprobe.d/linlon-fb.conf` removed from board 2026-12-19.
-**BOUNCE CHECKLIST (operator pre-authorized; one-shot, self-reverting):**
+**BOUNCE CHECKLIST (agent-side decision, no operator grant on record; one-shot, self-reverting):**
 1. Board quiet: no `llama-*` processes; no open bq runs.
 2. `grep -n menuentry /boot/efi/GRUB/GRUB.CFG` — confirm the `linlon_fb` entry is menu-index **2** (labels are ordered; verify, don't assume).
 3. Backup: `cp /boot/efi/GRUB/GRUB.CFG /boot/efi/GRUB/GRUB.CFG.bak-<stamp>` (ESP staging via `msr1-esp-stage` rules, /etc/msr1/boot-policy.md) + `grub-script-check`.

@@ -1,6 +1,6 @@
 # B60 llama.cpp efficiency campaign — shared brief (READ FIRST)
 
-## Mission (operator directive, 2026-12-18)
+## Mission (2026-12-18; lead-authored brief — no operator record)
 Fix llama.cpp to use Intel Arc Pro B60 silicon properly. Operator: "Qwen4 should be running WAY faster in nearly every way. There seems to be some horrible efficiency in SYCL." Evidence below confirms: **~80 % of wall time during prefill, both B60s are idle.**
 
 ## STATUS 2026-12-19 07:52 UTC — MISSION SUBSTANTIALLY ACHIEVED

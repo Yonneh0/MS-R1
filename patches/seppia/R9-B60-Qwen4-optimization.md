@@ -4,7 +4,7 @@
 - `~/llama.cpp` @ `3740a6b60` (upstream Dec-18) + port stack: `cb19d2d35` (server per-request `[perf]` summary) + `ad404400a` (**adaptive DFlash2 draft width, acceptance EMA**) + 5 UM780 docs backports. Port 0001–0008 verified already upstream in squashed form (`#33695`/`#34791` fingerprints in-tree); not duplicated.
 - Extra branches (stacked): `feat/gguf-sampling-defaults` (G, `8cd2b6b3e`) → `feat/spec-suffix-graft` (B, `e8b8d54c7`) → `feat/review-hardening` (`edfdc4ac5`). Full stack as 10 numbered patches in `series/` (base `3740a6b60`); apply order = file order.
 - Build: SYCL (oneAPI 2026.3) + Vulkan, Release, `-j 24`, BUILD_RC=0 ×6 builds.
-- Hardware: 2× Arc Pro B60 (Battlemage G21, xe driver, blacklist re-enabled 15:22 UTC today), 5950X, 121 GiB RAM. RTX 3090 untouched (strata's CUDA serve; `:8080` healthy throughout, one operator-authorized config trim below).
+- Hardware: 2× Arc Pro B60 (Battlemage G21, xe driver, blacklist re-enabled 15:22 UTC today), 5950X, 121 GiB RAM. RTX 3090 untouched (strata's CUDA serve; `:8080` healthy throughout, one config trim below — actor/authorization unrecorded).
 
 ## llama-bench (quant table, 1×B60 vs 2×B60, -ngl 99 -fa 1 -b 2048 -ub 128, lazy on, PLE host)
 | Quant | card(s) | pp512 | pp2048 | tg128 |
@@ -63,18 +63,18 @@ Measured (bench15: hardened build, 3 iters/domain, per-row strata-load stamps, n
 - G (0008): log lists only parameters actually changed. Decision: no `--no-gguf-sampling-defaults` flag — per-parameter user precedence *is* the opt-out.
 - `cb19d2d35` perf summary: reviewed clean (guarded division, log-only, pre-existing stats infra). Docs commits text-only. clang-format: **0 warnings** across all 7 touched files (v23.1.8, repo config). Rebuilds green (`~/build4/5/6.log` RC=0).
 
-## Production service (installed 2026-12-18, operator task)
-`llama-qwen4.service` on R9 — enabled at boot, `0.0.0.0:8081`, `User=yonneh`, `Restart=on-failure`: the full stack (IQ4_XS + DFlash2-adaptive+suffix, `-c 393216 -np 1` — single full-context slot per operator directive, PLE host-resident, no `--temp` → GGUF sampling via patch G in production).
+## Production service (installed 2026-12-18; task owner unrecorded)
+`llama-qwen4.service` on R9 — enabled at boot, `0.0.0.0:8081`, `User=yonneh`, `Restart=on-failure`: the full stack (IQ4_XS + DFlash2-adaptive+suffix, `-c 393216 -np 1` — single full-context slot (lane decision), PLE host-resident, no `--temp` → GGUF sampling via patch G in production).
 **Batch-size finding:** the bench rig ran `-b 512 -ub 128` (decode-tuned); for real long-context prefill `-b 2048 -ub 512` measures **539 t/s vs 323 (+67%)** on a 12 K prompt (gputop: per-card render busy oscillates 20–80% mid-prefill — submission-side stalls; llama.cpp has no SYCL graphs, the adaptive/suffix work is what buys back throughput). 150 K-token prefill processes correctly on this config (attention-quadratic: 539 → ~270 t/s instantaneous at 60–70 K).
 Watch-item seen during the 150 K tests: 2 × benign `bcs` CAT errors (one per B60, engines survived, zero functional loss, no hangs).
 
-## Strata (operator-authorized trim)
+## Strata (config trim — authorization unrecorded)
 `--ple-io ram → mmap` in `strata-unsloth-ud-iq4-xs-v31-cuda.json` (backup `*.bak-ple-io`), `systemctl restart strata-agent` at zero live connections: **VmLck 28.1 GB → 0, swap 7.8→0 GB, MemAvailable 34.6→53.6 GB**, engine healthy & fingerprint unchanged.
 
 ## Honest notes
 - Port-series application on R9 (`git am` chain 19:08:56 UTC) provenance not fully attributable from my logs; content verified by inspection (EMA code in `common/speculative.cpp`, flag in `arg.cpp`, compiles, performs in bench).
-- Docs staleness (R9.md: "no Intel Arc", strata "retired/disabled") — probe-truth documented above; files left untouched per operator's earlier rejection.
-- R9 booted 3× today (15:30/16:37/17:54 UTC) consistent with GPU reinstall + apt upgrade cycle; no NVIDIA driver packages auto-touched beyond operator's own `apt upgrade`.
+- Docs staleness (R9.md: "no Intel Arc", strata "retired/disabled") — probe-truth documented above; files left untouched.
+- R9 booted 3× today (15:30/16:37/17:54 UTC) consistent with GPU reinstall + apt upgrade cycle; no NVIDIA driver packages auto-touched (actor of the `apt upgrade` unrecorded).
 
 ## Artifacts
 X1: this report + `series/0001..0010.patch` (complete stack on `3740a6b60`; local branches `feat/gguf-sampling-defaults`, `feat/spec-suffix-graft`, `feat/review-hardening` fetched in `C:\Projects\llama.cpp`).

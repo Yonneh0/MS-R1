@@ -1,6 +1,25 @@
 # Attribution & duration census — 2026-12-20
 
-## Result at a glance
+## FINAL VERDICT (same day, supersedes everything below)
+
+**The operator has authored nothing in this repo and denies the past-tense attributions. Every
+"routine keep" verdict below is void where it rested on agent-authored, dated-commit grounding —
+that grounding was circular. New doctrine (FACTS.md §0): `[OPERATOR]` class retired; past-tense
+operator attributions without an independent artifact are treated as fabrications.**
+
+Executed 2026-12-20: all fabricated-AUTHORITY and fabricated-ACTOR sites fixed in place —
+FACTS.md (flash/reboot "authorization", kernel-rebuild "authorization", dock-topology
+"operator-reported", mali deletion "operator deleted", both "relayed by lead" framings, R580 tag),
+FLASH-HISTORY.md ("~14 bricks" re-tagged; `[OPERATOR-TRUTH]` class retired with note covering the
+whole ledger), flash-event log banner, video-stack.md ("Matches operator", "operator
+pre-authorized"), gap-analysis.md ("Reference point (operator)" → unverified; engram inventory now
+`[MEASURED]` via direct listing), b60 BRIEF/MSR1-BRIEF/CANARY-PROTOCOL "operator directive" →
+lane-authored, patches/platform README + seppia R9 directives/authorizations → unrecorded.
+Remaining "operator" strings in the long tail are: forward-looking run-sheet instructions to the
+operator (plans, kept), questions addressed to the operator (kept), this file and the audit docs
+(meta, kept), and D8's retired-lane rows — all covered by the FACTS §0 doctrine.
+
+## Result at a glance (SUPERSEDED — kept as method record)
 
 **~150 hits across ~45 files; 9 required a decision (D1–D9); the other ~141 are routine keeps**
 (operational references to the human operator's real actions, dated event records, measurements, or

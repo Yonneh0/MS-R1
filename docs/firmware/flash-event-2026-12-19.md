@@ -1,8 +1,10 @@
 # BIOS flash event log — 2026-12-19 (2026Q3 applied; boot-loop under diagnosis)
 
 > **READ FIRST:** this is the RAW contemporaneous event log (mojibake repaired 2026-12-20).
-> The corrected, evidence-classed reconstruction — including the ~14 operator-recovered brick
-> events, the ★ verified successful flash procedure, and which inferences here are UNVERIFIED —
+> **All of it is agent-authored; every "operator" mention in it is an agent attribution, not
+> operator content — the operator has authored nothing in this repo.**
+> The corrected, evidence-classed reconstruction — including the ~14 claimed manual-recovery brick
+> events (count unverified), the ★ verified successful flash procedure, and which inferences here are UNVERIFIED —
 > is **[firmware/FLASH-HISTORY.md](../../firmware/FLASH-HISTORY.md)**. Where this log and the ledger
 > disagree, the ledger wins.
 

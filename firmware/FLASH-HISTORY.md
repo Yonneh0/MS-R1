@@ -5,15 +5,24 @@ flash/reflash/brick on this board through 2026-12-19 evening EST (board-local De
 
 Written 2026-12-20 during repo consolidation. Two things drove it:
 
-1. **Operator ground truth (authoritative):** the board was bricked and manually recovered
-   on the order of **~14 times** during the Dec-18/19 firmware campaign. Every agent-authored
-   account of "routine", "failed harmlessly", or "intentional cycles" is subordinate to that.
+1. **Unverified agent-recorded claim (no primary record):** the board was bricked and manually
+   recovered on the order of **~14 times** during the Dec-18/19 firmware campaign. This was
+   framed as operator ground truth; the attribution audit (2026-12-20) found no primary record
+   for it, and the operator denies authoring anything in this repo. **The discipline it
+   enforced is kept regardless** — flash caution is justified independently by the
+   `[MEASURED]` events E6/E7 (NVRAM-wiping failures with artifacts) alone. Every agent-authored
+   account of "routine", "failed harmlessly", or "intentional cycles" stays subordinate to caution.
 2. A repo audit found **poisoned claims** about flashing scattered through the docs (several
    actively dangerous). They are registered and corrected below.
 
 **Evidence classes used in every row:**
 - `[MEASURED]` — verified by a command output, dmidecode string, pstore capture, or commit-anchored artifact.
-- `[OPERATOR-TRUTH]` — reported by the human at the bench; treated as ground fact even where no agent artifact exists.
+- ~~`[OPERATOR-TRUTH]`~~ — **class retired 2026-12-20.** It had no verifiable definition, so it
+  could not be falsified; every surviving use is suspect. Re-tag with `[MEASURED]`/`[SOURCE]`
+  when an artifact exists, `[UNVERIFIED]` when it does not. Actor attributions ("operator at
+  keyboard/console/bench") in the ledger below are agent-written, not operator-confirmed; the
+  measured outcomes in those rows (BIOS banner strings, SPI dumps, commit anchors) stand on
+  their own.
 - `[AGENT-CLAIM]` — written by an agent mid-campaign; NOT independently verified; kept for provenance only.
 - `[UNDOCUMENTED]` — happened; the exact steps were never recorded. Do not reconstruct them by guesswork.
 
@@ -48,7 +57,7 @@ Every `[MEASURED]` claim cites a repo artifact or commit.
 | E2 | Dec 18/19 | **memconfig 6400 flash** via `FU.efi -mem r1-mem-6400.bin` (type-3 CDCB), ~90 s, 2 reboots | **YES — verified** | 6400 MT/s live (dmidecode), stable | `[MEASURED]` firmware/MEM-6400.md + `firmware/post-oc/` |
 | E3 | Dec 19 ~06:0x | First deadman attempt with **CMD-dialect `startup.nsh`** (`if exist (…) else` block) → EDK2 Shell parse error → one-shot never ran; board sat at shell prompt until operator intervened | no | stall → manual boot | `[MEASURED]` commit 66f7119 (trap recorded); failed file preserved: `bench/flash-kit/startup-flash.FAILED-parse-error.nsh` |
 | E4 | Dec 19 ~09:4x | **Q3 UEFI flash applied manually** (operator at keyboard): `FU.efi -dump preflash.bin` then `FU.efi -s ms-r1_2026Q3.bin 7` | **YES — applied** | BIOS banner → `2026Q3-w20261116` (11/17/2026); then **100 % OS crash-loop** (mali kbase `tzgt`→−517→NULL-deref→panic→`dst` reboot; ~2–4 s micro-boot cycles). **This is a flash that SUCCEEDED and an OS that then failed — do not conflate** | `[MEASURED]` commit 66f7119; root cause + full decode: docs/platform/forensics/crash-2026-12-19.md, oops-decode-dec20.md |
-| E5 | Dec 19 ~09:5x–10:2x | Crash-loop survival attempts from agent side: cmdline arms (`iommu=off` ×2, `nomodeset`, `panic=-1`) — all no-change; a BootNext-armed window overlapped an operator's routine reboot making it an unsupervised flash (post-mortem mistake #2, flash-event doc) | no | still looping | `[MEASURED]` commit 21a4e59 + `[OPERATOR-TRUTH]` |
+| E5 | Dec 19 ~09:5x–10:2x | Crash-loop survival attempts from agent side: cmdline arms (`iommu=off` ×2, `nomodeset`, `panic=-1`) — all no-change; a BootNext-armed window overlapped a routine reboot (actor unrecorded — no primary record), making it an unsupervised flash (post-mortem mistake #2, flash-event doc) | no | still looping | `[MEASURED]` commit 21a4e59 |
 | E6 | Dec 19 10:43 | **Factory restore `-f backup.bin` executed by operator at the console** → BIOS back to factory `1.0`; memconfig side-erased → 5500 | **YES — applied** | healthy, verified over SSH; `preflash.bin` (Q3-state SPI dump) kept as second restore point | `[MEASURED]` commit 4a7f2ff + boardcheck output. **HOWEVER:** the exact console keystrokes/paths the operator used were never recorded — `[UNDOCUMENTED]` — and the doc's spin "the vendor 'shell' apparently accepts arguments after all, contrary to our read" is an **agent guess, UNVERIFIED**. The open question "does bare `FU.efi` accept interactive args?" was never re-tested. Do not rely on it. |
 | E7 | Dec 19 ~11:0x | **FAILED 0429 update attempt** (operator-driven): `cix_flash_all2_MGP1WSB_20260429.bin` (6,288,062 B, md5 `717e935f433bc8633a6039a82401858f`) + FU.efi v2.00 (md5 `e8a53756d9e31046262272aea1268b51`) staged at `/boot/efi/EFI/UPD/`. Attempt failed and **wiped NVRAM boot variables** (BootOrder → `0000,0002,0001`, USB entry lost) — boot-brick class. SPI image survived on factory (flash did NOT land) | **NO** | boot vars destroyed → manual recovery | `[MEASURED/OPERATOR-TRUTH]` docs/firmware/flash-event-2026-12-19.md "Second event"; cause class = `-f`-style default rewrite (firmware/FLASH-SPEC.md:19) |
 | E8 | Dec 19 ~11:38 | Micro-boot storm 16:38–16:41 UTC: vendor-kernel **console-deadlock** deaths (boot −1 ends `console_flush_all → vt_ioctl(in irq) → stopping CPUs`). Distinct bug class from E4; hard-lockup detector dead (−19) so `dst`, not watchdog | no flash | storm → survived | `[MEASURED]` `evidence/pstore/console-ramoops-dec20-microboot.txt` (568 lines); classification = lead/operator read |
@@ -58,9 +67,9 @@ Every `[MEASURED]` claim cites a repo artifact or commit.
 | E12 | Dec 19 12:44 (= Dec 20 01:44 CST) | **★ SUCCESSFUL SURGICAL FLASH — 0429.** Full documented procedure (§2 below): boot-var fixup → `scp` byte-exact `bench/flash-uefi.nsh` (md5 verified across 3 hops, `d0549ea1…`) → `BootNext=0002` one-shot → reboot → `FU.efi -s cix_flash_all2_MGP1WSB_20260429.bin 7` (type-7 UEFI region only) | **YES — applied AND verified healthy** | BIOS `W18M260429…` live; mali probe CLEAN (full OPP ladder, zero −517/NULL-deref); `postflash-check.sh` PASS after false-positive fix; `startup.nsh` self-deleted; BootNext absent | `[MEASURED]` commit **a94d18e** "FIRMWARE FIXED: 0429 flashed surgical (-s type-7) + verified healthy" + docs/firmware/flash-event-2026-12-19.md "RESOLUTION 2026-12-20 01:44 CST" + kit commit cd1d269 |
 | E13 | Dec 19 ~13:20 | **Runtime death ~36 min after the successful flash** — both network faces 100 % loss mid-session. Boot-path evidence for 0429-clean stayed solid; the "incident closed" claim was withdrawn pending decode; lesson recorded: *clean-boot ≠ runtime-clean* — runtime soak is now a required verification tier | — | offline → operator recovered | `[MEASURED]` flash-event "RUNTIME DEATH UNDER VALIDATION" section; cause not fully resolved |
 | E14 | Dec 19 ~13:4x–14:1x | **Q3 re-flash for the V100** (operator at bench; 0429 was wrong-BIOS-for-purpose: its 16 GiB hard-wired window can't host the V100's 32 GiB BAR1). First Q3-present boots re-looped the kbase crash; `mali_kbase` neutralized (measured 2026-12-20: `/etc/modprobe.d` `blacklist` + `install … /bin/false`, `.ko` deleted from the tree, no `modules-load.d` entry, package now hold + `dpkg-divert`; **the claimed ESP `module_blacklist` cmdline layer was never applied** — `mali-recover.sh`'s sed was a no-op, fixed in `bench/mali-recover.sh`, see `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`) → **boot SURVIVED with card present** | **YES — applied** | **`c1:00.0 NVIDIA GV100GL [Tesla PG500-216]` enumerated** in predicted PRC0 range; BAR1 (32 GiB) unallocated **at that instant — window step SINCE APPLIED: measured 64 GiB window `0x18_0000_0000–0x27_FFFF_FFFF` + `Region 1 … [size=32G]` on 2026-12-20** (link measured Gen3 **x4**, not x8). | `[MEASURED]` commits **f2c403e** (V100 ALIVE, 14:12) + ce7d7df + **56a16f6** (mali-recover.sh rollback-proof hardening, 15:24) |
-| E15 | Dec 19 late | **Last-contact state: Q3 + `mali_kbase` blacklist, V100 enumerated, mem 5500, board stable ≥ hours.** (Re-contacted 2026-12-20 over Wi-Fi `192.168.1.209`: board up and healthy, mali layers audited, window confirmed 64 G — see `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md` and FACTS §1/§8.) | — | stable at last contact; audited clean 2026-12-20 | `[MEASURED]` f2c403e/56a16f6 + `[OPERATOR-TRUTH]` |
+| E15 | Dec 19 late | **Last-contact state: Q3 + `mali_kbase` blacklist, V100 enumerated, mem 5500, board stable ≥ hours.** (Re-contacted 2026-12-20 over Wi-Fi `192.168.1.209`: board up and healthy, mali layers audited, window confirmed 64 G — see `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md` and FACTS §1/§8.) | — | stable at last contact; audited clean 2026-12-20 | `[MEASURED]` f2c403e/56a16f6 |
 
-**The "~14 bricks" count is operator-reported** and spans the crash-loop micro-reboots
+**The "~14 bricks" count is an unverified agent attribution** and spans the crash-loop micro-reboots
 (E4/E5), the deadman stall (E3), the boot-var wipe (E7), the storms (E8/E9), and the
 E13–E14 Q3 re-loop cycles. Individual micro-boot cycles were not each journaled as a
 distinct event; the honest count is "on the order of fourteen power/recovery interventions",

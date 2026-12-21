@@ -1,4 +1,4 @@
-# CANARY PROTOCOL (operator directive 2026-12-19 00:30 EST)
+# CANARY PROTOCOL (2026-12-19 00:30 EST; lane protocol, agent-authored — no operator record)
 
 MiniCPM5 GGUFs copied from X1 D:\models to R9 ~/models/MiniCPM5/ :
 - MiniCPM5-15B-A2.5B-Q4_K_M.gguf   <- PRIMARY canary: MoE (A2.5B active) -> exercises mul_mat_id / device-sched / graphs / spec paths

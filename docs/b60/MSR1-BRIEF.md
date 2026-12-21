@@ -65,7 +65,7 @@ Zero-risk prep only: nothing touched on the board; probes were ping + TCP-22 to 
 - Knowledgebase root (boot chain, SPI map, images+hashes, mainline patch sets, recovery): C:\Projects\MS-R1.
 
 ## 4. ADDENDUM — baseline bench plan for an ARM llama.cpp box
-**Canary-first (operator directive):** MiniCPM5-1B (688 MB) / 2B (1.56 GB) Q4_K_M GGUFs are the perfect first
+**Canary-first:** MiniCPM5-1B (688 MB) / 2B (1.56 GB) Q4_K_M GGUFs are the perfect first
 canaries — tiny, fast to load, exercise the full CPU backend + KleidiAI paths. They currently live on R9
 (~/models/MiniCPM5/) — transfer needed, or re-download. Then Qwen4-35B UD-IQ4_XS (~20 GB, fits 62 GB with
 headroom; NO swap — size it) as capstone.

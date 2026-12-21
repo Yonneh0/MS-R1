@@ -35,8 +35,8 @@ vendor-intended path.)
   **not** blacklisted. `[MEASURED]`
 - **kbase-vs-panthor:** the vendor kbase binds and enumerates this GPU (`Probed as mali0`,
   `/dev/mali0`, OpenCL platform up) — for this SoC the driver of record is the vendor DDK.
-  `[MEASURED]` (binding/enumeration); the "settles the question" reading is `[OPERATOR]`
-  (lead, 2026-12-20).
+  `[MEASURED]` (binding/enumeration); the "settles the question" reading is `[INFERRED]`
+  (from that binding, lead, 2026-12-20).
 
 ## 2. The defect — one chain, two faces
 
@@ -247,8 +247,7 @@ the `.ko` out of the module tree, load explicitly by path with the parameter, an
   probe + one `clinfo` session, not sustained load. `[INFERRED]`
 - The param-on side **without the shim** was not re-run on 2026-12-20 (deliberate:
   re-proving it risks the micro-boot storm for evidence the historical Oops already
-  provides). The param-on side **with the shim** was run and passed (proven above).
-  `[OPERATOR]`
+  provides). The param-on side **with the shim** was run and passed — `[MEASURED]` (proven above).
 - Whether firmware/SCP throttles the GPU independently of Linux — not visible from the DSDT,
   not observable from the OS. Unknown, do not assume.
 - Sustained-load behaviour: uncharacterised in every configuration — model off (nothing

@@ -560,7 +560,9 @@ decorative), no vendor BIOS updates coming. The two **board-safety** items: kbas
 (§6) and `rmmod linlon_dp` (§7) — plus the entire flashing doctrine (§3 pointer). OpenCL note:
 the vendor `libOpenCL` **segfaults** when the Mali kernel driver is absent (open defect, not a
 choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`; board has
-**0** OpenCL platforms in its standing state — details + the demonstrated guarded Mali path:
+a platform count that tracks whether `mali_kbase` is loaded — read it with
+`ls /etc/OpenCL/vendors/ && clinfo | grep -c 'Platform Version'` (measured 2026-12-21: 1 with
+`mali_kbase` up) — details + the demonstrated guarded Mali path:
 `docs/platform/opencl-mali-on-the-r1.md`.
 
 ## 11. Provenance & what happened to the old files

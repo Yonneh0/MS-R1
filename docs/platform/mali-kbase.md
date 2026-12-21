@@ -424,3 +424,16 @@ evidence/field-report material, not competing reports.
   where possible by `evidence/mali/param-off-state-20261220.txt`).
 - DSDT cites are to the live table `/root/acpi/DSDT-q3-live-20261220.dsl` on the board
   (609 KB, not archived in-repo), same convention as the audit file.
+
+## Firmware provenance of the thermal defect
+
+| firmware image | md5 | `TZGT` zone object | `tzgt` device property | kbase name lookup |
+|---|---|---|---|---|
+| factory `firmware/r1-spi-backup.bin` | `8f5ac3871a99bf7a92f637f76f64d8e5` | absent | absent | no gap exists |
+| `firmware/ms-r1_2026Q3.bin` | `a8706fdc373d6e48b623eaa6732a1ff3` | present (`_PSV`, `_CRT`) | present (`"tzgt"` -> `\TZGT`, `"thermal-zone" = "tzgt"`) | gap present |
+
+- The `thermal_zone_get_zone_by_name("tzgt")` -> `-ENODEV` -> power-model `-517` chain is a property of **Q3 firmware**, not of the platform. On the factory image there is nothing to shim.
+- `bench/mali-tzgt-shim/`, `bench/msr1-mali-enable.sh` + units, `bench/mali-mod.sh`, `bench/mali-recover.sh`: required **only** under Q3. On factory firmware they are not prerequisites for Mali.
+- Values taken under that stack are Q3-state measurements, not platform constants, and are void unless re-measured on the image the board is left on: iGPU clpeak bandwidth, `clinfo` param-off, the thermal-zone map, the 98/85 C trip values in `tzgt_shim.c`.
+- Restore: `FU.efi -f backup.bin` from `r1-spi-backup.bin` (md5 above). Firmware write on a bricking path; console required.
+- Method: `tools/uefi-acpi-scan.py` — decompresses the LZMA firmware volume, lists ACPI tables by declared length, counts identifiers.

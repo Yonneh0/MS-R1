@@ -562,3 +562,12 @@ choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`
   bit `0x20000000` = valid, bit `0x40000000` = shadowed, **temp °C = `(raw & 0x0001fff8) >> 8`**.
   Same ioremap harness as the `bootid` module that captured `PMC_BOOT_0`. Worth one read at the
   moment of a stage-8 attempt so "the card was cold" is a measurement, not an inference.
+
+## Firmware image facts
+
+- `firmware/r1-spi-backup.bin` 8,388,608 B md5 `8f5ac3871a99bf7a92f637f76f64d8e5`. `firmware/ms-r1_2026Q3.bin` 8,388,608 B md5 `a8706fdc373d6e48b623eaa6732a1ff3`. Differing bytes 2,296,336 over 621 4 KiB blocks, first divergence `0x100000`.
+- `TZGT`/`tzgt`: factory 0, Q3 4. `linlon`: factory 0, Q3 5. `dptx`/`DPTX`: factory 0/0, Q3 2/2. `display`: factory 0, Q3 2. `CIXH502F`: 5 in both. `backlight`: 1 in both.
+- Q3 `DSDT` declared length 71,269 B vs factory 65,836 B. Q3 carries one additional `SSDT` of 3,229 B; the factory's two (`3,328`, `8,034`) are byte-length identical to two of Q3's three.
+- The Mali thermal-zone defect and the `linlon_dp` binding surface are Q3 artifacts. Mali under factory firmware requires none of `bench/mali-tzgt-shim`, `bench/msr1-mali-enable.*`, `bench/mali-mod.sh`, `bench/mali-recover.sh`.
+- `docs/platform/upstream-cix-mali.md` defect 1 is a defect in Q3 code; the shipping image does not contain the zone. Defects 2-5 unaffected.
+- Restore source of truth: `FU.efi -f backup.bin` with `r1-spi-backup.bin`. Write on a bricking path, console required.

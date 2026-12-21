@@ -38,6 +38,9 @@ FOREIGN_PREFIXES = (
     "common/", "ggml/", "src/", "include/", "arch/", "conversion/", "gguf-py/",
     "tools/py/", "tools/cli/", "tools/llama-bench/", "tools/server/", "vendor/",
     "examples/", "pocs/", "media/", "requirements/",
+    # the fork's test dir: `tests/test-spec-cost.cpp` is cited from MS-R1 docs but lives in the
+    # llama.cpp checkout (C:/Projects/llama/llama.cpp), never in this tree.
+    "tests/",
     # --- Strata (github.com/Niko1221/Strata; clone at reference/strata) ---
     "engine/", "app/", "terminal/", "docs/DETAILS.md", "docs/SAFETY.md",
     "tools/routing_kfold.py",

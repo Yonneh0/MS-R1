@@ -24,6 +24,17 @@ Build recipe (read from `debian/rules`, not assumed): drop kernel.org `linux-6.1
 repo, `patch -p1` each of `debian/patches/*.patch`, copy `debian/config/arm64/config`, `localversion
 -sky1`, then `make ARCH=arm64 olddefconfig` + `-j$(nproc) Image modules dtbs`, install into
 `linux-image-6.18-sky1`. Build-Depends are all present on the R1 already (debhelper 13.11.4, bc, bison,
+
+Two packaging facts measured while building it (2026-12-21, on the R1):
+
+1. **`dpkg-buildpackage -us -uc -j12` fails at once** on the tagged tree: `dpkg-source: error: can't
+   build with source format '3.0 (native)': native package version may not have a revision` - the version
+   is `6.18.1-sky1.1`, i.e. native with no Debian revision. `dpkg-buildpackage -b -us -uc -j12` (binary
+   only) is the invocation that gets to the actual build.
+2. **The patch loop cannot fail the build.** `override_dh_auto_configure` runs every patch in one shell
+   without `set -e`, so a failed hunk mid-series does not stop it; only the last patch's status leaks out.
+   Verify the result independently (`find linux-6.18.1 -name '*.rej'`, and grep the log for `FAILED`) -
+   a clean `build_rc` is not evidence that all 55 patches landed.
 cpio, flex, kmod, libelf-dev 0.188, libssl-dev 3.0.22, rsync, patch, dpkg-dev, fakeroot).
 
 ### What the patch set means for this machine (measured from the patch files themselves)

@@ -287,7 +287,14 @@ contention); canary ladder first; ≤2-min arms.
   (magic `7f74695e` round-trips; word1+ returns fixed `f2a01020`) — write-bug vs read-bug cannot
   be separated from BAR2 alone; decisive test is a BAR1 identity-window read-back of
   `0x7_fdf79000` vs the source image (kernel diag only — the `nv_rs_pci_bar1_map/read32` window
-  API already exists both sides; no REA prerequisite). **Healthy-time anchor, measured from the
+  API already exists both sides; no REA prerequisite). **RESOLVED by diag v4 (21:5x UTC run,
+  `docs/audit/2026-12-20-load-path-audit.md`): neither — `0x7_fdf79000` is not framebuffer at
+  all. BAR1 reads there return ARM64 `PACIASP` host-kernel bytes; host `/proc/iomem` shows
+  `7f0cd0000-7ffffffff : reserved` covering the whole top-of-aperture placement zone. The
+  placement model (geodd03-derived top-of-32GiB constants incl. flush page `0x7_fdf7_f000`)
+  allocates into a region our board aliases to host RAM; SEC2 has been executing stale host
+  contents in every stage-8 attempt. Fix: place below the card's measured FB boundary.**
+  **Healthy-time anchor, measured from the
   vendor capture's inline timestamps: SEC2 START→HALT = 17.119 ms** (`b3-bar0.txt`; see the
   correction section of `reports/acr-2201-run-20261220.md`), so ~4 s ≈ 235× healthy and, with a
   non-OK halt status, an *incorrect* halt — the "normal card finishes in 0.02 ms / it's just

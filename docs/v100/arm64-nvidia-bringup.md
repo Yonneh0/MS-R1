@@ -18,7 +18,7 @@ Related: [driver-adapt.md](driver-adapt.md) (board artifact index) ·
 | GPU | `10de:1df0` Tesla PG500-216 (V100S PCIe 32 GB), PCI rev a1 | `[MEASURED]` |
 | Silicon stepping | A1.0 — `PMC_BOOT_0 = 0x140000a1`, `PMC_BOOT_42 = 0x140a1000` | `[MEASURED]` |
 | Driver | `nvidia_rs` (Rust out-of-tree), fork branch `msr1-acr-optional` (base commit not recorded in anything we hold) | `[SOURCE]` |
-| Link | Gen3 ×4 — **expected, not a symptom.** The Minisforum OCuLink dock/slot wires ×4; measured baseline ≈ 3.9 GB/s (Gen3 ×4). The card's `LnkCap` is ×16, but that is the *card's* capability, not the slot's wiring, so `LnkSta` negotiating ×4 (a "downgrade" from ×16) is normal on this dock. Do not re-raise a ×4 `LnkSta`. | `[MEASURED]` |
+| Link | Gen3 ×4 — **expected, not a symptom.** `LnkSta` negotiates 8 GT/s ×4 `[MEASURED]`. **Why ×4 is not settled:** dock, cable, bifurcation latch and slot are all consistent, and the physical wiring has never been observed (`FACTS.md` §2/§8 — the splitter description was withdrawn). The card's `LnkCap` is ×16: that is the card, not the slot. Planning budget ~3.9 GB/s raw / ~3.4 effective is the **theoretical** Gen3×4 ceiling — no throughput has ever been measured on this card (`FACTS.md` §8). Do not re-raise a ×4 `LnkSta` as a fault. `[THEORETICAL]` |
 | BAR1 | 32 GiB at `0x18_0000_0000`, firmware-assigned at cold boot | `[MEASURED]` |
 | Expansion ROM | No ROM BAR exposed → VBIOS not ROM-readable on this platform | `[MEASURED]` |
 | Working reference | Same driver version, same GV100 family but the **`10de:1db5` SXM2** variant (this card is `1df0` PCIe), **x86_64** Ubuntu, `0000:b3:00.0`, stepping A1.0, identical `PMC_BOOT_0/42` | `[MEASURED]` |
@@ -207,7 +207,7 @@ Open items, in priority order:
 | The upstream run harness assumes a proprietary driver is bound | `tools/run_hardware_first_open.py` fails its first step on a board with no stock `nvidia.ko`. The bring-up itself is reachable directly: `insmod nvidia_rs.ko pci_target=<BDF> hardware_inventory=1 bringup=<N> runtime_engines=0`, then open `/dev/nvidia-rs-<BDF>` `O_RDWR` — that open is what runs the staged bring-up | `[MEASURED]` |
 | PCIe function-level reset may be unavailable | This device reports `reset_method = bus` only; the "cold-ish" reset is a secondary bus reset, and a warm reboot does not guarantee card state is cleared | `[MEASURED]` |
 | Boot variables are not safe for one-shot experiments here | `BootOrder: 0000 UiApp, 0003 UEFI Shell, 0001 NVMe` with a shell entry ahead of NVMe makes `BootNext` a park-at-shell risk. Kernel command-line changes must go through a temporary `GRUB.CFG` entry with the known-good entry untouched | `[MEASURED]` |
-| `dmidecode` fields are unverified boilerplate on this platform | Type 16 claims single-bit ECC on ECC-less LPDDR5; the DRAM rate it reports cannot be reconciled in-OS. Treat no SMBIOS field as evidence | `[MEASURED]` |
+| `dmidecode` fields are unverified boilerplate on this platform | Type 16 claims single-bit ECC on ECC-less LPDDR5. No single SMBIOS field is proof — cross-check it: the 6400 MT/s rate was reconciled 2026-12-21 against `ddrc*_dficlk` 800 MHz (`FACTS.md` §4, which retracts the earlier "cannot be reconciled in-OS" claim) | `[MEASURED]` |
 | x86-shaped assumptions in a ported driver | Two found here: no ordering barriers anywhere in the Rust MMIO path (x86 TSO hides this), and unaligned access assumptions. Audit both when porting | `[SOURCE]` |
 
 **Do not read the PMU window in the failure path.** At the SEC2 ACR timeout the PMU never reaches a run

@@ -78,11 +78,11 @@ itself, which is loaded as the loader, not as an enumerated ICD. `[MEASURED]`
 
 | Provider | State |
 |---|---|
-| Mali (iGPU) | **Not loaded** (standing state — blacklisted as a mitigation for an unfixed defect; `docs/platform/mali-kbase.md`). Two demonstrated load paths: (a) `enable_sky1_power_model=0`, explicit by-path `insmod` — 1 platform, Mali-G720-Immortalis, 10 CUs, exit 0, but **no thermal oversight of the GPU**; (b) tzgt shim + default params — clean probe with the power model on, measured 2026-12-20 (`docs/platform/mali-kbase.md` §8). Sustained compute unthermally characterised in both; gate any compute window. Firmware blob present (`/lib/firmware/mali_csffw.bin`). `[MEASURED]` |
+| Mali (iGPU) | **Loaded** as configured 2026-12-21: `msr1-mali-enable` (arm-once) + rearm timer bring `mali_kbase` + `tzgt_shim` up at boot, `/dev/mali0` present, `msr1-gpu-thermal-monitor` active; it boots unloaded only when the arm flag is absent, and the blacklist is the safety net, not the state. Live answer is a command: `cat /var/lib/msr1/mali-state` · `lsmod | grep -E 'mali|tzgt'`. Two demonstrated load paths: (a) `enable_sky1_power_model=0`, explicit by-path `insmod` — 1 platform, Mali-G720-Immortalis, 10 CUs, exit 0, but **no thermal oversight of the GPU**; (b) tzgt shim + default params — clean probe with the power model on, measured 2026-12-20 (`docs/platform/mali-kbase.md` §8). Sustained compute unthermally characterised in both; gate any compute window. Firmware blob present (`/lib/firmware/mali_csffw.bin`). `[MEASURED]` |
 | NVIDIA V100 | Userspace installed (`libnvidia-opencl.so.580.178.04` + `/etc/OpenCL/vendors/nvidia.icd`); `nvidia_rs` is loaded and creates `/dev/nvidia-rs-*` nodes, but as of 2026-12-20 `clinfo` enumerates no NVIDIA platform (measured with `nvidia_rs` loaded: 1 platform total, ARM/Mali). The V100's OpenCL device rides on the bring-up in `docs/v100/arm64-nvidia-bringup.md`. `[MEASURED]` |
 | CPU (POCL etc.) | Not installed. `[MEASURED]` |
 
-So with Mali unloaded (the standing state) the board has **zero** OpenCL platforms, and `clinfo`
+So platform count tracks the arm state: loaded → **1** platform (Mali-G720-Immortalis, 10 CUs); unloaded → **zero**, and `clinfo`
 under the Debian loader reporting `Number of platforms 0` is the correct, healthy answer.
 
 ## 5. Two side notes

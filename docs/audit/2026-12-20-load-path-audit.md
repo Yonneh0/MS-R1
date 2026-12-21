@@ -134,6 +134,63 @@ plain block window at a page-offset base (and ignoring our PTE tree) — i.e. wr
 candidate laws for `verify_va`, one run pins the exact translation law; then decide the fix:
 program the aperture the way this board/GPU actually wants (if the block-window law is what
 the vendor programs on *this* SKU) or route aperture traffic via BAR1/PRAMIN in bring-up.
+## v14..v16 — the PDE chain does not fully land (same evening, commits `cc644390`..`9a1914f0`)
+
+v14 (walk VA 0 through **PRAMIN**, plus instance block read-back):
+- Instance block reads back **correct**: PDB `fffa2c00|00000000` (root FB
+  `0xfffa2000`, version2|64K bits), address limit `0a090fff` ✓.
+- Root slot 0 (at `0xfffa2000`) = `0fffa302` = exactly
+  `directory_entry(page_directory()+PAGE)` — the level-0 chain write landed.
+- Level-1 slot 0 (at `0xfffa3000`) = **`00000000`** — the level-1 write of the
+  same PRAMIN loop (a few writes earlier in the run) is **absent**. The walk
+  therefore dies one level in: `3a=0`, deeper levels unreached.
+- Raw `0x1710` = `0` — **healthy**: the vendor trace's `R 001710 0x0`
+  (line 138315, immediately after its bind write) shows the same.
+- Our own falcon trace shows `W 00fae0b0.. → 0ff69401..0ff69a01` — sequential
+  valid PTEs written through the aperture at self-map offsets.
+
+v15 (**BAR2 mirror-walk** of the same levels, `42320043..48`): the read of the
+root PDE slot through the aperture returns `a5a51234` — the marker a *previous
+run* (v11/v12, before `rmmod`) wrote through the aperture — not the `0fffa302`
+PRAMIN sees in FB. So the aperture's read/write plane and the PRAMIN plane
+disagree on the *same* intended address, and aperture reads return data from
+aperture writes of an earlier module lifetime: the two planes are not
+coherently addressing the same framebuffer.
+
+v16 dumps raw slots 0/1 of the five reserved pages (`42320047..51`) to pin
+which chain/table writes landed and which did not.
+
+**v16 result — the page tables are perfect.** Slots (low words) read through
+PRAMIN: root(`0xfffa2000`)[0] `0fffa302`, [1]`0`; `+1`[0] `0fffa402`;
+`+2`[0] `0fffa502`; `+3`[0] `0`, [1] `0fffa602` (dual child at +8 exactly as
+`setup_gpu_va_space` writes); `+4`[0] `0ff77e01` (our v11 PRAMIN PTE rewrite,
+valid Video K4), [1] `00000008` (SPARSE — verify's teardown). Root re-read
+last (`51`): unchanged. So every write of the PDE chain and the PTE landed;
+the structure matches the PDB/limit in the instance block bit-for-bit.
+
+**v17 — not staleness, a read-path race.** The same word
+(`page_directory()+PAGE` slot 0) read four times in one run through the same
+PRAMIN window path (`52` first in the diag block, `53` right after the walk,
+`54`/`55` later): **all four read `0fffa402`** — while the walk read `3a=0`
+microseconds between probes `52` and `53`. The walk's read of the *same
+address*, minutes of code apart from the raw dump, differs run-to-run: v14/v16
+runs read 0 there, v17's probes read the truth. A first read of an address
+sometimes returns zeros; the identical read shortly after returns the written
+value. This is the same family of non-determinism as the aperture echo (v12/
+v15: BAR2 read of a level slot returning a marker written in an earlier module
+lifetime) — the two access planes disagree on individual reads, not on
+writes. Evidence: `reports/evidence/dmesg-v17-visibility-20261220.txt`.
+
+**v18 (in build):** read the descent word twice back-to-back (`56` = first,
+`57` = second). If `56` is the flaky zero and `57` the truth (or the pair
+flips across runs), per-read flake confirmed with a rate; the candidate
+production fixes after that are (a) read-back-verify every page-table write
+and rewrite until stable, (b) the vendor's repeated `W 100cb8/cec/cbc`
+invalidate sequence around setup (our port invalidates once after bind; the
+vendor repeats it through SEC2 activity), or (c) whatever makes PRAMIN-window
+reads consistent for this board (read posting? a status read between the
+window switch and the windowed read — the vendor interleaves its invalidate
+triple `W 100cb8/100cec/100cbc` repeatedly around this activity).
 
 ## Geometry reconciliation (before v13 ran)
 

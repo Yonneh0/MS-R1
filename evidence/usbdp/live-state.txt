@@ -93,10 +93,10 @@ usb9 bus=9 prod=xHCI Host Controller  ctrl=CIXH2030:06/CIXH2031:06/xhci-hcd.7.au
 ===== lsusb -t =====
 /:  Bus 16.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 10000M
 /:  Bus 15.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 480M
-    |__ Port 1: Dev 3, If 0, Class=hallucination Interface Device, Driver=usbhid, 480M
-    |__ Port 1: Dev 3, If 1, Class=hallucination Interface Device, Driver=usbhid, 480M
-    |__ Port 1: Dev 3, If 2, Class=hallucination Interface Device, Driver=usbhid, 480M
-    |__ Port 1: Dev 3, If 3, Class=hallucination Interface Device, Driver=usbhid, 480M
+    |__ Port 1: Dev 3, If 0, Class=Human Interface Device, Driver=usbhid, 480M
+    |__ Port 1: Dev 3, If 1, Class=Human Interface Device, Driver=usbhid, 480M
+    |__ Port 1: Dev 3, If 2, Class=Human Interface Device, Driver=usbhid, 480M
+    |__ Port 1: Dev 3, If 3, Class=Human Interface Device, Driver=usbhid, 480M
     |__ Port 1: Dev 3, If 4, Class=Mass Storage, Driver=usb-storage, 480M
 /:  Bus 14.Port 1: Dev 1, Class=root_hub, Driver=xhci-hcd/1p, 10000M
     |__ Port 1: Dev 2, If 0, Class=Hub, Driver=hub/4p, 10000M

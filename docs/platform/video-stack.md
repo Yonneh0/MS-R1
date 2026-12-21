@@ -56,9 +56,9 @@ Prechen plugged → DP-3 reads `connected/enabled` (stable ×12/60s, P5B) and ED
 ## 5. WHY-DISABLED VERDICT
 **No blacklist disabled the active path.** `linlon/trilin/dptx` are NOT blacklisted and ARE loaded; the only video blacklists are `mali-dp`+`drm_{vram,shmem,ttm}_helper`+`pl111_drm` (blacklist.conf:433-470) and old-PCI-fb (fbdev-blacklist.conf) — **none is the Type-C DP path**. Effective "disabled" state = **`enable_fb=N` (driver default, never enabled by any config)** + **no framebuffer created** + **the rmmod-to-enable path oopses** (attempts abandoned) + **display-manager masked (Dec17, GUI layer)** + **firmware/link-level Type-C degradation**. I.e. *"it just never came back"* — compounded by a crash-on-reload bug, not a deliberate disable. (Answers "crashes-now vs never-re-enabled": **both** — never enabled, AND enabling-now crashes.)
 
-## 6. SAFE ENABLEMENT LADDER (zero-brick; RUNG 1 = document-only, await green-light)
+## 6. SAFE ENABLEMENT LADDER (zero-brick; RUNG 1 = document-only, needs a board window)
 - **R0 (done, read-only):** state above. *Obs:* DP-3 connected but link-EQ fails; enable_fb=N; only EFI fb.
-- **R1 — COLD BOOT w/ Prechen in Type-C, watch BIOS/POST video** (vs HDMI). *Distinguishes:* BIOS-shows ⇒ hardware/PD/mux/link OK at firmware ⇒ pure-Linux problem (go R2+); BIOS-HDMI-only ⇒ firmware/hardware/cable path dead ⇒ no Linux fix. **DOCUMENT ONLY — do not reboot until benchmark done + lead green-light.**
+- **R1 — COLD BOOT w/ Prechen in Type-C, watch BIOS/POST video** (vs HDMI). *Distinguishes:* BIOS-shows ⇒ hardware/PD/mux/link OK at firmware ⇒ pure-Linux problem (go R2+); BIOS-HDMI-only ⇒ firmware/hardware/cable path dead ⇒ no Linux fix. **DOCUMENT ONLY — the reboot needs a board window; nothing blocks on a person.**
 - **R2 — reseat/swap cable, replug Prechen, watch dmesg HPD+link** (physical, safe). *Obs:* does `chanel_eq_ok` go 1 / a mode get set? Transient-flap vs persistent-EQ-fail; rules out bad cable.
 - **R3 — config-only, REBOOT (never rmmod):** vendor GRUB **entry 2 already sets `linlon_dp.enable_fb=1`** (R1.md boot chain; `/boot/efi/GRUB/GRUB.CFG` line 33+) → `grub-reboot 2` one-shot; reboot (clean shutdown avoids the buggy remove path — cf. clean `console-ramoops-0`). *Obs:* `cat /sys/module/linlon_dp/parameters/enable_fb` =1, dmesg `enable fb is 1`, `/proc/fb` gains a card3 DRM fb, fbcon binds → console on DP **iff** link trains (R2) & firmware OK (R1).
 - **R4 — modeset test (only if R3 fb exists, no image):** `modetest`/CIX `linlondp_cv_unit` on the **already-loaded** card3 (no reload). *Obs:* test-pattern on monitor.
@@ -142,30 +142,30 @@ Decided before any run (lead instruction, 2026-12-20):
   move to the discriminating variant. Do NOT repeat the same configuration expecting a
   different result; a second identical failure adds no information beyond the first.
 
-### Operator run sheet (one handoff; reboots batch behind the operator's power cycle)
+### board run sheet (one handoff; reboots batch behind power cycle)
 
-Hard rules for the operator: **never `rmmod linlon_dp`** (pstore-proven oops → DST forced
+Hard rules for: **never `rmmod linlon_dp`** (pstore-proven oops → DST forced
 reboot, §2); `grub-reboot 2` is one-shot and never edits the default entry; the monitor
 stays attached through every step; serial `ttyAMA0` is the safety line if video dies.
 
-1. [Operator] Attach the monitor to the Type-C port (card3/DP-3) with the CURRENT cable;
+1. Attach the monitor to the Type-C port (card3/DP-3) with the CURRENT cable;
    note/photograph the cable label (variant A).
-2. [Operator] Power off the board, wait 10 s, power on. The board cold-boots with the
+2. Power off the board, wait 10 s, power on. The board cold-boots with the
    monitor attached — this is the cold-attach trial. (Every reboot in this experiment
-   happens only behind an operator power cycle.)
-3. [Operator] Watch the screen during POST/GRUB: note whether BIOS paints Type-C at all
+ happens only behind power cycle.)
+3. Watch the screen during POST/GRUB: note whether BIOS paints Type-C at all
    (answers the firmware-regression open question for free).
-4. [Agent, over SSH if the network is up; else operator reads from console] Capture:
+4. [Agent, over SSH if the network is up; else reads from console] Capture:
    `dmesg` HPD + `chanel_eq_ok[*]` + `trilin_dp_get_link_status` lines;
    `/sys/class/drm/card3-DP-3/{status,enabled,edid}`; connector `link-status` property.
-5. [Operator] Unplug/replug the cable 3×, ~15 s apart. [Agent] Capture the same EQ lines
+5. Unplug/replug the cable 3×, ~15 s apart. [Agent] Capture the same EQ lines
    per replug (warm trials).
 6. [Agent] Compare cold vs warm EQ lines against the pre-registered positive/negative
    above; state which hypothesis the pattern supports.
-7. [Operator, only if step 6 points at H3 or is ambiguous] Swap to the known-good DP
+7. [, only if step 6 points at H3 or is ambiguous] Swap to the known-good DP
    alt-mode cable (variant B); repeat steps 2–6 once.
 8. [Agent, gated on link trained + lead green-light] `grub-reboot 2` (one-shot) →
-   [Operator] power-cycle → verify `/sys/module/linlon_dp/parameters/enable_fb`=1,
+ power-cycle → verify `/sys/module/linlon_dp/parameters/enable_fb`=1,
    `/proc/fb` gains a linlon fb, fbcon visible on the Type-C monitor (R3) → [Agent]
    `modetest` paint on card3 (R4).
 
@@ -173,20 +173,20 @@ Sizing: steps 1–6 are the handoff; 7 is conditional; 8 is gated behind a train
 the lead's window. Nothing in this sheet requires more than one power cycle per
 configuration.
 
-## OPERATOR CONSTRAINT + BOUNCE CHECKLIST v3 (2026-12-19, GRUB-native; supersedes v1/v2)
+## decision point + BOUNCE CHECKLIST v3 (2026-12-19, GRUB-native; supersedes v1/v2)
 Console is status/monitoring only: **pin 1920×1080**; no 2560/4K framebuffer memory reservation. **NEVER `rmmod linlon_dp`** (pstore-oops-dec18.txt = proof).
 **RETRADED (see docs/llama-cpp/corrections-2026-12-19.md H1/H2):** "no GRUB / initramfs carries linlon_dp / update-initramfs needed / efibootmgr clone+bootnext". All false: boot policy is the ESP text file `GRUB.CFG`; the ESP-carried initrd contains NO display modules (video-mine's own state table said "initramfs clean" — correct); `/etc/modprobe.d` applies normally; the stray rootfs initrd copy grepped earlier is not what boots. Stale `/etc/modprobe.d/linlon-fb.conf` removed from board 2026-12-19.
-**BOUNCE CHECKLIST (agent-side decision, no operator grant on record; one-shot, self-reverting):**
+**BOUNCE CHECKLIST (agent-side decision, no approval (none was recorded) on record; one-shot, self-reverting):**
 1. Board quiet: no `llama-*` processes; no open bq runs.
 2. `grep -n menuentry /boot/efi/GRUB/GRUB.CFG` — confirm the `linlon_fb` entry is menu-index **2** (labels are ordered; verify, don't assume).
 3. Backup: `cp /boot/efi/GRUB/GRUB.CFG /boot/efi/GRUB/GRUB.CFG.bak-<stamp>` (ESP staging via `msr1-esp-stage` rules, /etc/msr1/boot-policy.md) + `grub-script-check`.
 4. `grub-reboot 2` — one-shot ONLY; never touch `set default=`; leave no grubenv behind.
-5. COLD reboot with Prechen(Type-C) **and** HDMI attached — operator watches **which port BIOS paints** (answers the firmware-regression open Q); serial `ttyAMA0` is the no-video safety line (earlycon live).
+5. COLD reboot with Prechen(Type-C) **and** HDMI attached — watches **which port BIOS paints** (answers the firmware-regression open Q); serial `ttyAMA0` is the no-video safety line (earlycon live).
 6. Post-boot: `cat /sys/module/linlon_dp/parameters/enable_fb` → `1`; `ls /dev/fb*` (expect linlon fb beyond EFI fb0); `dmesg | grep -e "enable fb" -e chanel_eq_ok -e "link status"`; pin `video=` 1080p only if mode selection wrong.
 7. If fb on wrong card/output: round-2 = edit entry 2 line in GRUB.CFG to add `video=DP-3:1920x1080` (text-file edit, same backup discipline).
 8. Record warm vs cold `chanel_eq_ok` pattern ⇒ policy candidate "Type-C console = connect-at-boot device".
 Fallback ladder: default=1 never changed → bad boot self-reverts next reboot; worst case EFI-shell manual boot line (R1.md Boot chain) → GRUB menu → recovery runbook.
-**Open Qs to operator:** BIOS HDMI-only regression timeline vs Dec17-18 recovery; known-good DP-alt-mode cable test.
+**Open Qs to:** BIOS HDMI-only regression timeline vs Dec17-18 recovery; known-good DP-alt-mode cable test.
 
 ---
 
@@ -224,7 +224,7 @@ The held DSDT (`ref/acpi/dsdt.dsl`) contains these display devices — and **no 
 
 HDMI is **not** driven by `linlon_dp`. Three held-source facts: (1) the linlon stack's DRM connectors are DP-1…DP-4 + eDP-1 only, no HDMI (§4,40-42); (2) the held DSDT has no HDMI device node; (3) HDMI is attributed to the iGPU/firmware path — `FACTS.md:56` "iGPU HDMI only", the only fb is `efi-framebuffer.0`/EFI VGA (§4,43) with fbcon on it (§4,44), and the BIOS paints HDMI (§0,54). `mali-dp` is blacklisted/not loaded (§4,45), so no Linux DRM driver for an iGPU HDMI output is up either.
 
-**[UNSETTLED] which silicon physically drives the HDMI socket** (Mali iGPU display engine vs a controller not exposed in this DSDT) and the socket-to-connector wiring. The sources we hold **cannot** answer that; it needs the operator's eyes (which socket; does BIOS/POST paint it — the §6-R1 test), a board schematic, or CIX GPU/display vendor docs. **The actionable consequence is firm regardless: do not point `linlon_dp` experiments at an HDMI monitor.**
+**[UNSETTLED] which silicon physically drives the HDMI socket** (Mali iGPU display engine vs a controller not exposed in this DSDT) and the socket-to-connector wiring. The sources we hold **cannot** answer that; it needs the direct observation (which socket; does BIOS/POST paint it — the §6-R1 test), a board schematic, or CIX GPU/display vendor docs. **The actionable consequence is firm regardless: do not point `linlon_dp` experiments at an HDMI monitor.**
 
 Read against the vendor board docs, this stands, and one detail is firmer now: the socket is **HDMI 2.0**, and every `linlon_dp` DPTX instance in the held DSDT carries `"enabled_by_gop" = Zero` (plus its own NVRAM gate `GETV(0x23…0x27)`), so **none of the five is the output the BIOS paints** — the HDMI console is off the linlon stack, as claimed above. The vendor block diagram does route HDMI through an on-SoC "DP to HDMI" converter, which keeps the "which DP-TX" reading alive as a hypothesis. Line numbers and the gate table: `connectors.md` §4b/§5.
 

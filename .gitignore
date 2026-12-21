@@ -12,15 +12,23 @@ firmware/r1-spi-backup.bin
 firmware/r1-uefi-factory-entry.bin
 firmware/ms-r1_2026Q3.bin
 
-# Reference trees with their own git history (see reference/*
-!reference/README.mdREADME.md)
+# Third-party trees that keep their own git history (cloned, not vendored content):
+#   reference/        edk2-cix-sky1 + strata/llama.cpp forks and their research dumps
+#   nvdriver-msr1/    the closed-driver analysis clone (its own remote; 668 MiB)
+#   minisforum-docs/  vendor MS-R1-Docs checkout
+# Only reference/README.md is committed, as the pointer file.
 reference/*
 !reference/README.md
+nvdriver-msr1/
+minisforum-docs/
+v100-research/
 
 # Scratch
 *.tmp
 *.log
 *.iso
+_tmp/
+_scratch/
 
 
 __pycache__/

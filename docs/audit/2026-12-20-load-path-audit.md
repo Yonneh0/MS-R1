@@ -1,6 +1,6 @@
 # LOAD-PATH AUDIT — the ACR image is fed to an address that is not framebuffer (2026-12-20)
 
-Operator instruction: *"something in your driver loading is completely wrong, feeding the card
+instruction recorded 2026-12-19, origin unsourced: *"something in your driver loading is completely wrong, feeding the card
 corrupt data. it's not processing anything — just random noise."*
 Verdict: **confirmed and root-caused.** The card has been executing stale host-RAM contents since
 the first stage-8 attempt. Evidence: `reports/evidence/dmesg-v4-bar1-20261220.txt` (this run,

@@ -228,7 +228,7 @@ display activity. Measured behavior to expect:
 
 ## 6. Correction to the prior "second crash class" read
 
-CRASH-FORENSICS:31-32 records the operator read of the storm tail
+CRASH-FORENSICS:31-32 records the interim read of the storm tail
 (`console_flush_all → console_unlock → vt_ioctl` in irq context) as a **separate vendor-kernel
 console-deadlock bug class**. This capture does **not** support that split:
 - There is exactly **one** fault (Oops `[#1]`, line 26) — the kbase NULL-deref — and it fully

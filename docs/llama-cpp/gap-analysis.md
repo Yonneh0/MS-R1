@@ -1,7 +1,7 @@
 # Qwen4-35B performance gap analysis — 2026-12-19 evening
 > **STATUS 2026-12-19 late — synced with the three audits.** Where this file and they conflict, they are the source of truth: docs/llama-cpp/upstream-delta-2026-12.md (upstream delta + flags audit; b5 base = 075e6c75d + bfc82f02), docs/llama-cpp/strata-portability.md (Strata verdicts), docs/platform/forensics/oops-decode-dec20.md (kbase crash matrix: ONE fault class — the console-deadlock read corrected to an NMI bystander; 0429-BIOS = unfilled cell; vendor-kernel + Q3-generation pair = DOA; factory 10/25/2025 stable).
 > Annotations below use '→ CORRECTED by <doc>:<line>' and are APPENDS to existing lines (originals kept for provenance; table-row annotations sit inside the last cell). This 5-line block is the only insertion: it shifts every line below by +5 (old GAP line N = new line N+5; e.g. REPO-QA's cites GAP:43/55/79/112 → 48/60/84/117). Lines too long to append carry a numbered footnote [^n] at file end.
-> **Board contention rule (lead-authored, 2026-12-20).** One heavy workload at a time; no perf sweeps while firmware or driver bring-up owns the box; correctness/identity gates always fine. Earlier text here attributed a standing "BENCH BAN" to the operator — that attribution was unsupported (agent-authored, cross-referenced into seeming official) and has been withdrawn; see `bench/README.md`.
+> **Board contention rule (lead-authored, 2026-12-20).** One heavy workload at a time; no perf sweeps while firmware or driver bring-up owns the box; correctness/identity gates always fine. Earlier text here attributed a standing "BENCH BAN" to — that attribution was unsupported (agent-authored, cross-referenced into seeming official) and has been withdrawn; see `bench/README.md`.
 > F1 headline: 44907cc3 (SVE q4_K gemv) is IN-BASE for b5 and — per repo notes, b1 = b13501 tag 76559a2 (2026-12-19 07:29 UTC) + build-fix e010ee1, which post-dates the 12-18 18:44 UTC merge — very likely in b1 too; both binaries may already carry it → the F1 A/B expected-delta framing changes (F1-row annotation + footnote [^1]).
 > Strata headline: NOT a llama.cpp fork and cannot run on aarch64 at all; R1+R7 combined = the candidate port, R2 conditional, R4/R5/R8 no-port (footnote [^3]). All numbers below remain valid as b1 measurements — re-baseline k0t8 on b5 before any b1-vs-b5 or spec-arm comparison (UPSTREAM-DELTA §c).
 
@@ -10,7 +10,7 @@
 **pp512 37.2 · pp2048 33.7 · tg128 11.31 t/s** (measured 2026-12-19; DRAM rate at measurement unconfirmed — 5500 vs 6400 window, FACTS §4)
 (The earlier 2.04 tg was two benches fighting over big8 — see bench/README.md incident ledger.)
 
-## Reference point (unverified — no source on record; previously listed as operator-provided)
+## Reference point (unverified — no source on record; previously listed as unrecorded)
 A claim of another MS-R1 at **32 t/s base / 40 MTP** — and that unit handicapped: overheating at
 6500 MT/s, with **8-bit KV**. Treat the numbers as unreferenced hearsay, not a benchmark. Our board at comparison time: 6400 achieved 2026-12-19 @ 49 °C peak, rolled back the same day (FACTS §4) — now 5500 stock. If the 3×-under-sibling framing matters, re-derive it against a sourced reference; the software-gap localization below stands on our own measurements regardless.
 
@@ -36,9 +36,9 @@ disk); dflash2-f16 drafter staged and VALID (`target_feature_tap=attn_input` pre
   Verdicts so far: **t8 is the serving thread count** — t12 collapses decode −42% (big.LITTLE
   sync-stall; workers 9–12 land on little cores). GGML_CPU_KLEIDIAI=1 via env ≈ no-op (±1%):
   the flag is baked at build time; runtime env does not flip it (measured, matches audit).
-- 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. The 6400 profile was rolled back the same day it was achieved (FACTS §4); board is 5500 stock, re-apply pending operator go — "6400 stays the right config" is no longer the live state.
+- 6400 vs reference's 6500: ±1.5% — noise against a 3× gap. The 6400 profile was rolled back the same day it was achieved (FACTS §4); board is 5500 stock, re-apply not run yet — "6400 stays the right config" is no longer the live state.
 
-## Action queue (order matters; all under bq once matrix frees the board) — **Board window required (lead-authored contention rule, bench/README.md — not an operator order): assets pre-built/unrun; matrix already complete (22ced12), so "once matrix frees the board" is moot.**
+## Action queue (order matters; all under bq once matrix frees the board) — **Board window required (lead-authored contention rule, bench/README.md — not an order from anyone): assets pre-built/unrun; matrix already complete (22ced12), so "once matrix frees the board" is moot.**
 ## SPEC-DECODE MEASURED (2026-12-19 13:16Z; cli-regime `[Prompt | Generation]` t/s, -n 128, temp 0, fixed prompt; original bq IDs 1316*/1325* INVALIDATED per H9 hollow-capture — values corroborated by re-run output tails + valid re-runs)
 | arm (Qwen4-35B big8 t8) | gen t/s | vs plain | note |
 |---|---|---|---|
@@ -92,7 +92,7 @@ MTP cells by bench/mtpshape.sh (staged, unrun — no board window yet; see bench
 | issue #34331 open | UD-IQ4_XS stutters >40K ctx on prefix-resume | soak config: `cache_prompt:false` workaround until root-caused |
 | issue #30944 | engram+prompt-cache reuse → single-token subs (branch-only) | keep cache_prompt off for engram arm regardless |
 
-## Action queue (v7 — every step canary ≤ 2 min, all under bq) — **Board window required (bench/README.md contention rule; not an operator order): assets pre-built/unrun.**
+## Action queue (v7 — every step canary ≤ 2 min, all under bq) — **Board window required (bench/README.md contention rule; not an order from anyone): assets pre-built/unrun.**
 ## COMMUNITY HARVEST (forum-mine agent, ARM sweep 2026-12-19 — ranked; full source list in agent report)
 **Sibling-board reframe (Radxa Orion O6 = same CIX P1 silicon):** our **pp512 37.23 is HEALTHY** (O6: 23–28 on a smaller model); **decode is the gap** — O6 does 15–16 t/s on 3.3B-active vs our 11.3 on 3B-active → ≈18 GB/s effective ≈ 30–45% of the 40–50 GB/s practical on this silicon. Kernel/flag/placement problem, not DRAM.
 | # | lever | class | arm (≤2 min each) |
@@ -112,7 +112,7 @@ MTP cells by bench/mtpshape.sh (staged, unrun — no board window yet; see bench
 - **A720 SVE-VL: still no public runtime dump — read our own** (llama.cpp system_info `SVE_CNT` line = free at next bench start). 16 → 128-bit confirmed → KleidiAI-SVE excluded, #34219 relevant.
 - **Dec-15..19 window deltas**: #34580 prefetch-for-tg merged (lands via b5 master-tip — expect tg bump); nothing for IQ4_XS ARM kernels (F1 conclusion STANDS); #35197 affinity-leak PR open (watch for long-server); #34219 unresolved (assigned, awaiting bisect). New spec merges: #34791 draft-vocab fix + #34647 Hadamard-folded weights Qwen4-Exp + #34462 NextN width — all in-tree once b5 builds. → CORRECTED by docs/llama-cpp/upstream-delta-2026-12.md:21,24,22,23,27,29 (four corrections on this line — full detail: footnote [^2] at file end: #34580 tg-bump expectation STRUCK (s390x-only); #35197 is an ISSUE not a PR; F1 conclusion STANDS with grep-wording nuance; #34219 no window movement; the three spec merges are in b5's base but conditional)
 
-## Action queue (v7.1 — reordered by harvest; every step canary ≤ 2 min, all under bq) — **Board window required (bench/README.md contention rule; not an operator order): assets pre-built/unrun.**
+## Action queue (v7.1 — reordered by harvest; every step canary ≤ 2 min, all under bq) — **Board window required (bench/README.md contention rule; not an order from anyone): assets pre-built/unrun.**
 ## STRATA HARVEST (strata-mine agent — github.com/Niko1221/Strata @ reference/strata: active MIT engine, Qwen4-35B-A3B first-class, last commit 2026-12-19)
 Separate engine (NOT a llama.cpp fork; own clean-room GGUF quant layer, ggml vendored only as test oracle). MIT ↔ llama.cpp MIT = port-compatible (keep copyright headers; avoid `terminal/ref/tqp/` which is verbatim fork code). Ideas ranked for OUR board (benefits Strata-measured on x86/GPU = INFERRED transfer; file:line anchors verified in-tree): → CORRECTED by docs/llama-cpp/strata-portability.md:17,26,28,145 (Strata ships NO linux-aarch64 engine at all — it cannot run on this board (targets.py:25-31); its vendored ggml also backs the legacy CPU-expert pool in non-release builds, not 'oracle only'; zero ARM big.LITTLE CPU-only measurements exist anywhere in the repo and their own docs demand re-measurement before any default change — 'inferred transfer' means re-measure-first, not a porting basis. 'NOT a llama.cpp fork' confirmed at :13)
 | # | idea | Strata anchor | llama.cpp gap |

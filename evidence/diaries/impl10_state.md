@@ -43,7 +43,7 @@ Board: ssh root@10.255.0.2 -i C:\Users\Yonneh\.ssh\id_ai ; ALL work /root/b60/ ;
 
 ## FLASH WATCH (lead 09:07 UTC / 17:07 board)
 - Dry-run done (dead end: no setup vars in UEFI). NEXT reboot = real BIOS flash (FlashUpdate.efi 20260429, sha-verified). Kills matrix again; relaunch after.
-- Return expected <3 min. If NOT back in 6-7 min: flag lead AND tell operator power-cycle (5s button) - not bricked, recovery re-flash same command.
+- Return expected <3 min. If NOT back in 6-7 min: flag lead AND tell power-cycle (5s button) - not bricked, recovery re-flash same command.
 - Post-flash success datum: dmi bios_version/date CHANGES from 1.0 / 2025-10-25. Then quick memtester pass as sanity.
 - Boots so far: 15:59-16:54 (orig), 16:55-16:58, 16:59-17:03, 17:04-present. Board stable at 17:06:59 (up 2 min).
 - postflash.sh ready locally: dmi+dmesg snapshot -> memtester 4G x1 -> canary.sh, all logged to /root/b60/POSTFLASH.txt. scp + launch when board returns from flash.

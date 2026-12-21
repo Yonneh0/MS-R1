@@ -1,5 +1,5 @@
 #!/bin/bash
-# r1-sync.sh — keep board llama.cpp on LATEST master + our build-fix commit on top (operator standing rule, 2026-12-19).
+# r1-sync.sh — keep board llama.cpp on LATEST master + our build-fix commit on top (standing rule, 2026-12-19).
 # Run on board. Never destroys current branch: works on branch r1-master. Reports drift; cherry-pick conflicts halt loudly.
 set -u
 set -o pipefail        # pipeline status must reflect git, not tail (audit 2026-12-20)

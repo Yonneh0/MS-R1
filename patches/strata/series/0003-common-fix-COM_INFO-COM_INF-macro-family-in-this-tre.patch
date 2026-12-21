@@ -1,0 +1,35 @@
+From 8eaa893095becb08dbc1470cef43a72ecad851f8 Mon Sep 17 00:00:00 2001
+From: um780-agent <agent@um780.local>
+Date: Sun, 20 Dec 2026 09:37:40 -0500
+Subject: [PATCH 3/8] common: fix COM_INFO -> COM_INF (macro family in this
+ tree is COM_DBG/TRC/INF/WRN/ERR/CNT)
+
+---
+ common/common.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/common/common.cpp b/common/common.cpp
+index f60e39b76..975482519 100644
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -590,7 +590,7 @@ void apply_host_pin(const common_cpu_params & cp, const pool_topology & topo,
+     CPU_ZERO(&s);
+     CPU_SET(target, &s);
+     if (pthread_setaffinity_np(pthread_self(), sizeof(s), &s) == 0) {
+-        COM_INFO("pin-host: main thread pinned to CPU %d (off the worker mask); threads spawned "
++        COM_INF("pin-host: main thread pinned to CPU %d (off the worker mask); threads spawned "
+                  "later inherit this â€” use --pin-host off to disable\n", target);
+     } else {
+         COM_WRN("pin-host: pthread_setaffinity_np failed â€” continuing unpinned\n");
+@@ -683,7 +683,7 @@ void apply_pool_placement_policy(common_cpu_params & cpuparams, bool threads_wer
+         mask_applied = true;
+     }
+ 
+-    COM_INFO("pool: %d worker threads on logical CPUs %s (%s; %s)\n",
++    COM_INF("pool: %d worker threads on logical CPUs %s (%s; %s)\n",
+              (int) workers.size(), format_cpu_list(workers).c_str(), limit.c_str(),
+              mask_applied ? "mask applied" : "user mask kept");
+ 
+-- 
+2.56.0.windows.4
+

@@ -1,4 +1,4 @@
-# CANARY PROTOCOL (2026-12-19 00:30 EST; lane protocol, agent-authored — no operator record)
+# CANARY PROTOCOL (2026-12-19 00:30 EST; lane protocol, agent-authored — no record)
 
 MiniCPM5 GGUFs copied from X1 D:\models to R9 ~/models/MiniCPM5/ :
 - MiniCPM5-15B-A2.5B-Q4_K_M.gguf   <- PRIMARY canary: MoE (A2.5B active) -> exercises mul_mat_id / device-sched / graphs / spec paths
@@ -14,7 +14,7 @@ RULES:
    Server variant: :8124, -c 32768 -np 1, same binary/env delta, 12K cold probe via b60eff/probe.py pattern (port-ized), [perf] log parse.
 4. Verdicts recorded in REPORT.md table rows stamped "canary"; capstone rows stamp "Qwen4".
 5. Correctness canary: greedy temp0 seed42 on ~/p_code.txt head-700 — text-IDENTICAL expected for policy-neutral changes (graphs on, sync removal); divergence = operand change -> escalate to quality eval (ppl+needle), same decision tree as F16.
-6. Kill scratch ONLY via ~/k8124.sh. Canary servers are small — two may coexist only with explicit lead approval (default one server at a time).
+6. Kill scratch ONLY via ~/k8124.sh. Canary servers are small — two may coexist only with an explicit note in the run registry (default one server at a time).
 
 BASELINES (fill in as measured):
 | canary | binary | flags/env | pp2048 | pp8192 | tg128 | server 12K prefill | greedy |

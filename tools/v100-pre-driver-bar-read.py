@@ -62,7 +62,7 @@ BOOT CLASS: this sample is only meaningful as a FIRST BOOT AFTER POWER-ON (cold)
 WPR state is not cleared by a warm reboot if nothing resets the GPU, and on Volta
 only the PMU (the engine ACR gates) can fully reset it -- so a warm, post-prior-
 attempt sample can show the region still armed and must not be read as cold. The
-operator's report of the boot class is authoritative; this script does not assume
+a first-hand report of the boot class outranks inference; this script does not assume
 one. Label the output accordingly.
 """
 

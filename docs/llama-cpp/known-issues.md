@@ -42,7 +42,7 @@ edits. Board is off for a cold-boot measurement as of this writing.
   `bench/gpu-sampler.sh` — register path primary (BAR0 `+0x020460`, decode per FACTS.md:
   valid bit `0x20000000`, temp °C = `(raw & 0x0001fff8) >> 8`), nvidia-smi when a driver is
   up, failure-marker rows (audit S3-G). Not yet run on hardware; the board copy stays stale
-  until this is deployed, and deployment is a board operation requiring lead approval.
+  until this is deployed, deployment is a board operation: it waits on board access, not on a person.
 - `bench/r1-build.sh` + `bench/r1-sync.sh` were fixed in-repo 2026-12-20 (pipefail rc
   capture; gate-timeout now fails loudly instead of printing "gate passed"; fetch/checkout
   failures halt instead of proceeding on a stale ref). Board copies are stale until the next

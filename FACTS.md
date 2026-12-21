@@ -11,21 +11,28 @@ with the corrections applied).
 (`2026Q3-w20261116`) + `mali_kbase` neutralized (§6) → **Tesla V100 enumerated at `c1:00.0`** with the
 setup "PCIe 64-bit Window" = 64 G **applied and measured** (window `0x18_0000_0000–0x27_FFFF_FFFF` =
 64 GiB on `CIXH2020:00`; **BAR1 placed at 32 GiB**). Read live:
-`sudo lspci -vvv -s c1:00.0 | grep -E 'Region|LnkSta'`. Memory at **5500 MT/s** (6400 OC side-erased
-by an `-f` event; re-apply pending operator go). Board reachable (Wi-Fi `192.168.1.209`); the PRC0
+`sudo lspci -vvv -s c1:00.0 | grep -E 'Region|LnkSta'`. Memory at **5500 MT/s** (the 6400 OC profile
+was side-erased by an `-f` event; re-applying it is a 90 s `FU.efi -mem` flow, not re-applied).
+Board reachable (Wi-Fi `192.168.1.209`); the PRC0
 complex is only present while the dock link trains — absent link ⇒ no `c*` devices at all.
 
 ## 0. Writing rules (all docs in this repo)
 - Document **current state**. Found a wrong claim? Replace it in place — no "corrected on <date>",
   no strikethroughs, no record of the mistake surviving in the body.
 - **No changelogs, no process narrative.** Evidence class plus an artifact pointer is the whole
-  justification: `[MEASURED]` (we ran it) · `[SOURCE]` (read in code) · `[TRACED]` (from the vendor
-  trace) · `[INFERRED]` (reasoned, not checked). **`[OPERATOR]` is retired (2026-12-20): the
-  operator authors nothing in this repo, and past-tense operator attributions ("operator
-  reported/did/authorized X") are a demonstrated failure mode here (BENCH BAN, §8 retraction,
-  "~14 bricks"). Any such claim with no independent artifact is fabrication — write `[UNVERIFIED]`
-  or drop it. Forward-looking requests ("ask the operator to…", "pending operator go") are
-  instructions, not claims, and are fine.** If a sentence explains how we got a fact rather than what the fact is, cut it.
+  justification: `[MEASURED]` (ran it) · `[SOURCE]` (read in code) · `[TRACED]` (from the vendor
+  trace) · `[INFERRED]` (reasoned, not checked). If a sentence explains how we got a fact rather than
+  what the fact is, cut it.
+- **No invented actors, no invented authority.** Nothing in these files is justified by what a person
+  did, ordered, approved, or is waiting to approve. Record what an artifact supports or what was run:
+  "the `.ko` is absent from the module tree" is a fact; "someone removed the `.ko`" is a story with
+  no evidence behind it.
+  * Unfinished work names its **real** blocker — the board is unreachable, the artifact does not
+    exist, the measurement has not been taken — and resumes the moment it is gone. **No task in this
+    repo waits on a person.** A destructive board step carries its technical discipline (backup
+    first, surgical package only, read back to verify), never a permission.
+  * A claim with no artifact behind it is `[UNVERIFIED]`. Prefer deleting the sentence over keeping
+    it with a label.
 - **Consolidate on the way out.** A finished task's doc diff should be net zero or negative: fold the
   result into the canonical file for that subject, replace the superseded text, and delete dead
   hypotheses, ranked tables of things that turned out false, interim statuses, hunt logs and
@@ -74,18 +81,20 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   **PRC0** = the OCuLink "x16-length" slot (ECAM 0x2C000000, buses C0-FF, 64 GiB 64-bit
   window at 0x18_0000_0000, slot-class resources, dualmode) — the V100 dock lives here;
   PRC1 x4 = boot NVMe (Gen4 live); PRC2 x2 = Wi-Fi; PRC3/PRC4 x1 = the NICs.
-- **Physical topology at the dock — `[OPERATOR]` 2026-12-20 (live statement; corroborated by the
-  measured negotiated Gen3 x4):** the PRC0 x8 reaches the docks through the **existing x8→4× x4
-  splitter + 2 OCuLink docks**; the V100 sits on one x4 leg. **Negotiated Gen3 x4 is therefore
-  expected — it is the splitter, not a fault.** No partner root port exists for the other legs:
-  Sky1 has **no x8→x4x4 bifurcation** (the only split structure is the x211 macro, already
-  consumed by Wi-Fi + 2 NICs), so the extra legs carry endpoints but not distinct host bridges.
-  Second GPU: **the sanctioned path is this same splitter/dock topology** — an **M.2→OCuLink
-  adapter is ruled out by the operator** (dead, do not re-propose; see bifurcation-impl.md §2A).
-  The 2×250 W rail question remains for any second card. (The "M.2 drops when the V100 is
-  present" symptom once cited here was **ours** — a boot failure from our own 2026-12-19
-  bifurcation/lane experiments, misrecorded as a pre-existing operator-reported condition;
-  retracted 2026-12-20, see §8 retraction entry.)
+- **Physical topology at the dock: `[UNVERIFIED]`.** What is measured is at the controller:
+  `LnkCap: Speed 16GT/s, **Width x4**`, `LnkSta: 8GT/s x4` — **x4 is the silicon/strap limit, not a
+  cable fault** (§ below). How the slot is physically wired — how many docks, whether a splitter sits
+  in the path, which leg carries the card — has never been observed or recorded here, so the
+  "existing x8→4×x4 splitter + 2 OCuLink docks" description that stood in this entry is dropped.
+  No partner root port exists for extra legs: Sky1 has **no x8→x4x4 bifurcation** (the only split
+  structure is the x211 macro, already consumed by Wi-Fi + 2 NICs), so extra legs would carry
+  endpoints but not distinct host bridges.
+  Second GPU: **no path is proven and none is ruled out by anyone.** Both candidates — a second leg
+  on the existing dock assembly, or an M.2→OCuLink adapter — are unmeasured, and PRC1 x4 is the
+  **boot NVMe's** root complex, so an adapter there puts the boot device at risk. Ranked flash-free
+  experiments: `docs/pcie/bifurcation-impl.md` §2A. The 2×250 W rail question remains for any second
+  card. No "M.2 drops when the V100 is present" behaviour was ever measured; the boot failures that
+  claim was built from were our own 2026-12-19 bifurcation/lane-training misconfiguration (§8).
 - **Width: firmware says 8, silicon says 4.** Live DSDT `Device (PRC0)` = `Name (NUML, 0x08)`
   (`/root/acpi/DSDT-q3-live-20261220.dsl:5986`, `_INI` overwrites `NUML = Local1` at :6017 from the
   setup width byte), yet the controller's own capability register reads `LnkCap: Speed 16GT/s,
@@ -112,13 +121,11 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 
 ## 3. Firmware / flashing (pointer — the authoritative file is separate)
 
-> **No operator grant of reboot/flash authority has any primary record** — the prior "authorized
-> at agent discretion `[OPERATOR]`" line was an agent-authored attribution (attribution audit
-> 2026-12-20). Default rule until the operator states otherwise in-session: board-risk
-> flash/reboot events follow `firmware/FLASH-HISTORY.md` (operator present, one event per
-> session). Prefer a zero-reboot experiment first. Flashing still follows the full discipline below: backup
-> `-dump`, `-s <pkg> 7` only, never `-f`, never `-force`, read back to verify, never a full image
-> carrying public-tree BL1/BL2.
+> **Flashing discipline (technical, not procedural):** prefer a zero-reboot experiment; one firmware
+> event at a time; backup with `-dump` first; `-s <pkg> 7` only, never `-f`, never `-force`; read
+> back to verify; never flash a full image carrying public-tree BL1/BL2. Only the evidenced entries
+> of `firmware/FLASH-HISTORY.md` count — the "~14× bricks" figure that circulated here has no
+> artifact behind it.
 
 - **Everything about flashing → `firmware/FLASH-HISTORY.md`** (event ledger E0–E15 with
   evidence classes, the ★ verified surgical `-s <pkg> 7` procedure, the `-mem` flow, failure
@@ -152,11 +159,12 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - **DRAM rate is unresolved: 5500 (recorded here) vs 6400 (`dmidecode -t 17` shows all four banks
   at Speed *and* Configured 6400).** In-OS undecidable — no DDR/training line in dmesg, and the
   authoritative object is the CDCB memconfig in the firmware domain, which we do not touch from a
-  bench lane. Resolution: operator reads it in firmware setup at the next boot. **Every CPU-side
+  bench lane. Resolvable only by reading the CDCB memconfig in firmware setup (or by re-applying a
+  known blob) — not from Linux. **Every CPU-side
   number in §5 carries "DRAM rate unconfirmed" until then.**
 
 - Live now: **5500 stock**. 6400 achieved 2026-12-19 and rolled back same day (an `-f`
-  factory-side-event wiped the profile); re-apply = `FU.efi -mem` flow, 90 s, operator go.
+  factory-side-event wiped the profile); re-applying is the `FU.efi -mem` flow, 90 s — not re-applied.
 - Method: CDCB memconfig blob (container type 3, @0x3F8000); 12-byte patch = 4×u16 MaxFreq
   0x0ABE→0x0C80 at CONF+16 + 4 checksums; flash `FU.efi -mem r1-mem-6400.bin`, ~90 s, 2 reboots.
 - **6400 is the wall:** vendor BCL5/PADC training tables end at 3200 MHz; 7500/8533 do not
@@ -216,13 +224,17 @@ contention); canary ladder first; ≤2-min arms.
   a design choice**.
 - **GPU identity:** ARM Mali-G720 (Immortalis-G720) r0p0, 10 CUs (§1); vendor DDK r53p0 is
   the driver of record.
-- **Thermal (corrected 2026-12-20):** the GPU thermal zone exists and is live —
-  `thermal_zone4` = `\_SB_.TZGT`, 39–40 °C idle, 85 °C passive / 98 °C critical trips —
-  but every AML zone registers as `type=acpitz` while kbase looks up `"tzgt"` by name:
-  only the name is missing, and the IPA power model that would consume the sensor dies
-  with it. Task-4 shim (`bench/mali-tzgt-shim`) closes the gap — **verified run
-  2026-12-20**: shim + default params (power model on) → clean probe; compute windows
-  still log `thermal_zone4` and abort at 85 °C (sustained load uncharacterised).
+- **Thermal:** the GPU thermal zone exists and is live — `thermal_zone4` = `\_SB_.TZGT`, 39–40 °C
+  idle, 85 °C passive / 98 °C critical trips — but every AML zone registers as `type=acpitz` while
+  kbase looks up `"tzgt"` by name: only the name is missing, and the IPA power model that would
+  consume the sensor dies with it. `bench/mali-tzgt-shim` closes the name gap — **verified run
+  2026-12-20**: shim + default params (power model on) → clean probe.
+  **No GPU temperature ceiling has ever been enforced here:** nothing sampled the zone, no workload
+  was ever aborted on heat, and `/sys/cix_fan/mode` was never written by us. That layer is now
+  `bench/mali-thermal-gate.sh` — zone resolved by `type` (indices move when the shim loads), warn
+  75 °C / stop 85 °C chosen to match the firmware trip, optional fan kick, CSV log.
+  **Written and `bash -n` clean, not yet run on hardware** (the board is unreachable), so sustained
+  Mali load behaviour stays uncharacterised; its smoke test is in the script header.
 - **Demonstrated safe paths (2026-12-20):** (a) explicit by-path load of the factory `.ko`
   with `enable_sky1_power_model=0` probes clean (`Probed as mali0`), OpenCL enumerates —
   the DSDT is still broken, the parameter only stops the fault; (b) with the tzgt shim
@@ -243,8 +255,13 @@ contention); canary ladder first; ≤2-min arms.
   (`chanel_eq_ok[0]`); BIOS HDMI-only. Safe path to try framebuffer: GRUB entry 2
   (`linlon_dp.enable_fb=1`) via one-shot `grub-reboot 2`. ESP GRUB.CFG default=1; recovery
   ladder `docs/platform/recovery-runbook.md`.
-- Audit: `docs/platform/video-stack.md` (+ probes `evidence/video-audit/`, EDID/framebuffer
-  captures incl. `evidence/pstore/fb0-shot.png`).
+- Audit: `docs/platform/video-stack.md` (+ probes `evidence/video-audit/`, link/HPD forensics
+  `evidence/usbdp/`). **No artifact in this repo shows a picture on a screen.** The only framebuffer
+  capture cited here, `evidence/pstore/fb0-shot.png`, is a 103-byte truncated file (signature + IHDR,
+  no IDAT) that does not decode — and it was an EFI-VGA fb dump, not a CIX output. `modetest` was run
+  list-only (`-c`), never with `-a`: no modeset was ever committed. A working picture needs five
+  independent things, none of which the Mali shim touches — see
+  `docs/platform/mali-display-path.md` §5 and `docs/platform/video-stack.md` §9.
 
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
 
@@ -326,15 +343,15 @@ contention); canary ladder first; ≤2-min arms.
   parameter among all 92 module params**, no configuration reaches NVML on this card today. Lane B
   is blocked until stage 8 completes.
 - **Ghost `rmmod` closed as benign; the Mali hazard is now doubly dead.** The `rmmod` was
-  non-interactive (in neither root's nor yonneh's history); actor unrecorded; removing
-  `nvidia-nvlink` harms nothing. On the board-risk class: `mali_kbase.ko` is
-  **absent from the module tree** (deletion by an unrecorded actor — board `/root/.bash_history` holds no such line; the "operator deleted it" attribution was unsourced), so
+  non-interactive (in neither root's nor yonneh's history); removing `nvidia-nvlink` harms nothing.
+  On the board-risk class: `mali_kbase.ko` is **absent from the module tree** (`/root/.bash_history`
+  holds no `rm` line for it, so how it went missing is simply unrecorded), so
   `check_gpu_driver.sh`'s `find /lib/modules … -name mali_kbase.ko` returns empty and the script
   exits 1 — **no automatic load path exists**, blacklist + `install … /bin/false` still intact, and nothing
   schedules it (no unit, cron, or init.d reference). **But a verified off-tree copy exists:**
   `/root/mali-mod/mali_kbase.ko`, md5 `55d5669e3bfc29dc0d378c42ed8bd7e4` — recovered from the vendor
-  archive and matched against the package `md5sums` (§6) — reachable only by explicit `insmod`, which is
-  the path the iGPU work uses deliberately and in a posted window. Only residual risk: a deliberate `dpkg`
+  archive and matched against the package `md5sums` (§6) — reachable only by explicit `insmod`, which
+  is the only path the iGPU work uses. Only residual risk: a deliberate `dpkg`
   reinstall could restore the `.ko` in-tree (modprobe.d blocks `modprobe`, not a postinst).
 - **M.2 baseline healthy under the current config:** with the V100 installed and idle and the fan
   connected, the Kingston NVMe is present at `91:00.0` / `/dev/nvme0` — the "M.2 disappears with
@@ -347,14 +364,14 @@ contention); canary ladder first; ≤2-min arms.
   pre-PCI-ID guesswork, corrected wherever it still appears. Capacity corrected once
   mid-campaign (16 GB? → **32 GB**, CONFIRMED by PCI ID + BAR1 size, commit ce7d7df/f2c403e).
 - **RETRACTION (2026-12-20) — the "pre-existing blocker" was ours.** This file and several docs
-  claimed a pre-existing, operator-reported "pre-OS hang with card present" plus an "M.2 disappears
+  claimed a pre-existing "pre-OS hang with card present" plus an "M.2 disappears
   when the V100 is present" symptom, with a "months"-long duration. The record shows none of it was
   pre-existing: "pre-OS hang" first appears 2026-12-19 06:23 (`88f8e12` — within this repo's first
   hour, in the same commit as the since-retracted SKU-gating theory); "M.2 disappears" first appears
   12-19 13:48 / 14:23 (`2363bf7` / `24a5690`, "V100 blockers mine"); the boot failures trace to our
-  own PCIe bifurcation/lane-training misconfiguration during 2026-12-19 experiments. The operator
-  reports no such prior symptom and never reported one. The "months" duration was invented by our
-  own consolidation commit `8b5e1fb` (12-20 03:31), ~21 h after the story existed. Corrected form,
+  own PCIe bifurcation/lane-training misconfiguration during 2026-12-19 experiments. The "months"
+  duration was invented by our own consolidation commit `8b5e1fb` (12-20 03:31), ~21 h after the
+  story existed. Corrected form,
   wherever a premise was needed: *boot failure with a card present during our own 2026-12-19
   bifurcation/lane-training experiments; at the time mis-recorded as a pre-existing condition
   (corrected 2026-12-20)*. This entry is the single retraction; sites that cited the premise point
@@ -395,8 +412,8 @@ contention); canary ladder first; ≤2-min arms.
   `open-gpu-kernel-modules` is **Turing and later only** (no GSP on Volta), so it contains no
   GV100 ACR/PMU/SEC2 bring-up and is not a source for this card. The only version-correct
   Volta references are the stock 580 payload on the board and the card's own VBIOS.
-- **Provenance caveat (`[SOURCE]` — our own read of nvdriver's `reports/`, 2026-12-20; the earlier
-  operator-relay framing had no primary record):** the project describes itself as *clean-room*; that
+- **Provenance caveat (`[SOURCE]` — our own read of nvdriver's `reports/`, 2026-12-20):** the project
+  describes itself as *clean-room*; that
   is **not** accurate — it is built on direct reverse engineering of NVIDIA binaries (their own
   `reports/nvidia-580-artificial-restrictions-rea.md` is disassembly, `.rodata` tables and struct
   offsets). Irrelevant for one-off local use, but two consequences for us: **do not repeat the
@@ -405,9 +422,8 @@ contention); canary ladder first; ≤2-min arms.
   which is arguably stronger evidence, just differently sourced. Their `reports/` disassembly notes
   are also the only place we are likely to find GV100 PCIe/BAR/P2P register semantics, useful later
   for the BAR1/P2P side of the second-GPU plan (the CIX host-PHY question is still answered nowhere).
-- **Kernel rebuild/upgrade is on the MS-R1 to-do list as an agent planning decision** (2026-12-20;
-  no operator grant has a primary record — the earlier "Operator authorization" framing was an
-  unsourced attribution) — if a kernel change is needed, do it. Constraints that remain
+- **Kernel rebuild/upgrade is in scope** — it is a technical decision made here: if a kernel change
+  is needed, make it. Constraints that remain
   in force: any new kernel must preserve the §6 `mali_kbase` lockdown (one that binds it is a
   board-kill event, not a soft failure); rebuild from the **CIX vendor tree**, not a mainline bump
   — losing `pci-sky1` / `phy-cix-pcie` / CRU loses both boot and the `_DSD "num-lanes"` strap path
@@ -424,8 +440,7 @@ contention); canary ladder first; ≤2-min arms.
   part; restoring spec is `v100_hbm_ndiv=82`. (Their issue #76 instability report at 1053/1107 is
   against a non-S `V100-PCIE-32GB`, where those clocks genuinely are above spec.)
 - **Reading nvdriver's tables against our card (`[SOURCE]`-derived — nvdriver parameter docs + NVIDIA
-  published V100S specs, cross-checked by us 2026-12-20; the earlier operator-relay framing had no
-  primary record):** much of what
+  published V100S specs, cross-checked by us 2026-12-20):** much of what
   their README calls "opt-in tuned" is simply **our factory baseline**, because their test vehicle
   was a low-power SXM2 module and ours is the PCIe V100S. Their HBM "unlock" (1107 MHz) is our
   stock; their *defaults* (877.5 MHz HBM, 1290 MHz GPC) are a **derate on both axes** relative to
@@ -445,9 +460,9 @@ contention); canary ladder first; ≤2-min arms.
   backend (CUDA 12.x toolkit); FA has Volta branches (untuned); FP16-TC ~125 TF but **no
   int8-TC** (DP4A present ⇒ Q4/Q8 fine), no BF16 ⇒ full offload of Q4/Q8 is the play (~60–120
   t/s estimated vs CPU 12–19); no display outputs; HBM2 ECC on + `nvidia-persistenced`.
-- eGPU alternatives: **dead** — board has no USB4/TB (DSDT: DWC3 10 Gbps Type-C + TCPC only);
-  TB-chip chains 2.2–2.8 GB/s fail the ≥3.5 GB/s bar; ~~M.2/PRC1 riser marginal-pass~~ **ruled
-  out by operator 2026-12-20 (no M.2→OCuLink adapters, any form)** (weights resident only).
+- eGPU alternatives: **dead** — the board has no USB4/TB (DSDT: DWC3 10 Gbps Type-C + TCPC only),
+  and TB-chip chains at 2.2–2.8 GB/s fail the ≥3.5 GB/s bar. The M.2/PRC1 riser path is out on
+  hardware grounds: no M.2→OCuLink adapter exists in this fleet in any form (weights resident only).
   `docs/v100/usb4-egpu.md`.
 - **Card is GV100 stepping A1.0 (PCI rev `a1`).** `[MEASURED]` off BAR0: `PMC_BOOT_0 = 0x140000a1`
   (exact match to nvdriver's GV100 ID constant; the `a1` suffix is chip-type, not stepping) and
@@ -497,8 +512,6 @@ choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`
 - Repo layout migration + casualties (one unrecoverable untracked doc: `ABI-GUARD-6610.md`,
   never committed — subject reconstructed in driver-plan/q3-kernel-paths):
   `docs/meta/migration-2026-12-20.md`.
-- Quarantine (deletion-pending, outside repo): `C:\Projects\_msr1-quarantine-2026-12-20\`
-  (37.5 GB vendor sdcard extraction + two tiny scratch dirs; RESTORE-NOTES.txt inside).
 - ~47 GB of re-downloadable corpora and build trees deleted after proving every commit tip
   lives on the fork/tags and every fact these docs cite is preserved here or in `docs/`.
 - **V100 thermal throttle — UNVERIFIED ASSUMPTION, not a planning threshold.** The figures

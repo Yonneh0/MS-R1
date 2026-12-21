@@ -1,5 +1,5 @@
 #!/bin/sh
-# fixorder-and-check.sh — run after operator exits the parked shell. NO writes beyond efivar boot order cleanup.
+# fixorder-and-check.sh — run after the parked shell is exited. NO writes beyond efivar boot order cleanup.
 echo "=== WHO AM I ==="
 uptime; dmidecode -s bios-version; dmidecode -s bios-release-date
 echo "=== NVRAM STATE ==="

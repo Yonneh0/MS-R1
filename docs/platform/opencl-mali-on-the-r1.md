@@ -68,7 +68,7 @@ Permanent options, in order of preference:
    `enable_sky1_power_model=0` (`docs/platform/mali-kbase.md` §3–§5), **or** with the
    tzgt shim loaded (`bench/mali-tzgt-shim`) at default parameters — the shim's measured
    run (2026-12-20) probed clean with the power model on (`Probed as mali0`).
-   **Gate (both paths):** sustained load is uncharacterised; any compute window must log
+   **Gate (both paths):** sustained load is uncharacterised; any compute window must run under `bench/mali-thermal-gate.sh`, which logs
    `thermal_zone4` and abort at 85 °C (the passive trip).
 
 `OCL_ICD_VENDORS` pointing at an empty directory does **not** help: the fault is inside `libmali`

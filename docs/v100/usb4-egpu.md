@@ -1,7 +1,7 @@
 # USB4 / Thunderbolt eGPU on Minisforum MS-R1 (CIX CP8180, arm64) — verdict
 
 Date: 2026-12-19 · Question: can PCIe-over-USB/TB give the R1 a usable eGPU path for the V100 (Qwen4 decode)?
-Bottom line: **no USB4/TB path clears the operator bandwidth bar; the only viable PCIe path is a plain M.2→PCIe riser on PRC1.**
+Bottom line: **no USB4/TB path clears the working bandwidth bar; the only viable PCIe path is a plain M.2→PCIe riser on PRC1.**
 
 ## Verdict table (bar: sustained ≥ Gen3-x4 ≈ 3.5 GB/s; V100 is PCIe3-only)
 
@@ -23,7 +23,7 @@ Bottom line: **no USB4/TB path clears the operator bandwidth bar; the only viabl
 - `drivers/thunderbolt/Kconfig` (v6.6): `menuconfig USB4` → **`depends on PCI`** — no x86-only gate; only x86-ish bit is `select APPLE_PROPERTIES if EFI_STUB && X86` (Apple glue). USB4 host-router logic lives in `drivers/thunderbolt/usb4.c` + `nhi.c` (NHI = USB4-spec Native Host Interface, shared by Intel TB and generic USB4 host routers) + `usb4_port.c`. There is no `drivers/usb/usb4`.
 - x86-coupled pieces: `acpi.c` (firmware/_DSM discovery), ICM/NVM vendor flows, security-level handshake. On ARM/DT these are inert; enumeration is plain PCI. The DSDT `TBT_` host-router objects x86 BIOSes provide simply do not exist here — nothing to hook.
 - "TB AIC in a random PCIe slot without vendor BIOS, x86 Linux": kernel binds by PCI ID and tunnels post-boot with userspace authorization (bolt); pre-boot DMA protection / some NVM init depend on firmware. Community confirmation: search engine degraded this session → **UNKNOWN** (moot — bandwidth already fails the bar).
-- Dock-side chips (operator's literal question): PCIe is a defined USB4/TB tunnel type (USB4 v1.0 tunnels per PCIe 4.0 spec; core to TB3/4) — **yes, TB4/USB4 dock silicon can hang a PCIe x4 GPU off a USB4 host**: ASM2464PD (USB4 peri/NVMe, PCIe x4 Gen4), JHL8440/JHL9440 (hub/peri), host-side ASM4242 (USB4 v1, 40 G, PCIe x4 Gen4, TB4/USB4-certified), JHL8540 (Maple Ridge host, PCIe x4 Gen3). `JHL8150`: not found — **UNKNOWN**. Caveats: only behind a real USB4/TB **host** (R1 is not one); DP-tunnel sharing eats PCIe bandwidth. Source: en.wikipedia.org/wiki/USB4 controller table.
+- Dock-side chips (the question as posed): PCIe is a defined USB4/TB tunnel type (USB4 v1.0 tunnels per PCIe 4.0 spec; core to TB3/4) — **yes, TB4/USB4 dock silicon can hang a PCIe x4 GPU off a USB4 host**: ASM2464PD (USB4 peri/NVMe, PCIe x4 Gen4), JHL8440/JHL9440 (hub/peri), host-side ASM4242 (USB4 v1, 40 G, PCIe x4 Gen4, TB4/USB4-certified), JHL8540 (Maple Ridge host, PCIe x4 Gen3). `JHL8150`: not found — **UNKNOWN**. Caveats: only behind a real USB4/TB **host** (R1 is not one); DP-tunnel sharing eats PCIe bandwidth. Source: en.wikipedia.org/wiki/USB4 controller table.
 
 ## Cheapest decisive experiment (~$20–50, zero-flash, reversible)
 1. Buy an M.2 (M-key) → PCIe x4/x16 **passive riser** (ADT-Link or generic, ~$15–35) + a junk slot-powered GPU (not the V100 yet).
@@ -41,7 +41,7 @@ Whether PRC1 + its firmware will train/power a **non-NVMe endpoint** at all, and
 - Web: en.wikipedia.org/wiki/USB4 (tunnel types + controller table); raw.githubusercontent.com/torvalds/linux/v6.6/drivers/thunderbolt/Kconfig + dir listing (usb4.c/nhi.c/usb4_port.c; no drivers/usb/usb4); cixtech.com/geren.
 - UNKNOWN / fetch failed: TB-AIC-without-BIOS community threads; JHL8150; ASM4242-on-ARM field reports; adt-link.com (DNS fail this session).
 
-## LANES BAR (working acceptance, 2026-12-19; origin via lead-relay only — operator to confirm or replace)
+## LANES BAR (working acceptance, 2026-12-19; origin via lead-relay only — unconfirmed; replace if measurement contradicts it)
 - Usable = sustained **≥ Gen3-x4 ≈ 3.5 GB/s**. V100 is **PCIe3-only**.
 - One-time 20.5 GB weight load: **x1 ≈ 20 s, x4 ≈ 5.5 s, x8 ≈ 2.6 s**. Expert-stream configs pay this per token.
 - TB-host-chip chains (TB3 tunnel **2.2–2.8 GB/s** measured community): **FAIL the bar for eGPU use** — documented as such, not hedged.

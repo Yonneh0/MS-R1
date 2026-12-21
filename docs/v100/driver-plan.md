@@ -90,7 +90,7 @@ table above is the direct proof the branch we need still has aarch64 binaries.
 4. Pre-checks before running the installer: `uname -r` matches installed headers; secure-boot state
    (section 6); no stale `nvidia*` packages/modules; free `/root/b60` space ~2 GB.
 
-## 6. Secure Boot / module signing — OPERATOR TO-DO (state unknown)
+## 6. Secure Boot / module signing — TO-DO (state unknown)
 
 - Check on board (later window): `mokutil --sb-state`, `bootctl status`/UEFI setup, and
   `dmesg | grep -iE 'lockdown|module verification|signature'`; also `/sys/kernel/security/lockdown`.

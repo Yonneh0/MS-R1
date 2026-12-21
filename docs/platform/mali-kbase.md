@@ -136,7 +136,8 @@ Two consequences, stated precisely:
   `Probed as mali0` (§3, §8). The driver's power model now consumes the sensor — but
   sustained-load thermal behaviour is still uncharacterised (§6), so compute windows keep
   the rule: **`thermal_zone4` is the GPU — log it, abort at 85 °C (the passive trip).**
-  Whether firmware/SCP throttles the GPU independently of the OS remains unobservable
+  `bench/mali-thermal-gate.sh` is the enforcement layer for that rule (zone resolved by `type`, warn 75 / stop 85, SIGTERM then SIGKILL, CSV log, fail-safe if the sensor disappears; written 2026-12-21, not yet run on hardware).
+   Whether firmware/SCP throttles the GPU independently of the OS remains unobservable
   from Linux; not assumed either way.
 
 ## 3. Current state (2026-12-20)
@@ -252,7 +253,7 @@ the `.ko` out of the module tree, load explicitly by path with the parameter, an
   not observable from the OS. Unknown, do not assume.
 - Sustained-load behaviour: uncharacterised in every configuration — model off (nothing
   consumes the GPU temperature, §2.3) and model on with the shim (the verified runs are
-  probe-only). Gate any compute window; log `thermal_zone4`, abort at 85 °C.
+  probe-only). Gate any compute window with `bench/mali-thermal-gate.sh`; log `thermal_zone4`, abort at 85 °C.
 - The DDK source is not on the box; the missing-guard reading is inference from the decode
   plus the param-off A/B. `[INFERRED]`
 
@@ -377,7 +378,7 @@ evidence/field-report material, not competing reports.
 - `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md` — live layer audit
   (note: its §3 "no loose copy of the `.ko`" predates the recovery recorded in §7).
 - `evidence/pstore/` — raw oops/ramoops captures.
-- Operator board reads of 2026-12-20 not separately archived: `nm`/`objdump` symbol +
+- board reads of 2026-12-20 not separately archived: `nm`/`objdump` symbol +
   default reads, kernel-config reads, hwmon/thermal-dir check (lead's session; corroborated
   where possible by `evidence/mali/param-off-state-20261220.txt`).
 - DSDT cites are to the live table `/root/acpi/DSDT-q3-live-20261220.dsl` on the board

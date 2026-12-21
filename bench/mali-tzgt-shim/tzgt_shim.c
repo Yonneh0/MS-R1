@@ -24,7 +24,7 @@
  * 2026-12-20 measured run, insmod faulted inside
  * thermal_zone_device_register_with_trips+0x43c writing through a pointer into
  * this module's read-only .rodata (ESR 0x9600004f, write abort; console capture
- * evidence/mali/task4-run2-console-oops-20261220.log). Direct registration with
+ * evidence/mali/task4-run2-console-oops-20261220.txt). Direct registration with
  * an explicit, writable trips array avoids that path entirely.
  *
  * Safety property: init REFUSES to keep the zone registered unless a full

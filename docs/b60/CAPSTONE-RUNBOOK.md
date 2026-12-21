@@ -161,7 +161,7 @@ cp -a ~/build-35122/bin/. ~/build-prod-next/bin/        # bin/ carries the .so's
 sudo cp /etc/systemd/system/llama-qwen4.service \
         ~/b60eff/llama-qwen4.service.bak-$(date -u +%Y%m%d-%H%M)
 
-# 3. edit /etc/systemd/system/llama-qwen4.service  (operator, sudo):
+# 3. edit /etc/systemd/system/llama-qwen4.service  (root shell):
 #    a) ExecStart: replace /home/yonneh/llama.cpp/build/bin/llama-server
 #       with            /home/yonneh/build-prod-next/bin/llama-server
 #    b) add under [Service] (C3 example; C1 = only the DYNAMIC_PRECISION line; C4 = both lines):
@@ -459,7 +459,7 @@ exact canary command · expected signal · decision rule · minutes · canary-ok
 
 ---
 
-## Appendix B — recorded baselines quick-reference (for the operator report)
+## Appendix B — recorded baselines quick-reference (for the campaign report)
 
 | Metric | Value | Source |
 |---|---|---|

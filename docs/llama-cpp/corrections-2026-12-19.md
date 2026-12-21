@@ -16,6 +16,6 @@ raw artifacts are live truth; session memory is neither. Auditors: verify fixes 
 | H9 | bq "status=valid" treated as "measurement good" | bq valid = *no contention spike* ONLY — exit code and output presence unchecked; two crashed ladder arms and three hollow-captured spec runs sat marked valid. Fix: exit≠0 ⇒ status=failed (bench/fix-bq2.sh) + `bq invalidate` on the five. Policy line "citable from valid runs" now enforced. |
 | H8 | Spec-decode "must upgrade binary" narrative | b1 (b13501-line) HAS `--spec-type`; MTP works TODAY. DFlash2 was a DEAD-END (H4), not a binary-timing problem. "30+ t/s" target retired pending real accept-rate data. |
 
-Also folded into doctrine (operator, 2026-12-19): **every benchmark ≤ 2 minutes** — small-model
+Also folded into doctrine (, 2026-12-19): **every benchmark ≤ 2 minutes** — small-model
 canary ladder FIRST before any big-model arm; 3 pinned subagent slots (2×x1 + 1×r9-llama,
 qwen4-35b-a3b) run continuous audits.

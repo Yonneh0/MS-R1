@@ -169,7 +169,7 @@ probe, and that platform data is source we hold or can fetch)*:
    Measured on the live link (2026-12-20): root port `0000:c0:00.0` reports `LnkCap Speed 16GT/s,
    **Width x4**` and trains `8GT/s x4`, i.e. the port presents as **x4, not x8** — see the open
    question in §4a below.
-4. **What is actually split (operator-reported physical topology, 2026-12-20; not independently confirmed on this boot — software confirmation queued with the driver lane):** the OCuLink
+4. **What is actually split (unrecorded physical topology, 2026-12-20; not independently confirmed on this boot — software confirmation queued with the driver lane):** the OCuLink
    connector feeds a **2-port OCuLink splitter** that breaks the board's x8 into **2× x4 OCuLink
    ports**; the V100 dock is in port A and negotiates x4, which is **expected behavior for that
    splitter**, not a fault. Port B is dead because there is no second root port behind it: Sky1
@@ -180,7 +180,7 @@ probe, and that platform data is source we hold or can fetch)*:
    question (two 250 W cards on a board whose slot rails the firmware does not manage). (The
    "M.2 disappears with the V100 present" symptom once attached here was **ours** — a boot failure
    from our own 2026-12-19 bifurcation/lane experiments, misrecorded as a pre-existing
-   operator-reported condition; retracted 2026-12-20, see FACTS §8.)
+ unrecorded condition; retracted 2026-12-20, see FACTS §8.)
 
 If the goal is "more NVMe on R1": not possible via bifurcation. The only lever the
 hardware offers is replacing the Wi-Fi card's slot usage (x2 RC) — but that slot is

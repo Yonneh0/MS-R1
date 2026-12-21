@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # f1canary.sh - F1 canary arm (FIRST arm only): f1-q4km-t8 via bq.
 # BQ_STRICT=1, per-arm timeout 120s, taskset big-cores 0,1,6-11, build-b1 canonical.
-# Prints the t/s table tail so the operator can sanity-check magnitude (~5-15 t/s tg)
+# Prints the t/s table tail so whoever runs it can sanity-check magnitude (~5-15 t/s tg)
 # BEFORE the remaining arms (f1rest.sh) are launched.
 set -u
 BENCH=/root/b60/build-b1/bin/llama-bench

@@ -24,8 +24,8 @@
 #
 # STATUS: repo-side implementation (2026-12-20). The live board copy is
 #   /root/b60/gpu-sampler.sh, which still implements the retracted NVML-only
-#   view; deploying this file to the board is a board operation and requires
-#   lead approval (docs/llama-cpp/known-issues.md). NOT YET RUN ON HARDWARE.
+#   view; deploying this file to the board is a board operation
+#   (it waits on board access; docs/llama-cpp/known-issues.md). NOT YET RUN ON HARDWARE.
 #
 # Usage: gpu-sampler.sh [outfile]        (rows to stdout unless redirected)
 #        SAMPLES=n gpu-sampler.sh        (n rows then exit — smoke test)

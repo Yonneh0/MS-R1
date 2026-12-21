@@ -1,6 +1,6 @@
 # VENDOR NVIDIA PLAYBOOK — what Minisforum publishes for a dGPU on MS-R1, and what it does / does not prove
 
-Source of record, now on disk: `C:\Projects\minisforum-docs\MS-R1-Docs\PlayBook\MS-R1-How-To-Install-NV-Driver.md`
+Source of record, now on disk: `C:\Projects\MS-R1\minisforum-docs\MS-R1-Docs\PlayBook\MS-R1-How-To-Install-NV-Driver.md`
 (upstream `minisforum-docs/MS-R1-Docs`). Read 2026-12-20. **Procedure NOT attempted on this board** — the
 V100 front is driver stage 8 (ACR), not packaging (`arm64-nvidia-bringup.md`).
 

@@ -73,8 +73,11 @@ for f in files:
         print('REPAIRED %-60s %d runs' % (f, n))
 
 print('TOTAL: %d runs across %d files' % (changed_total, len(set(x[0] for x in log))))
-os.makedirs('_tmp', exist_ok=True)
-with io.open('_tmp/mojibake-log.txt', 'w', encoding='utf-8') as fh:
+# Scratch log goes to the system temp dir, never to an in-tree `_tmp/` (that directory was
+# deleted 2026-12-21; a tool must not resurrect it next to the tracked tree).
+LOG = os.path.join(os.environ.get('TEMP') or os.environ.get('TMP') or os.getcwd(),
+                   'mojibake-log.txt')
+with io.open(LOG, 'w', encoding='utf-8') as fh:
     for f, old, new in log:
         fh.write('%s\t%s\t%s\n' % (f, old.replace('\n', '\\n'), new.replace('\n', '\\n')))
-print('log: _tmp/mojibake-log.txt')
+print('log: %s' % LOG)

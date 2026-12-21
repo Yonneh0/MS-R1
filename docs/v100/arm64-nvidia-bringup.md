@@ -21,10 +21,10 @@ Related: [driver-adapt.md](driver-adapt.md) (board artifact index) ·
 | Link | Gen3 ×4 — **expected, not a symptom.** The Minisforum OCuLink dock/slot wires ×4; measured baseline ≈ 3.9 GB/s (Gen3 ×4). The card's `LnkCap` is ×16, but that is the *card's* capability, not the slot's wiring, so `LnkSta` negotiating ×4 (a "downgrade" from ×16) is normal on this dock. Do not re-raise a ×4 `LnkSta`. | `[MEASURED]` |
 | BAR1 | 32 GiB at `0x18_0000_0000`, firmware-assigned at cold boot | `[MEASURED]` |
 | Expansion ROM | No ROM BAR exposed → VBIOS not ROM-readable on this platform | `[MEASURED]` |
-| Working reference | Same driver version, same card family, **x86_64** Ubuntu, `0000:b3:00.0`, stepping A1.0, identical `PMC_BOOT_0/42` | `[MEASURED]` |
+| Working reference | Same driver version, same GV100 family but the **`10de:1db5` SXM2** variant (this card is `1df0` PCIe), **x86_64** Ubuntu, `0000:b3:00.0`, stepping A1.0, identical `PMC_BOOT_0/42` | `[MEASURED]` |
 
 The last row is the load-bearing fact of this document: the card, the driver version and the
-driver's own code path are known-good **on x86_64**. Divergence must be sought on the host side or
+driver's own code path are known-good **on x86_64, on the SXM2 variant of the same silicon**. Divergence must be sought on the host side or
 in platform-provided state, not in silicon or in the driver's logic in general.
 
 **Upstream state:** the driver repository contains **zero** aarch64 or ARM-host issue reports. Every

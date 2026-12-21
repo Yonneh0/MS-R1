@@ -39,7 +39,7 @@ Zero-risk prep only: nothing touched on the board; probes were ping + TCP-22 to 
 - Host registry: r1 last reachable **2026-12-18 17:26** (pinned entry). → **Board is down/off right now**;
   most likely EC power-off state (AC-loss behavior above). Per lead directive: no further hunting.
 
-### What the operator must provide to get in
+### What access has to be provided to get in
 1. **Physical power-on**: press the power key (EC self-shuts after AC loss unless auto-power-on switch is ON).
 2. Confirm which kernel track boots (vendor 6.6.10 = both NICs expected; GRUB entry 1 default).
 3. Confirm an IP is actually assigned (wired 10.255.0.2 / Wi-Fi 192.168.1.209) — `ip a` via UART if unsure.

@@ -154,7 +154,7 @@ llama.cpp (`C:\Projects\llama.cpp`, `8c0c0a61`): `common/common.cpp:82-108,120-1
 
 ## 5. Implementation record (2026-12-20, backport session)
 
-### 5.1 What landed (forkgh `feat/strata-backport`, base `8c0c0a61a`, 7 commits)
+### 5.1 What landed (forkgh `feat/strata-backport`, base `8c0c0a61a`, 8 commits, tip `249fd1f82`; exported as `patches/strata/series/0001..0008`)
 
 | Commit | Content |
 |---|---|
@@ -163,13 +163,14 @@ llama.cpp (`C:\Projects\llama.cpp`, `8c0c0a61`): `common/common.cpp:82-108,120-1
 | `f5ef60bea` | R2: `common/spec_cost.{hpp,cpp}` + hooks in `common/speculative.cpp` -- `step_ms` cost model, `choose()` with min-gain off-switch (default 5%), per-position EMA + pull-toward-deeper; calibration via `LLAMA_SPEC_COST_*` env (required: DENSE_MS, CPU_ALL_MISS_MS, DRAFT_MS); uncalibrated -> passthrough (static/adaptive width stands); `hit_rate` fixed 0 (CPU-only, no VRAM tier); multi-seq observe() approximate, documented |
 | `8eaa89309`, `73b6ffb44` | Board-build fixes: `COM_INF` macro name (not `COM_INFO`); fmt-only `COM_*` expands to a trailing-comma call; pwsh-5.1 ANSI-read mojibake neutralized to ASCII |
 | `499cd86e8`, `73af05c87` | Classification fixes found by the board gate: Strata's binary P/E rule (cap < 90% of max = E) is invalid on this SoC; replaced with capacity-gap clustering (split where relative drop > 20%; pool = top segment); log-once for the placement line |
+| `249fd1f82` | calibration note: `LLAMA_SPEC_COST_*` values must come from measurement on this SoC, not from Strata's hardware |
 
 ### 5.2 Board verification (r1, 2026-12-20)
 
 - Build: clean, 0 errors -- gcc 12.2, `-DGGML_NATIVE=off -DGGML_CPU_ARM_ARCH=armv9-a+sve2+i8mm+bf16+fp16+fp16fml+dotprod+aes+sha2+sha3+sm4+rcpc+lse+crc+sb+ssbs+pauth` (explicit arch, never native detection); worktree `/root/b60/llama-strata` @ `73af05c87`, build dir `/root/b60/build-strata`.
 - Hardware record: sysfs shows five distinct cpu_capacity values {1024, 984, 905, 866, 279} tracking cpuinfo_max_freq (~2.6/2.5/2.3/2.2/1.8 GHz): an 8-core big band spanning 2.2-2.6 GHz (four frequency points — the README's 8x A720 + 4x A520 cluster mapping holds, but the big band is not one frequency) plus a 4-core 1.8 GHz little tier. Gap clustering splits them at the single 866->279 cliff into the pool band (8 cores) and the excluded tier (4 cores). No MIDR "CPU part" in /proc/cpuinfo; no device-tree access; DMI product "MS-R1"/board "P1WSB" identify nothing. 12 CPUs, no SMT.
 - Policy result (default invocation): pool = 8 workers on CPUs {0,1,6,7,8,9,10,11} (the 2.2-2.6 GHz band), main thread pinned to CPU 2 (1.8 GHz tier), placement line printed exactly once; `--pool-cores` and explicit `-t` honored; over-config warns, never forces.
-- Correctness gate (<= 2 min, no perf numbers): MiniCPM5-1B `-ngl 0`, greedy seed 42 -- two runs byte-identical after log-strip (deterministic); generation healthy (thinking-model preamble consumed the 12-token budget -- expected for this model); no crash/assert. GPU untouched throughout (no probes, per the standing rule).
+- Correctness gate (<= 2 min, no perf numbers; **described here, raw transcript not archived**): MiniCPM5-1B `-ngl 0`, greedy seed 42 -- two runs byte-identical after log-strip (deterministic); generation healthy (thinking-model preamble consumed the 12-token budget -- expected for this model); no crash/assert. GPU untouched throughout (no probes, per the standing rule).
 - NOT verified: any performance claim (no board window yet); R2 at runtime (env unset by default -> passthrough, by design).
 
 ### 5.3 Open items for the perf window (board window required)

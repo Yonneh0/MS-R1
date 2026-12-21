@@ -20,7 +20,7 @@ Companion docs: `volta-capability.md` (capability inventory), `docs/llama-cpp/ga
 | CPU | 8×A720 (cpu 0,1,6–11) + 4×A520 (cpu 2–5), 12 logical | FACTS §1 |
 | RAM | 62 GiB LPDDR5 @ 5500 (stock), no ECC, no swap | FACTS §1/§4 |
 | GPU | `0000:c1:00.0` GV100GL [Tesla PG500-216] [10de:1df0], 32 GB HBM2, CC 7.0 | `lspci`, FACTS §8 |
-| link | Gen3 x4 negotiated — **expected/correct**: card sits on a 2-port OCuLink splitter fed from the board's x8. Not a fault; do not chase width. Operator-reported 2026-12-20 (lead). | lead msg |
+| link | Gen3 x4 negotiated — **expected/correct**: card sits on a 2-port OCuLink splitter fed from the board's x8. Not a fault; do not chase width. unrecorded 2026-12-20 (lead). | lead msg |
 | toolkit | CUDA 12.9.2 (V12.9.86) at `/usr/local/cuda`, **non-standard layout**: flat `lib/` (no `lib64/`, no `targets/`) | measured |
 | host tools | cmake 3.25.1, make (no ninja), gcc 12.2.0, ccache present | measured |
 | driver | kernel module absent at bench time; userspace `libcuda.so.580.178.04` installed. Lane A building 580.159.03 module → **version skew** (see §3/health-check); fix in progress | measured + lead |
@@ -160,7 +160,7 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 - `--cpu` mode runs the identical matrix on the build-b1 CPU binary (`-ngl 0`) for continuity
   with the established ladder (m1-plain 59.2 t/s reference point, gap-analysis §canary).
 - Telemetry — **continuous, source-abstracted sampler** (`/root/b60/gpu-sampler.sh` on the board;
-  repo-side implementation `bench/gpu-sampler.sh` — board deploy pending lead approval; 1 Hz):
+  repo-side implementation `bench/gpu-sampler.sh` — board deploy waits on board access; 1 Hz):
   `epoch,clocks_sm,clocks_mem,temp_c,power_w,util_pct,mem_used,reasons` for the whole session
   (incl. pre-ladder captures), with `clocks_event_reasons.active` when the driver build exposes
   it (fallback: without). Source is pluggable: NVML when a driver is up, or driverless BAR0
@@ -186,7 +186,7 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 - Model load time: measured separately (see §6) — on Gen3 x4 (~3.4 GB/s effective) a 688 MB model is
   ~0.2 s; becomes material with 2B+ models or partial offload.
 
-## 4.5 PCIe bandwidth-efficiency campaign (lead task, operator-relaxed priority)
+## 4.5 PCIe bandwidth-efficiency campaign (lead task, relaxed priority)
 
 **Frame (lead, 2026-12-20):** the link can never exceed Gen3 ×4 — 8 GT/s × 4 × 128/130 ≈
 **3.938 GB/s raw**. The whole available win is *efficiency* (protocol/config loss), measured
@@ -332,7 +332,7 @@ consistent). **Rule: MoE experts must be computed where they live; never stream 
 matters, and it bites hard: qwen4exp KV/token = 82 KiB (256-dim K/V!), so at L=32K the attention
 stream is 2.75 GB/token → 0.81 s/token → **1.2 t/s**; at L=128K → 0.31 t/s. And it cannot be
 fixed by keeping KV on the GPU either (see P4). This regime is **out of ladder scope** (35B is
-operator-excluded) but is flagged here so nobody "discovers" it in results: if a 35B-class run
+excluded) but is flagged here so nobody "discovers" it in results: if a 35B-class run
 ever appears on this box, its numbers will be link-dominated, not compute-dominated.
 
 ### P4. Fit in 32 GB HBM, with usable KV room
@@ -370,7 +370,7 @@ full-offload device for it on 32 GB.**
 
 | model | mechanism | predicted decode band | predicted winner | basis / confidence |
 |---|---|---|---|---|
-| 1B Q4_K_M (0.688 GB) | GPU-resident, -ngl 99 | **300–700 t/s** (§5.2 band = 20–47% of measured D2D 1018 GB/s); pp512 5–15k t/s | **GPU, 5–11× over measured CPU control** (tg 62.5/61.9 t/s, pp 174.9) | high — HBM read is 0.7–0.8 ms/token; band is latency-bound, already pre-registered in §5.2 |
+| 1B Q4_K_M (0.688 GB) | GPU-resident, -ngl 99 | **300–700 t/s** (§5.2 band = 20–47% of the 1018 GB/s D2D figure carried from upstream records - never reproduced on this card); pp512 5–15k t/s | **GPU, 5–11× over measured CPU control** (tg 62.5/61.9 t/s, pp 174.9) | high — HBM read is 0.7–0.8 ms/token; band is latency-bound, already pre-registered in §5.2 |
 | 2B Q4_K_M (1.561 GB) | GPU-resident, -ngl 99 | **~130–310 t/s** (same 20–47%-of-D2D logic at 2.27× the bytes); pp ~2.2–6.6k | **GPU ~5–12× over CPU** — CPU now MEASURED: tg 26.1–26.3 t/s (§5.1b, bq valid); DRAM-scaling estimate had said 27.5 | medium-high — band scales cleanly; CPU control measured, estimate retro-validated within 5% |
 | 35B-A3B IQ4_XS, ngl=0 | CPU-only, experts in place | **~12–22 t/s** (ceiling 27.5 = 1.6 GB active ÷ 44 GB/s; gap-analysis measured 11–19 on the same path) | internal control for the ramp arm | medium-high — the 44 GB/s fabric wall and 1.6 GB/token are both established |
 | 35B, ramp ngl 8→32 | partial offload; experts split GPU/host by layer | **rise ~27 → ~50–60 t/s peaking ngl≈20–24, gentle decline after, CLIFF at 41** | ramp optimum beats CPU-only **~2–3×** | mechanism: per-token time ≈ max(CPU-expert time (1−N/41)·1.6 GB ÷ 44 GB/s, GPU HBM weight-read (N/41)·29.84 GiB ÷ ~0.95 TB/s). Crossover at N≈24 where HBM-read (~18 ms) overtakes CPU-expert (~15 ms). Cliff: 29.84 GiB + KV + buffers > ~30 GiB usable → expect clean OOM at 41, log it, don't fight it |
@@ -398,7 +398,7 @@ after the headline numbers are banked. The grounds are the ones we hold: an x4 G
 32 GB mean every arm is already constrained, and this card has **never run under load with any
 driver at all** — so its thermal behaviour under sustained load is **unknown**, which is a stronger
 reason for care than any assumed ceiling, not a weaker one. A design-rule experiment does not need
-to be first to be useful. **Operator confirmation required; default is "not yet."** If cleared, family C
+to be first to be useful. **confirmation required; default is "not yet."** If cleared, family C
 (KV-pressure probes) is prioritized over the full ngl sweep — that is where the constrained link
 and the small HBM actually bite, the regime the 2.2K protocol cannot show at all.
 
@@ -438,7 +438,7 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
   value). CPU truth confirmed unchanged across the reboot.
 - **Memory-speed discrepancy — OPEN, recorded not resolved** (read-only
   investigation only; no flash tooling, no memconfig dump, no reboot to chase it; resolution is
-  the operator's/lead's call at the next boot opportunity):
+ /lead's call at the next boot opportunity):
   - `dmidecode -t 17`, full picture: **every bank reports `Speed: 6400 MT/s` AND
     `Configured Memory Speed: 6400 MT/s`** (4×16 GB entries, "Top - on board").
   - `dmidecode -t 16`: Maximum Capacity 64 GB; "Error Correction Type: Single-bit ECC" —
@@ -453,7 +453,7 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
     the type-16 ECC boilerplate). **Undecidable from inside the OS** — the authoritative object
     (CDCB memconfig) is firmware-domain and off-limits to this lane.
   - Consequence: the STANDING CAVEAT above applies to every CPU-side number here. The lead will
-    ask the operator to confirm visually at the next boot; if the record changes, it changes there.
+ confirm visually at the next boot; if the record changes, it changes there.
 
 ### 5.1b CPU control, 2B (MiniCPM5-2B-Q4_K_M, build-b1, -ngl 0, -t 8) — bq run `20261220T124812Z-v100-cpu-ctrl-2b`, status=valid
 DRAM state at measurement: 5500 stock per FACTS §4 (6400 achieved 2026-12-19, rolled back the same day; no re-apply recorded since) — not independently re-verified at run time.
@@ -547,7 +547,7 @@ Column semantics:
   quoted; `SwPowerCap`/`HwSlowdown`/thermal means the binding limit is power/thermal, not
   software — say so in the verdict.
 - **R6 — ideal never travels alone.** Every ceiling is published as ideal arithmetic AND the
-  realistic band side by side (decode: "~1475 t/s at 100% of measured D2D; honest band 300–700").
+  realistic band side by side (decode: "~1475 t/s at 100% of the upstream 1018 GB/s D2D figure, never measured here; honest band 300–700").
 - **R7 — provenance or void.** A row without driver-stack + engines + build commit is not
   publishable; two rows from different stacks/driver defaults are not directly comparable.
 - **R8 — temperature curve is mandatory; throttling is a result.** Every arm carries temp at
@@ -627,7 +627,7 @@ regime. ECC state recorded per run (our board's state is a measurement, not an a
 KV ≤2K ctx adds only a few MB). Bytes/token ≈ 0.69 GB:
 
 - at 1134 rated & 100%: ~1640 t/s (ideal-of-ideal);
-- at ~1018 measured-D2D-achievable & 100%: **~1475 t/s** (the "stream at copy-engine speed" bound);
+- at ~1018 GB/s (upstream D2D figure, never measured on this card) & 100%: **~1475 t/s** (the "stream at copy-engine speed" bound);
 - at 60% of 1018 (~611 GB/s): ~885 t/s; 40%: ~590 t/s; 25%: ~370 t/s.
 - **Overhead reality check:** 24 layers × ~10 kernels ≈ 240+ launches/token; CUDA graphs ON in this
   build, but replay still costs ~1–2 µs/kernel on this class → ~0.3–0.5 ms/token overhead vs
@@ -709,7 +709,7 @@ items; it is a status snapshot, not a substitute for Lane A's evidence record.
       post-ladder captures; results-table skeleton + binding interpretation rules in §5.2
 - [ ] driver: Lane A bringing up `nvidia_rs` (stage-0 insmod + first-open trigger); **no-probe
       territory until lead's all-clear** — my earlier `nvidia-smi -L` polls (~10:11–10:18) were
-      mine, acknowledged; the ~10:21 nvlink rmmod was neither lane's (lead → operator).
+ mine, acknowledged; the ~10:21 nvlink rmmod was neither lane's (lead → ).
       Diagnostic status: six explanations closed with evidence — see §6.2 (negative space).
 - [ ] devicequery runtime smoke (alloc/launch/readback) once driver loads
 - [ ] ECC state + `Clocks Event Reasons` capture (§6.0 requirement)

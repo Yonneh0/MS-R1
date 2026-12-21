@@ -61,7 +61,7 @@ Diff: 3 files, **+18/−5** (full diff: `scratch/t6a-v1.diff`):
 ## 6. Risks / honest limits
 
 - **Precision:** bf16 operands (7-bit mantissa) for the MoE GEMM when the bit is on — the picker prefers bf16 over tf32 for UNDEFINED src1 requests (xmx.hpp:298-302 modes order). If the quality gate fails, the tf32 lever exists (`GGML_SYCL_DYNAMIC_PRECISION=TF32` build-wide, or a picker tweak scoped to this path — follow-up).
-- The bit is **opt-in**; prod stays F32-exact until the operator decides.
+- The bit is **opt-in**; prod stays F32-exact until that decision is made.
 - Graph capture with the bit on still requires `GGML_SYCL_ENABLE_GRAPH=1` and the T6b per-device work for 2-card (already on `feat/b60-eff`).
 - Untracked risk: none new — default path byte-identical.
 

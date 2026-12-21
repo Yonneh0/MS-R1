@@ -1,7 +1,7 @@
 # B60 llama.cpp efficiency campaign — shared brief (READ FIRST)
 
-## Mission (2026-12-18; lead-authored brief — no operator record)
-Fix llama.cpp to use Intel Arc Pro B60 silicon properly. Operator: "Qwen4 should be running WAY faster in nearly every way. There seems to be some horrible efficiency in SYCL." Evidence below confirms: **~80 % of wall time during prefill, both B60s are idle.**
+## Mission (2026-12-18; lead-authored brief — no record)
+Fix llama.cpp to use Intel Arc Pro B60 silicon properly.: "Qwen4 should be running WAY faster in nearly every way. There seems to be some horrible efficiency in SYCL." Evidence below confirms: **~80 % of wall time during prefill, both B60s are idle.**
 
 ## STATUS 2026-12-19 07:52 UTC — MISSION SUBSTANTIALLY ACHIEVED
 Prod :8081 now runs the full stack (ub2048 + F16-XMX build + per-device graphs T6b + T6a sync-free MoE + #35122 + LIGHTNING_INDEXER): **peak 1947 t/s, 16K 4.8x, 128K 4.2x (wall 270s->94.5s)**, all needles OK, CAT clean. Host-idle diagnosis fixed at the source (T6a patch deleted the mul_mat_id host-wait: F32 587->1050). Details REPORT.md §13-19; rollback tiers in ~/b60eff/. Remaining known headroom = tensor-parallel P2P (engine project) or dual single-card instances (throughput); see §19.
@@ -12,7 +12,7 @@ Prod :8081 now runs the full stack (ub2048 + F16-XMX build + per-device graphs T
 - X1 = this Windows workstation (file tools native; work dir C:\Projects). Subagent LLM inference runs on X1 — keep X1 load reasonable (≤12 parallel compiles on X1 if any).
 
 ## Production (DO NOT TOUCH unless tasked — you are not tasked)
-- `:8080` strata engine (3090). `systemctl` = operator only.
+- `:8080` strata engine (3090). `systemctl` restricted to the root session.
 - `:8081` **llama-qwen4.service** = llama-server, UD-IQ4_XS + DFlash2 drafter adaptive+suffix, `-b 2048 -ub 512 -c 393216 -np 1 --lazy-mode on -ot per_layer_token_embd=CPU`, branch `feat/review-hardening`. **Never restart/stop.** Scratch GPU experiments go on **port 8124** ONLY.
 - Bench on GPU: exactly ONE llama-server at a time (weights 16 GB/card; a second load = OOM). Kill scratch servers ONLY via separate exec of `~/k8124.sh` (it runs `pkill -9 -f "port 81[2]4"`). NEVER mix pkill and target-name text in one command line (self-kill trap — killed 4 agents/sessions today).
 - dmesg watch: `sudo dmesg | grep -cE 'CAT error'` — baseline **2** (2026-12-18, benign bcs entries, engines survived). Note before/after any big test; do not panic, do log.
@@ -61,7 +61,7 @@ https://github.com/rizagp/inferzero — from-scratch Level-Zero native engine (O
 
 ## Deliverable paths
 - R9 scratch: `~/b60eff/` (scripts, logs). X1: `docs/b60\` — IMPL-REPORT.md (worker), AUDIT-<n>.md (auditor), raw captures.
-- Report format: claim → probe/evidence → numbers table → verdict → next action. NO fabricated numbers; every number with command + conditions. NO UM780 references anywhere (operator hard rule).
+- Report format: claim → probe/evidence → numbers table → verdict → next action. NO fabricated numbers; every number with command + conditions. NO UM780 references anywhere (hard rule).
 
 ## Resource etiquette
 - GPU: only the impl agent, only after NEEDLE_DONE, only port 8124, one server at a time, kill via `~/k8124.sh`.

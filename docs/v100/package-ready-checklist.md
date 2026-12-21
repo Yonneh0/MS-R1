@@ -1,7 +1,7 @@
 # PACKAGE-READY-CHECKLIST — HEYMECO field report (MS-R1 / 2026Q3 boot loop)
 
 > **INTERNAL AUDIT — NOT FOR POSTING.** Prepared 2026-12-19 by `pkg-audit` for the lead.
-> The operator gates posting; nothing here has been posted. Scope audited: the draft
+> Posting is gated; nothing here has been posted. Scope audited: the draft
 > `docs/v100/heymeco-field-report-draft.md` plus its four attachments. Draft wording
 > fixes were applied and committed; attachment-level issues are **FLAGGED** because this
 > pass had edit authority over the draft only.
@@ -10,7 +10,7 @@
 
 - **DRAFT: posting-ready** after 9 wording fixes (committed as `maintainer draft: final pass - 9 fixes`).
 - **PACKAGE: NOT clear to post as-is.** Two attachments carry internal-workflow artifacts
-  (`operator` / `lead` / internal file refs / one host path) and one attachment carries real
+  (internal role names / internal file refs / one host path) and one attachment carries real
   **MAC addresses**. These are outside the draft and must be sanitized or quarantined before
   posting — see **Flags** below.
 - **NEW BLOCKER (surfaced during this audit):** concurrent commit `a94d18e` (12:48, "lead-driven"
@@ -27,7 +27,7 @@
 |---|------|--------|----------|
 | 1 | Every named attachment EXISTS at the exact path | **PASS** | All four present on disk: `docs/platform/forensics/crash-2026-12-19.md` (6,126 B), `docs/platform/forensics/oops-decode-dec20.md` (23,995 B), `evidence/pstore/console-ramoops-dec20-microboot.txt` (52,848 B / 568 lines), `evidence/pstore/pstore-oops-dec18.txt` (246,198 B, UTF-16LE, 1,115 decoded lines). Draft now names all four (dec18 added by fix #8 below). |
 | 2 | No claim contradicts another (draft↔draft, draft↔attachments) | **FIXED** | Six draft contradictions found and fixed (fixes #1–#6 below). Attachments are mutually consistent: `OOPS-DECODE-DEC20.md §6` corrects the earlier "console-deadlock = second bug class" read to ONE kbase fault class, and `CRASH-FORENSICS-2026-12-19.md:31-32` already carries that correction inline (struck-through interim read). No unfixed cross-claim contradiction found. |
-| 3 | No internal-workflow artifacts leak | **FIXED** (draft) / **FLAG** (attachments) | Draft: the single `operator` mention (old line 127) removed → fix #7. No run-ids, `bq` refs, agent names, or forum-harvest cites in the draft; "issue #4 / cix-acpi 7.3.4" is the vendor's own public issue tracker (acceptable). **Attachments still leak** — see Flags F-1/F-2 (not editable in this pass). |
+| 3 | No internal-workflow artifacts leak | **FIXED** (draft) / **FLAG** (attachments) | Draft: the single role-name mention (old line 127) removed → fix #7. No run-ids, `bq` refs, agent names, or forum-harvest cites in the draft; "issue #4 / cix-acpi 7.3.4" is the vendor's own public issue tracker (acceptable). **Attachments still leak** — see Flags F-1/F-2 (not editable in this pass). |
 | 4 | Timeline dates/times consistent & offset-labeled (CST = UTC+8) | **FIXED** | Draft addendum storm window now reads `2026-12-19 16:38-16:41 UTC = 2026-12-20 00:38-00:41 board-local CST, UTC+8` (fix #8). Cross-checked against `CRASH-FORENSICS:4` (Q3 crash-era 22:43–23:38 CST = 14:43–15:38 UTC), `:21` (storm window), dec18 wall-clock `[2026:12:18 12:24:40]` at t=8416 s, and dec20 kernel t 4.057→8.719 s — all consistent. |
 | 5 | The three asks are crisp; each maps to attachment evidence | **PASS** | Ask (1) NULL guard in `kbase_get_real_power_locked` → dec20 capture lines 9–12 (−517/IPA/no-devfreq), 34 (pc), 41 (x22=0), 213–219 (trace + `Code: (f9400ac2)`), decoded in `OOPS-DECODE §1/§2/§7`. Ask (2) −517 BIOS-dependency → firmware matrix: dec18 (no −517, BIOS 10/25/2025, 2 h 20 m uptime) vs dec20 (−517, BIOS 11/17/2026) + Q3 journals; `CRASH-FORENSICS:54-60`, `OOPS-DECODE §3/§5`. Ask (3) `tzgt` expectation → Q3-journal `Error -19 getting thermal zone 'tzgt'` (`CRASH-FORENSICS:6`), dec18 benign `No thermal zone specified … 55000` (dec18:341), consumer `CIXH5000_EN_G3` in 10/25/2025 DTS (`OOPS-DECODE §7.3`). |
 | 6 | DMI firmware matrix stated exactly once, prominently | **FIXED** | Was absent from the draft (only a 2-cell parenthetical inside ask 2; the `0429` cell was missing). Added one prominent sentence to the addendum — factory `10/25/2025` = no crash / `0429` (April 2026 build) = untested-unknown / Q3-gen (`2026Q3` image, banner `11/17/2026`) = crash loop — and trimmed ask (2) to reference it, so the matrix is stated exactly once (fix #9). Attachments discuss the same dependence (`CRASH-FORENSICS:58-60`, `OOPS-DECODE §5`) as supporting detail; the draft now holds the single canonical statement. **Caveat: concurrent commit `a94d18e` now claims 0429 = clean — the `0429` cell wording may be stale; see Flag F-4.** |
@@ -52,17 +52,17 @@
    (contradicted "superseded by UPDATE above").
 6. Queued test 2 (SMMU disabled): "if it boots, the IORT-SMMU path is the trigger" → "already run,
    no change … the IORT-SMMU path is not the trigger" (the test had already been run — line 73).
-7. Artifacts: "requested from **the operator**" → "we have requested them" (removes the only
+7. Artifacts: the "requested from <role>" framing → "we have requested them" (removes the only
    internal-workflow word in the draft).
 8. Addendum storm window: "(16:38-16:41 UTC = 00:38-00:41 board-local)" → "(2026-12-19 16:38-16:41
    UTC = 2026-12-20 00:38-00:41 board-local **CST, UTC+8**)" (dates + offset label).
 9. Addendum: inserted the **firmware matrix** sentence (item 6) and trimmed ask (2)'s parenthetical
    to "(see the firmware matrix above)" so the matrix is stated exactly once.
 
-## Flags — attachment issues (require lead/operator action; NOT editable in this pass)
+## Flags — attachment issues (require action on the board or on the attachments; NOT editable in this pass)
 
-- **F-1 — `CRASH-FORENSICS-2026-12-19.md` internal-workflow leaks (item 3).** `operator` ×6 and
-  `lead` ×1 at lines 9, 24, 31, 52, 55, 56 (e.g. L31 `~~Operator/lead interim read: …~~` — the
+- **F-1 — `CRASH-FORENSICS-2026-12-19.md` internal-workflow leaks (item 3).** role names ×6 and
+  `lead` ×1 at lines 9, 24, 31, 52, 55, 56 (e.g. L31 the struck interim-read line — the
   strikethrough words are still present in raw text). Internal file refs also leak:
   `docs/llama-cpp/needle-mtp-checkpoint.md:67` (L53), `Q3-KPATHS:81-89` (L15), `FLASH-EVENT RESOLUTION`
   (L53), and `ET` wall-clock timing (L21, L24). Action: translate to neutral engineering voice or
@@ -70,10 +70,10 @@
   "display-init workqueue path" — the imprecise label the draft fix #1 corrects; `OOPS-DECODE §2`
   supersedes it.)
 - **F-2 — `OOPS-DECODE-DEC20.md` internal-workflow leaks + host path (items 3 & 7).** L3
-  "**Delegated by lead**, 2026-12-19"; L231 "the **operator** read"; L13 host-path disclosure
+  "**Delegated by lead**, 2026-12-19"; L231 the interim read; L13 host-path disclosure
   ``C:\Projects\docs\hardware\R1.md`` (item 7: path beyond a filename) plus internal refs
   `docs/meta/repo-qa-2026-12-19.md` (L13) and `R1.md:41/48/56/151-155` (L190-193, 297-298); L216 "not run
-  here." Action: strip the delegation/lead/operator framing and the host path, or quarantine.
+  here." Action: strip the delegation/role framing and the host path, or quarantine.
 - **F-3 — `pstore-oops-dec18.txt` contains real MAC addresses (item 7: "no MACs").** Board NIC MACs
   `enp1s0 38:05:25:34:15:0f` and `enp49s0 38:05:25:34:15:10` (decoded lines 376, 378) and an access-
   point MAC `58:9b:4a:9b:1e:d7` (wpa_supplicant auth/assoc, lines 388–394). Action: redact the MACs

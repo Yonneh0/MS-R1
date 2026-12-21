@@ -11,13 +11,13 @@ Reproduce the whole audit with `bench/mali-audit.sh` (read-only, prints the laye
 | 1 | Loaded now? | **No.** `lsmod`/`/proc/modules` clean, zero `mali` lines in dmesg this boot, `/dev/mali0` absent, `CIXH5000:00` enumerated with **no driver bound**. |
 | 2 | Actually blacklisted? | **Yes — 4 independent layers** (§2). Load by any `modprobe` name is intercepted (`install mali_kbase /bin/false`), and the file does not exist. |
 | 3 | Documented layer missing? | **Yes.** The `module_blacklist=mali_kbase` **kernel-cmdline layer does not exist** on this box — `mali-recover.sh` never applied it (tooling bug, §4). The box has been safe on layers 1–4 only. |
-| 4 | Did the operator's manual `rm` of the `.ko` break anything? | **No collateral** (§3). It is also the *only* thing standing between the box and the vendor `insmod`-by-`find` loader (§5) — the deletion was the right call. |
+| 4 | Did manual `rm` of the `.ko` break anything? | **No collateral** (§3). It is also the *only* thing standing between the box and the vendor `insmod`-by-`find` loader (§5) — the deletion was the right call. |
 | 5 | Risk still live? | **Yes, fully.** Firmware is Q3-generation (DMI release date `11/17/2026`) and the crash precondition is still in the DSDT. Restoring the `.ko` re-arms a deterministic boot crash. |
 
 ## 1. Board state at audit time
 
 `Linux R1 6.6.10-cix-build-generic #2 SMP PREEMPT`, Debian 12. Uptime 4 min at contact — the box had
-**just rebooted** (the operator's boot after deleting the `.ko`). pstore **empty** → no Oops since.
+**just rebooted** (boot after deleting the `.ko`). pstore **empty** → no Oops since.
 `journalctl` persistent (768 MB, `/var/log/journal` exists) — forensics survive reboots now, unlike the
 micro-boot era.
 
@@ -35,11 +35,11 @@ Boot files are intact: `GRUB/GRUB.CFG` sha256 `b14803b5…` and `IMAGE` `7e6e77d
 |---|---|---|---|
 | L1 `blacklist mali_kbase` | ✅ `/etc/modprobe.d/blacklist-mali-v100.conf:1` (persistent `/etc`, not `/run`) | `modprobe --showconfig` line 1 | autoload **by name** (udev/systemd) |
 | L2 `install mali_kbase /bin/false` | ✅ same file line 2 | `modprobe -n -v mali_kbase` → `install /bin/false` | **explicit** `modprobe mali_kbase` (which ignores `blacklist`) — the load-bearing modprobe rule |
-| L3 module file absent | ✅ operator-deleted; `modinfo -n mali_kbase` → `ERROR: Module mali_kbase not found`; `find /lib/modules -iname '*mali*'` → only in-tree `mali-dp.ko` | | every name- and path-based load, **and** the vendor `insmod`-by-`find` (§5) |
+| L3 module file absent | ✅ deleted; `modinfo -n mali_kbase` → `ERROR: Module mali_kbase not found`; `find /lib/modules -iname '*mali*'` → only in-tree `mali-dp.ko` | | every name- and path-based load, **and** the vendor `insmod`-by-`find` (§5) |
 | L4 no autoload target | ✅ `modules.alias` has **0** lines for `CIXH5000`, **0** for `TZGT` (depmod regenerated 04:26, after the 04:25 delete; `modules.dep` has no `mali_kbase` line) | | the *historical* load mechanism itself — udev matching the `acpi*:CIXH5000:*` modalias |
 | L5 `modules-load.d` / `/etc/modules` | ✅ no mali entries in `/etc/modules-load.d`, `/usr/lib/modules-load.d`, `/etc/modules`; `systemd-modules-load` exited 0 | | force-load, which would ignore L1 |
 | L6 cmdline `module_blacklist=mali_kbase` | ❌ **ABSENT** — 0 occurrences in `/boot/efi/GRUB/GRUB.CFG`, none in `/proc/cmdline`, no `*.bak-pre-mali-recover` on the ESP | | (would be the rootfs-revert-proof layer) |
-| L7 package-proof (added this audit) | ✅ `apt-mark hold cix-gpu-driver` + `dpkg-divert` of the `.ko` path → `mali_kbase.ko.disabled-by-operator` | §6 | apt/dpkg reinstall or a vendor BSP "repair" putting the `.ko` back at the canonical path |
+| L7 package-proof (added this audit) | ✅ `apt-mark hold cix-gpu-driver` + `dpkg-divert` of the `.ko` path → `mali_kbase.ko.disabled-by-` | §6 | apt/dpkg reinstall or a vendor BSP "repair" putting the `.ko` back at the canonical path |
 
 Boot-load paths on this box are only udev modalias autoload and `systemd-modules-load`; nothing else
 modprobes at boot. RV: unit grep + service state.
@@ -66,7 +66,7 @@ modprobes at boot. RV: unit grep + service state.
   candidate — its only source is `/var/lib/dpkg/status`, so `apt` cannot silently restore the file. RV.
 - **Rollback-path note:** the file was **deleted, not renamed** — no `mali_kbase.ko.disabled` anywhere on
   the box, and `/root/MALI-RECOVERED.txt` is absent (the live root was never processed by
-  `mali-recover.sh`; the operator used the manual path). No loose copy of the `.ko` exists anywhere under
+ `mali-recover.sh`; used the manual path). No loose copy of the `.ko` exists anywhere under
   `C:\Projects` on X1 either. Restore therefore means extracting it from a vendor BSP rootfs image under
   `ref/` — **and restoring it re-arms the crash.**
 
@@ -97,13 +97,13 @@ that `find` returns nothing. It is **not scheduled** — no unit, timer, cron or
 (`rc.local` holds only a conditional AMD `modprobe` chain and `cix_audio_codec.sh`) — so it is a manual/
 tool path, not a boot path. RV. Consequence: never "repair" the missing `.ko` to silence this script or
 the Mali GL suites next to it (`mali_egl_integration_tests`, `mali_gles_*`) — the box dies instead. The
-`dpkg-divert` in §6 parks any package-restored copy at `mali_kbase.ko.disabled-by-operator`, which
+`dpkg-divert` in §6 parks any package-restored copy at `mali_kbase.ko.disabled-by-`, which
 `-name mali_kbase.ko` does **not** match.
 
 ## 6. Hardening applied 2026-12-20 (reversible, no boot path touched)
 
     apt-mark hold cix-gpu-driver
-    dpkg-divert --add --divert /lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko.disabled-by-operator \
+ dpkg-divert --add --divert /lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko.disabled-by- \
                  /lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko
 
 Verified after: hold listed, diversion present, `.ko` still absent, L1+L2 still in the effective config,
@@ -179,4 +179,4 @@ also why factory and 0429 probe the module clean (firmware matrix, FLASH-HISTORY
 | Package/BSP reinstall restores the `.ko` | Covered: hold + divert (L7). `dpkg -V` will keep reporting it missing — **expected, do not "repair"**. |
 | Full vendor rootfs re-image wipes L1–L5 (all live on the rootfs) | **Open.** Only the L6 cmdline layer survives a rootfs revert; add it with the fixed `mali-recover.sh` at the next planned boot-file touch. |
 | Manual `insmod` of a re-obtained `.ko`, or of a copy under another name | Open by definition — `insmod` is unblockable. Treat any `mali_kbase.ko` reappearing on this box as a board-kill event. |
-| Operator restores the `.ko` to get Mali compute back | Re-arms a deterministic boot crash. Documented here and in FACTS §6. |
+| restores the `.ko` to get Mali compute back | Re-arms a deterministic boot crash. Documented here and in FACTS §6. |

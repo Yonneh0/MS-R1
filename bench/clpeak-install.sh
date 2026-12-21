@@ -1,5 +1,5 @@
 #!/bin/sh
-# clpeak + clinfo install on R1 (operator task, executed 2026-12-20)
+# clpeak + clinfo install on R1 (board task, executed 2026-12-20)
 export DEBIAN_FRONTEND=noninteractive
 echo === APT PART ===
 apt-get install -y clinfo ocl-icd-opencl-dev cmake build-essential git libboost-program-options-dev 2>&1 | tail -3

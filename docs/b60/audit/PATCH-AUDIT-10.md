@@ -1,6 +1,6 @@
 # PATCH-AUDIT-10 — upstream PR #35122 "sycl: remove the buffer reset hook" — cherry-pick assessment
 
-Date: 2026-12-19 · Author: impl4 (git/integration) · Trigger: operator scope-addition, prioritized check.
+Date: 2026-12-19 · Author: impl4 (git/integration) · Trigger: scope addition, prioritized check.
 
 ## What the PR is
 - ggml-org/llama.cpp PR **#35122**, opened 2026-12-18T17:15Z, status **OPEN** (not merged).

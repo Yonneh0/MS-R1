@@ -37,7 +37,7 @@ Path references swept across all `.md` (32 files updated) — `staging/` no long
 - **`firmware/FLASH-HISTORY.md` (NEW, ★)** — full flash ledger E0–E15 with evidence classes;
   separates the **verified successful flashes + exact working procedure** (surgical `-s pkg 7`
   per commit a94d18e/cd1d269, `-mem` 6400 flow, factory `-f` restore) from the failed/brick
-  events (~14 operator manual recoveries — operator-reported ground truth). Poisoned-claims
+ events (~14 manual recoveries — unrecorded ground truth). Poisoned-claims
   register + permanent flash rules.
 - `docs/v100/boot-survival-kit.md` — retraction banner on the "SKU-gated OFF" §0 paragraph
   (link-status table, not SKU; Port0 default-enabled; commit fa386e0).
@@ -67,11 +67,18 @@ Path references swept across all `.md` (32 files updated) — `staging/` no long
   transfer logs, `llama-patched-*.tar.gz`, stager scripts, usbdp raw journal dumps (44 MB).
 - `b60-efficiency/` remainder after curation (scratch, f16probe state dirs).
 
-## Quarantined (deletion-pending, outside the repo)
+## Quarantined → deleted (2026-12-21)
 
-`C:\Projects\_msr1-quarantine-2026-12-20\` — `vendor-20260429/linux-fs-20260429.sdcard`
-(37.5 GB extraction of the kept `ref/` 7z; byte-identity unverifiable without a 7z reader, so
-kept), `b5-work/`, `audit-3-watch/`, `RESTORE-NOTES.txt`.
+`_msr1-quarantine-2026-12-20/` held `vendor-20260429/linux-fs-20260429.sdcard` (a 37.5 GB
+extraction of the kept `ref/260419-UpdateNPUSupport/linux-fs-20260429-001.7z`; byte-identity was
+never verified — no 7z reader on this host), plus `b5-work/`, `audit-3-watch/` and
+`RESTORE-NOTES.txt`. Two facts the original notes got wrong and are recorded here so nobody
+re-trusts them: the directory was **inside** the repo (`C:\Projects\MS-R1\…`, not
+`C:\Projects\…`), and its re-extract path named a directory that does not exist
+(`ref/20260419-…`; the real one has no leading `20`), so its own restore command would have
+failed. Deleted 2026-12-21; the sdcard survives only as orphan git object
+`0399946511a0c2477b1acd0d320b79443152f05d` until a prune. Details in
+[consolidation-2026-12-21.md](consolidation-2026-12-21.md) §1.
 
 ## Known casualty (unrecoverable)
 

@@ -70,7 +70,7 @@ Board state per lead: factory firmware restored, BIOS 1.0, mem 5500-reverted
 
 CMD 1 — invalidate the dangling run (bq invalidate ID REASON syntax confirmed
 against repo bench/bq line 133-137):
-  ssh -i C:\Users\Yonneh\.ssh\id_ai root@10.255.0.2 "/root/b60/bq invalidate 20261219T143034Z-needle-plain operator-reboot-mid-run-for-BIOS-flash"
+ ssh -i C:\Users\Yonneh\.ssh\id_ai root@10.255.0.2 "/root/b60/bq invalidate 20261219T143034Z-needle-plain reboot-mid-run-for-BIOS-flash"
 
 CMD 2 — deploy HEAD scripts (board currently has v1.4-era needle-mtp.sh; v1.5
 dflash contingency exists only in git) + verify board state in one shot:
@@ -95,14 +95,14 @@ Expected timing: ~5-6 min/arm (one-time 6.6K prefill ~225s dominates; probes
 2-4 near-free via KV cache reuse). If bq marks a run "suspect": own 8-thread
 load > 0.7x12 threshold — explain, not contention (board verified quiet pre-run).
 
-## Resume plan (after BOARD-BACK — board was manually flashed by operator, NOT a crash)
+## Resume plan (after BOARD-BACK — board was manually flashed by, NOT a crash)
 Context: 14:36 UTC board went dark mid plain-arm re-run (bq 20261219T143034Z-
-needle-plain, probe-25 prefill 92%). Lead: operator reboot consumed armed
+needle-plain, probe-25 prefill 92%). Lead: reboot consumed armed
 BootNext → UEFI Shell → deadman script parse failure → manual FU.efi flash in
 progress. DO NOT poll while flashing; lead messages BOARD-BACK with
 verification results + resume order.
 1. `bq invalidate` the dangling run: id 20261219T143034Z-needle-plain,
-   reason "operator reboot mid-run for BIOS flash" (lead instruction).
+ reason "reboot mid-run for BIOS flash" (lead instruction).
 2. Verify board: registry clean, no llama procs, bq lock free, v1.2 plain
    artifacts intact (a-plain-{25,50,75}.txt, m-plain-*, arm-plain.status
    wall=285s — should have survived; the 14:30 re-run died before overwriting).

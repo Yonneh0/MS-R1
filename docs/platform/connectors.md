@@ -76,7 +76,7 @@ with another: the dock slot and the M.2 are independent PHYs, resets and VCC reg
 
 Vendor "does not support bifurcation" on the x8 port **[VENDOR]** is the same fact our EDK2 read
 produced — no x8→x4x4 anywhere on Sky1 (`firmware-menu-diff.md:165`). Therefore the **x8 → 2× x4 split
-in our rig lives in the splitter cable, not in the board** (`bifurcation.md:169-170`, operator-reported
+in our rig lives in the splitter cable, not in the board** (`bifurcation.md:169-170`, unrecorded
 topology), and Gen3 x4 at `c0:00.0` is correct here, not a defect (`arm64-nvidia-bringup.md:21`).
 
 ## 4b. eDP panel header — what firmware declares, and what no source we hold answers

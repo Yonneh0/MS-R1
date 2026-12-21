@@ -280,7 +280,9 @@ sitting in journald the whole time while I recorded the mechanism as unprovable.
 The AER class stays open and relevant for its own symptom (the V100 retest hangs), and we do **not**
 have to wait on a vendor tree for it: `pcie/aer-port/4016-6.6.10-final.patch` is PR #103 already
 back-ported to our exact 6.6.10 lineage — `git apply --check` clean, byte-identical to the reference
-tree, and **never compiled or deployed** (`pcie/aer-port/README.md`). That makes a *fourth* route
+tree, and **never compiled or deployed** (`pcie/aer-port/README.md`; measured 2026-12-21 it does not
+even apply to vanilla `v6.6.10` - it needs CIX's own `pci-sky1.c`, which upstream does not have, and no
+public CIX 6.6 BSP exists). That makes a *fourth* route
 available, which the §7 list was missing: see route **D** there.
 
 ## 7. Routes

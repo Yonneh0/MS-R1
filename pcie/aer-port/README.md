@@ -18,12 +18,22 @@ suspected in our V100 retest hangs). Plus: Root Error Command restore wrote to t
 1 fuzz-2 = the probe guard_init, manually verified) → re-exported as canonical git diff.
 
 ## Verification status (honest bounds)
-- `git apply --check` CLEAN vs pristine 6.6 refs; applied output BYTE-IDENTICAL to reference tree.
+- `git apply --check` CLEAN only against a **stub tree** built from the two vendored files in `refs/`
+   (`drivers/pci/controller/cadence/pci-sky1.{c,h}` at their proper paths) - never against a complete
+   kernel tree. Applied output BYTE-IDENTICAL to that same stub.
+- **Measured 2026-12-21 22:26 UTC on-board:** against real upstream `v6.6.10` (commit `c9a51ebb4`,
+   shallow clone of `gregkh/linux`), `git apply --check` **fails**: `drivers/pci/controller/cadence/`
+   `pci-sky1.c: No such file or directory`, same for `pci-sky1.h`. `pci-sky1.c` is a CIX BSP file, so
+   a vanilla 6.6.10 rebuild cannot carry this fix at all - route D needs vendor BSP source. Read any
+   piped `git apply` verdict from git's own exit code, not `$?` after `head` (mine read 0 from `head`:
+   a check that cannot fail).
 - All 6 fix components present & wired: clear_local_aer, spurious-guard (64-strike disable +
   rearm budget), guard_init in probe (L2693), aer_stop in remove (L2817) and disable_irq (L1007),
   Root Error Command offset fix, NULL guards. Struct members carried by the patch itself.
-- **NOT compiled** — needs real 6.6.10 headers; first application should ride the next planned
-  kernel build (EntropyGenerator/linux-sky1 or vendor-source rebuild).
+- **NOT compiled** — and no public CIX 6.6 source exists to compile it against (`git ls-remote`
+  measured 2026-12-21: `Sky1-Linux/linux-sky1` = one branch + tag `v6.18.1-1`; `RandomLemon/linux-sky1`
+  = one branch). The public BSP lineage is **6.18.1**, so either the fix is already upstream there
+  (unverified - check before porting again) or it rides a 6.18.1 BSP build.
 
 ## Deployment reality
 Host-bridge driver can't rmmod with live root ports → no hot-swap; blind-board safety = GRUB menu

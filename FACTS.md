@@ -286,7 +286,12 @@ contention); canary ladder first; ≤2-min arms.
   anomaly:** the FB image write to BAR2 does not round-trip through a BAR2 read past word 0
   (magic `7f74695e` round-trips; word1+ returns fixed `f2a01020`) — write-bug vs read-bug cannot
   be separated from BAR2 alone; decisive test is a BAR1 identity-window read-back of
-  `0x7_fdf79000` vs the source image (invasive; REA tooling needed). **Independent defect:**
+  `0x7_fdf79000` vs the source image (kernel diag only — the `nv_rs_pci_bar1_map/read32` window
+  API already exists both sides; no REA prerequisite). **Healthy-time anchor, measured from the
+  vendor capture's inline timestamps: SEC2 START→HALT = 17.119 ms** (`b3-bar0.txt`; see the
+  correction section of `reports/acr-2201-run-20261220.md`), so ~4 s ≈ 235× healthy and, with a
+  non-OK halt status, an *incorrect* halt — the "normal card finishes in 0.02 ms / it's just
+  slow" conversational figure was ungrounded and is retracted. **Independent defect:**
   the unload path special-cases `0x65`
   (`acr_unload.rs:696-706`) while the load path returns it as terminal EIO.
 - **No path to NVML without stage 8.** `bringup=7 runtime_engines=1 compat_chardev_major=1`:

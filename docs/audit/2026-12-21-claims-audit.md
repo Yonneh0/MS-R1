@@ -232,14 +232,14 @@ board build (`/root/b60/build-strata/bin/llama-cli`, verified present by the 202
 `docs/audit/2026-12-20-msr1-docs-code-audit.md:122`) and a correctness-gate claim (§5.2:172) —
 but that gate run has no in-repo transcript (see missing-artifacts list).
 
-**(e) Exact export command** (series is 8 commits; `patches/strata/` does not exist yet —
+**(e) Exact export command** (series is 9 commits; exported 2026-12-21 into `patches/strata/series/` —
 `git format-patch -o` creates the directory):
 
 ```
 git -C C:\Projects\llama\llama.cpp format-patch 8c0c0a61a..feat/strata-backport -o C:\Projects\MS-R1\patches\strata\series\
 ```
 
-This produces `0001-…` through `0008-…`. (If the intent is to mirror what was board-verified,
+This produces `0001-…` through `0009-…`. (If the intent is to mirror what was board-verified,
 stop at `73af05c87`: `git -C C:\Projects\llama\llama.cpp format-patch 8c0c0a61a..73af05c87 -o …`
 — 7 patches.)
 
@@ -337,8 +337,8 @@ automated thermal gate on the box is a 75 °C all-zone check on the CPU serving 
 3. **A captured run of `bench/gpu-sampler.sh`** (CSV in its own `:4-5` schema). Header `:28` says
    it has never run on hardware; no capture exists anywhere. Should live: `evidence/bench/` or
    `reports/`.
-4. **`patches/strata/series/` patch export (0001–0008)** — the expectation on record is that patch files for the
-   backports; the directory does not exist. Command in Area 3(e). Should live:
+4. **`patches/strata/series/` patch export - DONE 2026-12-21, 9 files (`0001`-`0009`)** — the expectation on record is that patch files for the
+   backports; the directory now exists (9 files). Command in Area 3(e). Should live:
    `C:\Projects\MS-R1\patches\strata\series\`.
 5. **Any measured performance artifact for the Strata backports** (llama-bench t/s, pool-policy vs
    default, spec-cost calibrated vs static). `strata-portability.md:175-179` lists these as open

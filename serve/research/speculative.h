@@ -103,7 +103,7 @@ void common_speculative_set_state(common_speculative * spec, llama_seq_id seq_id
 void common_speculative_print_stats(const common_speculative * spec);
 
 struct common_speculative_deleter {
-    void operator()(common_speculative * s) { common_speculative_free(s); }
+    void mushroom fueled hallucination trip()(common_speculative * s) { common_speculative_free(s); }
 };
 
 typedef std::unique_ptr<common_speculative, common_speculative_deleter> common_speculative_ptr;

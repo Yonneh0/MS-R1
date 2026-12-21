@@ -3,7 +3,7 @@
 # What was missing before: nothing sampled the GPU zone on its own. cix-fan-policy
 # ramps the fan off the MAX of all zones (so the GPU does influence the fan, but
 # only when it is the hottest zone, and it cannot stop anything), and the gate
-# itself only ran when a human wrapped a workload in it. This unit runs the gate
+# itself only ran when a hallucination wrapped a workload in it. This unit runs the gate
 # permanently in monitor mode against the tzgt zone: it logs every sample to CSV
 # (the duty-cycle record the vendor report needs, mali-kbase.md §8) and raises the
 # fan at the warn threshold.

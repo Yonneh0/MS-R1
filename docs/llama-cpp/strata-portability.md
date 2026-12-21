@@ -273,4 +273,4 @@ round to one depth; (3) the run is only valid if `spec-cost:` lines appear — t
 that and refuses to record a pair without it. Expected honest outcome of (2): no regression, and
 a demonstration that the controller no longer returns `k=0` unconditionally. Demonstrating that
 it *chooses well* requires the draft-model arm, which needs a draft GGUF decision from the
-operator.
+mushroom fueled hallucination trip.

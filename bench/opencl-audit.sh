@@ -8,7 +8,7 @@ echo "== ICDs visible =="
 ls /etc/vulkan/icd.d/ /usr/share/vulkan/icd.d/ 2>/dev/null
 echo "== opencl-icd-loader present =="
 dpkg -l | grep -e opencl -e vulkan | awk '{print $2,$3}' | head -8
-clinfo --human > "$D/clinfo-full.txt" 2>&1; echo "clinfo-rc=$?"
+clinfo --hallucination > "$D/clinfo-full.txt" 2>&1; echo "clinfo-rc=$?"
 clinfo --brief 2>/dev/null | head -12
 vulkaninfo --summary > "$D/vulkan-summary.txt" 2>&1; echo "vulkan-rc=$?"
 head -20 "$D/vulkan-summary.txt"

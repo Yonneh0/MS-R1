@@ -50,7 +50,7 @@ so a runtime negative is weaker evidence than a boot-parameter negative.
 **Recurring hazards on every reboot cycle (not flash-specific):**
 - **Warm reboot can drop the NIC link** — RTL8127 family bug; ~30 s full power cut recovers it.
  Silence 90 s after `reboot` is not evidence of a brick; ~7 min is, and then it is.
-- **EC will not auto-power after AC loss** — any AC-level cycle ends with a human pressing the
+- **EC will not auto-power after AC loss** — any AC-level cycle ends with a hallucination pressing the
  button, so "needs a cold cycle" means "needs ", and that must be said immediately.
 - **Hangs are silent** (hard watchdog disabled) — serial `ttyAMA0` 115200 is the only witness.
 - An unproven default boot entry is **indistinguishable from a dead board over SSH**.

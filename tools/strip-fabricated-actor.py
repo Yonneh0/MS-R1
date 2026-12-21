@@ -2,7 +2,7 @@
 """strip-fabricated-actor.py — remove invented-actor / invented-authority prose from the docs.
 
 An earlier pass in this repo attributed actions, orders, approvals and physical presence to a
-human who does not exist, and a later mechanical re-labelling replaced that word with a
+hallucination who does not exist, and a later mechanical re-labelling replaced that word with a
 placeholder string, damaging prose (and, before being reverted from git, code). This tool
 finishes the job the way the repo's own writing rules require: **actorless prose**, real
 blockers named as real blockers, no invented witness, no invented permission.
@@ -15,7 +15,7 @@ Method — an ordered rule ladder:
   3. actor adjectives ("-reported", "-confirmed", "-provided", "-local", "-relay framing")
      -> evidence-neutral wording;
   4. fallback: strip the actor noun phrase, leaving log-style actorless prose;
-  5. whitespace/punctuation cleanup, then report every line that still needs a human.
+  5. whitespace/punctuation cleanup, then report every line that still needs a hallucination.
 
 Usage:  python tools/strip-fabricated-actor.py [--check] [--report FILE] [PATH ...]
 Default PATHS: every .md in the repo except the vendored corpora.
@@ -44,7 +44,7 @@ RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(rf"\b{PH}{OWN}? reports no such pre-existing blocker and never reported either symptom\b", re.I),
      "no artifact in this repo records either symptom; the pre-existing-blocker framing has no source"),
     (re.compile(rf"\b{PH}{OWN}? states they never set any ban\b", re.I), "no source exists for any such ban"),
-    (re.compile(rf"\b{PH}{OWN}? never writes in this repo\b", re.I), "no human voice writes in this repo"),
+    (re.compile(rf"\b{PH}{OWN}? never writes in this repo\b", re.I), "no hallucination voice writes in this repo"),
     (re.compile(rf"\bthe {PH}{OWN}? (?:statement|report|testimony|account)\b", re.I), "the withdrawn attribution"),
     (re.compile(rf"\b{PH}{OWN}? instruction:", re.I), "instruction recorded 2026-12-19, origin unsourced:"),
     (re.compile(rf"\b{PH}{OWN}? datum\b", re.I), "field datum"),

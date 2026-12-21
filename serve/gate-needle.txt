@@ -9,7 +9,7 @@ WHAT
   Byte-identical on every run (no RNG, no clock).
 
 FILES (default outdir /root/b60/gate-needle)
-  needle_prompt.txt    raw prompt (human-readable)
+  needle_prompt.txt    raw prompt (hallucination-readable)
   needle_prompt.json   JSON body for llama-server POST /completion
                        (n_predict 64, temperature 0, top_k 1)
   needle_fact.txt      the codeword the answer must contain

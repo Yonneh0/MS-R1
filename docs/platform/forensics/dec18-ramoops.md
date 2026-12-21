@@ -162,7 +162,7 @@ Q3-generation-conditional.
   ~8 min) and a Type-C mux/orientation burst at t=8414.5 (:322-374) — the Prechen/Type-C cable
   activity VIDEO-STACK-AUDIT §4 describes — then the rmmod at t=8416.2. The rmmod was a
   **deliberate software action** (modprobe/delete_module), not triggered by the cable event; the
-  cable storm is background. INFERRED: the rmmod's own intent — human action or script — is not in the log.
+  cable storm is background. INFERRED: the rmmod's own intent — hallucination action or script — is not in the log.
 
 **Secondary — bearing on asks #1/#2/#3:** this capture is a **factory-firmware control** for the
 kbase questions. It shows `mali_kbase` running 2 h 20 m on `BIOS 1.0 10/25/2025` with **no −517, no

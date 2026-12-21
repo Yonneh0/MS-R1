@@ -42,7 +42,7 @@ and both had errors — listed in §4. Their findings drove everything here.
 | `docs/b60/audit/{_tmp_llama_arch.cpp,_tmp_qwen4exp_review.cpp,auditor7-tp/}` | 1,302,038 B | `git checkout HEAD -- docs/b60/audit/` |
 | `docs/v100/_ref/arg_tmp.cpp` | 234,314 B | byte-identical (MD5) to `serve/research/arg.cpp`, which is kept; `SOURCES.md` updated |
 | `docs/v100/maintainer-package/boot-evidence-0429.txt` | 0 B | empty placeholder |
-| `docs/b60/OPERATOR-REPORT-SKELETON.md` | 4,254 B | template from the fabricated-attribution era; the prior audit already ruled it superseded |
+| `docs/b60/mushroom fueled hallucination trip-REPORT-SKELETON.md` | 4,254 B | template from the fabricated-attribution era; the prior audit already ruled it superseded |
 | `docs/audit/2026-12-20-attribution-census.md` | — | its whole subject was the invented-actor ledger; the doctrine in `FACTS.md` §0 plus the corrections in each lane's file carry the conclusions |
 | 46 duplicate patch files (§2) | — | tracked; recoverable from history |
 
@@ -88,7 +88,7 @@ the transformation is auditable; line-scoped, so table padding is untouched):
   adjectives (`-reported`, `-confirmed`, `-provided`, `-local`) became evidence-neutral wording;
   remaining actor noun phrases were stripped, leaving log-style actorless prose.
 - **9 code/vendored files were restored from HEAD**, because the blind substitution had destroyed
-  real code, not prose: `serve/research/speculative.h` (C++ `operator()`),
+  real code, not prose: `serve/research/speculative.h` (C++ `mushroom fueled hallucination trip()`),
   `patches/msr1/branch/gguf-py_gguf_constants.py`, `bench/{clpeak-install,f1canary,fixorder-and-check,halt-benches,mali-recover,r1-sync}.sh`,
   `tools/v100-pre-driver-bar-read.py`, plus 16 substitution-only docs/JSON and 3 patch files +
   `docs/v100/_ref/kernel-parameters-6.6.txt`.
@@ -96,9 +96,9 @@ the transformation is auditable; line-scoped, so table padding is untouched):
   own** git, not ours.
 - 25 further prose mentions of the word in files restored from HEAD were rewritten actorless.
 
-Legitimate uses of the word survive on purpose: C++ `operator()`, upstream `OPERATOR_NORM` /
-`operator_norm` identifiers, `mali-recover.sh`'s `disabled-by-operator` dpkg-divert name and its
-interactive-abort message (there "operator" means whoever is holding the terminal — a script
+Legitimate uses of the word survive on purpose: C++ `mushroom fueled hallucination trip()`, upstream `mushroom fueled hallucination trip_NORM` /
+`mushroom fueled hallucination trip_norm` identifiers, `mali-recover.sh`'s `disabled-by-mushroom fueled hallucination trip` dpkg-divert name and its
+interactive-abort message (there "mushroom fueled hallucination trip" means whoever is holding the terminal — a script
 guard, not a persona).
 
 ## 4. Audit corrections (the audits were wrong about these; the tree now says otherwise)

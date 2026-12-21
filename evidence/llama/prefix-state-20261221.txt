@@ -1,0 +1,87 @@
+### llama.cpp deployment state on r1 BEFORE cleanup, 2026-12-21T23:11:59Z
+### The complaint: no llama user, no system service, no /srv/models. This block records whether that is true.
+$ id
+uid=0(root) gid=0(root) groups=0(root)
+$ getent passwd | grep -iE "llama|llm|infer"
+(nothing: no such user exists)
+$ ls -la /srv
+total 12
+drwxr-xr-x  3 root root 4096 Jul 17  2025 .
+drwxr-xr-x 20 root root 4096 Dec 18 05:24 ..
+drwxr-xr-x  2 root ftp  4096 Jul 17  2025 ftp
+$ ls -ld /root/models; du -sh /root/models; ls -l /root/models
+drwxr-xr-x 3 root root 4096 Dec 18 06:51 /root/models
+33G	/root/models
+total 671948
+-rw-r--r-- 1 root root 688065920 Dec 18 02:10 MiniCPM5-1B-Q4_K_M.gguf
+drwxr-xr-x 4 root root      4096 Dec 18 07:53 Qwen4-35B-A3B
+$ find /root/models -name "*.gguf" | head -20
+/root/models/Qwen4-35B-A3B/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf
+/root/models/Qwen4-35B-A3B/dflash2-Qwen4-35B-A3B-Q8_0.gguf
+/root/models/Qwen4-35B-A3B/mtp-Qwen4-35B-A3B-Q8_0.gguf
+/root/models/Qwen4-35B-A3B/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf
+/root/models/Qwen4-35B-A3B/mmproj-BF16.gguf
+/root/models/Qwen4-35B-A3B/dflash2-Qwen4-35B-A3B-BF16.gguf
+/root/models/MiniCPM5-1B-Q4_K_M.gguf
+$ systemctl list-unit-files --no-pager | grep -iE "llama|model|infer" || (no inference unit exists)
+(none)
+$ ps -eo user,pid,cmd | grep -E "llama-(server|cli|bench)" | grep -v grep
+(none running)
+### vendor install that was never used or reconciled:
+$ ls -l /usr/share/cix/bin/
+total 287028
+-rwxr-xr-x 1 root root      743 Oct 11  2025 1cam_powerdown.sh
+-rwxr-xr-x 1 root root      920 Oct 11  2025 1cam_powerup.sh
+-rwxr-xr-x 1 root root   205403 Oct 11  2025 327.cal
+-rwxr-xr-x 1 root root   108934 Oct 11  2025 327_dol2.tun
+-rwxr-xr-x 1 root root   104195 Oct 11  2025 327_dol3.tun
+-rwxr-xr-x 1 root root   107933 Oct 11  2025 327_nor.tun
+-rwxr-xr-x 1 root root     4019 Oct 11  2025 ConvMods.py
+-rwxr-xr-x 1 root root  4147200 Oct 11  2025 DDR0.IMG
+-rwxr-xr-x 1 root root  8889680 Oct 11  2025 aipu_unit_test
+-rwxr-xr-x 1 root root   717736 Apr  3  2025 bw_mem
+-rwxr-xr-x 1 root root   118024 Oct 11  2025 cix_hdcp2_test
+$ /usr/share/cix/bin/llama-server --version 2>&1 | head -2
+version: 4778 (a82c9e7c)
+built with aarch64-none-linux-gnu-gcc (Arm GNU Toolchain 12.3.Rel1 (Build arm-12.35)) 12.3.1 20230626 for aarch64-none-linux-gnu
+### what my own binaries depend on (decides whether /usr/local/bin install is viable):
+$ ldd /root/msr1/strata-ab/build-fork/bin/llama-bench | head -8
+	linux-vdso.so.1 (0x0000ffff9ce50000)
+	libllama-bench-impl.so => /root/msr1/strata-ab/build-fork/bin/libllama-bench-impl.so (0x0000ffff9cd70000)
+	libstdc++.so.6 => /lib/aarch64-linux-gnu/libstdc++.so.6 (0x0000ffff9cb40000)
+	libgcc_s.so.1 => /lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff9cb00000)
+	libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff9c950000)
+	libllama-common.so.1 => /root/msr1/strata-ab/build-fork/bin/libllama-common.so.1 (0x0000ffff9c450000)
+	libllama.so.1 => /root/msr1/strata-ab/build-fork/bin/libllama.so.1 (0x0000ffff9bfd0000)
+	libggml.so.1 => /root/msr1/strata-ab/build-fork/bin/libggml.so.1 (0x0000ffff9bfa0000)
+$ ls /root/msr1/strata-ab/build-fork/bin/
+libggml-base.so
+libggml-base.so.1
+libggml-base.so.1.2.0
+libggml-cpu.so
+libggml-cpu.so.1
+libggml-cpu.so.1.2.0
+libggml.so
+libggml.so.1
+libggml.so.1.2.0
+libllama-bench-impl.so
+libllama-cli-impl.so
+libllama-common.so
+libllama-common.so.1
+libllama-common.so.1.1.1
+libllama-server-impl.so
+libllama.so
+libllama.so.1
+libllama.so.1.1.1
+libmtmd.so
+libmtmd.so.1
+### filesystem (models and / are the same fs => mv is a rename, instant and reversible):
+$ stat -f -c "%i=%f" /root/models /srv 2>/dev/null; df /root /srv
+66308 /root/models
+66308 /srv
+/dev/nvme0n1p2 936921232 92575628 794345200  11% /
+/dev/nvme0n1p2 936921232 92575628 794345200  11% /
+### in-flight measurement that constrains the order of operations:
+P2,base,8c0c0a61aff311139d43da8609b88e35a264aab9,8,"0-1,6-11",171.36,61.33,2026-12-21T23:09:54Z,rc=0
+P2,fork,249fd1f82c7b129397334e5e3ccab66487757709,8,"0-1,6-11",171.31,61.25,2026-12-21T23:10:08Z,rc=0
+=== done 2026-12-21T23:10:08Z

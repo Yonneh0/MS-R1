@@ -1,0 +1,56 @@
+### Boot-restoration proof, 2026-12-21T23:04:38Z, boot after reboot at 23:01:35Z
+$ uptime
+ 23:04:38 up 2 min,  1 user,  load average: 2.00, 0.90, 0.34
+$ cat /var/lib/msr1/mali-state
+ts=2026-12-21T23:03:10Z state=ok reason=shim+default-params; Y kernel=6.6.10-cix-build-generic uptime=61.47
+$ lsmod | grep -E "mali_kbase|tzgt_shim"
+mali_kbase           1146880  0
+tzgt_shim              16384  0
+$ ls -l /dev/mali0
+crw-rw-rw- 1 root root 10, 114 Dec 21 23:03 /dev/mali0
+$ systemctl is-enabled msr1-mali-enable.service msr1-mali-rearm.timer msr1-gpu-thermal-monitor.service
+enabled
+enabled
+disabled
+$ ls /var/lib/msr1/   (mali-arm consumed => one-shot worked)
+mali-always
+mali-state
+$ dmesg | grep -iE "tzgt_shim|msr1-mali|mali CIXH5000" | tail -14
+[   59.394745] [pid:102,cpu3,kworker/u24:2]mali CIXH5000:00: Protected memory allocator successfully loaded
+[   59.396819] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: init perf opp[0] freq = 72000000 real_freq =350000000 core_mask = 0x110000
+[   59.396841] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: init perf opp[1] freq = 216000000 real_freq =350000000 core_mask = 0x555
+[   59.396862] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: init perf opp[2] freq = 350000000 real_freq =350000000 core_mask = 0x550555
+[   59.396880] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: init perf opp[3] freq = 600000000 real_freq =600000000 core_mask = 0x550555
+[   59.396901] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: init perf opp[4] freq = 800000000 real_freq =800000000 core_mask = 0x550555
+[   59.396919] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: init perf opp[5] freq = 1000000000 real_freq =1000000000 core_mask = 0x550555
+[   59.397019] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: Using configured power model mali-ttix-power-model, and fallback mali-simple-power-model
+[   59.397406] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: * MALI kbase_mmap_min_addr compiled to CONFIG_LSM_MMAP_MIN_ADDR, no runtime update possible! *
+[   59.397409] [pid:102,cpu11,kworker/u24:2]mali CIXH5000:00: Probed as mali0
+[   61.373680] [2026:12:21 23:03:10][pid:22,cpu1,kworker/1:0]tzgt_shim: actuation ready on CIXH5000:00: 6 states, 72000000 Hz (deepest) .. 1000000000 Hz (no limit)
+[   61.373775] [pid:22,cpu1,kworker/1:0]tzgt_shim: cooling device 'tzgt-gpu' registered after CIXH5000:00 resolved: 5 states bound to trip 0
+[   61.477448] [pid:687,cpu11,bash]msr1-mali-enable: verdict: ok (shim+default-params; Y)
+[   61.482044] [pid:687,cpu11,bash]msr1-mali-enable: iGPU up: /dev/mali0, power model Y
+$ cat /sys/module/tzgt_shim/srcversion   (C0A6F9DC... = the v2.7 built on 2026-12-21 22:40)
+C0A6F9DC8C34CCF13FDF446
+$ md5sum /root/msr1/mali-tzgt-shim/tzgt_shim.ko
+11270e7a1deb2d93c294b11f5b28031e  /root/msr1/mali-tzgt-shim/tzgt_shim.ko
+### benchmark hygiene (both must read cur=0 / 1000000000 before any GPU number)
+$ grep -l tzgt-gpu /sys/class/thermal/cooling_device*/type | xargs -n1 dirname | xargs -I{} sh -c "echo {} cur=\$(cat {}/cur_state)"
+cat: {}/cur_state: No such file or directory
+/sys/class/thermal/cooling_device13 cur=
+$ cat /sys/class/devfreq/CIXH5000:00/max_freq /sys/class/devfreq/CIXH5000:00/cur_freq
+1000000000
+72000000
+$ for z in /sys/class/thermal/thermal_zone*; do printf "%s=%s " $(basename $z) $(cat $z/type); done; echo
+thermal_zone0=acpitz thermal_zone1=acpitz thermal_zone2=acpitz thermal_zone3=acpitz thermal_zone4=acpitz thermal_zone5=tzgt 
+### functional enumeration (device visible to userspace, not a benchmark)
+$ ls /etc/OpenCL/vendors/; clinfo enumeration
+nvidia.icd
+  Platform Name                                   ARM Platform
+  Platform Name                                   ARM Platform
+  Device Name                                     Mali-G720-Immortalis r0p0
+    Platform Name                                 ARM Platform
+    Device Name                                   Mali-G720-Immortalis r0p0
+    Platform Name                                 ARM Platform
+    Device Name                                   Mali-G720-Immortalis r0p0
+    Platform Name                                 ARM Platform

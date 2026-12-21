@@ -130,7 +130,7 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - **Everything about flashing → `firmware/FLASH-HISTORY.md`** (event ledger E0–E15 with
   evidence classes, the ★ verified surgical `-s <pkg> 7` procedure, the `-mem` flow, failure
   taxonomy, poisoned-claims register, standing rules). Read before touching firmware. Raw
-  unedited event log: `docs/firmware/flash-event-2026-12-19.md`.
+  unedited event log: `firmware/FLASH-HISTORY.md`.
 - Container RE: header @0x100000; type 1=BL1, 2=BL2FIP, **3=MemConfig (CDCB)**, 4=CSU_PM,
   **7=BL33 UEFI**, 100=NVRAM. Open FlashUpdate (HeyMeco) CLI: `-dump / -i / -r / -s pkg 7 /
   -mem / -pm / -f`. **`-f` rewrites NVRAM defaults + memconfig** (two documented incidents —
@@ -526,7 +526,7 @@ choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`
 
 ## 11. Provenance & what happened to the old files
 
-- Full event timeline = the git log + `docs/firmware/flash-event-2026-12-19.md`. Measured 2026-12-21:
+- Full event timeline = the git log + `firmware/FLASH-HISTORY.md`. Measured 2026-12-21:
   **196 commits, first `90bdd45` on 2026-12-19** (66 on 12-19, 127 on 12-20, 3 on 12-21). An earlier
   revision of this line said "46-commit git log (Dec 17–19)"; **zero commits exist on Dec 17–18**, so
   both the count and the range were wrong, and the sentence had been copied forward without re-measuring.
@@ -570,4 +570,5 @@ choice); run `clinfo`/`clpeak` with `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu`
 - Q3 `DSDT` declared length 71,269 B vs factory 65,836 B. Q3 carries one additional `SSDT` of 3,229 B; the factory's two (`3,328`, `8,034`) are byte-length identical to two of Q3's three.
 - The Mali thermal-zone defect and the `linlon_dp` binding surface are Q3 artifacts. Mali under factory firmware requires none of `bench/mali-tzgt-shim`, `bench/msr1-mali-enable.*`, `bench/mali-mod.sh`, `bench/mali-recover.sh`.
 - `docs/platform/upstream-cix-mali.md` defect 1 is a defect in Q3 code; the shipping image does not contain the zone. Defects 2-5 unaffected.
-- Restore source of truth: `FU.efi -f backup.bin` with `r1-spi-backup.bin`. Write on a bricking path, console required.
+- `FU.efi -f backup.bin` (`r1-spi-backup.bin`) is a full restore: it rewrites NVRAM to defaults (BootOrder reverts, USB entry lost) and drops memconfig to 5500, so boot entries and `FU.efi -mem mem6400.bin` must be re-applied afterwards. Bricking path; console required.
+- Firmware matrix (`firmware/FLASH-HISTORY.md` §6): factory `Beta2-W43M251025052445N` and 0429 `Beta2-W18M260429130207N` probe clean, but their PCIe 64-bit window (16 GiB hard-wired on 0429) cannot host the V100's 32 GiB BAR1. Only `2026Q3` hosts the card, and `mali_kbase` blacklisting is the deliberate Q3 crash kill-switch. A firmware restore is therefore a trade between objectives, not a free win.

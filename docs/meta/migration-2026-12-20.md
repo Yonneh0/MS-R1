@@ -41,7 +41,7 @@ Path references swept across all `.md` (32 files updated) — `staging/` no long
   register + permanent flash rules.
 - `docs/v100/boot-survival-kit.md` — retraction banner on the "SKU-gated OFF" §0 paragraph
   (link-status table, not SKU; Port0 default-enabled; commit fa386e0).
-- `docs/firmware/flash-event-2026-12-19.md` — mojibake repaired to valid UTF-8; header points
+- `firmware/FLASH-HISTORY.md` — mojibake repaired to valid UTF-8; header points
   to the ledger; the "vendor shell accepts arguments" line marked **UNVERIFIED INFERENCE**.
 - `docs/v100/armbian-session-pack.md` — board-state line updated to last-contact truth
   (Q3 + blacklist + V100 enumerated).

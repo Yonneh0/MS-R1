@@ -239,7 +239,7 @@ left pointing at a missing file:
   `2026Q3-w20261116` (E4 era). This is what makes the playbook's setup steps possible at all.
 - **Suspect H1 (rated HIGH at the time): kernel-generation mismatch** — Q3 enables PCIe SMMU in IORT
   plus new ASPM/boot-perf defaults, while the installed 6.6.10-cix kernel predates the Q3 BSP by
-  about a year. Now §3.1; it was never confirmed as the cause of the Dec-19 boot loop.
+  about a year. This section is where the disposed log's material landed; it was never confirmed as the cause of the Dec-19 boot loop.
 - **Standing decision from that event:** roll back to factory, and retry Q3 only with a
   firmware-matched kernel and the serial console attached — §2 preconditions 1 and 3.
 - **Memconfig casualty of `-f`:** the 6400 MT/s profile was erased by the restore, leaving 5500
@@ -264,4 +264,4 @@ Two consequences to keep honest:
 - **Setup watchdog item** (restated from the disposed log, `d1510e5^:…flash-event-2026-12-19.md:26`): real name `SOC Watchdog Timer` (SetupManagerDxe), default ON — not visible under a
   `watchdog` label, so Setup-diving for that word finds nothing.
 - **Passthrough precedent** (restated from the disposed log, `d1510e5^:…flash-event-2026-12-19.md:21`, H1 suspects): an OrangePi6-class board with PCIe passthrough went to a black screen —
-  corroboration for §3.1 H1 (SMMU/stream-ID).
+  corroboration for the H1 suspect above (SMMU/stream-ID).

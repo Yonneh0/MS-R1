@@ -259,16 +259,22 @@ static DEFINE_MUTEX(act_lock);
 
 static struct delayed_work tzgt_arm_work;
 
+/* act_lock guards the GPU device / OPP ladder / PM QoS request only. It must NEVER be held
+	* across thermal_zone_device_enable(): enable -> thermal_zone_device_set_mode ->
+	* __thermal_zone_device_update -> step_wise_throttle -> thermal_cdev_update -> our own
+	* set_cur_state, which takes act_lock. Same task, non-recursive mutex: self-deadlock, with the
+	* arm worker owning act_lock forever and every later governor call blocking behind it.
+	* Measured 2026-12-21 21:45 UTC with mali_kbase NOT loaded at all (defer_actuation=N):
+	* kworker/4:1 D at tzgt_cdev_set_cur_state+0x2c under tzgt_arm_polling+0x30, two cats D at
+	* thermal_zone_get_temp+0x34 behind tz->lock - evidence/mali/ctlB-hang-20261221.txt.
+	*/
 static void tzgt_arm_polling(struct work_struct *w)
 {
 	int ret;
 
-	mutex_lock(&act_lock);
 	ret = thermal_zone_device_enable(tzgt_zone);
 	if (ret)
 		pr_warn("arming polling failed (%d) - trips will not be evaluated\n", ret);
-	mutex_unlock(&act_lock);
-
 	if (!ret)
 		pr_info("polling armed %d ms after load (mode=enabled)\n", arm_delay_ms);
 }
@@ -556,6 +562,67 @@ static const struct thermal_cooling_device_ops tzgt_cooling_ops = {
 	.set_cur_state = tzgt_cdev_set_cur_state,
 };
 
+static void tzgt_cdev_register_fn(struct work_struct *w);
+#define TZGT_CDEV_RETRY_MS 2000	/* GPU device + OPP ladder not ready yet */
+static DECLARE_DELAYED_WORK(tzgt_cdev_work, tzgt_cdev_register_fn);
+
+/* v2.6: register the cooling device only once the actuation resource exists, which is what
+ * of_devfreq_cooling_register_power() does: it adds the PM QoS request before
+ * thermal_of_cooling_device_register(), and returns -EINVAL without registering when the OPP
+ * table is missing. Registering at module init advertised max_state 5 while CIXH5000:00 could
+ * not be found, so the thermal governor's first set_cur_state was a guaranteed -19 - measured
+ * at 95.06 s during kbase probe, 2026-12-21. act_lock is released BEFORE the register call:
+ * that call runs the governor inline in the registering task (see tzgt_arm_polling above), and
+ * the governor reaches set_cur_state, which takes act_lock.
+ */
+static void tzgt_cdev_register_fn(struct work_struct *w)
+{
+	int ret;
+
+	mutex_lock(&act_lock);
+	ret = tzgt_ensure_actuation();
+	mutex_unlock(&act_lock);
+	if (ret) {
+		if (!act_warned) {
+			pr_info("cooling device registration deferred (%d): " TZGT_GPU_NAME
+				" not ready - retrying every %d ms\n",
+				ret, TZGT_CDEV_RETRY_MS);
+			act_warned = true;
+		}
+			schedule_delayed_work(&tzgt_cdev_work,
+						msecs_to_jiffies(TZGT_CDEV_RETRY_MS));
+			return;
+	}
+
+	tzgt_cdev = thermal_cooling_device_register("tzgt-gpu", NULL,
+						&tzgt_cooling_ops);
+	if (IS_ERR(tzgt_cdev)) {
+		pr_err("cooling device register failed: %pe - retrying\n", tzgt_cdev);
+		tzgt_cdev = NULL;
+		schedule_delayed_work(&tzgt_cdev_work,
+						msecs_to_jiffies(TZGT_CDEV_RETRY_MS));
+		return;
+	}
+
+	ret = thermal_zone_bind_cooling_device(tzgt_zone, 0, tzgt_cdev,
+						THERMAL_NO_LIMIT,
+						THERMAL_NO_LIMIT,
+						THERMAL_NO_LIMIT);
+	if (ret) {
+		pr_err("bind cooling device failed (%d) - a trip that throttles nothing is not a fix\n",
+			ret);
+		thermal_cooling_device_unregister(tzgt_cdev);
+		tzgt_cdev = NULL;
+		schedule_delayed_work(&tzgt_cdev_work,
+						msecs_to_jiffies(TZGT_CDEV_RETRY_MS));
+		return;
+	}
+
+	pr_info("cooling device 'tzgt-gpu' registered after " TZGT_GPU_NAME
+			" resolved: %u states bound to trip 0\n", ladder_count - 1);
+}
+static DECLARE_DELAYED_WORK(tzgt_cdev_work, tzgt_cdev_register_fn);
+
 /* The firmware's own polling period, _TZP, in tenths of a second. */
 static int tzgt_polling_delay_ms(void)
 {
@@ -680,33 +747,16 @@ static int __init tzgt_shim_init(void)
 		return ret;
 	}
 
+
+	cdev_state = 0;
+
 	if (no_cdev) {
 		pr_info("no_cdev=1: zone only, no cooling device registered (isolation boot)\n");
-		goto armed;
+	} else {
+		/* v2.6: the cooling device registers from tzgt_cdev_work once CIXH5000:00 and its OPP
+		 * ladder resolve, so the governor never meets a cdev that cannot act. */
+		schedule_delayed_work(&tzgt_cdev_work, 0);
 	}
-
-	tzgt_cdev = thermal_cooling_device_register("tzgt-gpu", NULL,
-						    &tzgt_cooling_ops);
-	if (IS_ERR(tzgt_cdev)) {
-		pr_err("cooling device register failed: %pe\n", tzgt_cdev);
-		tzgt_cdev = NULL;
-		tzgt_shim_teardown();
-		return PTR_ERR(tzgt_cdev);
-	}
-
-	ret = thermal_zone_bind_cooling_device(tzgt_zone, 0, tzgt_cdev,
-					       THERMAL_NO_LIMIT,
-					       THERMAL_NO_LIMIT,
-					       THERMAL_NO_LIMIT);
-	if (ret) {
-		pr_err("bind cooling device failed (%d) - a trip that throttles nothing is not a fix\n",
-		       ret);
-		tzgt_shim_teardown();
-		return ret;
-	}
-
-armed:
-	cdev_state = 0;
 
 	/* This tree leaves a by-name registered zone in "disabled" mode:
 	 * measured on the live board, all five acpitz zones read
@@ -727,6 +777,7 @@ armed:
 
 static void __exit tzgt_shim_exit(void)
 {
+	cancel_delayed_work_sync(&tzgt_cdev_work);
 	cancel_delayed_work_sync(&tzgt_arm_work);
 	cancel_work_sync(&tzgt_act_work);
 	tzgt_shim_teardown();
@@ -739,4 +790,4 @@ module_exit(tzgt_shim_exit);
 MODULE_LICENSE("GPL"); /* required: every symbol used is EXPORT_SYMBOL_GPL */
 MODULE_AUTHOR("MS-R1 campaign");
 MODULE_DESCRIPTION("ACPI-backed thermal zone named 'tzgt' with PM-QoS GPU throttling, so mali_kbase's by-name lookup resolves and the AML trips do something");
-MODULE_VERSION("2.5");
+MODULE_VERSION("2.6");

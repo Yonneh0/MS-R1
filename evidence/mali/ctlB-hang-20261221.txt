@@ -1,0 +1,66 @@
+=== control B hang, Mon Dec 21 21:49:06 UTC 2026, defer_actuation=N, mali_kbase NOT loaded, uptime: up 5 minutes
+--- module params
+arm_delay_ms=0
+defer_actuation=N
+freqs=(null)
+max_states=6
+no_cdev=N
+--- lsmod
+tzgt_shim              16384  0
+--- D-state tasks
+/proc/10 kworker/0:1+usb_hub_wq
+/proc/102 bbox_main
+/proc/105 kworker/u24:3+events_freezable_power_
+/proc/1319 cat
+/proc/1322 cat
+/proc/150 kworker/4:1+events
+--- full stacks
+-- 150 kworker/4:1+events
+[<0>] tzgt_cdev_set_cur_state+0x2c/0x8c [tzgt_shim]
+[<0>] __thermal_cdev_update+0x88/0x174
+[<0>] thermal_cdev_update+0x48/0x6c
+[<0>] step_wise_throttle+0x170/0x368
+[<0>] __thermal_zone_device_update.part.0+0xe0/0x37c
+[<0>] thermal_zone_device_set_mode+0x78/0xd8
+[<0>] thermal_zone_device_enable+0x14/0x20
+[<0>] tzgt_arm_polling+0x30/0x84 [tzgt_shim]
+[<0>] process_one_work+0x144/0x3d0
+[<0>] worker_thread+0x324/0x43c
+[<0>] kthread+0x114/0x118
+[<0>] ret_from_fork+0x10/0x20
+-- 1319 cat
+[<0>] thermal_zone_get_temp+0x34/0xac
+[<0>] temp_show+0x34/0x7c
+[<0>] dev_attr_show+0x20/0x6c
+[<0>] sysfs_kf_seq_show+0x8c/0x104
+[<0>] kernfs_seq_show+0x2c/0x38
+[<0>] seq_read_iter+0x164/0x480
+[<0>] kernfs_fop_read_iter+0x150/0x1bc
+[<0>] vfs_read+0x20c/0x2b0
+[<0>] ksys_read+0x70/0x104
+[<0>] __arm64_sys_read+0x1c/0x28
+[<0>] invoke_syscall+0x48/0x114
+[<0>] el0_svc_common.constprop.0+0x58/0x144
+[<0>] do_el0_svc+0x1c/0x28
+[<0>] el0_svc+0x34/0xc0
+[<0>] el0t_64_sync_handler+0x100/0x12c
+[<0>] el0t_64_sync+0x174/0x178
+-- 1322 cat
+[<0>] thermal_zone_get_temp+0x34/0xac
+[<0>] temp_show+0x34/0x7c
+[<0>] dev_attr_show+0x20/0x6c
+[<0>] sysfs_kf_seq_show+0x8c/0x104
+[<0>] kernfs_seq_show+0x2c/0x38
+[<0>] seq_read_iter+0x164/0x480
+[<0>] kernfs_fop_read_iter+0x150/0x1bc
+[<0>] vfs_read+0x20c/0x2b0
+[<0>] ksys_read+0x70/0x104
+[<0>] __arm64_sys_read+0x1c/0x28
+[<0>] invoke_syscall+0x48/0x114
+[<0>] el0_svc_common.constprop.0+0x58/0x144
+[<0>] do_el0_svc+0x1c/0x28
+[<0>] el0_svc+0x34/0xc0
+[<0>] el0t_64_sync_handler+0x100/0x12c
+[<0>] el0t_64_sync+0x174/0x178
+--- tzgt dmesg
+[  115.793661] [2026:12:21 21:45:40][pid:1305,cpu4,insmod]tzgt_shim: zone 'tzgt' up via \_SB_.TZGT: _TMP reads 38050 mdegC, polling 1000 ms (_TZP), trips 98050/85050 mdegC, bound 'tzgt-gpu' (actuation deferred until mali_kbase is up)

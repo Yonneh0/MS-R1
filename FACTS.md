@@ -81,6 +81,12 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - **What this is:** a Minisforum MS-R1 — a **USD 900-class production arm64 mini-PC** (12 cores, 62 GiB
    LPDDR5, NVMe, 2×10GbE, OCuLink), not a development board and not expendable. The attached Tesla
    V100S 32 GB is **USD 1200-class** (prices stated by the operator, 2026-12-21).
+ - **Maintenance status:** Minisforum has **discontinued** the MS-R1 and support is effectively dead on
+   their side (`docs/platform/community-intel-2026-12-19.md`: CIX declines MGP1WSB BIOS support, Minisforum's
+   open tree is a stale beta, production possibly ceased - MS-R1-Docs#23). CIX itself keeps publishing
+   fixes (`cixtech/cix-linux-main` `patches-6.18`, ~55 patches) that the product firmware/OS never took.
+   **So this project is the board partner:** where a defect has a CIX fix, the job is to integrate the
+   CIX fix on this machine - not to engineer a workaround around a vendor who is no longer shipping.
  - **Risk posture that follows:** nothing runs against either machine without a verified rollback — SPI
    + NVRAM backup before any firmware write (`firmware/FLASH-HISTORY.md` §3 is the taxonomy of what
    actually makes this box unbootable), the existing kernel entry kept alongside any new kernel, a

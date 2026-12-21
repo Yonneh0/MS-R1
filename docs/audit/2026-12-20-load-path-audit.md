@@ -168,7 +168,7 @@ valid Video K4), [1] `00000008` (SPARSE — verify's teardown). Root re-read
 last (`51`): unchanged. So every write of the PDE chain and the PTE landed;
 the structure matches the PDB/limit in the instance block bit-for-bit.
 
-**v17 — not staleness, a read-path race.** The same word
+**v17 — RETRACTED (see v20 note below): described as "not staleness, a read-path race."** The same word
 (`page_directory()+PAGE` slot 0) read four times in one run through the same
 PRAMIN window path (`52` first in the diag block, `53` right after the walk,
 `54`/`55` later): **all four read `0fffa402`** — while the walk read `3a=0`
@@ -191,6 +191,38 @@ vendor repeats it through SEC2 activity), or (c) whatever makes PRAMIN-window
 reads consistent for this board (read posting? a status read between the
 window switch and the windowed read — the vendor interleaves its invalidate
 triple `W 100cb8/100cec/100cbc` repeatedly around this activity).
+
+**v20 — ROOT CAUSE OF THE "FLAKE": the walk read the wrong page.** The PDE
+encodes the child as `child >> 4` (`directory_entry = (table >> 4) | 2`), but
+the v14 walk descended with `pa = entry & !0xfff` — pointing at FB
+`0x0fffa0000`, a genuinely-zero page, instead of the level page at
+`0x0fffa3000`. Every "zero level" (v14 `3a`, v18 `56/57`, v19 handshake) was a
+read of the WRONG ADDRESS; the correct-address probes (`52..55`, raw dump)
+read the truth every time — which is exactly what they showed: **the PDE chain
+and the leaf PTE are complete and correct in FB** (root `0fffa302` →
+`0fffa402` → `0fffa502` → dual `0fffa602` at +8 → leaf `0ff77e01` → SPARSE `8`
+after teardown). v18's double-read and v19's vendor window handshake (trace
+lines 138316..138319: read/write/read-back/rewrite of `0x1700`) both
+"confirmed" the zero because both read the same wrong page twice — accidental
+negative controls. v20 (commit `75b079bf`) fixes the descent to
+`(entry << 4) & !0xfff`; the expected run is a fully-valid chain.
+
+**Consequences.** "Two planes disagree on individual reads" is dead, and with
+it the v16/v17 flake narrative. What SURVIVES of the echo-chamber finding is
+what used explicit offsets, no descent arithmetic: the v12 test (BAR2 write of
+a marker at the mapped verify VA echoes back through BAR2 while PRAMIN keeps
+showing the page's old content `abcdabdd`), and v15 `43 = a5a51234` (a BAR2
+read of the *correct* root-slot self-map offset returning a marker written
+through BAR2 in an earlier module lifetime). So the divergence is real:
+**the BAR2 plane and the PRAMIN plane see different memory for the same
+address.** Leading hypothesis: BAR2 writes are held write-back in the GPU's
+L2, and the BAR2 translation's page-table fetches can hit L2 lines from an
+earlier module lifetime, while PRAMIN/BAR1 reaches DRAM. Next experiment:
+pull the vendor's own page-table words from the healthy trace (b3 trace
+138290+: the `0x7fffa`-window reserved region, entries like
+`W 70dd50 0x7fffa201`) and diff their validity/volatile/ aperture bits
+against our `encode_pte`/`directory_entry`; and grep the healthy trace for an
+L2/cache-flush method (PFB) around the vendor's BAR2 data use.
 
 ## Geometry reconciliation (before v13 ran)
 

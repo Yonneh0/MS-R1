@@ -29,6 +29,17 @@ import time
 NEEDLES = (b"DSDT", b"SSDT", b"APIC", b"MCFG", b"FACP", b"RSD PTR")
 ZONE = re.compile(rb"[Tt][Zz][Gg][Tt]")
 
+# Names worth counting inside the decompressed ACPI blob, chosen against what the platform docs say
+# this SoC exposes: CIXH5000 = the Mali GPU (_HID), CIXH502F = the DP-TX controller the video path
+# hangs off, plus the thermal/display identifiers the vendor drivers look up by name. Counting
+# factory vs Q3 tells us whether a driver defect is a platform property or a property of the image
+# we chose to flash — the question that settled defect 1.
+WATCH = (
+    b"CIXH5000", b"CIXH502F", b"CIXH", b"Mali", b"GPU",
+    b"linlon", b"dptx", b"DPTX", b"HDMI", b"hdmi", b"display", b"backlight",
+    b"tzgt", b"TZGT", b"thermal-zone", b"gpu-microvolt", b"power-supply",
+)
+
 
 def candidates(d):
     """Offsets where an LZMA1-alone header could start."""
@@ -57,6 +68,9 @@ def scan(path, budget, verbose):
         ok += 1
         tags = [n for n in NEEDLES if n in out]
         z = list(ZONE.finditer(out))
+        counts = {w.decode(): out.count(w) for w in WATCH if out.count(w)}
+        if counts:
+            print(f"  identifiers@0x{off:08x}: " + "  ".join(f"{k}={v}" for k, v in sorted(counts.items())))
         if tags or z:
             print(f"  stream@0x{off:08x}  out={len(out)}  tables={[t.decode() for t in tags]}  tzgt_hits={len(z)}")
             for t in tags:

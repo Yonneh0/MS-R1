@@ -148,3 +148,51 @@ Therefore:
    needs the box plus the operator present — neither of which I have — so it stays a runbook, not an
    action taken. After it, the tzgt shim and the enable/rearm units come off, and the thermal-zone
    map, the 98/85 trips, and the iGPU figures in C1 are re-taken on stock firmware.
+
+---
+
+## C3 — the same flash also replaced the display description (objective 1 is firmware-specific too)
+
+Same tool, same comparison, counting the identifiers the display stack looks up inside the
+decompressed ACPI blob of each image:
+
+| identifier | factory `8f5ac387…` | Q3 `a8706fdc…` |
+|---|---|---|
+| `CIXH` (device namespace refs) | 166 | 173 |
+| `CIXH5000` (Mali GPU `_HID`) | 1 | 1 |
+| `CIXH502F` (DP-TX controller) | **5** | **5** |
+| `linlon` | **0** | **5** |
+| `dptx` / `DPTX` | **0 / 0** | **2 / 2** |
+| `display` | **0** | **2** |
+| `backlight` | 1 | 1 |
+| `tzgt` / `TZGT` | 0 | 2 / 2 |
+
+The DP-TX controller device is described in **both** images. What is Q3-only is the whole
+`linlon` + `dptx` + `display` property set that the `linlon_dp` driver binds against — which is the
+surface every conclusion in `docs/platform/video-stack.md` and `docs/platform/mali-display-path.md`
+was measured on.
+
+**What follows from that, and what does not.**
+- *Follows:* the `linlon_dp` code path, `enable_fb`, the five `init hpd high is 0` readings, and the
+  PD→HPD chain that §10 records as falsified are all observations of **Q3's** display description.
+  They are not platform constants and cannot be cited as such. If restoring the factory image is
+  chosen, the video investigation restarts from a different — and unmeasured — starting point, so the
+  "known-good cable, re-read `init hpd high`" plan must be executed **against whichever firmware the
+  board is left on**, or it produces an unattributable number.
+- *Does not follow:* that video worked on factory firmware. The factory image has no `linlon`
+  properties at all, which is equally consistent with (a) a display path that was never driven by a
+  vendor DRM driver and came up via EFI GOP/`efifb` — the `efifb`/BAR1 thread in
+  `docs/audit/2026-12-21-tree-audit.md` and commit `ce3428d` — or (b) a description under different
+  names that this counter does not look for. Settling it needs the same AML read at the DSDT device
+  level, or one boot on the restored image.
+- *Standing assumption, named:* `r1-spi-backup.bin` is treated as the shipping firmware because
+  `evidence/firmware/flash-event-2026-12-19.md` records restoring from it and reporting
+  "factory firmware restored, BIOS 1.0". The backup's md5 matches that record, but the record does
+  not prove the backup was taken before *any* modification ever.
+
+**Net effect on the priority list.** Objectives 1 and 4 were both being pursued as platform defects.
+For objective 4 the premise is now falsified outright (the gap does not exist in the factory image).
+For objective 1 the premise is now **unattributed**: we do not know whether the display problem
+survives a firmware restore, because nobody has measured video on the factory description. That
+ordering matters more than any further analysis of the Q3 tables — a restore would answer objective 1
+and objective 4 in one act, and would also remove the intervention the operator objected to.

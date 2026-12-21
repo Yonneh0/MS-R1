@@ -341,3 +341,8 @@ link-fix list under the table covers every move/rename that breaks a pointer.
   judgment call this audit flags rather than makes.
 - **Whether `nvdriver-msr1/` and `minisforum-docs/` should be ignored vs moved out.** Both are defensible;
   the map picks GITIGNORE-in-place as the lower-churn option and notes the alternative.
+<!-- legacy-paths -->
+Tree audit of 2026-12-21. Citations are `file:line` as they stood at audit time, and several
+pointed at paths that were wrong **then** (the `../../MS-R1/…` family, which assumes this repo
+sits beside a checkout of itself) — that wrongness was among the findings. Reported as
+legacy-declared so the finding text stays intact.

@@ -308,7 +308,9 @@ contention); canary ladder first; ≤2-min arms.
   runs ~4 s, then HALTS.** Four identical reproductions: module defaults; the `#160` pair; a cold-booted card with cooling restored; and an
   instrumented retry after ~65 min idle with the fan running. Same signature and same stuck refcount
   every time. **Diff against upstream's own working-GV100 trace**
-  (`reports/hardware-first-open-b3-20261120T074603Z.json`, device `0000:b3:00.0`): identical up to
+  (`nvdriver-msr1/nvdriver/reports/hardware-first-open-b3-20261120T074603Z.json`, device
+  `0000:b3:00.0` — that tree is the gitignored closed-driver clone, so the path only resolves
+  with the clone checked out): identical up to
   `41430024/41430025`, then divergence at **`41430030`: working `0x00000000` vs ours `0x00000065`**
   after the 4 s poll; our trace alone emits `41430033 = 0x00000007` and `41430034 = 0x1fec9ff1`;
   terminal `41430001` `ffff0004` vs `00080000`. The poll waits for SEC2-falcon completion
@@ -431,7 +433,8 @@ contention); canary ladder first; ≤2-min arms.
 - **Provenance caveat (`[SOURCE]` — our own read of nvdriver's `reports/`, 2026-12-20):** the project
   describes itself as *clean-room*; that
   is **not** accurate — it is built on direct reverse engineering of NVIDIA binaries (their own
-  `reports/nvidia-580-artificial-restrictions-rea.md` is disassembly, `.rodata` tables and struct
+  `nvdriver-msr1/nvdriver/reports/nvidia-580-artificial-restrictions-rea.md` (gitignored clone) is
+  disassembly, `.rodata` tables and struct
   offsets). Irrelevant for one-off local use, but two consequences for us: **do not repeat the
   clean-room claim in our docs or in anything upstream-facing** (issue text, PRs), and treat their
   register-level assertions as *reverse-engineered from the real RM* rather than as documentation —
@@ -463,7 +466,8 @@ contention); canary ladder first; ≤2-min arms.
   was a low-power SXM2 module and ours is the PCIe V100S. Their HBM "unlock" (1107 MHz) is our
   stock; their *defaults* (877.5 MHz HBM, 1290 MHz GPC) are a **derate on both axes** relative to
   this card (max SM **1380 MHz** per `../docs/hardware/UM780.md` — the fleet-docs repo, local-only;
-  contributed by us as `patches/msr1/0010-docs-UM780-backport-proof-record-environment-method-.patch`;
+  contributed by us as `patches/llama-fork/series/0003-docs-UM780-backport-proof-record-environment-method-.patch`
+  (it lived at `patches/msr1/0010-…` until the series consolidation; that path no longer exists);
   same card model, and our card has never run a
   driver and has never reported a clock). So "bench at driver defaults" is not a fair stock
   comparison — it would silently lose ~26 % memory bandwidth and ~6.5 % SM clock.
@@ -504,7 +508,7 @@ contention); canary ladder first; ≤2-min arms.
   draft p-tuning +0–20 % (p=0.3 sweet, AL~2); FA-over-K/V-rows falls to CPU (missing
   top_k_rows, upstream #33487 open); F32 build — F16 not live (root-caused, AUDIT-11).
 - Everything shipped: 13-patch series `patches/llama-fork/series/` + branches on the fork
-  (verified live on `Yonneh0/llamap.cpp`, incl. `feat/b60-eff-t6a`); audit trail
+  (verified live on https://github.com/Yonneh0/llamap.cpp, incl. `feat/b60-eff-t6a`); audit trail
   `docs/b60/audit/` (11 AUDITs + PATCH-AUDIT-01..10 + RANKED-BACKPORTS).
 
 ## 10. Known issues catalog (pointers)

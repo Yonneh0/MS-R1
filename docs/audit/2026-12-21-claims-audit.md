@@ -1,4 +1,8 @@
 <!-- STATUS 2026-12-21: findings verified and acted on. Disposition of every item, including the errors found in this very file, is in ../meta/consolidation-2026-12-21.md. Several "does not exist" statements here are now stale (patches/strata/, mali-thermal-gate.sh, the deleted temp trees). Do not re-run this audit; read the consolidation record. -->
+<!-- legacy-paths -->
+Some citations below deliberately quote a **wrong** path (e.g. a `.log` where the archive is
+`.txt`) because the wrongness IS the finding; `tools/md-link-check.py` classifies them as
+legacy-declared rather than missing. Read the consolidation record for what was fixed.
 
 # Claims audit 2026-12-21 (auditor-claims, X1/qwen4-35b-a3b)
 

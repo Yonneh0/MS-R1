@@ -1,5 +1,11 @@
 # MS-R1 docs & code audit — 2026-12-20 (work queue)
 
+<!-- legacy-paths -->
+Paths and line numbers below are **as-written on 2026-12-20**; the tree was reorganised on
+2026-12-20/21 (e.g. `forensics/*.md` now live under `docs/platform/forensics/`), so some
+citations here point at pre-migration locations. The findings were verified against the tree of
+that date; the pointers were not re-resolved afterwards.
+
 Independent audit. Findings are stated as current conditions with `file:line`; fixing a finding means editing it out, not annotating it. No hunt narrative, no per-file walking tour.
 
 **Audited states.** MS-R1 docs at `35d76d8` (moves during the audit — `4c143a7` driver-adapt/blockers-mine shrink, `c3d90c3` Mali consolidation, `02a282c`/`35d76d8` E3 retraction — are folded in; text rewritten underneath is not re-audited). llama.cpp fork: `feat/strata-backport` @ `73af05c87` (7 commits over `8c0c0a61a`), `docs-um780` @ `8c0c0a61a` (6 commits over `um780/feat/adaptive-spec-width`). Driver fork: `/root/nvdriver/checkout` @ `7ff449dd`, branch `msr1-acr-optional`, lead-specified commits `0833d742`/`86e07f47`/`1179724e` + earlier; working tree had 1 modified file at audit time (lane mid-edit). Board `192.168.1.209` read-only; board files verified as listed. Pre-existing `docs/b60/audit/*` not trusted, per instruction.

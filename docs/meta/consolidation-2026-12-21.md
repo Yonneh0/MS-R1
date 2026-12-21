@@ -15,9 +15,17 @@ record came from the board; every statement describes an on-disk artifact or say
 artifact does not exist. Board facts quoted below are therefore **as of the 2026-12-20 capture**, not
 current, and the items needing observations from the running machine are open because nobody looked.
 
+<!-- legacy-paths -->
+This is a **record of a migration**: it names paths that were deleted, quarantined, or moved
+(quarantine trees, pre-migration locations, archive-internal names) on purpose. Those do not
+resolve and must not be "fixed" to point at something else — the record's value is that it says
+what existed. `tools/md-link-check.py` reports them as legacy-declared. The two audit links below
+are live navigation and do resolve.
+
 Two audits already in the tree were the input:
-[2026-12-21-claims-audit.md](2026-12-21-claims-audit.md) (does each claim survive contact with its
-evidence) and [2026-12-21-tree-audit.md](2026-12-21-tree-audit.md) (does each path, count and link
+[2026-12-21-claims-audit.md](../audit/2026-12-21-claims-audit.md) (does each claim survive contact
+with its evidence) and [2026-12-21-tree-audit.md](../audit/2026-12-21-tree-audit.md) (does each
+path, count and link
 survive contact with the filesystem). Both were re-verified independently before acting on them,
 and both had errors — listed in §4. Their findings drove everything here.
 

@@ -92,3 +92,7 @@ and commits 514e79b/f2c403e. Recorded here as the migration's only content casua
 `FACTS.md` (consolidated factbook), `firmware/FLASH-HISTORY.md` (★ flash doctrine),
 `docs/meta/migration-2026-12-20.md` (this file), README/notes for `evidence/`,
 `evidence/diaries/`, `reference/`, `patches/llama-fork/`.
+<!-- legacy-paths -->
+Migration record: it lists **pre-migration paths** (`docs/03-recovery-runbook.md`,
+`staging/nvidia/…`, `usb4-tb/…`) as the *from* side of each move. Those locations are gone by
+design — that is what the record is for. Reported as legacy-declared, not missing.

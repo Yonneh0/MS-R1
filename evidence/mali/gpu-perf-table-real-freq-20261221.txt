@@ -1,0 +1,44 @@
+# What the GPU frequency ladder really is, and why the ceiling says 1 GHz - 2026-12-21 22:14 UTC, live board
+
+    dmesg | grep -a 'init perf opp'
+    cat /sys/class/devfreq/CIXH5000:00/available_frequencies
+    head -1 /sys/kernel/debug/clk/clk_summary; grep -iE 'gpu|pll' /sys/kernel/debug/clk/clk_summary
+
+    mali CIXH5000:00: init perf opp[0] freq =  72000000 real_freq = 350000000 core_mask = 0x110000
+    mali CIXH5000:00: init perf opp[1] freq = 216000000 real_freq = 350000000 core_mask = 0x555
+    mali CIXH5000:00: init perf opp[2] freq = 350000000 real_freq = 350000000 core_mask = 0x550555
+    mali CIXH5000:00: init perf opp[3] freq = 600000000 real_freq = 600000000 core_mask = 0x550555
+    mali CIXH5000:00: init perf opp[4] freq = 800000000 real_freq = 800000000 core_mask = 0x550555
+    mali CIXH5000:00: init perf opp[5] freq = 1000000000 real_freq = 1000000000 core_mask = 0x550555
+
+1. **1 GHz is the top entry of the vendor performance table (`opp[5]`, `real_freq` included), not something
+   this project sets.** `available_frequencies` ends at 1000000000, and the devfreq governor can only pick from
+   that list, so PM QoS can only ever pull *below* it. My shim's cooling-state-0 request is also 1000000000
+   kHz-of-Hz, i.e. exactly the table max - which is why `max_freq` reads 1 GHz identically with and without the
+   shim and why my request is not the limiter.
+2. **It is not a PLL parent limit either:** at the same moment `ci700_pll` = 1500000000, `dsu_pll` = 1200000000,
+   `cpu_pll2` = 2299999999. The GPU table stops at 1 GHz by vendor choice, above that the clock tree has room.
+3. **The bottom three levels are not three clocks.** opp[0]/[1]/[2] all carry `real_freq = 350000000`: the
+   driver programs 350 MHz for any nominal label at or below 350 MHz, and separates those levels instead by
+   `core_mask` (0x110000 / 0x555 / 0x550555). Consequence for the thermal shim: my cooling ladder inherits the
+   nominal list, so of its 6 states only 4 have distinct clock effects - 1000 / 800 / 600 / 350 MHz - and
+   states 3, 4 and 5 all land on the same 350 MHz hardware rate while still reading as different
+   `cur_state` values. Any statement of the form "state N caps the GPU at X Hz" must therefore be checked
+   against `real_freq`, not against `available_frequencies`.
+4. **`cur_freq` is a nominal label, not the hardware rate.** Measured at idle: devfreq `cur_freq` = 72000000
+   while `clk_summary` shows `gpu_core` / `gpu_top` / `gpupll_core` = 350000000. Read the clock tree, not
+   `cur_freq`, when the hardware rate is what matters.
+
+## The benchmark regression this file was opened for (mine, and it is now fixed)
+
+Benchmarks came back far below baseline. Cause: `bench/mali-loadcap-test.sh` ended each run with a "release"
+line that wrote the run's own cooling state instead of 0, so the capped run (state 2 = 600 MHz ceiling) left
+the board capped; every benchmark afterwards ran against 600 MHz. dmesg showed `state 0 -> 2` with no return
+to 0. Fixed by a `release()` on every exit path (`trap release EXIT INT TERM`); cap released on the board
+(`cur_state=0`, `max_freq=1000000000`) and bandwidth re-measured against `clpeak-mali-bw-20261221.txt`:
+
+    recheck (22:11:48, gpu_max=1000000000): 42.6  46.6  52.2  36.3  14.9 GB/s
+    baseline (earlier, 1000 MHz):           42.8  46.7  52.2  36.2  15.0 GB/s   (float/2/4/8/16)
+
+within run-to-run spread. Lesson kept in the harness itself: a test that measures a throttle must be unable
+to leave one behind, on any exit path.

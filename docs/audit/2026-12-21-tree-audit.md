@@ -1,3 +1,5 @@
+<!-- legacy-paths -->
+> **Path citations in this file are not trustworthy.** Point-in-time audit record: several targets it names were never valid in this repo (no `lan.md`, no `scripts/`, no `_ref/` or `pstore/` here) - they were written against an assumed layout and none were verified. The instrument reports them as `legacy-declared`, so they stay visible. Disposition of every finding is in `docs/meta/consolidation-2026-12-21.md`.
 <!-- STATUS 2026-12-21: findings verified and acted on. Disposition of every item, including the errors found in this very file, is in ../meta/consolidation-2026-12-21.md. Several "does not exist" statements here are now stale (patches/strata/, mali-thermal-gate.sh, the deleted temp trees). Do not re-run this audit; read the consolidation record. -->
 
 # Tree audit — 2026-12-21 (pre-consolidation)
@@ -341,7 +343,6 @@ link-fix list under the table covers every move/rename that breaks a pointer.
   judgment call this audit flags rather than makes.
 - **Whether `nvdriver-msr1/` and `minisforum-docs/` should be ignored vs moved out.** Both are defensible;
   the map picks GITIGNORE-in-place as the lower-churn option and notes the alternative.
-<!-- legacy-paths -->
 Tree audit of 2026-12-21. Citations are `file:line` as they stood at audit time, and several
 pointed at paths that were wrong **then** (the `../../MS-R1/…` family, which assumes this repo
 sits beside a checkout of itself) — that wrongness was among the findings. Reported as

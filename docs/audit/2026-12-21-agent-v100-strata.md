@@ -1,4 +1,10 @@
-# V100 + Strata-Backport Completion Audit — 2026-12-21 (agent: v100-strata-auditor, task-2)
+?# V100 + Strata-Backport Completion Audit — 2026-12-21 (agent: v100-strata-auditor, task-2)
+<!-- legacy-paths -->
+> **Path citations in this file are not trustworthy.** It is a point-in-time audit record, and
+> several targets it names were never valid in this repo (there is no `lan.md`, no `scripts/`, no
+> `_ref/` or `pstore/` here) - the auditor wrote them against an assumed layout and none were
+> verified. `tools/md-link-check.py` reports them under `legacy-declared`, so they are visible,
+> not excused. Do not treat a citation here as a location.
 
 Scope: honest completion state of the two most expensive workstreams, from artifacts on disk only.
 Read-only audit: no board access, no SSH, no new measurements. Everything below is either quoted

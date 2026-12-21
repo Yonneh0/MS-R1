@@ -57,6 +57,14 @@ FOREIGN_PREFIXES = (
     "Yonneh0/", "Niko1221/", "ggml-org/",
     # --- ref/ extraction subdirs ---
     "b60-efficiency/",
+    # --- CIX firmware / EDK2 tree (a separate source drop; bifurcation-impl.md cites it by name) ---
+    "Silicon/", "ACPI/", "Drivers/",
+    # --- kernel source tree ---
+    "Documentation/",
+    # --- apt pool path, cited from the 6.18 kernel notes; lives on the mirror, not here ---
+    "pool/",
+    # --- llama.cpp backend dirs the fork actually has, missed by the "ggml/" prefix ---
+    "ggml-sycl/", "ggml-cuda/", "site/", "sycl/", "htp/", "ipa/",
 )
 # Not paths, despite looking like them:
 #   `compare/b13501...master`          GitHub URL fragment
@@ -65,6 +73,11 @@ FOREIGN_PREFIXES = (
 # `../..` is deliberately NOT exempt: a citation that assumes this repo sits beside a checkout
 # of itself is broken wherever it does not, and it stays reported so it cannot become normal.
 URLISH = re.compile(r"\.{3}|\d\.\.\d|\.\w+/\.\w+$")
+# A code span whose FIRST segment is a dotted hostname is a remote URL that lost its scheme
+# (`raw.githubusercontent.com/jb.../HISTORY.md`, `sky1-linux.github.io/apt/key.gpg`). It can never
+# name a file in this tree, so it is FOREIGN, not MISSING. Only the first segment is examined, and
+# it must end in a plausible TLD, so `docs/hardware/R1.md` and `v100-research/x.md` are unaffected.
+REMOTE_HOST = re.compile(r"^[\w-]+(\.[\w-]+)*\.(com|io|org|net|dev|cn)/")
 # A file may declare that its citations are as-written at an earlier date and may not resolve
 # after a migration. The marker must appear in the file's first 40 lines; it converts MISSING
 # into a reported-but-not-failing class, so the declaration is visible, never silent.
@@ -134,7 +147,7 @@ def main() -> int:
                 rel = t.lstrip("./")
                 if is_ignored(rel):
                     ignored.append((md_rel, lineno, t))
-                elif any(rel.startswith(p) for p in FOREIGN_PREFIXES):
+                elif any(rel.startswith(p) for p in FOREIGN_PREFIXES) or REMOTE_HOST.match(rel):
                     foreign.append((md_rel, lineno, t))
                 elif legacy:
                     stale.append((md_rel, lineno, t))

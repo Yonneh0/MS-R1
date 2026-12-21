@@ -1,4 +1,10 @@
-# Agent docs-claims audit — 2026-12-21 (docs-auditor)
+?# Agent docs-claims audit — 2026-12-21 (docs-auditor)
+<!-- legacy-paths -->
+> **Path citations in this file are not trustworthy.** It is a point-in-time audit record, and
+> several targets it names were never valid in this repo (there is no `lan.md`, no `scripts/`, no
+> `_ref/` or `pstore/` here) - the auditor wrote them against an assumed layout and none were
+> verified. `tools/md-link-check.py` reports them under `legacy-declared`, so they are visible,
+> not excused. Do not treat a citation here as a location.
 
 Scope: README.md, FACTS.md, docs/** claims vs on-disk artifacts. Method: read/glob/grep only;
 no board contact, no ssh, no huge-dir scans (ref/, reference/, nvdriver-msr1/ touched only by

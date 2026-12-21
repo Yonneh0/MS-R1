@@ -1,9 +1,20 @@
-# mali_kbase probe deadlock with the tzgt shim loaded — 2026-12-21 21:00–21:05 UTC, boot 0, live board
+# GPU bring-up wedge: caused by the tzgt shim's own act_lock, not by mali_kbase — 2026-12-21 21:00–21:05 UTC, boot 0, live board
 
-Status: reproduced twice (21:00 and 21:13 UTC, second with no userspace poller running). The hang site is
-fixed; a userspace poller and the OF thermal path are excluded; the front runner is this module doing
-OPP + PM QoS work inline in its cooling-device op while the thermal core holds its locks - see
-"Hypothesis status". An uninterruptible `insmod` makes reboot the only recovery.
+**RESOLVED - my bug, not mali_kbase's.** The shim's own `tzgt_arm_polling()` held `act_lock` across
+`thermal_zone_device_enable()`, which runs the thermal governor inline in the calling task; that
+governor call reaches the shim's `set_cur_state`, which takes `act_lock`. Same task, non-recursive
+mutex: the arm worker deadlocked itself at module load and held `act_lock` forever, so the next thing
+to touch the cooling device - here kbase's async probe, later two `cat` reads of `temp` - blocked
+behind it. The proof is the 21:45:40 capture, which hangs the same way with **mali_kbase never loaded**
+(`ctlB-hang-20261221.txt`). An uninterruptible `insmod` makes reboot the only recovery.
+
+Two mistakes of mine produced the 21:00-21:13 reading below, and both are traps for whoever picks this
+up. (1) I piped `/proc/PID/stack` through `head -4`, so the frames that named the shim were cut off.
+(2) On this vendor build a `mutex_lock` site appears as the **caller's own frame** - proved from the
+same capture by two `cat` processes parked at `thermal_zone_get_temp+0x34`, a function whose first
+action is `mutex_lock(&tz->lock)`, with no `__mutex_lock`/`schedule` beneath it. "No deeper frame"
+therefore carried no information at all, and the `+0x2a4` I spent hours trying to disassemble is just
+a lock acquisition inside the function the frame names.
 
 ## How it got here (facts, in order)
 1. Boot at 20:59 UTC. `msr1-mali-enable.service` failed with `status=203/EXEC`:
@@ -18,7 +29,8 @@ OPP + PM QoS work inline in its cooling-device op while the thermal core holds i
 4. Probe log stops at `Using configured power model mali-ttix-power-model` (181.408542) with no
    error line after it.
 
-## The hang (kernel's own output, `cat /proc/145/stack`)
+## The hang as first read (`cat /proc/145/stack` piped through `head -4` - truncated, and
+## this task is a waiter, not the cause; see Status)
 Async probe worker, state **D**:
 
     __thermal_cooling_device_register.part.0+0x2a4/0x2e8
@@ -59,28 +71,36 @@ And my `insmod` (pid 1456, state **D**), from `echo w > /proc/sysrq-trigger`:
 Full capture: /root/msr1/hang-stacks-step2.txt (on board).
 
 ## Hypothesis status
-1. **This shim build vs the previous one** - still open, but no longer the front runner: the block
-   is in kernel lock paths, and the shim edit since the known-good boot is an index expression.
+1. **This shim build vs the previous one** - **dead.** The block was this module's own `act_lock`, not a
+difference between builds; the shim edit since the known-good boot was an index expression, unrelated.
+
 2. **`msr1-gpu-thermal-monitor.service` polling `tzgt` while a cooling device registers** - **dead**.
    Reproduced with the unit verified `inactive`; no userspace poller was running.
 3. **The OF path waiting on an OF thermal node on an ACPI-only board** - **dead**. In 6.6
    `thermal_of_cooling_device_register()` is a passthrough to `__thermal_cooling_device_register()`
-   that only stores `cdev->np`; no `of_find_*`, no deferred sensor match. The stack is already past
-   that, inside the thermal core.
-4. **kbase blocked acquiring a thermal-core lock that someone else holds** - **what the stacks
-   actually show, and it corrects what I wrote here an hour ago.** The innermost frame (first line of
-   `/proc/PID/stack`) is `__thermal_cooling_device_register.part.0` itself. If the block were in this
-   module's `set_cur_state` doing OPP lookups and `dev_pm_qos_add_request()`, those calls would appear
-   as deeper frames. They do not appear. So the probe is waiting inside the thermal core, and the
-   task that matters is the lock holder.
-   **Gap in my own capture: I read one kworker stack and never enumerated every D-state task**, so the
-   holder is unidentified. On the next hang: `echo w > /proc/sysrq-trigger` (dumps all blocked tasks),
-   plus `for t in /proc/[0-9]*/task/*/state; do grep -q D "$t" && echo "$t"; done`.
-5. **This module's inline OPP/PM-QoS work as the indirect cause** - still possible one step removed:
-   if some path holds `thermal_list_lock`, runs the governor over `tzgt`, and blocks inside my
-   `set_cur_state`, then kbase waits behind it and my op is the root cause while every captured stack
-   shows only a waiter. The `defer_actuation=N` vs `Y` boot pair distinguishes this from a thermal-core
-   problem that has nothing to do with my op.
+   that only stores `cdev->np`; no `of_find_*`, no deferred sensor match. The frame does sit in the thermal core, but a frame location says nothing about who holds the lock - the error repeated below.
+4. **kbase blocked acquiring a thermal-core lock that someone else holds** - **half right, and the
+   half that mattered was wrong.** kbase really was waiting on a lock held by another task, and the
+   innermost frame really was `__thermal_cooling_device_register.part.0`. What I concluded from "no
+   deeper frames" - that the block must therefore be inside the thermal core and not in my module -
+   was an artifact of `head -4` plus this build's unwinder (Status above). The holder was not
+   "someone else" in the kernel sense: it was my own workqueue item.
+
+       tzgt_cdev_set_cur_state+0x2c/0x8c [tzgt_shim]
+       __thermal_cdev_update+0x88/0x174
+       thermal_cdev_update+0x48/0x6c
+       step_wise_throttle+0x170/0x368
+       __thermal_zone_device_update.part.0+0xe0/0x37c
+       thermal_zone_device_set_mode+0x78/0xd8
+       thermal_zone_device_enable+0x14/0x20
+       tzgt_arm_polling+0x30/0x84 [tzgt_shim]
+
+5. **This module's work as the indirect cause** - **right instinct, wrong mechanism.** Not OPP
+   lookups or `dev_pm_qos_add_request()` blocking: the inline path blocked on `mutex_lock(&act_lock)`
+   within the first few instructions of `set_cur_state`, before any OPP or QoS call, because the same
+   task already owned that mutex. `defer_actuation=N` vs `Y` did separate two shapes, but the shape
+   that mattered was "does the op take `act_lock`", not "does the op touch OPP off the thermal-core
+   locks".
 
 ### Mainline v6.6 facts checked in source (board runs vendor 6.6.10-cix, so these are the baseline
 ### the vendor tree may differ from - the vendor delta is itself still unchecked)
@@ -118,11 +138,10 @@ And the mechanism's missing piece appeared by itself, timestamped *during* kbase
     tzgt_shim: cannot throttle (-19): GPU device or ladder unavailable - trips are not covered
 
 So the thermal core really does call this module's `set_cur_state()` while kbase is probing, on a GPU
-device that is not ready yet (-ENODEV from `bus_find_device_by_name`), and that call is the thing the
-inline build performed while holding the thermal-core lock path. Deferring it turns a wedge into a
-logged `-19` plus a working cap later. What is now established by measurement: inline shape -> wedge
-(twice, 21:00 and 21:13), deferred shape -> no wedge (21:36), everything else equal.
-
+device that is not ready yet (`-ENODEV` from `bus_find_device_by_name`) - measured, and the reason v2.6
+stops registering a cooling device that cannot act. What I wrote an hour later - that this call was the
+wedge, performed "while holding the thermal-core lock path" - is wrong: the wedge was `act_lock` held
+by the stuck arm worker, and the deferral worked only because it skips that mutex.
 **Reproducibility, and a defect in the harness itself.** A second clean boot ran the same command at
 21:42:09 and again returned 0 (`/dev/mali0` present, `no insmod process`), so "no wedge" is not a
 one-boot fluke. That run was *labelled* control B but was not: `bringup-isolate.sh` did `shift; shift`
@@ -132,27 +151,30 @@ shift); the real control is the next boot, and the log line `shim args: [defer_a
 `defer=N` is the precondition for believing its result. Lesson recorded because it is my recurring
 defect: a check that cannot fail reports success.
 
-**Control still owed (boot B):** `sh bringup-isolate.sh boot "defer_actuation=N"` on a clean boot. If
-it hangs with the same build otherwise, the variable is the deferral and nothing else; the 45 s
-`hangwatch` dump (every D-state task, not one kworker) should show whether deeper OPP/QoS frames appear
-this time, which is what the 21:13 capture could not tell me.
+**Control B ran 21:45:40 and it is the decisive one.** `sh bringup-isolate.sh boot
+"defer_actuation=N"` on a clean boot, log line `shim args: [defer_actuation=N]` + `defer=N` confirmed,
+`mali_kbase` never loaded. About a second later the shim's own arm path self-deadlocked: `kworker/4:1`
+D at `tzgt_cdev_set_cur_state+0x2c` under `tzgt_arm_polling+0x30`, and two `cat` reads of
+`thermal_zone5/temp` D at `thermal_zone_get_temp+0x34` behind `tz->lock`. Nothing was logged after the
+srcversion line, which is how I noticed. Full capture: `ctlB-hang-20261221.txt`.
+**Still owed:** the same boot with the *fixed* v2.6 module and `defer_actuation=N`. If that is clean,
+the deferral knob has no demonstrated benefit and gets documented as such rather than kept as
+insurance against a hazard I never proved.
 
-## Fix under test (shim v2.5, `bench/mali-tzgt-shim/tzgt_shim.c`)
-`defer_actuation=Y` (default) reduces `set_cur_state` to a flag write plus `queue_work()` on
-`system_unbound_wq`; the OPP lookup and PM QoS add/update run there, off the thermal-core lock
-paths. `defer_actuation=N` restores the inline shape and should reproduce the hang. `no_cdev=1`
-registers the zone only. Decision tree, one variable per boot, never `rmmod`:
+## What the fix actually is (v2.6)
 
-| boot | shim | expected if hypothesis 4 is right |
-|---|---|---|
-| A | v2.5 default | `/dev/mali0` appears |
-| B | v2.5 `defer_actuation=N` | hangs again |
-| C | v2.5 `no_cdev=1` | `/dev/mali0` appears |
-| D | v2.4 (pre-fix) | hangs (control for A) |
+1. **`tzgt_arm_polling()` no longer holds `act_lock` across `thermal_zone_device_enable()`** - that is
+   the deadlock. `act_lock` guards the GPU device / OPP ladder / PM QoS request; nothing in the enable
+   path needs it.
+2. The cooling device registers from a retry work item once `bus_find_device_by_name("CIXH5000:00")`
+   and the OPP ladder resolve, instead of advertising `max_state 5` at init with nothing to act on
+   (precedent: `of_devfreq_cooling_register_power()` adds its QoS request before registering and
+   returns `-EINVAL` without registering when the OPP table is missing).
+3. `defer_actuation` is kept for now as a bench knob. Control B shows the hazard it was written
+   against never existed, so after the fixed-module `defer_actuation=N` boot it may be removed.
 
-If A hangs and C succeeds, the trigger is my cooling device in the bind/update loop, not the work
-inside it. If A and C both hang, the zone is implicated and the next variable is a shim that
-registers neither zone nor cdev (then it is not my module at all).
+The A/B/C/D decision tree that used to sit here predicted the wrong outcome: boot B was expected to
+reproduce a kbase-probe hang and instead hung with no kbase present, which is what broke the story open.
 
 ## Damage I caused in the process (mine, recorded here, not anyone else's)
 - `file_patch` on `/usr/local/sbin/msr1-mali-enable.sh` dropped `+x` → enable unit 203/EXEC →

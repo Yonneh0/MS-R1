@@ -1,0 +1,73 @@
+# mali_kbase probe deadlock with the tzgt shim loaded — 2026-12-21 21:00–21:05 UTC, boot 0, live board
+
+Status: **GPU unusable this boot.** Cause NOT established. What is established is the hang site and
+that an uninterruptible `insmod` leaves reboot as the only recovery.
+
+## How it got here (facts, in order)
+1. Boot at 20:59 UTC. `msr1-mali-enable.service` failed with `status=203/EXEC`:
+   `Failed to locate executable /usr/local/sbin/msr1-mali-enable.sh: Permission denied` — my
+   board-side `file_patch` (SFTP read-modify-write) had **dropped the execute bit**. Nothing loaded.
+2. `chmod 755` restored it; the shim then loaded cleanly at 82 s and reports the corrected trips:
+   `tzgt_shim: zone 'tzgt' up via \_SB_.TZGT: ... trips 98050/85050 mdegC, bound 'tzgt-gpu'`.
+3. `insmod /root/mali-mod/mali_kbase.ko` (first kbase load of this boot, shim already up) never
+   returned. `lsmod` shows `mali_kbase 1146880 1`, `/dev/mali0` absent, no `/sys/class/misc/mali*`,
+   no `/sys/kernel/debug/mali0`. The device IS bound (`CIXH5000:00 -> drivers/mali`), so this is not
+   a binding failure.
+4. Probe log stops at `Using configured power model mali-ttix-power-model` (181.408542) with no
+   error line after it.
+
+## The hang (kernel's own output, `cat /proc/145/stack`)
+Async probe worker, state **D**:
+
+    __thermal_cooling_device_register.part.0+0x2a4/0x2e8
+    thermal_of_cooling_device_register+0x3c/0x54
+    of_devfreq_cooling_register_power+0x218/0x2bc
+    kbase_devfreq_init+0x374/0x774 [mali_kbase]
+    kbase_backend_devfreq_init+0x18/0x54 [mali_kbase]
+    kbase_backend_late_init+0x9c/0x130 [mali_kbase]
+    kbase_device_init+0x78/0x118 [mali_kbase]
+    kbase_platform_device_probe+0x50/0x160 [mali_kbase]
+    really_probe+0x184/0x3c8
+
+And my `insmod` (pid 1456, state **D**), from `echo w > /proc/sysrq-trigger`:
+
+    async_synchronize_cookie_domain+0xdc/0x144
+    async_synchronize_full+0x18/0x24
+    do_init_module+0x188/0x1e8
+    load_module+0x1fcc/0x2148
+
+`/proc/145/comm` = `kworker/u24:6+events_unbound`, `State: D`; no
+`blocked for more than 120s` message had appeared even though
+`kernel.hung_task_timeout_secs = 120` (the hung-task detector did not fire for this task).
+
+## Reproduce
+    ssh root@192.168.1.209
+    insmod /root/msr1/mali-tzgt-shim/tzgt_shim.ko        # md5 f1f47ade3d590ace6a27456a978ff837
+    insmod /root/mali-mod/mali_kbase.ko                  # never returns
+    cat /proc/$(pgrep -f 'kworker.*events_unbound' | head -1)/stack
+
+## What is NOT yet separated (the three live hypotheses)
+1. **This shim build** (`2C5838B6`, ladder fix, trips 98050/85050) vs the module that ran fine on
+   the previous boot (`564943AB`, trips 98000/85000). The ladder edit is an index expression and
+   cannot itself block, but the shipped build differs from the one with a known-good probe.
+2. **Load order / timing**: this boot kbase was insmod'd by hand at ~181 s while
+   `msr1-gpu-thermal-monitor.service` (started because the enable unit had failed) was already
+   polling the same `tzgt` zone every 5 s. Registering a devfreq cooling device binds it to every
+   thermal zone, so a poller on `tzgt` and the register path can meet on zone/cdev locks — an ABBA
+   candidate that the normal boot sequence may not exercise.
+3. **Pre-existing vendor-kernel behaviour** in `of_devfreq_cooling_register_power` on an ACPI-only
+   board (no OF thermal nodes), independent of the shim.
+
+Isolation plan (controlled, manual, one variable per boot, no `rmmod` anywhere):
+disable both `msr1-*` units → reboot → `insmod` shim, verify zone → `insmod` kbase, verify
+`/dev/mali0` with the monitor **stopped**. If it completes, the monitor's polling is implicated;
+if it hangs identically, rebuild the module from `tzgt_shim.c.pre-ladder-fix.bak` (srcversion
+`5534A09…`) and repeat to isolate this build.
+
+## Damage I caused in the process (mine, recorded here, not anyone else's)
+- `file_patch` on `/usr/local/sbin/msr1-mali-enable.sh` dropped `+x` → enable unit 203/EXEC →
+  no GPU modules at boot. SFTP read-modify-write does not preserve modes.
+- `systemctl mask msr1-mali-enable.service` failed (`File ... already exists` — a real file, not a
+  symlink), so that reboot ran the unit anyway; `disable` is the right verb for a non-symlink unit.
+- A docs claim of mine, "deploy needs a reboot window", was written before this was known and is
+  replaced by this record.

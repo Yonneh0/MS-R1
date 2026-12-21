@@ -215,14 +215,21 @@ Reproduce: `dpkg -l | grep -iE 'mesa|opencl'` · `vulkaninfo --summary` ·
   `mesa-opencl-icd` candidate is 22.3.6. So ≥ 25.1 is not a `apt-get install` away *as configured*.
 * `panthor` replaces `mali_kbase` (they cannot both claim the device). **Our r53 / "53.0.0" Vulkan blob
   stack goes away.** No report anywhere of vendor `libmali`/r53 kbase on ≥ 6.18 (searched; **ABSENT**).
-* panthor needs **Mesa ≥ 25.1** (CIX README). Available userspaces that clear it: trixie +
-  trixie-backports (Radxa's own Debian-13 guide installs `libgl1-mesa-dri` from there; exact backports
-  version UNVERIFIED), or Ubuntu 26.04 + Mesa 26.0.8 → panvk Vulkan 1.4 / Panfrost GLES 3.1
-  (REPORTED-BY-USER, 2026-11-18).
-* **Route, not blocker:** if ≥ 25.1 cannot be installed into the current image, **re-image R1**.
-  Sequencing, because this destroys the only board: (1) get and verify an image *before* touching the
-  NVMe — no known-good R1 6.18 image exists in this repo or on X1 yet (the vendor artifact we hold is
-  *firmware*, not an OS image); (2) back up what the docs depend on: `/root/msr1/` (shim, usbdp-switch,
+* panthor needs **Mesa ≥ 25.1** (CIX README). Userspaces that clear it: **trixie-backports
+  `26.1.6-1~bpo13+1`** (verified 2026-12-21 on tracker.debian.org/pkg/mesa; trixie itself is
+  `25.0.7-2+deb13u1`, i.e. *below* the floor, so backports is mandatory, and bookworm-backports is
+  `25.0.7-2~bpo12+1`, also below), or Ubuntu 26.04 + Mesa 26.0.8 → panvk Vulkan 1.4 / Panfrost
+  GLES 3.1 (REPORTED-BY-USER, 2026-11-18). arm64 binaries expected (mesa is `arch:any`, backports
+  builds release arches) — the arm64 package page itself was not fetched.
+* **Route, not blocker:** ≥ 25.1 cannot be added to this bookworm image by editing a repo line
+  (bookworm-backports caps at 25.0.7), so the userspace step is a **distro move**: trixie +
+  trixie-backports enabled, or a newer base. **There is no prebuilt 6.18 OS image to flash**
+  (searched 2026-12-21; CIX publishes kernel *patches*, not images — `github.com/cixtech/cix-linux-main`
+  README gives the build flow: clone torvalds/linux at a tag, `git am patches-6.18/*.patch`, copy the
+  defconfig, `make olddefconfig && make -j bindeb-pkg`). So "re-image" means *build then install*, and
+  the kernel half of that is the same build.
+  Sequencing, because this destroys the only board: (1) build and verify artifacts *before* touching
+  the NVMe; (2) back up what the docs depend on: `/root/msr1/` (shim, usbdp-switch,
   build dirs), `/var/lib/msr1/`, `/etc/systemd/system/msr1-*`, `/root/mali-mod/mali_kbase.ko` + its
   md5, the llama fork and its build, and the flash/SPI backups; (3) keep the current NVMe image as a
   bit copy so the vendor stack is restorable; (4) re-image, then re-run the boot-enumeration checks in

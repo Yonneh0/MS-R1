@@ -161,8 +161,17 @@ Two unit facts to keep in mind when reading measurements, not bugs:
   (module: Debian gcc 12.2.0-14+deb12u1; kernel: aarch64-none-linux-gnu-gcc 12.3.1 Arm 12.3.Rel1).
   `vermagic` still matches (`6.6.10-cix-build-generic SMP preempt mod_unload modversions aarch64`),
   so it loads in principle; a module touching PM QoS wants the vendor toolchain if ever in doubt.
-- **Deploy needs a reboot window** (the shim must load before `mali_kbase`; never `rmmod`), and it
-  carries trip fix + ladder fix + the verified-load measurement in one boot.
+- **Deploy attempt 2026-12-21 21:00 UTC hung the GPU: do not deploy this build until the cause is
+  isolated.** With the shim (`2C5838B6`) loaded, `insmod mali_kbase.ko` never returned — the async
+  probe sat in state D at `kbase_devfreq_init → of_devfreq_cooling_register_power →
+  __thermal_cooling_device_register`, no `/dev/mali0`, and the only recovery is reboot (a D-state
+  `insmod` is unkillable). Cause not established: this build, the shim-load-order/monitor-polling
+  interaction, or pre-existing vendor behaviour in that OF-path registration on an ACPI board are
+  all still live. Stack traces + isolation plan:
+  `evidence/mali/kbase-probe-deadlock-20261221.txt`.
+- Bring-up discipline for those experiments: `systemctl disable` both `msr1-*` units (`mask` fails —
+  they are real files, not symlinks), reboot, `insmod` shim, verify the `tzgt` zone, `insmod` kbase
+  with `msr1-gpu-thermal-monitor` **stopped**, verify `/dev/mali0`. Never `rmmod`.
   `insmod tzgt_shim.ko freqs=72000000,216000000,350000000,600000000,800000000,1000000000`
   → `insmod /root/mali-mod/mali_kbase.ko` →
   `echo 86050 > /sys/class/thermal/thermal_zoneN/emul_temp` (m°C; 86.05 °C, i.e.

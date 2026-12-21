@@ -56,7 +56,7 @@ not syncing: Oops: Fatal exception` (line 221) and the panic-notifier chain (lin
 ([internal log]; FLASH-EVENT RESOLUTION).
 **DMI date RESOLVED:** `11/17/2026` is a Q3-generation build date (repo tag: 2026Q3 commit
 11/16, vendor build lands 11/17) - the micro-boot storm ran on the operator's Q3 RE-FLASH
-("BIOS update failed"), which produced the identical kbase crash-loop signature; the the user
+("BIOS update failed"), which produced the identical kbase crash-loop signature; the operator
 then restored factory (post-restore boot 00:43 CST reads `1.0 / 10/25/2025`, verified twice).
 Consistent firmware matrix from all captures: factory 10/25/2025 = no kbase crash (dec18
 2h20m uptime + dec19 daytime boots); Q3-generation = crash loop; **0429 (April 2026) = the

@@ -337,7 +337,7 @@ automated thermal gate on the box is a 75 °C all-zone check on the CPU serving 
 3. **A captured run of `bench/gpu-sampler.sh`** (CSV in its own `:4-5` schema). Header `:28` says
    it has never run on hardware; no capture exists anywhere. Should live: `evidence/bench/` or
    `reports/`.
-4. **`patches/strata/series/` patch export (0001–0008)** — the the expectation on record is that patch files for the
+4. **`patches/strata/series/` patch export (0001–0008)** — the expectation on record is that patch files for the
    backports; the directory does not exist. Command in Area 3(e). Should live:
    `C:\Projects\MS-R1\patches\strata\series\`.
 5. **Any measured performance artifact for the Strata backports** (llama-bench t/s, pool-policy vs

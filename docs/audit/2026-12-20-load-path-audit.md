@@ -93,6 +93,48 @@ time and re-routes all window data traffic through BAR1 at the mapped FB address
 transparent substitute that could make stage 8 complete *and* pin the offset arithmetic.
 Unbind-escape (`upstream-issue-stuck-refcount.md:120`) exercised ~6×, every time refcnt→0.
 
+## v9..v12 — the BAR2 aperture is an echo chamber (same evening, commits `d70d1365`..`c1593d6f`)
+
+**v9 (nvdriver `36b2fe88` part):** the kernel bring-up `l2_invalidate_evict` stub returned
+`unavailable(0x56)` — which made `pattern_test` abort **at its first cache call**, so the BAR2
+directions of the first-open aperture test had **never executed in any build in the campaign**
+(the constant `42320005 = 50000056` was the stub, not a BAR2 result). With the stub returning
+OK for the diagnostic, the test completed: **`42320005 = 42320100/01` = `Bar2ToPramin(word 0/1)`**
+— PRAMIN→PRAMIN steps pass, but a word written through the BAR2 aperture is not in VRAM.
+
+**v10 (serialize + value capture):** `bar2_write_serialize=1` (read-back after every BAR2
+`writel`) changed nothing. Mismatch values captured via the left-over PRAMIN window:
+`42320030 = abcdabdd` (the page's pre-test restored content — the write never arrived),
+`42320031..33 = 0`. Word-to-word failure position varies run to run (`01` then `00`) — not a
+deterministic offset bug.
+
+**v11+v12 (PTE ground truth, decisive):**
+- `42320034/35 = 00000008 / 00000000` — the PTE slot for `verify_va` read through PRAMIN holds
+  exactly `SPARSE_PTE (8)`: the aperture's self-map **PTE writes do land in memory** (the last
+  sparse write of `verify()` is visible). Earlier hypothesis "self-map writes vanish" refuted.
+- We then wrote a **valid** PTE (`mapped_entry(verify_page)`) through **PRAMIN** — confirmed in
+  memory (`42320037 = 0ff77e01`), invalidated the BAR space twice, wrote marker `a5a51234`
+  through BAR2 at `verify_va`, and read both directions:
+  - **`42320038 = a5a51234`** — the BAR2 read-back **sees the marker through the aperture**;
+  - **`42320036 = abcdabdd`** — the verify page in **VRAM (PRAMIN view) never sees it**.
+
+**Conclusion (measured):** on this board the BAR2 aperture data path is an **echo chamber**:
+reads and writes through it are mutually consistent but **disconnected from framebuffer
+memory**, regardless of PTE content (sparse or valid), invalidation, or write posting
+(serialize). Every consumer of aperture memory (ACR image upload, GMMU PTE streams, instance
+blocks) therefore never writes or reads real VRAM — which is exactly the stage-8 symptom, and
+consistent with `0x1183a4`-era anomalies. The aperture *control* plane (block register
+`c00fffa1`, PRAMIN, BAR0 falcon path, BAR1 identity) all works; only the BAR2 aperture
+**data-plane translation** is wrong. `NV_PBUS_BAR2_BLOCK = c00fffa1` vs placement
+`RESERVED_BASE = 0x000fffa0 (pages)` suggests the hardware is treating the aperture as a
+plain block window at a page-offset base (and ignoring our PTE tree) — i.e. writes land at
+`BLOCK_BASE + (offset & mask)`, a different page than intended.
+
+**Next (v13):** locate the marker physically — BAR1 scan over the block window + offset-mask
+candidate laws for `verify_va`, one run pins the exact translation law; then decide the fix:
+program the aperture the way this board/GPU actually wants (if the block-window law is what
+the vendor programs on *this* SKU) or route aperture traffic via BAR1/PRAMIN in bring-up.
+
 ## Safety notes
 
 - Writes to the host reserved region are known from this run: image `0x7_fdf79000..+0x4700`,

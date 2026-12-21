@@ -304,6 +304,14 @@ contention); canary ladder first; ≤2-min arms.
   BAR0/falcon-register paths work; all window-memory traffic (image, GMMU page tables,
   instance blocks) is what never reaches VRAM. Next: vendor window-offset comparison +
   BAR1 substitution of the window data path (diag v9).
+  **Pinned further (v9..v12, same doc, nvdriver `36b2fe88`/`7aafe33e`/`c1593d6f`):** the
+  first-open aperture pattern test had been silently aborting at the unimplemented
+  `l2_invalidate_evict` stub in every prior build (`50000056` was the stub). Unmasked, it
+  fails at `Bar2ToPramin(word0/1)`; a PRAMIN-written **valid** PTE + double invalidate +
+  serialize change nothing: aperture writes **echo** through aperture reads (`a5a51234`)
+  while VRAM (PRAMIN/BAR1) never sees them — a data-plane echo chamber; PTE memory writes
+  themselves land (sparse marker visible). Next: BAR1 marker scan to pin the actual
+  translation law (suspect plain block-window law at `NV_PBUS_BAR2_BLOCK c00fffa1`).
   **Healthy-time anchor, measured from the
   vendor capture's inline timestamps: SEC2 START→HALT = 17.119 ms** (`b3-bar0.txt`; see the
   correction section of `reports/acr-2201-run-20261220.md`), so ~4 s ≈ 235× healthy and, with a

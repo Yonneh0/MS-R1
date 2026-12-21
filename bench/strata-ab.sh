@@ -28,7 +28,7 @@ ROOT=${ROOT:-/root/msr1/strata-ab}
 FORK_URL=${FORK_URL:-https://github.com/Yonneh0/llamap.cpp}
 BRANCH=${BRANCH:-feat/strata-backport}
 BASE_SHA=${BASE_SHA:-8c0c0a61a}
-MODEL=${MODEL:-/root/models/MiniCPM5-1B-Q4_K_M.gguf}
+MODEL=${MODEL:-/srv/models/MiniCPM5-1B-Q4_K_M.gguf}
 THREADS=${THREADS:-8}
 # A720 cores only (CPU 0,1,6-11) — the placement arm's manual pin, per docs/hardware/R1.md clocks.
 A720_RANGE=${A720_RANGE:-0-1,6-11}

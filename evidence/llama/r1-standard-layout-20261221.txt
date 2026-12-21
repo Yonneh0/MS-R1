@@ -69,15 +69,48 @@ shard 2 auto-detected, `mmproj-BF16.gguf` and the `DFlash2` drafter sit beside i
 because build-tree binaries carry absolute RPATHs (a documented §5 gotcha: moving a build breaks
 sibling `.so` lookup).
 
-4. DELIBERATELY NOT DONE
-------------------------
-* `llama-serve.service` is written but **not enabled**, and has not been started. R1 is a dev box with
-  no production-serve role (`hardware/R1.md` Role), so putting a boot-triggered listener on :8080 is
-  the operator's call, not mine. First bring-up should start the small model first
-  (`MODEL=/srv/models/MiniCPM5-1B-Q4_K_M.gguf`, a door variable) before the 28.7 GB 35 B load, because
-  this box has **no swap**.
-* Reachability: R1's `INPUT` policy is `DROP` with SSH allowed from `192.168.1.0/24`, so a probe from
-  X1 to `10.255.0.2:8080` needs a deliberate rule. I have not added firewall rules.
+4. BRING-UP: MY DOOR FAILED, WAS FIXED, THEN VERIFIED
+-----------------------------------------------------
+First start failed and `Restart=on-failure` looped it twice. The fault was mine: I wrote `--mlock`
+from remembered llama.cpp usage, and this tree renamed it - `llama-server --help` shows
+`-lm, --load-mode MODE` taking `auto|none|mmap|mlock|mmap+mlock`. The door now passes
+`--load-mode mmap+mlock`. Durable lesson: write a door against the `--help` of the binary that will
+actually run, never against remembered flag names.
+
+Verified from the box after that fix:
+
+    systemctl is-active llama-serve                                  # active
+    ps -o user= -p $(systemctl show -p MainPID --value llama-serve)  # llama
+    ss -ltn | grep ':8080 '                                          # 0.0.0.0:8080 LISTEN
+    curl -s http://127.0.0.1:8080/v1/models
+        -> {"models":[{"name":"qwen4-35b-a3b:iq3_xxs", ... "capabilities":["completion"] ...
+    curl -s -X POST http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' \
+        -d '{"model":"qwen4-35b-a3b:iq3_xxs","messages":[...],"max_tokens":12,"temperature":0}'
+        -> a completion, "system_fingerprint":"b13150-ea4b00caf", usage present
+    free -g                                                          # ~20 GB used of 62, no swap
+    grep -c nextn /home/llama/logs/llama-serve.err.log              # model carries MTP head tensors
+                                                                       (blk.40.nextn.*), reported
+                                                                       unused because no speculative
+                                                                       mode is requested by the door
+
+Timing that matters for any harness: the 28.7 GB load ran ~2 min during which the API answers
+`503 {"message":"Loading model"}`, so `TimeoutStartSec=900` is not padding and a probe must retry
+rather than fail fast. First-request prefill measured 21.7 t/s (cold, mlock still faulting).
+
+5. STILL THE OPERATOR'S CALL
+----------------------------
+* The unit is left **disabled**; it is running only because this verification started it.
+  `systemctl stop llama-serve` / `systemctl enable llama-serve`. R1 has no production-serve role, so
+  boot-triggered inference is a decision, not a default.
+* Local-only. `curl` from X1 to `10.255.0.2:8080/v1/models` **times out** against R1's `INPUT` DROP.
+  No firewall rule was added. Shape if wanted:
+  `iptables -I INPUT -s 10.255.0.0/24 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT`.
+* Whether the configured door is the right lane at all (`qwen4-35b-a3b:iq3_xxs`, ctx 8192, 8 threads,
+  `--load-mode mmap+mlock`); the 1 B GGUF is there for quick door tests.
+* I did **not** edit `C:\Projects\docs` to record any of this: that repo is mid-rewrite by the
+  operator (every file modified, `services.md` still untracked). The two facts that belong there are
+  (a) an R1 row in the §8 registry with live read `systemctl is-enabled llama-serve`, and (b) a §5
+  gotcha that current llama.cpp replaced `--mlock` with `-lm/--load-mode`.
 * Not touched: `/root/mali-mod`, `/root/npu`, `/root/nvdriver`, `/root/csrc`, the NVIDIA `.run`
   installers, `gv100_pack_681b0cee.fw`, `GRUB-CFG-backup-20261220-195659.bak`, and `/root/msr1/kbuild`
   (the 6.18 kernel-route artifacts). Those belong to other work streams and are also root-home

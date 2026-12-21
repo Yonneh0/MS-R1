@@ -22,7 +22,7 @@ set -u
 ROOT=${ROOT:-/root/msr1/strata-ab}
 BIN=${BIN:-$ROOT/build-fork/bin}
 SRC=${SRC:-$ROOT/fork}
-MODEL=${MODEL:-/root/models/MiniCPM5-1B-Q4_K_M.gguf}
+MODEL=${MODEL:-/srv/models/MiniCPM5-1B-Q4_K_M.gguf}
 THREADS=${THREADS:-8}
 NGRAM_N=${NGRAM_N:-24}          # = ngram_mod's n_match, the lookup length it is built with
 NGRAM_SIZE=${NGRAM_SIZE:-4194304}  # = the hard-coded 4*1024*1024 table in the impl constructor

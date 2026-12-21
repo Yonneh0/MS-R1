@@ -162,7 +162,7 @@ stays attached through every step; serial `ttyAMA0` is the safety line if video 
    per replug (warm trials).
 6. [Agent] Compare cold vs warm EQ lines against the pre-registered positive/negative
    above; state which hypothesis the pattern supports.
-7. [, only if step 6 points at H3 or is ambiguous] Swap to the known-good DP
+7. [Operator, only if step 6 points at H3 or is ambiguous] Swap to the known-good DP
    alt-mode cable (variant B); repeat steps 2–6 once.
 8. [Agent, gated on link trained + lead green-light] `grub-reboot 2` (one-shot) →
  power-cycle → verify `/sys/module/linlon_dp/parameters/enable_fb`=1,

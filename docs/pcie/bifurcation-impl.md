@@ -74,7 +74,7 @@ actually hard is stated in §1.
 
 ## 2. Ranked paths to a second V100
 
-**A. Put GPU #2 on PRC1 / `PX4P` (the M.2 x4) — DEAD per (2026-12-20, live statement).**
+**A. Put GPU #2 on PRC1 / `PX4P` (the M.2 x4) — DEAD per operator (2026-12-20, live statement).**
 An M.2→OCuLink adapter is **not acceptable** on this rig, in any form; the only sanctioned
 second-card path is the existing PRC0 x8→4× splitter plus docks (see §0 physical rig row and
 FACTS §2). The engineering analysis below is kept only as evidence of why it was considered; it
@@ -256,12 +256,12 @@ Net effect on this plan: the *menu + property + GPNV + ACPI* half of path B is a
 a shipped precedent (0012); the *PHY partition* half has no precedent, no open code, and is rated
 not-clean-roomable. That asymmetry is why path A leads.
 
-**Blocking artifacts to request from:**
+**Blocking artifacts to request from the operator:**
 1. **MS-R1 schematic / OCuLink lane wiring** — does the connector carry lanes 0–7, or two quads on
    separate route groups? This single answer decides C vs A.
 2. **Sky1 PCIe/PHY register TRM** (or the vendor PCIe-init source) — the gate for path B.
 3. ~~Whether an M.2→OCuLink adapter for GPU #2 is acceptable~~ — **answered 2026-12-20: no,
- ruled out by **; second card goes on the existing splitter/dock topology.
+ ruled out by the operator**; second card goes on the existing splitter/dock topology.
 
 ---
 
@@ -279,7 +279,7 @@ not-clean-roomable. That asymmetry is why path A leads.
 `-f` (rewrites NVRAM → boot entries/settings lost), never `-force`. Full `-dump` backup before any
 write, read-back verify after every write. Brick-and-recover on this exact board is documented and
 survivable (HeyMeco issues #4, #5), but recovery needs someone **at the bench** — schedule a step 3
-only when is there.
+only when the operator is there.
 
 ---
 

@@ -99,7 +99,7 @@ From the 0429 `SetupManagerDxe` HII pool (439 unique strings; PCIe-relevant subs
 **Yes — if the bench uses the playbook's menu paths as written, Q3-generation firmware is required; the installed 0429 build cannot execute them.** Specifically:
 
 1. **The decisive knob is `PCIe 64-bit Window` (§2.4), and it is Q3-only (patch 0010).** The V100's 16 GiB BAR1 needs a 32G window; on 0429/factory the window is hard-wired at the stock 16G with **no setup control**, so a 16 GiB BAR cannot be given headroom. *(Caveat: if the physical card is actually an 8 GiB-BAR1 variant — the task brief says "8 GB BAR class", the docs say 16/32 GiB — the stock 16G window fits and 0429 would suffice. **Verify BAR1 size with `lspci -vv` on the bench before deciding**; this is the playbook's own §1 open item.)*
-2. **`ASPM Max Support`, `SMMU Enable`, and `LinkUp Timeout` are also Q3-only.** On 0429 loses: the playbook's ASPM lever (§2.3 — 0429 only has a simpler ASPM on/off), the "disable SMMU in setup" step (§2.6/§3.4), and the link-up-timeout knob (§2.5).
+2. **`ASPM Max Support`, `SMMU Enable`, and `LinkUp Timeout` are also Q3-only.** On 0429 the operator loses: the playbook's ASPM lever (§2.3 — 0429 only has a simpler ASPM on/off), the "disable SMMU in setup" step (§2.6/§3.4), and the link-up-timeout knob (§2.5).
 3. **CRASH-MATRIX constraint (do not skip):** Q3-generation firmware **+ the stock vendor 6.6.10-cix kernel = boot crash** (Mali kbase `−517` → `kbase_get_real_power_locked` NULL-deref → micro-boot storm). Sources: `OOPS-DECODE-DEC20.md` §5 (lines 199-227), `FLASH-EVENT-2026-12-19.md:79` ("Firmware matrix COMPLETE: Q3-generation = kbase −517 poison (DOA w/ vendor kernel); factory 10/25/2025 = clean; 0429 = clean"), `HEYMECO-FIELD-REPORT-DRAFT.md:87`. **0429 is the clean baseline.** So "V100 + Q3 menu" requires **two** changes at once: Q3 firmware **and** a kernel workaround (a kernel carrying the kbase NULL-guard — vendor ask #1 — or one that avoids the −517 path).
 4. **The boot-survival-kit defensive cmdline does NOT cover this.** `boot-survival-kit.md` §2 (`pcie_aspm=off`, `pci=noaer`, `pcie_ports=native`, `pci=realloc`, `iommu.passthrough=1`, `pci=nomsi`) addresses PCIe/AER/SMMU *symptoms*; the Q3 crash is a **Mali power-model NULL-deref**, orthogonal to those options. A cmdline-only revert will not make Q3 firmware boot on the vendor kernel.
 
@@ -107,13 +107,13 @@ From the 0429 `SetupManagerDxe` HII pool (439 unique strings; PCIe-relevant subs
 
 ---
 
-## 4. §BIFURCATION & LANE SHARING *(priority addition — is physically blocked)*
+## 4. §BIFURCATION & LANE SHARING *(priority addition — the operator is physically blocked)*
 
 **live facts:** (1) "enabling bifurcation still fails"; (2) **with the V100 present, the M.2 (boot NVMe) disappears/disables.** Question: is there any configuration where the OCuLink slot gets usable lanes AND the M.2 survives, or is it hardware-exclusive?
 
 ### 4a. What the menu actually offers (and why "enabling bifurcation" cannot work)
 
-The setup item is reaching for is **"PCIe Bandwidth"** whose help text reads **"PCIe Bandwidth Bifurcation Configuration"** (`PcieConfig.uni:32-37`, `STR_PCIE_WIDTH_PROMPT0..4` / `STR_PCIE_WIDTH_HELP`). **The help text is misleading — it is a per-port link-width selector, not a bifurcation (split) control.** Per-port oneof (`PcieConfig.hfr`, MGP1WSB/Q3 tree):
+The setup item the operator is reaching for is **"PCIe Bandwidth"** whose help text reads **"PCIe Bandwidth Bifurcation Configuration"** (`PcieConfig.uni:32-37`, `STR_PCIE_WIDTH_PROMPT0..4` / `STR_PCIE_WIDTH_HELP`). **The help text is misleading — it is a per-port link-width selector, not a bifurcation (split) control.** Per-port oneof (`PcieConfig.hfr`, MGP1WSB/Q3 tree):
 
 | port | width options | var | default (board DSC) |
 |---|---|---|---|

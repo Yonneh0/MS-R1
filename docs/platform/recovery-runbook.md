@@ -20,7 +20,7 @@ Ladder from least to most invasive. Every rung preserves the one above it. Stati
 **Blocked as of 2026-12-20.** `Boot0003` (shell) is inside `BootOrder` ahead of NVMe, so after
 `BootNext` is consumed the fallback is `UiApp → Shell → NVMe` and a missing or mis-parsed
 `startup.nsh` parks the board at the shell. Rule (`bench/README.md:70`): a shell entry that is in
-`BootOrder` must be removed from it before `BootNext` use — an decision point, not an experiment
+`BootOrder` must be removed from it before `BootNext` use — an operator decision point, not an experiment
 side effect. An armed `BootNext` is also consumed by anyone else's reboot.
 
 When unblocked: stage a CR-stripped, md5-verified `startup.nsh` (never PowerShell-generated), then
@@ -49,9 +49,9 @@ so a runtime negative is weaker evidence than a boot-parameter negative.
 
 **Recurring hazards on every reboot cycle (not flash-specific):**
 - **Warm reboot can drop the NIC link** — RTL8127 family bug; ~30 s full power cut recovers it.
- Silence 90 s after `reboot` is not evidence of a brick; ~7 min is, and then it is.
+ Silence 90 s after `reboot` is not evidence of a brick; ~7 min is, and then it is the operator’s call.
 - **EC will not auto-power after AC loss** — any AC-level cycle ends with a human pressing the
- button, so "needs a cold cycle" means "needs ", and that must be said immediately.
+ button, so "needs a cold cycle" means "needs the operator", and that must be said immediately.
 - **Hangs are silent** (hard watchdog disabled) — serial `ttyAMA0` 115200 is the only witness.
 - An unproven default boot entry is **indistinguishable from a dead board over SSH**.
 - Backup before ANY ESP edit: `cp /boot/efi/GRUB/GRUB.CFG /boot/efi/GRUB/GRUB.CFG.bak-<stamp>` + `grub-script-check <file>`. ESP is normally ro — stage via `msr1-esp-stage` (stock payload-name list; it manages `manifest.sha256`). `file_write` clears exec bits → `chmod 755`.

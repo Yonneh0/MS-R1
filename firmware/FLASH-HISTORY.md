@@ -17,7 +17,7 @@ Written 2026-12-20 during repo consolidation. Two things drove it:
 
 **Evidence classes used in every row:**
 - `[MEASURED]` — verified by a command output, dmidecode string, pstore capture, or commit-anchored artifact.
-- ~~`[TRUTH]`~~ — **class retired 2026-12-20.** It had no verifiable definition, so it
+- ~~`[OPERATOR-TRUTH]`~~ — **class retired 2026-12-20.** It had no verifiable definition, so it
   could not be falsified; every surviving use is suspect. Re-tag with `[MEASURED]`/`[SOURCE]`
  when an artifact exists, `[UNVERIFIED]` when it does not. Actor attributions ("at keyboard/console/bench") in the ledger below are agent-written
   prose — nobody attests them; the measured outcomes in those rows (BIOS banner strings,

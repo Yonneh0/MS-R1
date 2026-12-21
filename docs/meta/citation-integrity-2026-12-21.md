@@ -55,7 +55,7 @@ sits beside a checkout of itself, which is a defect, not a class.
 | `docs/meta/` | 10 | migration-record remnants |
 
 The ~90 in `docs/v100`, `docs/b60`, `docs/pcie` are **not fixed yet, and were not bulk-rewritten
-to make this table read zero**. Several categories need a hallucination decision each: a cite into the
+to make this table read zero**. Several categories need a human decision each: a cite into the
 closed-driver clone should become `nvdriver-msr1/nvdriver/...`, an R9-side path should name the
 host, and a cite into a deleted temp tree should become an evidence file — the three look
 identical to a regex and mean different things. Rewriting them blind would convert honest

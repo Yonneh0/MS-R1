@@ -39,7 +39,7 @@ Boot files are intact: `GRUB/GRUB.CFG` sha256 `b14803b5…` and `IMAGE` `7e6e77d
 | L4 no autoload target | ✅ `modules.alias` has **0** lines for `CIXH5000`, **0** for `TZGT` (depmod regenerated 04:26, after the 04:25 delete; `modules.dep` has no `mali_kbase` line) | | the *historical* load mechanism itself — udev matching the `acpi*:CIXH5000:*` modalias |
 | L5 `modules-load.d` / `/etc/modules` | ✅ no mali entries in `/etc/modules-load.d`, `/usr/lib/modules-load.d`, `/etc/modules`; `systemd-modules-load` exited 0 | | force-load, which would ignore L1 |
 | L6 cmdline `module_blacklist=mali_kbase` | ❌ **ABSENT** — 0 occurrences in `/boot/efi/GRUB/GRUB.CFG`, none in `/proc/cmdline`, no `*.bak-pre-mali-recover` on the ESP | | (would be the rootfs-revert-proof layer) |
-| L7 package-proof (added this audit) | ✅ `apt-mark hold cix-gpu-driver` + `dpkg-divert` of the `.ko` path → `mali_kbase.ko.disabled-by-` | §6 | apt/dpkg reinstall or a vendor BSP "repair" putting the `.ko` back at the canonical path |
+| L7 package-proof (added this audit) | ✅ `apt-mark hold cix-gpu-driver` + `dpkg-divert` of the `.ko` path → `mali_kbase.ko.disabled-by-operator` | §6 | apt/dpkg reinstall or a vendor BSP "repair" putting the `.ko` back at the canonical path |
 
 Boot-load paths on this box are only udev modalias autoload and `systemd-modules-load`; nothing else
 modprobes at boot. RV: unit grep + service state.
@@ -97,13 +97,13 @@ that `find` returns nothing. It is **not scheduled** — no unit, timer, cron or
 (`rc.local` holds only a conditional AMD `modprobe` chain and `cix_audio_codec.sh`) — so it is a manual/
 tool path, not a boot path. RV. Consequence: never "repair" the missing `.ko` to silence this script or
 the Mali GL suites next to it (`mali_egl_integration_tests`, `mali_gles_*`) — the box dies instead. The
-`dpkg-divert` in §6 parks any package-restored copy at `mali_kbase.ko.disabled-by-`, which
+`dpkg-divert` in §6 parks any package-restored copy at `mali_kbase.ko.disabled-by-operator`, which
 `-name mali_kbase.ko` does **not** match.
 
 ## 6. Hardening applied 2026-12-20 (reversible, no boot path touched)
 
     apt-mark hold cix-gpu-driver
- dpkg-divert --add --divert /lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko.disabled-by- \
+ dpkg-divert --add --divert /lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko.disabled-by-operator \
                  /lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko
 
 Verified after: hold listed, diversion present, `.ko` still absent, L1+L2 still in the effective config,

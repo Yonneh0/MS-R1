@@ -37,7 +37,7 @@ path. Do not touch PMU/voltage features on this card family. `[SOURCE]`
 ## Asset protection — one card, no spare, no support path
 
 The card is a PCIe Tesla V100S 32 GB (`10de:1df0`), quoted at roughly **$1000** as of 2026-12-20
-(statement relayed by lead, commit `5a275bb`; no primary record — nobody writes in this repo
+(statement relayed by lead, commit `5a275bb`; no primary record — the operator does not write in this repo
 write in this repo). There is exactly one, no second unit, and no vendor support path for Volta — R580 is
 the final branch for this silicon. A dead card ends the workstream, so these rules hold regardless of
 what a diagnostic suggests and are not lifted by a "safe" or "reversible" tool flag:
@@ -51,7 +51,7 @@ what a diagnostic suggests and are not lifted by a "safe" or "reversible" tool f
 - **Thermal oversight on any sustained load** — BAR0 `0x020460` is a working driverless temperature
   path (`bench/gpu-sampler.sh`); stop well before vendor limits, not at them.
 - **Any step whose failure mode is "the card stops responding" needs a recovery story agreed with the
-  confirmed before it runs**, and "we retry" is not a recovery story.
+  operator before it runs**, and "we retry" is not a recovery story.
 
 The host has its own hazard on this path: reading BAR0/PMC windows on an **unpowered** GPU faults and
 reboots the machine (`arm64-nvidia-bringup.md` §4, reproduced 2026-12-20). That is a host-stability

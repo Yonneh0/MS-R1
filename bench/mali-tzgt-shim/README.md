@@ -146,9 +146,14 @@ Two unit facts to keep in mind when reading measurements, not bugs:
   `cur_freq`/`max_freq` (not `*_frequency`); it read 72 MHz throughout because `clpeak -g` put no
   work on the GPU in that invocation. Needs a verified-load run (device named in clpeak output +
   nonzero `trans_stat` delta) with a state held.
-- **Loaded `.ko` (md5 `e305c611…`) predates the units fix** — it logs `trips 98000/85000` while
-  the source ships `98050/85050`. Rebuild + reboot carries the trip fix and the ladder fix
-  together, and is the same reboot the verified-load measurement needs.
+- **Three revisions of this module are in play — know which one you are reading.** The
+  **loaded** module logs `trips 98000/85000`, so it came from a build before the units fix. The
+  **on-disk** `/root/msr1/mali-tzgt-shim/tzgt_shim.ko` (md5 `e305c611…`, Dec 21 19:44) is newer
+  and has never been loaded (never `rmmod` — §`docs/platform/mali-kbase.md` 8c). The board's
+  **source tree does not match this repo's** (`grep cap_khz` hits nothing there, while this tree
+  has the PM-QoS actuation path): reconcile that one file before the next build, or the fix ships
+  as a no-op. Rebuild + reboot then carries trip fix + ladder fix + verified-load measurement in
+  one window.
   `insmod tzgt_shim.ko freqs=72000000,216000000,350000000,600000000,800000000,1000000000`
   → `insmod /root/mali-mod/mali_kbase.ko` →
   `echo 86050 > /sys/class/thermal/thermal_zoneN/emul_temp` (m°C; 86.05 °C, i.e.

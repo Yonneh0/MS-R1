@@ -465,8 +465,15 @@ static int tzgt_cdev_set_cur_state(struct thermal_cooling_device *cdev,
 	if (state > ladder_count - 1)
 		state = ladder_count - 1;
 
-	/* PM QoS frequency requests are kHz. */
-	cap_khz = (s32)(ladder_hz[state] / 1000);
+	/* PM QoS frequency requests are kHz.
+	 * ladder_hz[] is ASCENDING (72 MHz .. 1 GHz), but the thermal cooling-device
+	 * contract is cur_state 0 = no cooling and max_state = deepest cooling. Index it
+	 * inverted: state 0 -> the top of the ladder (no effective limit), max_state -> the
+	 * floor. Measured wrong on 2026-12-21: state 0 pinned the GPU to 72 MHz and state 4
+	 * raised the ceiling to 800 MHz, so the governor would have accelerated the GPU as
+	 * it tried to cool it. See evidence/mali/tzgt-actuation-20261221.txt.
+	 */
+	cap_khz = (s32)(ladder_hz[ladder_count - 1 - state] / 1000);
 
 	ret = dev_pm_qos_update_request(&gpu_maxreq, cap_khz);
 	if (ret < 0) {

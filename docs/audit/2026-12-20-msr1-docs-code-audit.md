@@ -93,7 +93,7 @@ Independent audit. Findings are stated as current conditions with `file:line`; f
 
 **S3-G. `/root/b60/gpu-sampler.sh:20-24` — silent gaps**: when `nvidia-smi` fails, the sampler writes no row and no error marker, so CSV gaps are indistinguishable from sampler death. One marker line per failure would fix it.
 
-**S3-H. `/root/b60/ngl-ramp-35b.sh:5-6` — gate is comment-only.** "Confirm OK before first run" is a comment; no confirmation flag/env exists; the script is executable and runs whenever invoked. (The script's own preflight aborts without a GPU, so it is currently blocked by the stage-8 failure — but the deferral is hallucination discipline, not a gate.) If the deferral is to hold, add an explicit confirm token. *Provisional note: family-C arm tail (last ~10 lines) was read in a truncated window; re-verify after board power-on if this finding is acted on.*
+**S3-H. `/root/b60/ngl-ramp-35b.sh:5-6` — gate is comment-only.** "Confirm OK before first run" is a comment; no confirmation flag/env exists; the script is executable and runs whenever invoked. (The script's own preflight aborts without a GPU, so it is currently blocked by the stage-8 failure — but the deferral is human discipline, not a gate.) If the deferral is to hold, add an explicit confirm token. *Provisional note: family-C arm tail (last ~10 lines) was read in a truncated window; re-verify after board power-on if this finding is acted on.*
 
 **STRIKE — fixed in `0c3e7d6` (A1); line-checked: the config-table "900 GB/s HBM2 peak" line is gone (replaced by the §4.7 arithmetic) and the reference list now states "This card is a V100S PCIe: rated 1134 GB/s … the 900 figure is not this card's".**
 **S3-I. `docs/v100/volta-capability.md:40,78` — "900 GB/s HBM2 peak"** is the base-V100 figure; this card's rated peak is ~1134 GB/s (1107 MHz, `FACTS.md` §8 clock-map). The doc's bandwidth math uses 900.
@@ -227,7 +227,7 @@ The honest frontier — claims the audit could not settle from artifacts in hand
 
 **What the commit record shows.** "pre-OS hang" first appears 2026-12-19 06:23 (`88f8e12`) — inside the repo's first hour, in the same commit as the "PRC0 is SKU-gated via GETV(0x0D)" theory later proved false and bannered WRONG (`pcie-topology.md:82`/`:88`). "M.2 disappears" first appears 12-19 13:48 (`2363bf7`, the firmware menu-diff) and 14:23 (`24a5690`, "V100 blockers mine: pre-OS GPU hang root-cause classes"). "Months-long" was inserted by our own consolidation commit `8b5e1fb` at 2026-12-20 03:31 — ~21 h after the story existed. A claim that appears at hour one predates any history we could have observed.
 
-**the withdrawn attribution.** The no artifact in this repo records either symptom; the pre-existing-blocker framing has no source. (Recorded here as the withdrawn attribution on 2026-12-20.)
+**the withdrawn attribution.** The operator’s statement: no artifact in this repo records either symptom; the pre-existing-blocker framing has no source. (Recorded here as the withdrawn attribution on 2026-12-20.)
 
 **Actual cause.** Our own PCIe bifurcation / lane-training misconfiguration during 2026-12-19 experiments: the board failed to boot, and over the following day the analysis hardened that into a pre-existing condition; the next morning a consolidation pass added a duration we never had.
 
@@ -247,7 +247,7 @@ These are policy the lead adopted; they are not requests and must never be writt
 
 ## P3 — lane-retired attribution (unsourced) rows (unadjudicated, permanently)
 
-The b60/R9 and seppia "an order from anyone / authorized / task" rows (census
+The b60/R9 and seppia "operator directive / operator-authorized / operator task" rows (census
 Section E: `docs/b60/*`, `patches/seppia/R9-B60-Qwen4-optimization.md`, `patches/platform/README.md`)
 belong to lanes **retired 2026-12-20**. They are **unverified and not MS-R1 doctrine**, and they stay
 **unadjudicated and permanently so unless a live lane picks them up** — at which point that lane must
@@ -262,8 +262,8 @@ Carried here so they survive the lane that found them. Neither item justifies a 
 on its own; both are opportunistic-capture items for whenever someone is on the box anyway.
 
 1. **`/root/b60/halt-benches.sh` header sync.** The board copy may still carry the withdrawn
- "ordered" bench-ban attribution. The local `bench/halt-benches.sh:2` is corrected
- ("lead-authored; the 'ordered' attribution was withdrawn 2026-12-20 — no 
+ "operator-ordered" bench-ban attribution. The local `bench/halt-benches.sh:2` is corrected
+ ("lead-authored; the 'ordered' attribution was withdrawn 2026-12-20 — no operator order exists
    order exists; see bench/README.md"). Sync the board copy at the next board touch; until
    then the board header is stale. (Board file; no repo action possible.)
 2. **`scripts/kconfig/conf` md5 (kconfig packaging defect, vendor-report item 5).** The
@@ -276,7 +276,7 @@ on its own; both are opportunistic-capture items for whenever someone is on the 
    `md5sum .../conf.x86-64.bak` opportunistically and add it to defect 5. Nice-to-have; do
    NOT arrange a board window for it.
 3. **~~The M.2-symptom duration is an open question~~ → RESOLVED by retraction
- (2026-12-20).** It is not an open question: never reported the symptom, and the
+ (2026-12-20).** It is not an open question: the operator never reported the symptom, and the
    "months" duration was invented by our own consolidation commit (`8b5e1fb`, 12-20 03:31) — see
    the FACTS §8 retraction entry. The board experiment formerly attached here ("does the M.2 still
    disappear") is withdrawn with the phantom symptom. What remains legitimate — and is named, not

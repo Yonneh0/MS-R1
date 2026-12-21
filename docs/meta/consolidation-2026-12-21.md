@@ -88,7 +88,7 @@ the transformation is auditable; line-scoped, so table padding is untouched):
   adjectives (`-reported`, `-confirmed`, `-provided`, `-local`) became evidence-neutral wording;
   remaining actor noun phrases were stripped, leaving log-style actorless prose.
 - **9 code/vendored files were restored from HEAD**, because the blind substitution had destroyed
-  real code, not prose: `serve/research/speculative.h` (C++ `mushroom fueled hallucination trip()`),
+  real code, not prose: `serve/research/speculative.h` (C++ `operator()` — restored 2026-12-21; it had been placeholder-ized into non-compiling code),
   `patches/msr1/branch/gguf-py_gguf_constants.py`, `bench/{clpeak-install,f1canary,fixorder-and-check,halt-benches,mali-recover,r1-sync}.sh`,
   `tools/v100-pre-driver-bar-read.py`, plus 16 substitution-only docs/JSON and 3 patch files +
   `docs/v100/_ref/kernel-parameters-6.6.txt`.

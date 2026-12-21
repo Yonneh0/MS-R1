@@ -6,11 +6,11 @@ tagged `[INFERRED]`.
 
 **Why this file exists.** The 2026-12-19 flash of `ms-r1_2026Q3.bin` (HeyMeco/edk2-cix-sky1 2026Q3,
 image build date-matches commit `4b480f2` ('Merge PR #3', 2026-11-16; the 2026Q3 tag itself is `9b9b16d`) left the board in a boot loop: GRUB loads, Debian splash appears, **immediate
-hard reset**, network never up (`FLASH-EVENT-2026-12-19.md:10`). Prime suspect H1 = kernel-generation
+hard reset**, network never up (`firmware/FLASH-HISTORY.md` §3.1). Prime suspect H1 = kernel-generation
 mismatch: our vendor kernel `6.6.10-cix-build-generic` (Debian 12) predates the 2026Q3 BSP by ~a year
 (public CIX tree = 6.6.89), and Q3 enables PCIe SMMU in the IORT + new ASPM/boot-perf defaults
-(`FLASH-EVENT-2026-12-19.md:13`; `V100-Q3-PLAYBOOK.md:262`). The standing decision: roll back to factory
-BIOS, retry Q3 **only with a firmware-matched kernel and serial attached** (`FLASH-EVENT-2026-12-19.md:20`).
+(`firmware/FLASH-HISTORY.md` §7; `V100-Q3-PLAYBOOK.md:262`). The standing decision: roll back to factory
+BIOS, retry Q3 **only with a firmware-matched kernel and serial attached** (`firmware/FLASH-HISTORY.md` §7).
 This doc answers: *which kernel, from where, installed how, rolled back how.*
 
 ---

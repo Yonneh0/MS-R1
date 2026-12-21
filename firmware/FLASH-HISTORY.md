@@ -220,6 +220,18 @@ side-erased by the E6/E7 `-f` events; re-apply = same flow, a board window).
   also the only image carrying the `tzgt` name gap and the kbase `-517` behaviour. State which
   objective a firmware choice serves before making it.
 
+- **Boot-loop recovery ladder** (from the disposed log, `d1510e5^:docs/firmware/flash-event-2026-12-19.md:31-34`;
+  the only surviving copy — `recovery-runbook.md` Rung 5 is a different, generic ladder):
+   **Recovery ladder:**
+   - Setup toggle watchdog off — boot — DONE.
+   - If no toggle: vendor-OS USB stick boot = discriminates firmware-vs-OS (community-proven to boot Q3).
+   - Worst case: SPI restore (`r1-spi-backup.bin` md5 `8f5ac387—¦` X1 + ESP `backup.bin` + fresh `preflash.bin` on ESP) via 1.8 V clip — full rollback path intact, nothing overwritten pre-flash.
+   Step 3 is the 1.8 V clip path (§5, §3.6): a 3.3 V clip kills the part.
+- **Setup watchdog item**: real name `SOC Watchdog Timer` (SetupManagerDxe), default ON — not visible under a
+  `watchdog` label, so Setup-diving for that word finds nothing.
+- **Passthrough precedent**: an OrangePi6-class board with PCIe passthrough went to a black screen —
+  corroboration for §3.1 H1 (SMMU/stream-ID).
+
 ## 7. Disposition of the deleted raw log (2026-12-21, commit d1510e5)
 
 The raw flash-event log of 2026-12-19 (99 lines; blob

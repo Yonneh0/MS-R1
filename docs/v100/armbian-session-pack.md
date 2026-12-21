@@ -2,7 +2,7 @@
 
 Date: 2026-12-19. Author: usb-ops (delegated by lead). Planning doc - nothing here executed on hardware yet.
 Builds ON `Q3-KERNEL-PATHS.md` sec.7 (recommendation) + sec.8 (checklist) - do not re-derive them here.
-READ FIRST (local): `Q3-KERNEL-PATHS.md` sec.7/sec.8 | `FLASH-EVENT-2026-12-19.md` | `V100-Q3-PLAYBOOK.md` sec.2.6+sec.4.3 (abort tables) | `docs\platform\recovery-runbook.md` | `firmware\MEM-6400.md` + `firmware\FLASH-SPEC.md`.
+READ FIRST (local): `Q3-KERNEL-PATHS.md` sec.7/sec.8 | `firmware/FLASH-HISTORY.md` | `V100-Q3-PLAYBOOK.md` sec.2.6+sec.4.3 (abort tables) | `docs\platform\recovery-runbook.md` | `firmware\MEM-6400.md` + `firmware\FLASH-SPEC.md`.
 Board state (as of writing): **factory BIOS 1.0 restored post-flash-event**. **UPDATE (last contact 2026-12-19 ~14:1x EST): the board is now on Q3 + `mali_kbase` blacklist with the V100 enumerated — re-verify actual state at session start; see [../../firmware/FLASH-HISTORY.md](../../firmware/FLASH-HISTORY.md) E14–E15** (FLASH-EVENT RESOLUTION; re-confirmed the same evening after the failed 0429 update attempt — FLASH-EVENT "Second event"); re-flash to Q3 is a deliberate pre-session step, not the standing state. The 6.6.10 hard-reset-at-splash loop was the **Q3-firmware-era** symptom (CRASH-FORENSICS-2026-12-19.md) — on factory the board boots and serves. Memconfig is **5500 stock** (the `-f` restore wiped the 6400 profile; re-apply not run yet). Installed Debian 12 rootfs (kernel 6.6.10-cix); vendor "shell" is fake-locked only (root login normally allowed); board at 10.255.0.2, fixed ethernet to X1 at 10.255.0.3; ssh key `C:\Users\Yonneh\.ssh\id_ai`.
 
 ## 0. Constants (verified; re-verify only the two marked LIVE)
@@ -29,7 +29,7 @@ Get-FileHash -Algorithm SHA256 Armbian.iso   # must equal d3ae1e5a...43720 (sec.
 ```
 2. Write RAW: **Rufus -> select ISO -> choose "Write in DD image mode"** when offered. DECISION + rationale: Armbian docs recommend Armbian Imager for `.img`/`.img.xz` and explicitly do NOT recommend balenaEtcher (decompression-corruption reports); the cix-acpi dl dir has ISOs only (listing fetched 2026-12-19), so Rufus DD mode is the raw-write path. Imager only if it accepts the ISO as custom image AND verifies.
 3. Gotcha: after writing, Explorer shows a TINY partition and offers to format - **IGNORE / CANCEL, never format** (Windows cannot see the ext4 root; the stick is fine). Verify in `diskmgmt.msc`: expect a small FAT + a large data partition. Formatting here destroys the write.
-4. Second stick (artifacts + rollback, FAT32): copy `shellaa64.efi` (re-verify sha vs sec.0), this pack, `FLASH-EVENT-2026-12-19.md`, `V100-Q3-PLAYBOOK.md` (readable offline on the bench).
+4. Second stick (artifacts + rollback, FAT32): copy `shellaa64.efi` (re-verify sha vs sec.0), this pack, `firmware/FLASH-HISTORY.md`, `V100-Q3-PLAYBOOK.md` (readable offline on the bench).
 
 ## 2. First-boot automation preset (before board time)
 

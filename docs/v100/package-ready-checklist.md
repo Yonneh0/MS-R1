@@ -81,7 +81,7 @@
   the firmware matrix, so redaction is preferred over dropping it.)
 - **F-4 — Concurrent firmware-matrix update supersedes the draft's "0429 unknown" cell
   (items 5/6).** Commit `a94d18e` (2026-12-19 12:48, landed *during* this audit) added
-  `FLASH-EVENT-2026-12-19.md § "RESOLUTION 2026-12-20 01:44 CST"`: *"0429 BIOS flashed, board
+  `firmware/FLASH-HISTORY.md` §1 E12 + §2 § "RESOLUTION 2026-12-20 01:44 CST"`: *"0429 BIOS flashed, board
   healthy … Firmware matrix COMPLETE: Q3-generation = kbase -517 poison; factory 10/25/2025 =
   clean; 0429 = clean (probe-level). 0429 is now the working BIOS baseline."* That contradicts the
   "0429 unknown-cell" the task specified and the "0429 = untested, unknown" wording in draft fix

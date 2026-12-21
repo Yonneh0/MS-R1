@@ -319,7 +319,7 @@ readout after a physical change is what distinguishes them — guessing is not.
 | `DSDT` declared length | 65,836 B | 71,269 B |
 | `SSDT` declared lengths | 3,328; 8,034 | 3,328; 8,034; 3,229 |
 
-- `DP00`-`DP04` are described identically in both images: `_HID CIXH502F`, `_UID`, `_STA`, `_DSD`, `port@0`/`endpoint@0` -> `remote-endpoint` -> `&DPU<n>.pipeline@1`, `CLKT` = `vid_clk0/1.DPxx` + `apb_clk.DPxx`, `RSTL` = `DPxx.dp_reset` (`DP02` also `phy_reset`, `dp_rcsu_reset`), `DLKL`/`EDP0`.
+- `DP00`-`DP04` are described identically in both images: `_HID CIXH502F`, `_UID`, `_STA`, `_DSD`, `port@0`/`endpoint@0` -> `remote-endpoint` -> `&DPU<n>.pipeline@1`, `CLKT` naming `vid_clk0.DPxx`, `vid_clk1.DPxx` and `apb_clk.DPxx`, `RSTL` = `DPxx.dp_reset` (`DP02` also `phy_reset`, `dp_rcsu_reset`), `DLKL`/`EDP0`.
 - The hardware description is not new in Q3; the **driver binding surface** (`linlon`/`dptx`/`display` properties) is. `linlon_dp` cannot bind on the factory image because no `linlon` property exists there.
 - Every `linlon_dp` observation is therefore a Q3 observation, including `enable_fb`, the five `init hpd high is 0` readings, and the falsified PD->HPD chain. None is a platform constant.
 - Not established, and not claimed: whether video works on the factory image. The factory `_DSD` requests something these counters do not name; resolving it needs `iASL -d` on the extracted DSDT.

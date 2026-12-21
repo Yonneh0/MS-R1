@@ -30,7 +30,7 @@ github.com/HeyMeco/edk2-cix-sky1 (README, docs/architecture.md, patches/2026Q3/e
 release 2026Q3 asset. Community: EvilOlaf + HeyMeco booted MS-R1 from this tree OK (issue #5);
 igorpecovnik bricked his MS-R1 and RECOVERED by reflash (same issue) — brick+recover precedent.
 5 downloads; NOBODY has reported a card in the slot yet. Evidence strength: STRONG (source+reports).
-Risk: MEDIUM — settings reset on flash; hang-with-card cause still unexplained; flash is **1.8 V**
+Risk: MEDIUM — settings reset on flash; the 2026-12-19 card-in boot failure was our own bifurcation / lane-training misconfig, not an unexplained hang (see §4 + verdict below); flash is **1.8 V**
 (docs/platform/recovery-runbook.md SPI notes — CH341A needs 1.8V adapter/level-shift; in-firmware `FlashUpdate.efi -dump/-s 7/-f`
 avoids the programmer entirely; image carries retail-extracted BL1/BL2 so the boot chain matches).
 Do: flash CARD-OUT first via FlashUpdate.efi, verify menu+boot, keep vendor recovery path ready.
@@ -90,4 +90,4 @@ delivery (250 W passive) and the AER/strap family.
 ## WORKING BANDWIDTH ACCEPTANCE BAR (2026-12-19; origin via lead-relay only — unresolved or replace)
 Usable = sustained >= Gen3-x4 (~3.5 GB/s). V100 is PCIe3-only; below x4 nothing is usable.
 Full-model stream math (20.5 GB): x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s one-time loads; expert-offload configs pay per token.
-Consequence: PRC0 x8 (7.9 raw) = comfortable. PRC1 M.2 riser x4 = marginal pass (resident-weights-only). TB-host-chip chains (~2.2-2.8) = FAIL the bar (documented in ../usb4-tb/USB4-TB-EGPU.md).
+Consequence: PRC0 x8 (7.9 raw) = comfortable. PRC1 M.2 riser x4 = marginal pass (resident-weights-only). TB-host-chip chains (~2.2-2.8) = FAIL the bar (documented in `usb4-egpu.md`; the 2.2-2.8 figure is a community number — source not archived).

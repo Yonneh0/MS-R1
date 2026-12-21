@@ -37,7 +37,23 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   result into the canonical file for that subject, replace the superseded text, and delete dead
   hypotheses, ranked tables of things that turned out false, interim statuses, hunt logs and
   duplicated tables. Git history is the archive — retired prose does not belong in the tree.
-  * **No progress logs, no diaries.** A correction replaces the sentence it corrects; it does not
+  * **Script output is not evidence, and scripts must not make claims.** Text my own commands
+    `echo`/`print`/log is authored by me: it cannot corroborate anything, and a word that appears
+    in it is not a fact about the world. Script strings carry measurements and labels only -
+    never a person, an intent, a permission, or a requirement. Attribution loops are how this repo
+    once acquired an "operator-ordered bench ban" that no one ordered.
+  * **No regex over prose.** Corrections are per-sentence edits reviewed in the diff. A
+    whole-word find/replace across a tree has destroyed working code here twice (`operator()`
+    in a header, `dpkg-divert` target names, upstream issue captures). Mechanical sweeps are for
+    mechanical files - never for prose, headers, vendored copies, or patches.  * **Script output is not evidence, and scripts must not make claims.** Text my own commands
+    `echo`/`print`/log is authored by me: it cannot corroborate anything, and a word that appears
+    in it is not a fact about the world. Script strings carry measurements and labels only -
+    never a person, an intent, a permission, or a requirement. Attribution loops are how this repo
+    once acquired an "operator-ordered bench ban" that no one ordered.
+  * **No regex over prose.** Corrections are per-sentence edits reviewed in the diff. A
+    whole-word find/replace across a tree has destroyed working code here twice (`operator()`
+    in a header, `dpkg-divert` target names, upstream issue captures). Mechanical sweeps are for
+    mechanical files - never for prose, headers, vendored copies, or patches.  * **No progress logs, no diaries.** A correction replaces the sentence it corrects; it does not
     narrate the correction, the attempt, or the mistake behind it — the commit message is the
     record. Keep a wrong-claim story only where the wrongness is itself load-bearing (a trap a
     reader could walk into), and then in **one sentence**. Docs are consumed, not read for

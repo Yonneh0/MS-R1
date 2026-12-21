@@ -380,12 +380,10 @@ v1 of the shim closed the NAME gap only: it registered the zone with `polling_de
 the 85 °C / 98 °C trips decoration. §2.3 records the firmware side of the same half-gap
 (`Name (_PSL, Package (0x01) { GPU })` at DSDT 2299 producing `cdevs=0` on the AML zone).
 
-v2.x added actuation and, in doing so, killed the board twice. Both deaths are mine. As of
-2026-12-21 ~20:2x UTC **both have measured signatures** — read out of journald for the dead boots
-(`journalctl -b -2`, `journalctl -b -1`), which was available the whole time and which I had not read.
-I had recorded "deaths leave no oops" on the strength of an *empty pstore*, contradicting a line in this
-same repo (`docs/v100/maintainer-package/crash-forensics.md:15`: "Journal persisted on rootfs - that is
-why we have this"). Method failure, not missing hardware: read the journal of the dead boot.
+v2.x added actuation and, in doing so, killed the board twice. Both deaths are mine, and both have
+measured Oops signatures in journald (`journalctl -b -2`, `-b -1`). **Only pstore is empty** — the hard
+watchdog is off, so *lockups* are silent, but an Oops/panic is journalled on the rootfs: read the dead
+boot, not just `/sys/fs/pstore`.
 
 | Time (UTC) | Sequence | Outcome |
 |---|---|---|
@@ -419,38 +417,25 @@ then filtered — full registers in the journal):
 19:23:20                                NMI backtraces (cpu4, cpu5, …); "SMP: stopping secondary CPUs"
 ```
 
-Reading, corrected against my first hasty grep: the `rmmod` produced a **WARNING** (refcount underflow at
-`core.c:1613`) — it was **not** the fatal event. The fatal fault happened **during the second probe**:
-the async probe worker (`kworker/u24:6`) brought mali up again in the same boot and died with a
-`NULL−8` deref inside `plist_add` called from `pm_qos_update_target`, in the OPP/devfreq init path. So
-the shape is *"unloading tore the OPP table down with a refcount still out, and the re-probe's PM-QoS
-update walked the result"* — the two modules share that OPP table and my shim had put a
-`DEV_PM_QOS_MAX_FREQUENCY` request on the same `CIXH5000:00`. **I initially wrote this up as "the
-teardown path, not probing"; that was wrong** and the block above is the corrected reading — the fault
-is in the re-probe, the teardown contributed the WARN.
-Still not root-caused to a source line, still one observed chain.
-Also unresolved by this log: at 19:23:10 mali's poll thread was already failing to read the GPU thermal
-zone (`−19`) for ≥5 s, which means the shim's zone was **not resolvable at that moment**. Either my
-recorded command order (`rmmod mali_kbase` → `rmmod tzgt_shim`) is inverted from what actually ran, or
-the zone was gone for another reason. Flagged, not resolved.
+Fault is in the **second probe**, not the teardown: the `rmmod` emitted a **WARNING** (OPP refcount
+underflow, `core.c:1613`), then the async probe worker re-probed mali in the same boot and took the
+fatal `NULL−8` deref in `plist_add` ← `pm_qos_update_target` (OPP/devfreq init). Consistent with an OPP
+table torn down with a request still attached — both modules share it, and the shim had put
+`DEV_PM_QOS_MAX_FREQUENCY` on that `CIXH5000:00`. One observed chain; not root-caused to a source line.
+**Open:** at 19:23:10 mali's poll thread was already getting `−19` on the GPU zone for ≥5 s, so the
+shim's zone was not resolvable then — the recorded unload order may be inverted.
 
-**Doctrine change — the operative result.** One `rmmod`-context fault is on record (the
-`_opp_table_kref_release` WARNING above, both modules linked), and it landed in the OPP/PM-QoS path the
-two modules share. **Whether it is shim-independent is NOT established** — the shim's cooling device and
-PM QoS request sat on the very device whose OPP table faulted, so nothing here licenses an `rmmod` test
-with the shim absent. The doctrine is therefore conservative on evidence, not on proof of driver guilt:
-**load once per boot; never `rmmod` `mali_kbase`, `tzgt_shim` or `linlon_dp`** (the last one *is*
-independently pstore-proven: `docs/platform/video-stack.md:34`); a shim change means edit → reboot →
-load once. Any earlier note here saying "`rmmod` is clean" stays **withdrawn** — the two surviving
-first-loads of a boot supported the safe half of that rule, and the unload half was never tested safely
-with the shim's actuation in place.
+**Doctrine.** Never `rmmod` `mali_kbase`, `tzgt_shim` or `linlon_dp`; **load once per boot**; a shim
+change means edit → reboot → load once. (`linlon_dp` is independently pstore-proven:
+`docs/platform/video-stack.md:34`.) Whether the `mali` unload fault is shim-independent is **not
+established** — the shim's PM QoS request sat on the OPP table that faulted — so no `rmmod` test is
+licensed even with the shim absent. Earlier "`rmmod` is clean" notes are withdrawn: the surviving
+first-loads proved only the safe half.
 
-**AER is not the mechanism for either death.** The strong evidence is the journals of the dead boots
-themselves: `journalctl -b -1` and `-b -2` contain **no AER error events at all** — only the boot-init
-`pcieport …: AER: enabled with IRQ n` lines and irqbalance notes — and `-1` ends with the Mali/OPP oops
-above rather than any PCIe fault. (Corroborating, weak, and current-boot-only: live `/proc/interrupts`
-shows `pcie-aer-c/f/nf` and `pcie-local` at 0 — counters reset at reboot, so this says nothing about the
-dead boots on its own.) The ported-but-unbuilt AER fix
+**AER is not the mechanism for either death.** Both dead boots' journals contain **no AER error events**
+— only the boot-init `pcieport …: AER: enabled with IRQ n` lines — and `-1` ends in the Mali/OPP oops
+above. (Live `/proc/interrupts` counters at 0 is current-boot-only and not evidence about the dead
+boots.) The ported-but-unbuilt AER fix
 (`pcie/aer-port/4016-6.6.10-final.patch`; `pcie/aer-port/README.md`) addresses a different failure class
 (LTSSM-transition IRQ storms → the V100 retest hangs) and stays relevant *for that*; see
 `docs/platform/kernel-upgrade-6.18.md` §6.
@@ -461,11 +446,6 @@ two further load/unload cycles surviving (§8 close-out). The material change in
 binding plus a PM QoS request added to `CIXH5000:00`, which is the same device mali's own devfreq
 attaches its `user_min/max_freq` requests to. "My request added at shim-init, mali probing that device
 afterwards" is a candidate mechanism for death 2, on **one** observation. Not established.
-> [2026-12-21 ~20:2x UTC, corrected same hour — superseded by the ordered journald read above. The
-> PM-QoS path *is* implicated, but the fatal deref is in the **second probe's** OPP/devfreq init
-> (`plist_add` ← `pm_qos_update_target`), preceded by an OPP refcount **WARNING** during `rmmod`. My
-> first wording ("teardown, not probing") had it backwards. Safe posture unchanged and now
-> better-founded: PM QoS stays out of the loaded path, and `rmmod` is off the table entirely.]
 
 **Proven by these runs** (worth keeping, since it is the point of the whole change):
 - The governor reaches the cooling device. `set_cur_state` executed, and the module's own

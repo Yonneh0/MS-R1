@@ -146,8 +146,11 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   Connectivity: wired SSH `root@10.255.0.2` (fleet LAN 10.255.0.0/24, no DHCP; X1 side is `10.255.0.3`),
   Wi-Fi `192.168.1.124` static (`SpectrumSetup-1ED4`) fallback; SSH key `id_ai`. The warm-reboot
   link-loss workaround did not reproduce on 2026-12-22 (`r8127: enP2p1s0: link up` at 9.4 s).
-- Firmware: UEFI EDK2 + **ACPI** (no DT), SystemReady-ish; headless: iGPU HDMI only (video
-  disabled by default, §7), serial `ttyAMA0` 115200, no POST codes, no speaker; EC does not
+- Firmware/boot: UEFI EDK2 ships **ACPI**, but this board boots a **device tree** — `/SKY1-EVB-PROBE.DTB`
+  on the ESP with `acpi=off efi=noruntime` on the kernel cmdline — so the ACPI tables are never used and
+  there are no efivars (`efibootmgr` cannot work). Any claim sourced from `ref/acpi/dsdt.dsl` describes a
+  boot mode we do not run. Read: `cat /proc/cmdline`, `ls /sys/firmware/devicetree/base`.
+  Console: `console=ttyAMA2,115200` (plus `tty0`), no POST codes, no speaker; EC does not
   auto-power after AC loss (someone presses the button).
 - Kernel: vendor 6.6.10-cix-build-generic on Debian 12. Vendor updates are NOT coming (CIX
   won't support MGP1WSB boards; intel-audit bios#1).
@@ -438,17 +441,30 @@ contention); canary ladder first; ≤2-min arms.
 - `rmmod linlon_dp` = **guaranteed oops** (`__clk_put` double-put in remove) → forced reboot
   (pstore-proven 2026-12-18 20:24 CST = 12:24 UTC; the same event is dual-anchored in
   forensics/dec18-ramoops.md:36). NEVER.
-- Video was "never enabled, not disabled": `enable_fb=N` default; warm-plug Type-C EQ fails
-  (`chanel_eq_ok[0]`); BIOS HDMI-only. Safe path to try framebuffer: GRUB entry 2
-  (`linlon_dp.enable_fb=1`) via one-shot `grub-reboot 2`. ESP GRUB.CFG default=1; recovery
-  ladder `docs/platform/recovery-runbook.md`.
-- Audit: `docs/platform/video-stack.md` (+ probes `evidence/video-audit/`, link/HPD forensics
-  `evidence/usbdp/`). **No artifact in this repo shows a picture on a screen.** The only framebuffer
-  capture cited here, `evidence/pstore/fb0-shot.png`, is a 103-byte truncated file (signature + IHDR,
-  no IDAT) that does not decode — and it was an EFI-VGA fb dump, not a CIX output. `modetest` was run
-  list-only (`-c`), never with `-a`: no modeset was ever committed. A working picture needs five
-  independent things, none of which the Mali shim touches — see
-  `docs/platform/mali-display-path.md` §5 and `docs/platform/video-stack.md` §9.
+- **Display works, verified unattended after a reboot (2026-12-22).** GNOME on **Wayland** via LightDM
+  autologin (`yonneh`), `is-system-running=running`, 0 failed units, two outputs scanning out:
+  `card1-DP-2` (rear Type-C, the Prechen, 1920x1080) and `card3-DP-3` (**HDMI**, HP OMEN 2560x1440),
+  each mapped to a live `crtc-0`. No out-of-tree module involved. Read: `systemctl is-system-running`,
+  `loginctl`, `for c in /sys/class/drm/card[0-9]-[A-Z]*; do echo $c $(cat $c/status) $(cat $c/enabled); done`
+- Two root causes, both fixed on the board: **`plymouthd` started inside the initramfs** survived
+  `switch_root`, so `plymouth-quit-wait` deadlocked `graphical.target` and the DM never started a server;
+  and **GLX is impossible** (DPU driver name `linlondp` → mesa wants `linlondp_dri.so`), so an X session
+  fell through zink→`drisw` and died. The Mali (`Mali-G720-Immortalis`) over EGL/GBM is the GL path,
+  i.e. Wayland. `docs/platform/display-bringup.md`.
+- The older video claims that used to live in this file — "warm-plug Type-C EQ fails (`chanel_eq_ok[0]`)",
+  "BIOS paints HDMI-only", "alt-mode never completes", "hardware/PD, not software-fixable" — are
+  **falsified** by direct measurement; the HDMI socket is `dp3`/card3 driven by Linux, and both Type-C
+  sockets train unassisted (`Alt Mode:DP` → `mux_set mode: 6` → `main link training done`).
+  `docs/platform/video-stack.md` §1-§3.
+- `enable_fb=N` remains the vendor default, so `/dev/fb0` is the EFI-VGA only; fbdev is not the Wayland
+  path, which makes the old "boot GRUB entry 2 with `linlon_dp.enable_fb=1`" recipe pointless.
+- Evidence honesty: the proof of scanout here is **DRM state** (connector `connected`/`enabled`, 256 B
+  EDID, mode lists, connector→crtc in debugfs) plus a running compositor. **No pixel capture of a CIX
+  output exists in this repo.** `evidence/pstore/fb0-shot.png` is a 103-byte truncated file (signature +
+  IHDR, no IDAT) that does not decode and was an EFI-VGA dump anyway — never cite it as display proof.
+- The Prechen's **touchscreen** was never a missing-driver case (`hid-multitouch` bound, raw coords
+  accurate to 0.5 %); mutter 43 maps it onto the whole logical stage instead of its monitor. Fixed with
+  `LIBINPUT_CALIBRATION_MATRIX` in `/etc/udev/rules.d/96-msr1-touchscreen.rules`. `docs/platform/touchscreen.md`.
 
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
 

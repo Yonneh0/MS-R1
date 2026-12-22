@@ -91,25 +91,26 @@ wiring + verification, not a driver swap.
 2. **Runtime proof of the import path** — board window test (below). Symbol evidence is
    strong; modifier/format negotiation (AFBC vs linear, `gbm_bo_create_with_modifiers2`
    against linlon's accepted formats) is unverified.
-3. **The physical link** — independent of all of this: Type-C currently fails at
-   firmware/link level (BIOS paints HDMI-only; `chanel_eq_ok[0]` link-EQ failure on warm
-   plug; `video-stack.md` §0/§4). A scanout that works in principle still needs the link to
-   come up — cold-attach policy or the GRUB-entry-2 `enable_fb=1` path per that file.
-4. **No compositor exists** — gdm masked, no weston/Xorg; for a first proof, direct KMS
-   (modetest-style or a small GBM+atomic program) beats installing a DE.
+3. **The physical link** — resolved, and it was never the blocker: both Type-C sockets train
+   and scan out unassisted at boot (`Alt Mode:DP` → `mux_set mode: 6` → `main link training
+   done`), and HDMI is driven by Linux too. No cold-attach requirement, no `enable_fb=1`
+   trick — `video-stack.md` §1-§2. What remains below is purely the **GL/import** question.
+4. ~~No compositor exists~~ — a GNOME **Wayland** session runs on this board (LightDM
+   autologin, `user-session=gnome-wayland`) and already does atomic modeset + scanout on two
+   outputs. Direct KMS (`modetest`) is still the right tool for isolating P3.
 
 ## 5. Board-window test plan (for when a window is posted)
 
 1. Wire EGL (or skip EGL): smallest useful proof is a GBM buffer from `libgbm` +
-   `libmali`, fd handed to linlon via `DRM_IOCTL_MODE_ADDFB2` (dma-buf) on card3 (DP-3),
-   atomic-commit a plane, pattern visible on a cold-attached monitor. `modetest` alone does
-   not test import; a ~100-line C test or weston with the mali GBM backend does.
+   `libmali`, fd handed to linlon via `DRM_IOCTL_MODE_ADDFB2` (dma-buf) on card3 (DP-3/HDMI) or
+   card1 (DP-2/Type-C), atomic-commit a plane, pattern visible on the monitor. `modetest` alone
+   does not test import; a ~100-line C test does.
 2. Success/failure is binary and logged: ADDFB2 accepted (import works → stack complete)
    vs rejected with errno (format/modifier mismatch → the AFBC negotiation question becomes
    the follow-up; linear-only fallback may exist via `gbm_bo_create` without modifiers).
 3. Hazards: none of this touches `mali_kbase` load state beyond what the shim window
-   already covers; no `rmmod linlon_dp` ever (pstore-proven oops, `video-stack.md` §2);
-   monitor must be cold-attached before boot for the Type-C path.
+   already covers; no `rmmod linlon_dp` ever (pstore-proven oops, `video-stack.md` §5) — use
+   platform `unbind`/`bind` to re-probe a port. No cold-attach requirement (see §4 item 3).
 
 ## 6. Scanout prerequisites — measurement checklist
 
@@ -122,16 +123,16 @@ one-shot `grub-reboot 2`; no `rmmod`.
 
 | # | Prerequisite | How measured | Status |
 |---|---|---|---|
-| P1 | Type-C link trains (HPD + EQ + EDID) | `dmesg` HPD/`chanel_eq_ok` lines; `/sys/class/drm/card3-DP-3/{status,edid}`; connector `link-status` property | **Assumed-failing warm** (`chanel_eq_ok[0]`, measured); cold-attach untested — `video-stack.md` “FIRST EXPERIMENT” |
-| P2 | KMS modeset on card3 | `modetest -M linlondp` list + commit; connector state transitions | **Partially evidenced**: enumeration works (Dec-18 probe: connectors/modes/EDID listed, exit 0 — `evidence/usbdp/modetest_probe.txt`); commit/paint never performed |
+| P1 | Type-C link trains (HPD + EQ + EDID) | `dmesg` HPD/`chanel_eq_ok` lines; `/sys/class/drm/card1-DP-2/{status,edid}`; connector `link-status` property | **Evidenced working** 2026-12-22: trains `rate:270000 lanes:4` on DP-2 and `540000 lanes:2` on HDMI, both `connected`/`enabled`, 256 B EDID, and DRM debugfs maps each to a live `crtc-0`. The old `chanel_eq_ok[0]` warm-plug story is dead |
+| P2 | KMS modeset on card3 | `modetest -M linlondp` list + commit; connector state transitions | **Evidenced** 2026-12-22: modeset + atomic commit + scanout happen on card1/DP-2 and card3/DP-3 in the running Wayland session (connector→crtc mapping live in debugfs). Only *external dma-buf* commit is still unproven — that is P3 |
 | P3 | linlon imports an external dma-buf as fb (PRIME) | `DRM_IOCTL_MODE_ADDFB2` with a mali-exported dma-buf fd on card3 → valid fb id (small C test, or strace a compositor) | **Assumed** — kernel-side wiring evidenced (§2: `drm_gem_dma_prime_import_sg_table` + GEM handle machinery imported); runtime unproven |
 | P4 | libmali renders into an importable BO (GBM/EGL) | `gbm_bo_create_with_modifiers2` → `gbm_bo_get_fd` → EGL render → fd importable as fb | **Assumed** — `EGL_KHR_platform_gbm` + vendor libgbm present (§1); negotiation unproven |
 | P5 | Flip works with a rendered buffer | `DRM_IOCTL_MODE_PAGE_FLIP` / atomic commit with the fb; flip-event count via event consumer | **Assumed** |
 
-Note on P2's evidence: the Dec-18 `modetest` run was **list-only** (no commit) and on
-card0/DP-1 (the connected port that day); card3/DP-3 was disconnected then. So
-modeset-on-card3 specifically remains unproven — P2's "partially" is enumeration of
-the driver surface, not a paint on the Type-C port.
+Note on P2's evidence: the Dec-18 `modetest` run was **list-only** (no commit) on card0/DP-1.
+It is superseded: as of 2026-12-22 the compositor performs modeset + commit + scanout on both
+DP-2 and DP-3 every boot, so the driver surface is proven end to end for its own buffers. The
+open question is narrowed to P3 — whether a **mali-exported** dma-buf is accepted as an fb.
 
 ## Evidence pointers
 

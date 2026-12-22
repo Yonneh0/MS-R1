@@ -1,0 +1,296 @@
+Backend: Vulkan
+  Device 0: Mali-G720-Immortalis
+    Driver version   : 53.0.0
+    API version      : 1.3.296
+    VRAM             : 63797 MB
+    Compute units    : 10
+
+    Single-precision compute
+      float    : 2.46 TFLOPS
+      float2   : 2.50 TFLOPS
+      float4   : 2.51 TFLOPS
+
+    Half-precision compute fp16xfp16+fp16
+      half     : 2.46 TFLOPS
+      half2    : 4.88 TFLOPS
+      half4    : 4.93 TFLOPS
+
+    Mixed-precision compute fp16xfp16+fp32
+      mp       : 2.46 TFLOPS
+      mp2      : 2.48 TFLOPS
+      mp4      : 2.49 TFLOPS
+
+    Integer compute int32
+      int      : 320 GOPS
+      int2     : 320 GOPS
+      int4     : 321 GOPS
+
+    Global memory bandwidth
+      float    : 42.9 GB/s
+      float2   : 45.3 GB/s
+      float4   : 46.8 GB/s
+
+    Local memory bandwidth
+      float    : 158 GB/s
+      float2   : 254 GB/s
+      float4   : 315 GB/s
+
+    Image memory bandwidth
+      float4   : 56.0 GB/s
+
+    Transfer bandwidth
+      h2d      : 20.4 GB/s
+      d2h      : 20.1 GB/s
+
+    Kernel launch latency
+      dispatch : 2.66 us
+      roundtrip : 65.1 us
+
+Backend: OpenCL
+  Platform 0: ARM Platform
+    Device 0: Mali-G720-Immortalis r0p0
+      Driver version   : 3.0
+      Compute units    : 10
+      Clock frequency  : 1000 MHz
+
+      Single-precision compute
+        float    : 2.45 TFLOPS
+        float2   : 2.49 TFLOPS
+        float4   : 2.51 TFLOPS
+        float8   : 2.51 TFLOPS
+        float16  : 2.45 TFLOPS
+
+      Half-precision compute
+        half     : 2.45 TFLOPS
+        half2    : 4.88 TFLOPS
+        half4    : 4.93 TFLOPS
+        half8    : 4.93 TFLOPS
+        half16   : 4.79 TFLOPS
+
+      Mixed-precision compute fp16xfp16+fp32
+        mp       : 2.38 TFLOPS
+        mp2      : 2.44 TFLOPS
+        mp4      : 2.44 TFLOPS
+        mp8      : 2.42 TFLOPS
+        mp16     : 2.43 TFLOPS
+
+      Integer compute
+        int      : 319 GOPS
+        int2     : 319 GOPS
+        int4     : 319 GOPS
+        int8     : 319 GOPS
+        int16    : 319 GOPS
+
+      Integer compute Fast 24bit
+        int      : 319 GOPS
+        int2     : 319 GOPS
+        int4     : 319 GOPS
+        int8     : 319 GOPS
+        int16    : 319 GOPS
+
+      Integer char (8bit) compute
+        char     : 442 GOPS
+        char2    : 606 GOPS
+        char4    : 901 GOPS
+        char8    : 919 GOPS
+        char16   : 917 GOPS
+
+      Integer short (16bit) compute
+        short    : 319 GOPS
+        short2   : 638 GOPS
+        short4   : 638 GOPS
+        short8   : 638 GOPS
+        short16  : 638 GOPS
+
+      INT8 dot-product compute
+        int8_dp  : 8.04 TOPS
+        int8_dp2 : 7.33 TOPS
+        int8_dp4 : 6.97 TOPS
+        int8_dp8 : 5.64 TOPS
+        int8_dp16 : 5.67 TOPS
+
+      Global memory bandwidth
+        float    : 42.1 GB/s
+        float2   : 44.8 GB/s
+        float4   : 47.5 GB/s
+        float8   : 32.1 GB/s
+        float16  : 13.4 GB/s
+
+      Image memory bandwidth
+        float4   : 52.6 GB/s
+
+      Transfer bandwidth
+        h2d_pinned : 9.21 GB/s
+        d2h_pinned : 11.8 GB/s
+
+      Kernel launch latency
+        dispatch : 10.1 us
+        roundtrip : 48.5 us
+
+WebGPU: WebGPU library not found
+Backend: CPU
+  Device 0: CIX P1 CP8180
+    Vendor           : Arm
+    ISA              : SVE2 (VL=128b)
+    Cores            : 12 threads / 12 cores
+    ST core          : Cortex-A720, cpu0
+    L1d              : 640 KB (64 KB x 8 + 32 KB x 4) (measured)
+    L2               : 1.7 MB (measured)
+    RAM              : 62.3 GB
+
+    Single-precision compute [NEON]
+      float ST : 20.1 GFLOPS
+      float MT : 186 GFLOPS
+
+    Single-precision compute [SVE2]
+      float ST : 30.2 GFLOPS
+      float MT : 266 GFLOPS
+
+    Half-precision compute [NEON FP16]
+      half ST  : 53.7 GFLOPS
+      half MT  : 500 GFLOPS
+
+    Double-precision compute [NEON]
+      double ST : 10.1 GFLOPS
+      double MT : 92.6 GFLOPS
+
+    Double-precision compute [SVE2]
+      double ST : 15.2 GFLOPS
+      double MT : 132 GFLOPS
+
+    Mixed-precision compute fp16xfp16+fp32 [NEON FP16FML]
+      mp ST    : 22.1 GFLOPS
+      mp MT    : 186 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [NEON BF16]
+      bf16 ST  : 60.7 GFLOPS
+      bf16 MT  : 484 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [SVE BF16]
+      bf16 ST  : 60.7 GFLOPS
+      bf16 MT  : 484 GFLOPS
+
+    Divide and square-root throughput [NEON]
+      fdiv fp32 ST : 1.90 GFLOPS
+      fdiv fp32 MT : 16.6 GFLOPS
+      fdiv fp64 ST : 1.83 GFLOPS
+      fdiv fp64 MT : 14.9 GFLOPS
+      fsqrt fp32 ST : 1.89 GFLOPS
+      fsqrt fp32 MT : 16.1 GFLOPS
+      fsqrt fp64 ST : 1.87 GFLOPS
+      fsqrt fp64 MT : 14.6 GFLOPS
+
+    Divide and square-root throughput [SVE2]
+      fdiv fp32 ST : 944 MFLOPS
+      fdiv fp32 MT : 8.33 GFLOPS
+      fdiv fp64 ST : 949 MFLOPS
+      fdiv fp64 MT : 7.78 GFLOPS
+      fsqrt fp32 ST : 949 MFLOPS
+      fsqrt fp32 MT : 8.05 GFLOPS
+      fsqrt fp64 ST : 942 MFLOPS
+      fsqrt fp64 MT : 7.29 GFLOPS
+
+    Integer compute [NEON]
+      int ST   : 13.0 GOPS
+      int MT   : 105 GOPS
+
+    Integer compute [SVE2]
+      int ST   : 15.2 GOPS
+      int MT   : 151 GOPS
+
+    Integer dot-product compute [NEON DotProd]
+      int8_dp ST : 121 GOPS
+      int8_dp MT : 1.06 TOPS
+
+    Integer dot-product compute [SVE2]
+      int8_dp ST : 967 GOPS
+      int8_dp MT : 8.13 TOPS
+
+    Integer divide compute u64
+      u64 ST   : 105 MOPS
+      u64 MT   : 1.21 GOPS
+
+    CPU matrix engine [BFMMLA]
+      bf16 ST  : 121 GFLOPS
+      bf16 MT  : 985 GFLOPS
+
+    CPU matrix engine [SVE BFMMLA]
+      bf16 ST  : 121 GFLOPS
+      bf16 MT  : 1.01 TFLOPS
+
+    CPU matrix engine [SMMLA]
+      int8 ST  : 243 GOPS
+      int8 MT  : 2.27 TOPS
+
+    CPU matrix engine [SVE SMMLA]
+      int8 ST  : 1.94 TOPS
+      int8 MT  : 16.3 TOPS
+
+    AES-128 encrypt [NEON AES]
+      aes ST   : 5.52 GB/s
+      aes MT   : 51.8 GB/s
+
+    SHA-256 hash [NEON SHA2]
+      sha256 ST : 2.06 GB/s
+      sha256 MT : 18.9 GB/s
+
+    SHA-512 hash [NEON SHA512]
+      sha512 ST : 585 MB/s
+      sha512 MT : 4.83 GB/s
+
+    CRC32-C checksum [ARMv8 CRC32]
+      crc32c ST : 15.1 GB/s
+      crc32c MT : 170 GB/s
+
+    String scan [NEON]
+      byte_scan ST : 24.1 GB/s
+      byte_scan MT : 215 GB/s
+
+    String scan [SVE2]
+      byte_scan ST : 20.6 GB/s
+      byte_scan MT : 166 GB/s
+
+    UTF-8 validate [NEON]
+      utf8 ST  : 3.55 GB/s
+      utf8 MT  : 31.3 GB/s
+
+    DRAM bandwidth
+      read     : 40.4 GB/s
+      copy     : 37.7 GB/s
+      triad    : 37.6 GB/s
+
+    Cache bandwidth (read)
+      L1 ST    : 59.3 GB/s
+      L1 MT    : 532 GB/s
+      L2 ST    : 38.4 GB/s
+      L2 MT    : 304 GB/s
+
+    L1 bandwidth (write / copy)
+      write ST : 60.6 GB/s
+      write MT : 540 GB/s
+      copy ST  : 88.1 GB/s
+      copy MT  : 689 GB/s
+
+    Memory latency (pointer-chase)
+      L1       : 2.11 ns
+      L2       : 7.34 ns
+      DRAM     : 214 ns
+      DRAM linear : 3.05 ns
+      DRAM x8     : 25.4 ns
+      DRAM x32    : 8.19 ns
+      TLB miss    : 5.80 ns
+
+    Atomic fetch-add latency
+      uncontended ST : 4.23 ns
+      contended MT   : 7.07 ns
+
+    Branch mispredict penalty
+      predicted : 0.85 ns
+      random    : 4.77 ns
+      penalty   : 7.84 ns
+
+    Store-to-load forwarding
+      st->ld ST : 3.16 ns
+
+LiteRT: LiteRT library (libLiteRt) not found
+ONNX: onnxruntime library not found

@@ -14,33 +14,71 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
 
 ## Current state (2026-12-22) — read live state, not prose
 
-- **Up and networked:** wired `10.255.0.2` (2.5 GbE) + Wi-Fi `192.168.1.124`; both RTL8127 ports
-  enumerate on the Device-Tree build after the one-property nicfix DTB
+- **Up and networked:** wired `10.255.0.2` (2.5 GbE, `enP2p1s0`) + Wi-Fi `192.168.1.124`; both RTL8127
+  ports enumerate on the Device-Tree build after the one-property nicfix DTB
   ([`docs/platform/ec-supply-chain.md`](docs/platform/ec-supply-chain.md)).
-- **Firmware:** factory re-flash 2026-12-22 — `dmidecode` BIOS `1.0` / `11/17/2026`, live flash PMCF
-  v3.0 (factory/PowerSAVE lineage, **not** Q3). Memory **6400 MT/s** live.
-- **No host firewall** (factory posture: `-P INPUT ACCEPT`, zero rules). Deliberate — do not "restore" one.
+- **Firmware:** `dmidecode` BIOS `1.0` / `11/17/2026`. A whole-SPI re-flash on 2026-12-22 recovered the
+  machine after a bad PMCF write ([`docs/platform/pmcf-brick-20261222.md`](docs/platform/pmcf-brick-20261222.md));
+  the live PMCF sector is **v3.1 / length 3532** and is byte-reproducible from the board's own generator
+  ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
+- **Memory is back on the stock 5500 MT/s profile**, not the 6400 many earlier rows describe: DMI
+  `Speed: 5500 MT/s` + `Configured Memory Speed: 5500 MT/s` ×4, `ddrc*_dficlk` 687 MHz, `ddrc*_aclk`
+  916 MHz (6400 state was 800 / 1066). Numbers taken after this are on slower memory than the 6400 rows
+  until the memory config is re-applied — that is a flash write, and an operator decision
+  ([`firmware/MEM-6400.md`](firmware/MEM-6400.md)).
+- **No host firewall** (factory posture: `-P INPUT ACCEPT`, zero rules, both families). Deliberate — do
+  not "restore" one.
+- **Display output exists.** `card3-DP-3` (HDMI) reports **connected** with 2560×1440 among its modes,
+  `fb0` runs on `efi-framebuffer` with `fbcon`, and all five display cards expose DRM + render nodes. A
+  bound KMS console and the USB-C path are separate open questions
+  ([`docs/platform/video-stack.md`](docs/platform/video-stack.md)).
 - **iGPU is boot-conditional:** `mali_kbase` is **cmdline-blacklisted on the current boot**
-  (`module_blacklist=mali_kbase`, added after the ACPI GRUB entry boot-looped), so `/dev/mali0` and the
-  GPU devfreq cooling device are absent; the 13 DTB thermal zones are present. Mali/GPU/Vulkan/OpenCL
-  availability depends on boot mode + blacklist state — never treat it as a static fact. There is **no
-  video output** regardless.
+  (`module_blacklist=mali_kbase`, added after the ACPI GRUB entry boot-looped), so `/dev/mali0` is absent
+  and there are **zero** thermal cooling devices; the 13 DTB thermal zones are present, the four
+  `cpu-*-thermal` with `trip0` = 60 °C. Mali/GPU/Vulkan/OpenCL availability depends on boot mode +
+  blacklist state — never treat it as a static fact.
+- **CPU DVFS is absent and the mechanism is known.** `CONFIG_ARM_SCMI_CPUFREQ=y` is built in and yields
+  no cpufreq policies because the SCMI perf-domain-id lookup fails for CPU devices; the live DT carries
+  no `operating-points-v2`, `power-domains` or `cix,scmi-perf-id` node anywhere. This is driver and DTB
+  work owned here, not a vendor gap ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
 - **V100 / GV100:** owned and intended for use, **currently disconnected** — re-attach is blocked on
   PCIe bifurcation on R1, which does not work yet (open workstream). No NVIDIA device on the bus now.
-- Verify live state with probes (`lsmod`, `lspci -nn`, `cat /proc/cmdline`, `dmidecode`), not this list.
+- Verify live state with probes (`lsmod`, `lspci -nn`, `cat /proc/cmdline`, `dmidecode -t 17`,
+  `ls /sys/class/drm/card*-*/status`, `grep dficlk /sys/kernel/debug/clk/clk_summary`), not this list.
 
 ## Where to look
 
 | You want | Go to |
 |---|---|
 | Every consolidated fact, evidence-classed | [`FACTS.md`](FACTS.md) |
+| Which upstream sources this repo is built against, and how far behind | [`sources.md`](sources.md) |
 | What each investigation concluded (end states, rabbit holes, cleanup, kit) | [`docs/END-STATES.md`](docs/END-STATES.md) |
 | Platform RE — boot, firmware, PCIe, thermal, display, iGPU, sockets | [`docs/platform/`](docs/platform) · [`firmware/`](firmware) · [`docs/pcie/`](docs/pcie) |
 | Tesla V100 / GV100 RE (**blocked pending PCIe bifurcation**) | [`docs/v100/`](docs/v100) · [`nvdriver-msr1/`](nvdriver-msr1) |
 | llama.cpp performance + patches (**MiniCPM5-1B only**) | [`docs/llama-cpp/`](docs/llama-cpp) · [`patches/`](patches) · [`bench/`](bench) |
 | Flashing / firmware events | [`firmware/FLASH-HISTORY.md`](firmware/FLASH-HISTORY.md) ★ |
 | Closed-driver analysis corpus (V100) | [`nvdriver-msr1/`](nvdriver-msr1) |
-| Raw proof / captures | `evidence/` · `reports/` |
+| Kernel drivers and module notes authored here | [`drivers/`](drivers) (`msr1-scmi-probe`, `msr1-scmi-cpufreq`, `msr1-pm-fan`) |
+| llama.cpp / strata patch series, applied and pending | [`patches/`](patches) (`llama-fork`, `msr1`, `platform`, `strata`) |
+| Durable tooling — decoders, flash map, link check, PMCF diff | [`tools/`](tools) |
+| On-machine operations helper (bootguard) | [`ops/bootguard/`](ops/bootguard) |
+| PCIe AER/port driver port material + 6.6 reference copies | [`pcie/aer-port/`](pcie/aer-port) — analysis lives in [`docs/pcie/`](docs/pcie) |
+| Raw proof / captures | [`evidence/`](evidence) · [`reports/`](reports) |
+
+## Local corpora — gitignored, and therefore invisible to `git status`
+
+These directories sit beside the repo on the workstation and hold the evidence base. `.gitignore`
+excludes them, so they never appear in a diff and are easy to lose track of; several are multi-GB and
+must not be re-fetched.
+
+| Path | What it holds | How to check |
+|---|---|---|
+| `ref/` | Vendor drops and their extracts: `2025-11-15-PowerSAVE/`, `20250312-ARM-SystemReady/`, `20260419-UpdateNPUSupport/`, the factory image zip + `MS-R1-2025101202-0003301.7z`, `acpi/` (dumped tables), `dtbs/` (the 26 stock DTBs incl. `all_dtbs_dump.txt`), `extract/`, `img/` | `Get-ChildItem ref` |
+| `reference/` | CIX source, of which **only `README.md` is tracked**: `cix-src/` (common config, incl. the published OPP ladder), `cix_proprietary__cix_firmware/` (PM firmware + release notes), `q3-research/edk2-cix-sky1/` (UEFI, and the **MGP1WSB = MS-R1** board `pm_config`), `vendor-kernel/` (mirrored `cix_sysctl` driver), `firmware-builds/` | [`reference/README.md`](reference/README.md) |
+| `nvdriver-msr1/` | nvdriver clone on `msr1-acr-optional` + its bundle; the V100 driver corpus | `git -C nvdriver-msr1/nvdriver log --oneline -1` |
+| `minisforum-docs/` | Vendor documentation drop (`MS-R1-Docs/`) | `Get-ChildItem minisforum-docs/MS-R1-Docs` |
+| `v100-research/` | Loose V100 material: EDK2 `PciBus.c/.h`, upstream `PciOptionRomSupport.c`, 7820 fix notes | `Get-ChildItem v100-research` |
+| `temp/` | **Scratch only** — extractions and local generator builds. Not durable, not evidence | `Get-ChildItem temp` |
 
 ## Standing rules
 
@@ -52,6 +90,10 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
    bifurcation work so the card can be re-connected.
 4. **No firewall here is intentional** — leave the factory `ACCEPT` posture alone.
 5. Document current state in place; git history is the archive. Don't append change-records.
+6. **Nothing under `temp/` is evidence.** Promote anything worth citing into `firmware/`, `evidence/`,
+   `patches/` or `docs/` — and say how it was produced — before referencing it.
+7. `sources.md` is the only place that tracks how stale our third-party trees are. Read it before
+   building against `nvdriver` or any vendored upstream.
 
 ---
 *Index last swept 2026-12-22. Keep it short — detail belongs in the doc that owns the subject.*

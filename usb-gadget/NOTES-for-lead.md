@@ -4,6 +4,8 @@ You own all board access; I have none and have not touched the board. Everything
 either (A) vendor source to mirror into `reference/vendor-kernel/`, (B) live commands to run
 and paste back, or (C) decisions/facts only you can settle. Ordered by how much they block me.
 
+> **Correction (2026-12-22, measured on r1):** `10.255.0.2` is on physical NIC `enP3p1s0` (`ip -br addr`), **not** a USB gadget; default route is via Wi-Fi `wlP2p97s0`; `/sys/class/udc` is empty and no usb-gadget unit exists.
+
 ---
 
 ## A. Vendor source to mirror (by path under `/root/src/linux-cix-6.6/`)

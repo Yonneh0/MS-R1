@@ -18,6 +18,20 @@ a **mitigation for an unfixed defect, not a design choice**. (The §8 shim, once
 measured run is verified, is the one exception — it makes the default-parameter load the
 vendor-intended path.)
 
+> **STATUS 2026-12-22 — board is on FACTORY firmware, not Q3; the blacklist is removed and
+> `mali_kbase` loads clean.** After the operator's factory reflash, the Q3 `tzgt`
+> thermal-zone defect (the panic source above) is gone, and on the DT-nicfix boot the GPU's
+> `power_model@0` node reads `thermal-zone = "gpu1-thermal"`, which **exists and is
+> registered** (`thermal_zone2 type=gpu1-thermal`), so `thermal_zone_get_zone_by_name()`
+> resolves — no `-517`, no NULL-deref, no loop. `module_blacklist=mali_kbase` was stripped
+> from the GRUB cmdline (all entries) and the box was rebooted to verify: `mali_kbase`
+> binds (`Probed as mali0`), `/dev/mali0` present, `cooling_device0 = devfreq-15000000.gpu`
+> now exists, OPP table to 1 GHz, firmware `17edf0fe…` loaded, dmesg clean. The §8 shim and
+> the `bench/mali-*` enable scripts are **not** prerequisites here (they were Q3-only, per
+> §“Firmware provenance”). The board-safety rule above still governs any future move back to
+> Q3 firmware. Backup of the pre-change GRUB.CFG: `/root/GRUB.CFG.pre-mali-unblacklist` on
+> the board.
+
 ## 1. Hardware identity
 
 - 10 CUs; `clinfo`: OpenCL 3.0, 1 device, **62.3 GiB (66,897,301,504 B)** unified global

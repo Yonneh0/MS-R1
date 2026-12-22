@@ -37,6 +37,12 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
     first, surgical package only, read back to verify), never a permission.
   * A claim with no artifact behind it is `[UNVERIFIED]`. Prefer deleting the sentence over keeping
     it with a label.
+  * A **negative** claim ("no public source", "no tool exists", "unavailable", "closed-source") is the
+    hardest kind and needs a **search** artifact, not merely a missing one: where looked, the query,
+    the date, and the scope it is limited to. Missing any of those → write `[ABSENCE-UNVERIFIED]`, or
+    say "not checked", or stay silent. Two of these fired on 2026-12-22 — a public CIX 6.6 BSP called
+    nonexistent, and our own committed 8 MiB flash dumps called unreachable — see
+    [docs/meta/citation-integrity-2026-12-21.md](docs/meta/citation-integrity-2026-12-21.md).
 - **Consolidate on the way out.** A finished task's doc diff should be net zero or negative: fold the
   result into the canonical file for that subject, replace the superseded text, and delete dead
   hypotheses, ranked tables of things that turned out false, interim statuses, hunt logs and

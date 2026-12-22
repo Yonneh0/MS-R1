@@ -144,8 +144,16 @@ rollback. Delete blobs of a superseded layout — they are the trap, not the sal
 `[MEASURED 2026-12-22]`, checked because "there is usually a `/dev/` for this":
 
 * No `/dev/mtd*`, no `/dev/mtdblock*`, `/sys/class/mtd` empty. No `/dev/efi_capsule_loader`, no
-  `fwupd`/`fwupdate` installed.
-* Three Cadence masters in DT (`cdns,spi-r1p6` @ `0x4090000`, `0x40a0000`, `0x8070000`). The three
+  `fwupd`/`fwupdate` installed. **[CORRECTED 2026-12-22]** the emptiness is a device-tree flag, not a
+  hardware/tool/driver wall: the SPI-NOR controller `xspi@04180000` (`cdns,xspi-nor`, child `flash@0`
+  `jedec,spi-nor`) is `status = "disabled"`, while the running kernel already has
+  `CONFIG_SPI_CADENCE_XSPI=y` + `CONFIG_MTD_SPI_NOR=y` and the driver is registered. Enabling the node
+  (plus the `SE_QSPI_*` pinctrl group the vendor uses) yields `/dev/mtd0`. Analysis and the vendor
+  node text: [boot-chain.md](../docs/platform/boot-chain.md) §4. Note separately that we already hold
+  complete 8 MiB dumps taken through `FlashUpdate.efi -dump`, so no capability was ever missing here.
+* ~~Three~~ **Four** Cadence masters in DT: `cdns,spi-r1p6` @ `0x4090000`, `0x40a0000`, `0x8070000`
+  (the first two bound to `cdns-spi` with `rohm,dh2228fv` children, the third `status="disabled"`) and
+  `cdns,xspi-nor` @ `0x4180000`. The three
   enumerated children are all bound to **`spidev`** with the vendor placeholder compatible
   `rohm,dh2228fv` — raw userspace SPI, not flash. `spi@08070000` has `spi@2_0`/`spi@2_1` child nodes
   that do not enumerate. `spi-nor` is **builtin** (`m25p80` module absent) but nothing describes the

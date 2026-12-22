@@ -38,3 +38,10 @@ Arm/run procedure: [APPLY-ONE-SHOT-UEFI-SHELL.md](APPLY-ONE-SHOT-UEFI-SHELL.md).
 4. Memory ladder: patch MemConfig -> `-mem` -> boot -> verify dmi/memtester/screen -> next notch. Rollback = `-mem` original.
 5. PCIe/V100: `-i` + live lspci comparison post-BIOS-update; AER storm fix exists upstream (cix-linux-main #103); 1001-sky1-pcie-x2-fix.patch = strap addr typo — candidates for kernel-side follow-up.
 Source docs also in repo: differences.md, man page in repo; build.sh --flash-tool; releases carry prebuilt dist/FlashUpdate.efi.
+
+## Official sources + measured layout (added 2026-12-22)
+The whole chain is now mapped against the vendor packaging config and our own 8 MiB dumps, with the
+official `cixtech` repos (bios / edk2 trio / `cix_proprietary__cix_firmware` / `cix_package-tool`)
+replacing the HeyMeco-only view: [docs/platform/boot-chain.md](../docs/platform/boot-chain.md).
+Magics confirmed in our flash: header `AA55AA55`@0x100000 (image_count=8), `CIXBTFF!`@0x188000,
+`PMCF`@0x3FC000+0xC, `CIXSECONFIG`@0x3FD000; **no FDT anywhere in the 8 MiB**.

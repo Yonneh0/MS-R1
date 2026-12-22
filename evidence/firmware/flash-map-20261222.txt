@@ -1,0 +1,446 @@
+=== firmware\ms-r1_2026Q3.bin  8388608 B (0x800000)  sha256 c91950dc1def880a6cdecf3602dc8fb400b3960a8b3c6eaeafc0d490cd31917e
+  -- erase-pattern summary (per 64 KiB block):
+      +0000000  data                           ent=-0.00  ff=  0.0%
+      +0010000  data                           ent=-0.00  ff= 12.5%
+      +0020000  data                           ent=-0.00  ff=  0.0%
+      +0030000  data                           ent=-0.00  ff=  0.0%
+      +0040000  data                           ent=-0.00  ff=  0.0%
+      +0050000  data                           ent=-0.00  ff=  0.0%
+      +0060000  data                           ent=-0.00  ff=  0.0%
+      +0070000  data                           ent=-0.00  ff=  0.0%
+      +0080000  data                           ent=-0.00  ff=  0.0%
+      +0090000  data                           ent=-0.00  ff=  0.0%
+      +00a0000  data                           ent=-0.00  ff=  0.0%
+      +00b0000  data                           ent=-0.00  ff=  0.0%
+      +00c0000  data                           ent=-0.00  ff=  0.0%
+      +00d0000  data                           ent=-0.00  ff=  0.0%
+      +00e0000  data                           ent=-0.00  ff=  0.0%
+      +00f0000  data                           ent=-0.00  ff=  0.0%
+      +0100000  data                           ent=0.14  ff= 13.1%
+      +0110000  data                           ent=-0.00  ff=  0.0%
+      +0120000  data                           ent=-0.00  ff=  0.0%
+      +0130000  data                           ent=-0.00  ff=  0.0%
+      +0140000  data                           ent=-0.00  ff=  0.0%
+      +0150000  data                           ent=-0.00  ff=  0.0%
+      +0160000  data                           ent=-0.00  ff=  0.0%
+      +0170000  data                           ent=-0.00  ff=  0.0%
+      +0180000  data                           ent=-0.00  ff=  0.6%
+      +0190000  data                           ent=6.72  ff=  1.3%
+      +01a0000  data                           ent=6.86  ff=  1.4%
+      +01b0000  data                           ent=6.81  ff=  1.0%
+      +01c0000  data                           ent=4.63  ff=  0.7%
+      +01d0000  data                           ent=-0.00  ff=  0.4%
+      +01e0000  data                           ent=6.87  ff=  0.9%
+      +01f0000  data                           ent=7.02  ff=  0.9%
+      +0200000  data                           ent=7.16  ff=  0.7%
+      +0210000  data                           ent=5.26  ff=  0.5%
+      +0220000  data                           ent=1.30  ff=  2.8%
+      +0230000  data                           ent=6.11  ff=  4.7%
+      +0240000  data                           ent=6.15  ff=  4.5%
+      +0250000  data                           ent=5.95  ff=  2.4%
+      +0260000  data                           ent=-0.00  ff=  0.0%
+      +0270000  data                           ent=-0.00  ff=  0.0%
+      +0280000  data                           ent=-0.00  ff=  1.4%
+      +0290000  data                           ent=6.17  ff=  3.9%
+      +02a0000  data                           ent=5.56  ff=  1.9%
+      +02b0000  data                           ent=6.09  ff=  3.7%
+      +02c0000  data                           ent=6.16  ff=  4.9%
+      +02d0000  data                           ent=6.15  ff=  4.4%
+      +02e0000  data                           ent=6.26  ff=  4.1%
+      +02f0000  data                           ent=6.25  ff=  3.3%
+      +0300000  data                           ent=5.87  ff=  3.3%
+      +0310000  data                           ent=6.27  ff=  1.6%
+      +0320000  data                           ent=5.16  ff=  0.5%
+      +0330000  high-entropy (compressed/encrypted?) ent=7.91  ff=  0.6%
+      +0340000  high-entropy (compressed/encrypted?) ent=7.93  ff=  0.6%
+      +0350000  high-entropy (compressed/encrypted?) ent=7.93  ff=  0.6%
+      +0360000  high-entropy (compressed/encrypted?) ent=7.91  ff=  1.1%
+      +0370000  data                           ent=7.81  ff=  0.2%
+      +0380000  data                           ent=-0.00  ff= 12.5%
+      +0390000  data                           ent=-0.00  ff=  0.0%
+      +03a0000  data                           ent=-0.00  ff=  0.0%
+      +03b0000  data                           ent=-0.00  ff=  0.0%
+      +03c0000  data                           ent=-0.00  ff=  0.0%
+      +03d0000  data                           ent=-0.00  ff=  0.0%
+      +03e0000  data                           ent=-0.00  ff=  0.0%
+      +03f0000  data                           ent=-0.00  ff=  6.0%
+      +0400000  data                           ent=6.44  ff=  2.0%
+      +0410000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0420000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0430000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0440000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0450000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0460000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0470000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0480000  high-entropy (compressed/encrypted?) ent=7.94  ff=  0.4%
+      +0490000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +04a0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04b0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04c0000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +04d0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04e0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04f0000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0500000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0510000  high-entropy (compressed/encrypted?) ent=7.96  ff= 10.7%
+      +0520000  erased                         ent=-0.00  ff=100.0%
+      +0530000  erased                         ent=-0.00  ff=100.0%
+      +0540000  erased                         ent=-0.00  ff=100.0%
+      +0550000  erased                         ent=-0.00  ff=100.0%
+      +0560000  erased                         ent=-0.00  ff=100.0%
+      +0570000  erased                         ent=-0.00  ff=100.0%
+      +0580000  erased                         ent=-0.00  ff=100.0%
+      +0590000  erased                         ent=-0.00  ff=100.0%
+      +05a0000  erased                         ent=-0.00  ff=100.0%
+      +05b0000  erased                         ent=-0.00  ff=100.0%
+      +05c0000  erased                         ent=-0.00  ff=100.0%
+      +05d0000  erased                         ent=-0.00  ff=100.0%
+      +05e0000  mostly-erased                  ent=-0.00  ff= 93.0%
+      +05f0000  erased                         ent=-0.00  ff=100.0%
+      +0600000  erased                         ent=-0.00  ff=100.0%
+      +0610000  erased                         ent=-0.00  ff=100.0%
+      +0620000  erased                         ent=-0.00  ff=100.0%
+      +0630000  erased                         ent=-0.00  ff=100.0%
+      +0640000  erased                         ent=-0.00  ff=100.0%
+      +0650000  erased                         ent=-0.00  ff=100.0%
+      +0660000  erased                         ent=-0.00  ff=100.0%
+      +0670000  erased                         ent=-0.00  ff=100.0%
+      +0680000  erased                         ent=-0.00  ff=100.0%
+      +0690000  erased                         ent=-0.00  ff=100.0%
+      +06a0000  erased                         ent=-0.00  ff=100.0%
+      +06b0000  erased                         ent=-0.00  ff=100.0%
+      +06c0000  erased                         ent=-0.00  ff=100.0%
+      +06d0000  erased                         ent=-0.00  ff=100.0%
+      +06e0000  erased                         ent=-0.00  ff=100.0%
+      +06f0000  erased                         ent=-0.00  ff=100.0%
+      +0700000  erased                         ent=-0.00  ff=100.0%
+      +0710000  erased                         ent=-0.00  ff=100.0%
+      +0720000  erased                         ent=-0.00  ff=100.0%
+      +0730000  erased                         ent=-0.00  ff=100.0%
+      +0740000  erased                         ent=-0.00  ff=100.0%
+      +0750000  erased                         ent=-0.00  ff=100.0%
+      +0760000  erased                         ent=-0.00  ff=100.0%
+      +0770000  erased                         ent=-0.00  ff=100.0%
+      +0780000  erased                         ent=-0.00  ff=100.0%
+      +0790000  erased                         ent=-0.00  ff=100.0%
+      +07a0000  erased                         ent=-0.00  ff=100.0%
+      +07b0000  erased                         ent=-0.00  ff=100.0%
+      +07c0000  erased                         ent=-0.00  ff=100.0%
+      +07d0000  erased                         ent=-0.00  ff=100.0%
+      +07e0000  erased                         ent=-0.00  ff=100.0%
+      +07f0000  erased                         ent=-0.00  ff=100.0%
+  -- published layout probes:
+      +0000000  rom/zero pad                   populated         
+      +0000000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +0010000  ec (ec_fw.bin)                 erased            
+      +0100000  firmware_header                populated         
+      +0100000  aa 55 aa 55 01 00 00 00 08 00 00 00 00 00 00 00 08 00 00 00 00 10 10 00 d0 43 00 00 00 00 00 00 .U.U.....................C......
+      +0101000  sfh_fw (type8)                 populated         
+      +0101000  f0 ff 07 20 3d 01 00 20 59 01 00 20 35 01 00 20 63 01 00 20 63 01 00 20 63 01 00 20 63 01 00 20 ... =.. Y.. 5.. c.. c.. c.. c.. 
+      +0107000  sec_debug                      populated         
+      +0107000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +0108000  xip (dummy.bin)                erased            
+      +0188000  BL1 (type1 bootloader1.img)    populated         
+      +0188000  43 49 58 42 54 46 46 21 00 03 01 01 00 00 00 00 02 00 00 00 01 00 00 00 83 01 00 00 bb bc b6 4c CIXBTFF!.......................L
+      +0288000  BL2 (type2 bootloader2.img)    populated         
+      +0288000  01 00 64 aa d2 04 00 00 00 00 00 00 00 00 00 00 82 7e e8 90 f8 60 e4 11 a1 b4 77 7a 21 b4 f9 4c ..d..............~...`....wz!..L
+      +0380000  type100 (dummy.bin)            erased            
+      +03f8000  memory_config.bin (type3)      populated         
+      +03f8000  01 ff ff ff ff ff ff ff 0f 00 00 00 04 a2 d9 ee 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +03fc000  csu_pm_config.bin (type4)      populated         
+      +03fc000  03 00 01 00 1b 83 91 09 cc 0d 00 00 50 4d 43 46 29 10 70 da d3 2b 21 9b ff ff ff ff ff ff ff ff ............PMCF).p..+!.........
+      +03fd000  se_config.bin (type6)          populated         
+      +03fd000  43 49 58 53 45 43 4f 4e 46 49 47 00 00 02 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 CIXSECONFIG.....................
+      +03fe000  BL33 = UEFI (type7 bootloader3.img) populated         
+      +03fe000  01 00 64 aa 78 56 34 12 00 00 00 00 00 00 00 00 d6 d0 ee a7 fc ea d5 4b 97 82 99 34 f2 34 b6 e4 ..d.xV4................K...4.4..
+  -- embedded FDT (0xd00dfeed) occurrences:
+      none
+  -- 16-byte-aligned low-entropy runs at end (tail layout?):
+      +07fe000  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ................................
+
+=== firmware\r1-spi-backup.bin  8388608 B (0x800000)  sha256 c9939578942cddc389e7d18786cfbf8979e1b5fef82150ad253d9b4c0bebef2b
+  -- erase-pattern summary (per 64 KiB block):
+      +0000000  data                           ent=-0.00  ff=  0.0%
+      +0010000  data                           ent=-0.00  ff= 12.5%
+      +0020000  data                           ent=-0.00  ff=  0.0%
+      +0030000  data                           ent=-0.00  ff=  0.0%
+      +0040000  data                           ent=-0.00  ff=  0.0%
+      +0050000  data                           ent=-0.00  ff=  0.0%
+      +0060000  data                           ent=-0.00  ff=  0.0%
+      +0070000  data                           ent=-0.00  ff=  0.0%
+      +0080000  data                           ent=-0.00  ff=  0.0%
+      +0090000  data                           ent=-0.00  ff=  0.0%
+      +00a0000  data                           ent=-0.00  ff=  0.0%
+      +00b0000  data                           ent=-0.00  ff=  0.0%
+      +00c0000  data                           ent=-0.00  ff=  0.0%
+      +00d0000  data                           ent=-0.00  ff=  0.0%
+      +00e0000  data                           ent=-0.00  ff=  0.0%
+      +00f0000  data                           ent=-0.00  ff=  0.0%
+      +0100000  data                           ent=0.14  ff= 13.1%
+      +0110000  data                           ent=-0.00  ff=  0.0%
+      +0120000  data                           ent=-0.00  ff=  0.0%
+      +0130000  data                           ent=-0.00  ff=  0.0%
+      +0140000  data                           ent=-0.00  ff=  0.0%
+      +0150000  data                           ent=-0.00  ff=  0.0%
+      +0160000  data                           ent=-0.00  ff=  0.0%
+      +0170000  data                           ent=-0.00  ff=  0.0%
+      +0180000  data                           ent=-0.00  ff=  0.6%
+      +0190000  data                           ent=6.73  ff=  1.3%
+      +01a0000  data                           ent=6.86  ff=  1.4%
+      +01b0000  data                           ent=6.67  ff=  1.0%
+      +01c0000  data                           ent=4.63  ff=  0.7%
+      +01d0000  data                           ent=-0.00  ff=  0.4%
+      +01e0000  data                           ent=6.87  ff=  0.9%
+      +01f0000  data                           ent=7.00  ff=  1.0%
+      +0200000  data                           ent=7.12  ff=  0.7%
+      +0210000  data                           ent=5.25  ff=  0.5%
+      +0220000  data                           ent=1.13  ff=  3.0%
+      +0230000  data                           ent=6.12  ff=  4.8%
+      +0240000  data                           ent=5.92  ff=  4.5%
+      +0250000  data                           ent=5.95  ff=  2.1%
+      +0260000  data                           ent=-0.00  ff=  0.0%
+      +0270000  data                           ent=-0.00  ff=  0.0%
+      +0280000  data                           ent=-0.00  ff=  1.3%
+      +0290000  data                           ent=6.17  ff=  3.9%
+      +02a0000  data                           ent=5.56  ff=  1.9%
+      +02b0000  data                           ent=6.09  ff=  3.7%
+      +02c0000  data                           ent=6.16  ff=  4.9%
+      +02d0000  data                           ent=6.15  ff=  4.4%
+      +02e0000  data                           ent=6.26  ff=  4.1%
+      +02f0000  data                           ent=6.25  ff=  3.3%
+      +0300000  data                           ent=5.87  ff=  3.3%
+      +0310000  data                           ent=6.27  ff=  1.6%
+      +0320000  data                           ent=5.16  ff=  0.5%
+      +0330000  high-entropy (compressed/encrypted?) ent=7.91  ff=  0.6%
+      +0340000  high-entropy (compressed/encrypted?) ent=7.93  ff=  0.6%
+      +0350000  high-entropy (compressed/encrypted?) ent=7.93  ff=  0.6%
+      +0360000  high-entropy (compressed/encrypted?) ent=7.91  ff=  1.1%
+      +0370000  data                           ent=7.81  ff=  0.2%
+      +0380000  data                           ent=5.93  ff=  0.6%
+      +0390000  mostly-erased                  ent=7.64  ff= 75.4%
+      +03a0000  mostly-erased                  ent=-0.00  ff= 99.9%
+      +03b0000  erased                         ent=-0.00  ff=100.0%
+      +03c0000  erased                         ent=-0.00  ff=100.0%
+      +03d0000  erased                         ent=-0.00  ff=100.0%
+      +03e0000  erased                         ent=-0.00  ff=100.0%
+      +03f0000  data                           ent=-0.00  ff= 56.0%
+      +0400000  data                           ent=6.44  ff=  1.9%
+      +0410000  high-entropy (compressed/encrypted?) ent=7.94  ff=  0.4%
+      +0420000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0430000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0440000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0450000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0460000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0470000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.3%
+      +0480000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0490000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04a0000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +04b0000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +04c0000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +04d0000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +04e0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04f0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0500000  high-entropy (compressed/encrypted?) ent=7.95  ff= 36.3%
+      +0510000  erased                         ent=-0.00  ff=100.0%
+      +0520000  erased                         ent=-0.00  ff=100.0%
+      +0530000  erased                         ent=-0.00  ff=100.0%
+      +0540000  erased                         ent=-0.00  ff=100.0%
+      +0550000  erased                         ent=-0.00  ff=100.0%
+      +0560000  erased                         ent=-0.00  ff=100.0%
+      +0570000  erased                         ent=-0.00  ff=100.0%
+      +0580000  erased                         ent=-0.00  ff=100.0%
+      +0590000  erased                         ent=-0.00  ff=100.0%
+      +05a0000  erased                         ent=-0.00  ff=100.0%
+      +05b0000  erased                         ent=-0.00  ff=100.0%
+      +05c0000  erased                         ent=-0.00  ff=100.0%
+      +05d0000  erased                         ent=-0.00  ff=100.0%
+      +05e0000  erased                         ent=-0.00  ff=100.0%
+      +05f0000  mostly-erased                  ent=-0.00  ff= 93.0%
+      +0600000  erased                         ent=-0.00  ff=100.0%
+      +0610000  erased                         ent=-0.00  ff=100.0%
+      +0620000  erased                         ent=-0.00  ff=100.0%
+      +0630000  erased                         ent=-0.00  ff=100.0%
+      +0640000  erased                         ent=-0.00  ff=100.0%
+      +0650000  erased                         ent=-0.00  ff=100.0%
+      +0660000  erased                         ent=-0.00  ff=100.0%
+      +0670000  erased                         ent=-0.00  ff=100.0%
+      +0680000  erased                         ent=-0.00  ff=100.0%
+      +0690000  erased                         ent=-0.00  ff=100.0%
+      +06a0000  erased                         ent=-0.00  ff=100.0%
+      +06b0000  erased                         ent=-0.00  ff=100.0%
+      +06c0000  erased                         ent=-0.00  ff=100.0%
+      +06d0000  erased                         ent=-0.00  ff=100.0%
+      +06e0000  erased                         ent=-0.00  ff=100.0%
+      +06f0000  erased                         ent=-0.00  ff=100.0%
+      +0700000  erased                         ent=-0.00  ff=100.0%
+      +0710000  erased                         ent=-0.00  ff=100.0%
+      +0720000  erased                         ent=-0.00  ff=100.0%
+      +0730000  erased                         ent=-0.00  ff=100.0%
+      +0740000  erased                         ent=-0.00  ff=100.0%
+      +0750000  erased                         ent=-0.00  ff=100.0%
+      +0760000  erased                         ent=-0.00  ff=100.0%
+      +0770000  erased                         ent=-0.00  ff=100.0%
+      +0780000  erased                         ent=-0.00  ff=100.0%
+      +0790000  erased                         ent=-0.00  ff=100.0%
+      +07a0000  erased                         ent=-0.00  ff=100.0%
+      +07b0000  erased                         ent=-0.00  ff=100.0%
+      +07c0000  erased                         ent=-0.00  ff=100.0%
+      +07d0000  erased                         ent=-0.00  ff=100.0%
+      +07e0000  erased                         ent=-0.00  ff=100.0%
+      +07f0000  mostly-erased                  ent=0.15  ff= 99.7%
+  -- published layout probes:
+      +0000000  rom/zero pad                   populated         
+      +0000000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +0010000  ec (ec_fw.bin)                 erased            
+      +0100000  firmware_header                populated         
+      +0100000  aa 55 aa 55 01 00 00 00 08 00 00 00 00 00 00 00 08 00 00 00 00 10 10 00 d0 43 00 00 00 00 00 00 .U.U.....................C......
+      +0101000  sfh_fw (type8)                 populated         
+      +0101000  f0 ff 07 20 3d 01 00 20 59 01 00 20 35 01 00 20 63 01 00 20 63 01 00 20 63 01 00 20 63 01 00 20 ... =.. Y.. 5.. c.. c.. c.. c.. 
+      +0107000  sec_debug                      populated         
+      +0107000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +0108000  xip (dummy.bin)                erased            
+      +0188000  BL1 (type1 bootloader1.img)    populated         
+      +0188000  43 49 58 42 54 46 46 21 00 03 01 01 00 00 00 00 02 00 00 00 01 00 00 00 83 01 00 00 bb bc b6 4c CIXBTFF!.......................L
+      +0288000  BL2 (type2 bootloader2.img)    populated         
+      +0288000  01 00 64 aa d2 04 00 00 00 00 00 00 00 00 00 00 82 7e e8 90 f8 60 e4 11 a1 b4 77 7a 21 b4 f9 4c ..d..............~...`....wz!..L
+      +0380000  type100 (dummy.bin)            populated         
+      +0380000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 8d 2b f1 ff 96 76 8b 4c a9 85 27 47 07 5b 4f 50 .................+...v.L..'G.[OP
+      +03f8000  memory_config.bin (type3)      populated         
+      +03f8000  01 02 ff ff ff ff ff ff 0f 00 00 00 04 a2 d9 ee 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +03fc000  csu_pm_config.bin (type4)      populated         
+      +03fc000  03 00 00 00 6a 1c 93 07 bc 0d 00 00 50 4d 43 46 6c a9 70 d8 4b 81 6d 57 ff ff ff ff ff ff ff ff ....j.......PMCFl.p.K.mW........
+      +03fd000  se_config.bin (type6)          populated         
+      +03fd000  43 49 58 53 45 43 4f 4e 46 49 47 00 00 02 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 CIXSECONFIG.....................
+      +03fe000  BL33 = UEFI (type7 bootloader3.img) populated         
+      +03fe000  01 00 64 aa 78 56 34 12 00 00 00 00 00 00 00 00 d6 d0 ee a7 fc ea d5 4b 97 82 99 34 f2 34 b6 e4 ..d.xV4................K...4.4..
+  -- embedded FDT (0xd00dfeed) occurrences:
+      none
+  -- 16-byte-aligned low-entropy runs at end (tail layout?):
+      +07fe000  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ................................
+
+=== reference\firmware-builds\fw-20260429.bin  6288062 B (0x5ff2be)  sha256 b17ae10576a09ef012181126ba85796ae5b6c10da6e9428f1e37fcb9300aec6a
+  -- erase-pattern summary (per 64 KiB block):
+      +0000000  data                           ent=-0.00  ff=  0.0%
+      +0010000  data                           ent=-0.00  ff= 12.5%
+      +0020000  data                           ent=-0.00  ff=  0.0%
+      +0030000  data                           ent=-0.00  ff=  0.0%
+      +0040000  data                           ent=-0.00  ff=  0.0%
+      +0050000  data                           ent=-0.00  ff=  0.0%
+      +0060000  data                           ent=-0.00  ff=  0.0%
+      +0070000  data                           ent=-0.00  ff=  0.0%
+      +0080000  data                           ent=-0.00  ff=  0.0%
+      +0090000  data                           ent=-0.00  ff=  0.0%
+      +00a0000  data                           ent=-0.00  ff=  0.0%
+      +00b0000  data                           ent=-0.00  ff=  0.0%
+      +00c0000  data                           ent=-0.00  ff=  0.0%
+      +00d0000  data                           ent=-0.00  ff=  0.0%
+      +00e0000  data                           ent=-0.00  ff=  0.0%
+      +00f0000  data                           ent=-0.00  ff=  0.0%
+      +0100000  data                           ent=0.14  ff= 13.1%
+      +0110000  data                           ent=-0.00  ff=  0.0%
+      +0120000  data                           ent=-0.00  ff=  0.0%
+      +0130000  data                           ent=-0.00  ff=  0.0%
+      +0140000  data                           ent=-0.00  ff=  0.0%
+      +0150000  data                           ent=-0.00  ff=  0.0%
+      +0160000  data                           ent=-0.00  ff=  0.0%
+      +0170000  data                           ent=-0.00  ff=  0.0%
+      +0180000  data                           ent=-0.00  ff=  0.6%
+      +0190000  data                           ent=6.72  ff=  1.3%
+      +01a0000  data                           ent=6.86  ff=  1.4%
+      +01b0000  data                           ent=6.81  ff=  1.0%
+      +01c0000  data                           ent=4.63  ff=  0.7%
+      +01d0000  data                           ent=-0.00  ff=  0.4%
+      +01e0000  data                           ent=6.87  ff=  0.9%
+      +01f0000  data                           ent=7.02  ff=  0.9%
+      +0200000  data                           ent=7.16  ff=  0.7%
+      +0210000  data                           ent=5.26  ff=  0.5%
+      +0220000  data                           ent=1.30  ff=  2.8%
+      +0230000  data                           ent=6.11  ff=  4.7%
+      +0240000  data                           ent=6.15  ff=  4.5%
+      +0250000  data                           ent=5.95  ff=  2.4%
+      +0260000  data                           ent=-0.00  ff=  0.0%
+      +0270000  data                           ent=-0.00  ff=  0.0%
+      +0280000  data                           ent=-0.00  ff=  1.4%
+      +0290000  data                           ent=6.17  ff=  3.9%
+      +02a0000  data                           ent=5.56  ff=  1.9%
+      +02b0000  data                           ent=6.09  ff=  3.7%
+      +02c0000  data                           ent=6.16  ff=  4.9%
+      +02d0000  data                           ent=6.15  ff=  4.4%
+      +02e0000  data                           ent=6.26  ff=  4.1%
+      +02f0000  data                           ent=6.25  ff=  3.3%
+      +0300000  data                           ent=5.87  ff=  3.3%
+      +0310000  data                           ent=6.27  ff=  1.6%
+      +0320000  data                           ent=5.16  ff=  0.5%
+      +0330000  high-entropy (compressed/encrypted?) ent=7.91  ff=  0.6%
+      +0340000  high-entropy (compressed/encrypted?) ent=7.93  ff=  0.6%
+      +0350000  high-entropy (compressed/encrypted?) ent=7.93  ff=  0.6%
+      +0360000  high-entropy (compressed/encrypted?) ent=7.91  ff=  1.1%
+      +0370000  data                           ent=7.81  ff=  0.2%
+      +0380000  data                           ent=-0.00  ff= 12.5%
+      +0390000  data                           ent=-0.00  ff=  0.0%
+      +03a0000  data                           ent=-0.00  ff=  0.0%
+      +03b0000  data                           ent=-0.00  ff=  0.0%
+      +03c0000  data                           ent=-0.00  ff=  0.0%
+      +03d0000  data                           ent=-0.00  ff=  0.0%
+      +03e0000  data                           ent=-0.00  ff=  0.0%
+      +03f0000  data                           ent=-0.00  ff=  6.0%
+      +0400000  data                           ent=6.44  ff=  1.9%
+      +0410000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0420000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.5%
+      +0430000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0440000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0450000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0460000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +0470000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0480000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0490000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04a0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04b0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04c0000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +04d0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +04e0000  high-entropy (compressed/encrypted?) ent=7.95  ff=  0.4%
+      +04f0000  high-entropy (compressed/encrypted?) ent=7.96  ff=  0.4%
+      +0500000  high-entropy (compressed/encrypted?) ent=7.96  ff= 35.9%
+      +0510000  erased                         ent=-0.00  ff=100.0%
+      +0520000  erased                         ent=-0.00  ff=100.0%
+      +0530000  erased                         ent=-0.00  ff=100.0%
+      +0540000  erased                         ent=-0.00  ff=100.0%
+      +0550000  erased                         ent=-0.00  ff=100.0%
+      +0560000  erased                         ent=-0.00  ff=100.0%
+      +0570000  erased                         ent=-0.00  ff=100.0%
+      +0580000  erased                         ent=-0.00  ff=100.0%
+      +0590000  erased                         ent=-0.00  ff=100.0%
+      +05a0000  erased                         ent=-0.00  ff=100.0%
+      +05b0000  erased                         ent=-0.00  ff=100.0%
+      +05c0000  erased                         ent=-0.00  ff=100.0%
+      +05d0000  erased                         ent=-0.00  ff=100.0%
+      +05e0000  erased                         ent=-0.00  ff=100.0%
+      +05f0000  mostly-erased                  ent=-0.00  ff= 87.8%
+  -- published layout probes:
+      +0000000  rom/zero pad                   populated         
+      +0000000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +0010000  ec (ec_fw.bin)                 erased            
+      +0100000  firmware_header                populated         
+      +0100000  aa 55 aa 55 01 00 00 00 08 00 00 00 00 00 00 00 08 00 00 00 00 10 10 00 d0 43 00 00 00 00 00 00 .U.U.....................C......
+      +0101000  sfh_fw (type8)                 populated         
+      +0101000  f0 ff 07 20 3d 01 00 20 59 01 00 20 35 01 00 20 63 01 00 20 63 01 00 20 63 01 00 20 63 01 00 20 ... =.. Y.. 5.. c.. c.. c.. c.. 
+      +0107000  sec_debug                      populated         
+      +0107000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +0108000  xip (dummy.bin)                erased            
+      +0188000  BL1 (type1 bootloader1.img)    populated         
+      +0188000  43 49 58 42 54 46 46 21 00 03 01 01 00 00 00 00 02 00 00 00 01 00 00 00 83 01 00 00 bb bc b6 4c CIXBTFF!.......................L
+      +0288000  BL2 (type2 bootloader2.img)    populated         
+      +0288000  01 00 64 aa d2 04 00 00 00 00 00 00 00 00 00 00 82 7e e8 90 f8 60 e4 11 a1 b4 77 7a 21 b4 f9 4c ..d..............~...`....wz!..L
+      +0380000  type100 (dummy.bin)            erased            
+      +03f8000  memory_config.bin (type3)      populated         
+      +03f8000  01 ff ff ff ff ff ff ff 0f 00 00 00 04 a2 d9 ee 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ................................
+      +03fc000  csu_pm_config.bin (type4)      populated         
+      +03fc000  03 00 01 00 96 be 88 08 cc 0d 00 00 50 4d 43 46 a4 4b 67 d9 99 19 ec 0a ff ff ff ff ff ff ff ff ............PMCF.Kg.............
+      +03fd000  se_config.bin (type6)          populated         
+      +03fd000  43 49 58 53 45 43 4f 4e 46 49 47 00 00 02 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 CIXSECONFIG.....................
+      +03fe000  BL33 = UEFI (type7 bootloader3.img) populated         
+      +03fe000  01 00 64 aa 78 56 34 12 00 00 00 00 00 00 00 00 d6 d0 ee a7 fc ea d5 4b 97 82 99 34 f2 34 b6 e4 ..d.xV4................K...4.4..
+  -- embedded FDT (0xd00dfeed) occurrences:
+      none
+  -- 16-byte-aligned low-entropy runs at end (tail layout?):
+      +05fd2be  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ................................
+

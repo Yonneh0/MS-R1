@@ -32,7 +32,11 @@ suspected in our V100 retest hangs). Plus: Root Error Command restore wrote to t
   Root Error Command offset fix, NULL guards. Struct members carried by the patch itself.
 - **NOT compiled** — and no public CIX 6.6 source exists to compile it against (`git ls-remote`
   measured 2026-12-21: `Sky1-Linux/linux-sky1` = one branch + tag `v6.18.1-1`; `RandomLemon/linux-sky1`
-  = one branch). The public BSP lineage is **6.18.1**, so either the fix is already upstream there
+  = one branch). **[CORRECTED 2026-12-22]** the premise "no public CIX 6.6 source exists" is false —
+  those two mirrors were the wrong places to look: **`cixtech/cix_opensource__linux` @ `cix_p1_k6.6_master`
+  is a public 6.6 BSP tree** (plus `cixtech/linux-mainline`), so this patch *can* be compiled and
+  bisected against vendor 6.6 (6.6.89; the board's exact 6.6.10 tree is still unpublished). The
+  public BSP lineage is **6.18.1**, so either the fix is already upstream there
   (unverified - check before porting again) or it rides a 6.18.1 BSP build.
 
 ## Deployment reality

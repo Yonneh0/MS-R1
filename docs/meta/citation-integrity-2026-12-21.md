@@ -12,6 +12,52 @@ python tools/md-link-check.py --show all # also list the ignored-tree pointers
 ```
 
 It resolves markdown links (`[x](path)`, `![x](path)`) and bare code-span paths
+## 2026-12-22 addendum: negative claims are the failure mode
+
+The instrument above catches links that do not resolve. It cannot catch the class of error we
+actually keep committing: **claiming something does not exist.** Every entry below was written this
+month, by me, and every one was false. They share a shape — a universal negative asserted from a
+search I did not do, or worse, from an artifact already sitting in this repo.
+
+| claim as written | where | truth | verify in one command |
+|---|---|---|---|
+| "no public CIX 6.6 source exists to compile it against" | `pcie/aer-port/README.md:33` | `cixtech/cix_opensource__linux` @ `cix_p1_k6.6_master` is a public 6.6 BSP (6.6.89); the board's *exact* 6.6.10 tree is genuinely unpublished | `curl -s -o /dev/null -w '%{http_code}\n' https://api.github.com/repos/cixtech/cix_opensource__linux` → `200` |
+| "No vendor config/efuse/strap tool exists: cixtech/cix_package-tool = packager only" | `docs/v100/enable-options.md:48-50` | that repo ships `fiptool`, `cert_create_rsa`, `cert_uefi_create_rsa`, **`cix_regen_trusted_key_cert`**, `cix-build.sh`, `spi_flash_config_all.json`; `edk2-non-osi` ships `Platform/CIX/Sky1/FlashTool/FlashUpdate.efi`; there is also `tools__cix_binary` | `https://api.github.com/repos/cixtech/cix_package-tool/contents` |
+| flash "not exposed to Linux"; implies we could not read it | chat + `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md:146` gloss | `xspi@04180000` is `cdns,xspi-nor` with `status="disabled"` while `CONFIG_SPI_CADENCE_XSPI=y` and `CONFIG_MTD_SPI_NOR=y` are built in — **and two complete 8 MiB dumps were already committed** at `firmware/ms-r1_2026Q3.bin` and `firmware/r1-spi-backup.bin` | `git ls-files firmware \| xargs ls -l` |
+
+The mechanism, stated plainly so it is recognisable next time: I checked **the mirrors I happened to
+know** (`Sky1-Linux/linux-sky1`, `RandomLemon/linux-sky1`, both one-branch forks), found nothing, and
+reported a statement about *the vendor* rather than about *my search*. In the flash case I generalised
+from one empty `/sys/class/mtd` to a capability gap without listing our own `firmware/` directory —
+which contained the thing I called unreachable. Both are the same error: **a negative claim dressed up
+in the confidence of a measurement.**
+
+### The rule
+
+A negative existence claim must carry its search, or it is not a claim, it is a guess:
+
+1. **Where looked** — named sources, not "checked upstream".
+2. **The query** — the actual command or URL, in the sentence's parenthetical.
+3. **Date**, and the **scope** it is limited to ("not in the 6.18 mirrors I checked", never "not public").
+4. If any of those is missing, write **`[ABSENCE-UNVERIFIED]`**, or write *"not checked"*, or say nothing.
+
+"I did not look" is an acceptable sentence in this repo. "There is no X" without a search behind it is not.
+
+### Habit that prevents it
+
+Before writing any `no … exists` / `unavailable` / `closed-source` / `nobody has …` sentence:
+
+```sh
+git ls-files | grep -i <thing>                                   # did we already have it?
+# then the canonical upstream inventory — do not improvise locations:
+```
+
+The upstream inventory is kept in [boot-chain.md §3](../platform/boot-chain.md) (74 public `cixtech`
+repos, the boot-relevant ones named with branches). "Where to look" is now a lookup, not a memory.
+
+Related process findings: [`repo-qa-2026-12-19.md`](repo-qa-2026-12-19.md), and the withdrawn
+"bench ban" in `docs/audit/2026-12-20-msr1-docs-code-audit.md:56` — same disease, different symptom:
+our own writing treated as evidence of the world.
 (`some/dir/file.ext`) against the repo root, then against the citing file's directory.
 
 A bare filename is **not** a citation. `mali_kbase.ko`, `FU.efi`, `gv100.fw` in prose are

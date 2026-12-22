@@ -46,8 +46,16 @@ anything else; screenshot only).
 There is no persistent "SKU sector": GPNV is RAM rebuilt per boot; enable defaults are FixedAtBuild
 PCDs compiled into BL33 (blind binary patch = high risk, zero benefit over option 1); the NVRAM
 setup var has no public write tool and the trainer is closed-source. No vendor config/efuse/strap
-tool exists: cixtech/cix_package-tool = packager only (cix_package_tool/fiptool/cert tools/flash
-layout); cix_flash_all2 = image container tool. `PcbId` lives in the MemConfig CDCB (DDR config,
+tool exists: ~~cixtech/cix_package-tool = packager only~~ **[CORRECTED 2026-12-22]** — that sentence
+was wrong on the evidence now in hand. `cixtech/cix_package-tool` carries `fiptool`, `cert_create_rsa`,
+`cert_uefi_create_rsa`, **`cix_regen_trusted_key_cert`**, `cix_package_tool`, `cix-build.sh` and the
+flash-layout config `spi_flash_config_all.json`; `cixtech/cix_opensource__release__edk2-non-osi`
+carries `Platform/CIX/Sky1/FlashTool/` (**`FlashUpdate.efi`**, the config-write path);
+`cixtech/tools__cix_binary` carries `device/{fct_test,images,misc}`. So vendor signing/packaging/
+flashing tooling is public; what remains a closed blob is the **DDR trainer itself** (shipped in
+`cix_proprietary__cix_firmware/release/se_fw`) and any fuse-blowing procedure, which is still
+`[UNVERIFIED]`. See [boot-chain.md](../platform/boot-chain.md) §3.
+`PcbId` lives in the MemConfig CDCB (DDR config,
 0x3F8000) — memory training, not PCIe SKU.
 
 ### 4. Abandon-what-is-known — FALLBACK

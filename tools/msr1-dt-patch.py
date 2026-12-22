@@ -93,6 +93,107 @@ FIXES = [
             "port@N reg with the SoC default (#address-cells=2, #size-cells=1) and "
             "reports 'property has invalid length'.",
     ),
+    # --- batch 2: describe the I2C population this board actually has ---
+    # Method: every address on every adapter was probed with 'i2cdetect -y -r N'
+    # (read-byte mode, no writes) and cross-checked against the board's own
+    # firmware configuration. Only two buses hold silicon: instance 3 (RTC
+    # ra8900ce@32, bound to rtc-rx8900) and instance 7 (PD pair 0x30/0x31, bound
+    # to rts5453h). Everything else below ACKs nothing at any address.
+    dict(
+        id="phantom-pd-bus1",
+        path=("soc@0", "i2c@04020000", "rts5453@*"),
+        props={"status": '"disabled";'},
+        why="MGP1WSB.dsc:486-487 declares PD devices ONLY on I2C instance 7 at "
+            "0x30/0x31 (PcdPdDevI2cBuses={0x7,0x7,0xFF,0xFF}, "
+            "PcdPdDevI2cSlaveAddresses={0x30,0x31}, entry 3/4 marked '0xFF: not "
+            "actual pd device'). Alias i2c1 = /soc@0/i2c@04020000, and adapter 1 "
+            "ACKs nothing at any address while adapter 7 shows UU at 0x30/0x31. "
+            "Kernel agrees: 'rts5453h 1-0030/1-0031: i2c transfer error = -6' "
+            "(ENXIO) then 'typec event handling error -108'.",
+    ),
+    dict(
+        id="phantom-ec",
+        path=("soc@0", "i2c@04070000", "ec@76"),
+        props={"status": '"disabled";'},
+        why="Placement is CORRECT (Sky1.dec:135-137 PcdEcI2cBus=6, "
+            "PcdEcI2cSlaveAddress=0x76; CixPkg.dec:372 "
+            "PcdEcI2cBaseAddress=0x04070000) and the pad mux group is the "
+            "matching pinctrl_fch_i2c6, so this is not a wrong-address bug: the "
+            "ITE5570 simply does not answer - adapter 6 ACKs at no address at all, "
+            "and cros-ec-i2c logs 'i2c transfer failed: -6', 'Cannot identify the "
+            "EC: error -6', 'cannot register EC'. Disabling the node also drops "
+            "its children (cix_ec_gpio/fan/lid/pwrkey/battery/charge/excp, "
+            "ec-pwm, pwm-fan). Consequence that must be handled in the same tree: "
+            "the RT5682S codec's ldo1-gpios and wlan-poweren's gpio are both "
+            "supplied by cix_ec_gpio, so they would defer forever.",
+    ),
+    dict(
+        id="phantom-codec",
+        path=("soc@0", "i2c@04030000", "codec@1a"),
+        props={"status": '"disabled";'},
+        why="No ACK at 0x1a on adapter 2, and its ldo1-gpios supplier is the "
+            "cix_ec_gpio of the absent EC above. This is why there is no sound: "
+            "snd_soc_rt5682s loads at used=0, 'sky1-asoc-card sound: "
+            "cix_card_parse_of failed (-517)' repeats until deferred_probe gives "
+            "up, /proc/asoc/cards never appears and /dev/snd holds only 'timer'.",
+    ),
+    dict(
+        id="phantom-i2c-hid",
+        path=("soc@0", "i2c@04030000", "i2c-hid-dev@68"),
+        props={"status": '"disabled";'},
+        why="No ACK at 0x68 on adapter 2. Source of the pair "
+            "'i2c_hid_of 2-0068: supply vdd not found, using dummy regulator' / "
+            "'supply vddl not found'.",
+    ),
+    dict(
+        id="phantom-keyboard",
+        path=("soc@0", "i2c@04060000", "keyboard@3a"),
+        props={"status": '"disabled";'},
+        why="No ACK at 0x3a on adapter 5. Source of the other pair "
+            "'i2c_hid_of 5-003a: supply vdd/vddl not found, using dummy "
+            "regulator'.",
+    ),
+    dict(
+        id="phantom-wlan-poweren",
+        path=("wlan-poweren",),
+        props={"status": '"disabled";'},
+        why="Enable GPIO is <&cix_ec_gpio 0x60>, i.e. a pin of the absent EC, so "
+            "this regulator can never probe; today it sits in "
+            "/sys/kernel/debug/devices_deferred ('wlan-poweren platform: wait for "
+            "supplier /soc@0/i2c@04070000/ec@76/cix_ec_gpio'). Wi-Fi works anyway "
+            "(wlP2p97s0 has a lease) because the rail is already enabled by "
+            "firmware, so pretending to control it only adds a permanent deferral.",
+    ),
+    dict(
+        id="sound-dp-audio-only",
+        path=("sound",),
+        props={"status": '"okay";'},
+        why="MS-R1 has no analog codec, but the dptx0..4_audio DAI links are real "
+            "digital outputs, so the card should still exist for DP/HDMI audio. "
+            "UNVERIFIED: the boot trial must confirm the card instantiates "
+            "(/proc/asoc/cards appears) and that no new error appears; if it "
+            "misbehaves, this entry is the one to revert.",
+    ),
+    dict(
+        id="no-codec-link",
+        path=("sound", "codec_alc5682"),
+        props={"status": '"disabled";'},
+        why="The codec this link names is the absent rt5682s (see phantom-codec); "
+            "leaving it enabled keeps the whole card deferred behind a device that "
+            "is not on the board.",
+    ),
+    dict(
+        id="ipb-hda-off",
+        path=("soc@0", "ipb-hda@070c0000"),
+        props={"status": '"disabled";'},
+        why="The factory blob leaves this controller enabled while the running "
+            "known-good tree (SKY1-EVB-PROBE.DTB) has it disabled, and that is the "
+            "state this batch must not silently change: ipb-hda is the user of the "
+            "audio_alsa@d0000000 reservation (the same region whose loss caused the "
+            "earlier audio panic), and in the running tree its depop-mute-gpios is a "
+            "cix_ec_gpio pin - which this batch disables. Enabling it is a separate "
+            "experiment that has to be measured on its own, not smuggled in here.",
+    ),
 ]
 
 

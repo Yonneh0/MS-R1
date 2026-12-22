@@ -24,8 +24,18 @@
 #                                       until the box confirms itself healthy
 #   r1-bootguard entry N                one-shot boot into menu entry N, no guard marker
 #                                       (use this to boot Recovery on purpose)
-#   r1-bootguard confirm                clear the marker + recordfail, disarm watchdog
+#   r1-bootguard confirm                clear the marker + recordfail, disarm watchdog -
+#                                       but NOT when we booted a guard entry (see below)
+#   r1-bootguard disarm                 human-only: force the marker off so the next boot
+#                                       returns to the normal entry
 #   r1-bootguard health                 exit 0 if the box looks usable (used by systemd)
+#
+# Stickiness: a boot that came up from a guard entry carries msr1.boot=recovery|safe|
+# factory on its command line. confirm() will NOT clear GUARD/SAFE for those, because a
+# Recovery boot is by definition a machine that just failed its normal boot: clearing the
+# marker there would hand the next boot straight back to whatever broke it, and the
+# guard would oscillate Recovery -> broken -> Recovery forever. Stay in Safe Mode until a
+# human runs 'r1-bootguard disarm'.
 #
 # Polarity, because it is easy to get backwards: the ESP marker GUARD/SAFE means
 # "this machine has NOT confirmed a healthy boot" and therefore GRUB should prefer the
@@ -79,6 +89,11 @@ health() {
   ss -lnt 2>/dev/null | grep -q ':22 ' || return 1
   [ -e /proc/1 ] || return 1
   return 0
+}
+
+# Which guard entry booted us, if any (empty when booted from a vendor entry).
+guard_boot_tag() {
+  sed -n 's/.*msr1\.boot=\([A-Za-z0-9_-]*\).*/\1/p' /proc/cmdline 2>/dev/null | head -1
 }
 
 watchdog_arm() {
@@ -165,6 +180,15 @@ cmd_entry() {
 
 cmd_confirm() {
   health || { echo "r1-bootguard: health check FAILED - refusing to disarm" >&2; exit 1; }
+  local tag; tag=$(guard_boot_tag)
+  if [ -n "$tag" ]; then
+    echo "r1-bootguard: booted a GUARD entry (msr1.boot=$tag) - this machine failed its normal boot."
+    echo "r1-bootguard: leaving GUARD/SAFE in place so the next boot stays in Recovery."
+    echo "r1-bootguard: when the fault is fixed and you want the normal entry back, run:"
+    echo "                r1-bootguard disarm"
+    watchdog_disarm
+    return 0
+  fi
   if mountpoint -q "$ESP"; then
     esp_mount_rw
     rm -f "$SAFE"
@@ -178,6 +202,21 @@ cmd_confirm() {
   echo "r1-bootguard: confirmed healthy at $(date -Is)"
 }
 
+cmd_disarm() {
+  local tag; tag=$(guard_boot_tag)
+  if [ -n "$tag" ]; then
+    echo "r1-bootguard: NOTE - we are in a guard entry ($tag); clearing the marker means the"
+    echo "r1-bootguard:       next boot returns to the entry that failed. Doing it because you asked."
+  fi
+  esp_mount_rw
+  rm -f "$SAFE"
+  genv set recordfail=0 boot_success=1
+  genv delete next_entry
+  sync
+  watchdog_disarm
+  echo "r1-bootguard: guard cleared at $(date -Is) - next boot uses the normal default"
+}
+
 case "${1:-}" in
   status)   cmd_status ;;
   arm)      shift; while [ $# -gt 0 ]; do case $1 in
@@ -187,6 +226,7 @@ case "${1:-}" in
             esac; done; cmd_arm ;;
   entry)    shift; cmd_entry "$@" ;;
   confirm)  cmd_confirm ;;
+  disarm)   cmd_disarm ;;
   health)   health ;;
   *)        sed -n '2,30p' "$0"; exit 2 ;;
 esac

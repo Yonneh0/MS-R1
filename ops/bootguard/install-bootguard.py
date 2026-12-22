@@ -44,6 +44,31 @@ def die(msg):
     raise SystemExit(f"install-bootguard: {msg}")
 
 
+def restore(cfg_path, bak_path, why):
+    """Roll GRUB.CFG back to the pre-install copy and PROVE the rollback took effect.
+
+    An earlier version of this tool only printed "... restoring <bak>" and then exited,
+    which is the worst possible behaviour for a bootloader tool: it reported a rollback
+    that never happened. Writing the file back and re-reading it is mandatory here.
+    """
+    print(f"install-bootguard: ROLLING BACK because: {why}", file=sys.stderr)
+    try:
+        keep = open(bak_path, newline="").read()
+        with open(cfg_path, "w", newline="") as fh:
+            fh.write(keep)
+            fh.flush()
+            os.fsync(fh.fileno())
+        ok = open(cfg_path, newline="").read() == keep
+    except OSError as exc:
+        ok = False
+        print(f"install-bootguard: rollback FAILED ({exc}) - GRUB.CFG may be wrong; "
+              f"recover from /root/msr1/esp-backup/*.tar.gz", file=sys.stderr)
+    print(f"install-bootguard: rollback {'verified' if ok else 'NOT VERIFIED'}", file=sys.stderr)
+    if not ok:
+        print("install-bootguard: DO NOT REBOOT until the ESP is restored by hand.", file=sys.stderr)
+    raise SystemExit(1)
+
+
 def sh(cmd):
     p = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
@@ -112,10 +137,13 @@ def main():
 
     n_old = old.count("menuentry ")
     n_new = new.count("menuentry ")
-    order_before = re.findall(r"^menuentry\s+'([^']+)'", old, re.M)
+    # The invariant concerns the NON-guard entries: their indices must not move. Guard
+    # entries may be renamed or reworded freely - comparing them against the previous
+    # file's list made a legitimate relabel look like index corruption (measured).
+    vendor_before = re.findall(r"^menuentry\s+'([^']+)'", rest, re.M)
     order_after = re.findall(r"^menuentry\s+'([^']+)'", new, re.M)
-    print(f"menu order     : {' | '.join(e.split(' ')[0] for e in order_before)}")
-    print(f"             -> : {' | '.join(e.split(' ')[0] for e in order_after)}")
+    print(f"menu order     : {' | '.join(e.split(' ')[0] for e in order_after)}")
+    print(f"non-guard      : {len(vendor_before)} entries keep indices 0..{len(vendor_before) - 1}")
     print(f"ESP            : {esp}")
     print(f"existing block : {'yes, replacing' if block else 'none'}")
     print(f"insert point   : {where}")
@@ -143,22 +171,27 @@ def main():
 
     # verify the file as it now sits on the ESP
     back = open(a.cfg, newline="").read()
+    problems = []
     if back.count(BEGIN) != 1 or back.count(END) != 1:
-        die(f"VERIFICATION FAILED: markers appear {back.count(BEGIN)}/{back.count(END)} times - restoring {bak}")
-    for e in want_entries:
-        if f"menuentry '{e}'" not in back:
-            die(f"VERIFICATION FAILED: entry {e!r} missing after write - restoring {bak}")
+        problems.append(f"markers appear {back.count(BEGIN)}/{back.count(END)} times, want 1/1")
     order_final = re.findall(r"^menuentry\s+'([^']+)'", back, re.M)
-    kept = order_final[: len(order_before)]
-    if kept != order_before:
-        die(f"VERIFICATION FAILED: vendor entry order changed {order_before} -> {kept} "
-            f"- restoring {bak}")
-    tail_entries = order_final[len(order_before):]
-    if tail_entries != want_entries:
-        die(f"VERIFICATION FAILED: guard entries are {tail_entries}, expected {want_entries} "
-            f"- restoring {bak}")
-    n_guard = len(order_before)
-    print(f"verify         : OK - {len(order_final)} entries; vendor 0..{n_guard - 1} unchanged, "
+    if order_final[: len(vendor_before)] != vendor_before:
+        problems.append(f"non-guard entry order changed: {vendor_before} -> {order_final[:len(vendor_before)]}")
+    if order_final[len(vendor_before):] != want_entries:
+        problems.append(f"guard entries are {order_final[len(vendor_before):]}, expected {want_entries}")
+    if "\r" in back:
+        problems.append("file contains CR bytes after write")
+    # Structure checks, not a literal tail check: the file legitimately ends with the
+    # block's END comment, so testing rstrip().endswith('}') was a false positive that
+    # rolled back a perfectly good config (measured 2026-12-22 09:50).
+    if back.count("{") != back.count("}"):
+        problems.append(f"unbalanced braces: {back.count('{')} open vs {back.count('}')} close")
+    if back.count("'") % 2:
+        problems.append("odd number of single quotes - a menuentry title is unterminated")
+    if problems:
+        restore(a.cfg, bak, "; ".join(problems))
+    n_guard = len(vendor_before)
+    print(f"verify         : OK - {len(order_final)} entries; non-guard 0..{n_guard - 1} unchanged, "
           f"guard {n_guard}..{len(order_final) - 1} = {', '.join(e.split(' ')[0] for e in want_entries)}")
 
     # prune old bootguard backups

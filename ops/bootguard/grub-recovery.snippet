@@ -25,6 +25,7 @@ menuentry '3 Recovery (stock DTB, no mali, vendor kernel)' {
         acpi=off \
         loglevel=8 panic=20 \
         module_blacklist=mali_kbase \
+        msr1.boot=recovery \
         systemd.unit=multi-user.target \
         root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
     initrd /initrd.img-6.6.10-cix-build-generic
@@ -41,12 +42,20 @@ menuentry '4 Safe (rescue.target, forced fsck, no mali)' {
         loglevel=8 panic=20 \
         module_blacklist=mali_kbase \
         fsck.mode=force fsck.repair=yes \
+        msr1.boot=safe \
         systemd.unit=rescue.target \
         root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
     initrd /initrd.img-6.6.10-cix-build-generic
 }
 
-menuentry '5 Factory initramfs (vendor kernel + ROOTFS.CPIO.GZ, network off)' {
+# ROOTFS.CPIO.GZ inspected (not guessed): uncompressed newc cpio, Buildroot
+# "cix_cloudbook_evt_rc5-5-g96b7b8ab08-dirty", busybox init with
+# `console::respawn:-/bin/sh` -> a serial root shell, plus mke2fs/parted/cix-gpt/
+# addrootsize.sh/slram.ko/phram*.ko and S70vsftpd. Nothing in etc/init.d or inittab
+# invokes the partitioning tools, so booting this does NOT repartition or reflash; the
+# dangerous tools are simply present if someone runs them. It has no root= because the
+# initramfs *is* the root.
+menuentry '5 Factory recovery (Buildroot shell on ttyAMA2; tools present, run none blindly)' {
     devicetree /SKY1-EVB.DTB
     linux /Image \
         console=tty0 console=ttyAMA2,115200 \
@@ -54,7 +63,9 @@ menuentry '5 Factory initramfs (vendor kernel + ROOTFS.CPIO.GZ, network off)' {
         earlycon=pl011,0x040d0000 \
         acpi=off \
         loglevel=8 panic=20 \
-        module_blacklist=mali_kbase
+        module_blacklist=mali_kbase \
+        msr1.boot=factory \
+        rd.shell
     initrd /ROOTFS.CPIO.GZ
 }
 ### <<< msr1 bootguard

@@ -64,6 +64,12 @@ static bool writability_tested;
 struct msr1_policy {
 	u32 domain;
 	const struct msr1_domain *d;
+	/*
+	 * struct cpufreq_policy gained a 'dev' member only in 6.7; the running 6.6.10
+	 * headers do not have it, so the device we log against is kept here (set once in
+	 * msr1_init from the cpu device).
+	 */
+	struct device *dev;
 };
 
 static const struct msr1_domain *msr1_domain_info(u32 id)
@@ -137,13 +143,13 @@ static int msr1_target_index(struct cpufreq_policy *policy, unsigned int index)
 
 	opp = msr1_opp_for_freq(mp->d, khz);
 	if (!opp) {
-		dev_err(policy->dev, "%s: no PMCF level for %u kHz\n", __func__, khz);
+		dev_err(mp->dev, "%s: no PMCF level for %u kHz\n", __func__, khz);
 		return -EINVAL;
 	}
 
 	ret = perf_ops->level_set(ph, mp->domain, opp->level, false);
 	if (ret) {
-		dev_err_once(policy->dev, "%s: domain %u level_set(%u) failed %d\n",
+		dev_err_once(mp->dev, "%s: domain %u level_set(%u) failed %d\n",
 			     __func__, mp->domain, opp->level, ret);
 		return ret;
 	}
@@ -262,21 +268,24 @@ static int msr1_init(struct cpufreq_policy *policy)
 	}
 	mp->domain = domain;
 	mp->d = d;
+	mp->dev = cpu_dev;
 	policy->driver_data = mp;
 
 	policy->dvfs_possible_from_any_cpu = true;
 	policy->cpuinfo.min_freq = policy->min = d->opps[0].freq_khz;
 	policy->cpuinfo.max_freq = policy->max = d->opps[d->count - 1].freq_khz;
 
+	/* transition_latency is microseconds here and unsigned int in cpufreq_policy (nSec) */
 	latency = perf_ops->transition_latency_get(ph, cpu_dev);
-	policy->cpuinfo.transition_latency = latency > 0 ? (u64)latency * 1000 : 2000 * 1000;
+	policy->cpuinfo.transition_latency = latency > 0 ?
+		(unsigned int)latency * 1000u : 2000u * 1000u;
 
 	msr1_probe_writability(cpu_dev, domain);
 
-	dev_info(cpu_dev, "domain %d (%s): %u levels %u-%u kHz, sustained %u kHz, latency %llu ns\n",
-		 domain, d->name, d->count, policy->cpuinfo.min_freq,
-		 policy->cpuinfo.max_freq, d->opps[d->sustained_idx].freq_khz,
-		 policy->cpuinfo.transition_latency);
+	dev_info(cpu_dev, "domain %d (%s): %u levels %u-%u kHz, sustained %u kHz, latency %u ns\n",
+		 domain, d->name, (unsigned int)d->count, policy->cpuinfo.min_freq,
+		 policy->cpuinfo.max_freq, (unsigned int)d->opps[d->sustained_idx].freq_khz,
+		 (unsigned int)policy->cpuinfo.transition_latency);
 	return 0;
 
 err_table:

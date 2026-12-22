@@ -164,36 +164,17 @@ FIXES = [
             "(wlP2p97s0 has a lease) because the rail is already enabled by "
             "firmware, so pretending to control it only adds a permanent deferral.",
     ),
-    dict(
-        id="sound-dp-audio-only",
-        path=("sound",),
-        props={"status": '"okay";'},
-        why="MS-R1 has no analog codec, but the dptx0..4_audio DAI links are real "
-            "digital outputs, so the card should still exist for DP/HDMI audio. "
-            "UNVERIFIED: the boot trial must confirm the card instantiates "
-            "(/proc/asoc/cards appears) and that no new error appears; if it "
-            "misbehaves, this entry is the one to revert.",
-    ),
-    dict(
-        id="no-codec-link",
-        path=("sound", "codec_alc5682"),
-        props={"status": '"disabled";'},
-        why="The codec this link names is the absent rt5682s (see phantom-codec); "
-            "leaving it enabled keeps the whole card deferred behind a device that "
-            "is not on the board.",
-    ),
-    dict(
-        id="ipb-hda-off",
-        path=("soc@0", "ipb-hda@070c0000"),
-        props={"status": '"disabled";'},
-        why="The factory blob leaves this controller enabled while the running "
-            "known-good tree (SKY1-EVB-PROBE.DTB) has it disabled, and that is the "
-            "state this batch must not silently change: ipb-hda is the user of the "
-            "audio_alsa@d0000000 reservation (the same region whose loss caused the "
-            "earlier audio panic), and in the running tree its depop-mute-gpios is a "
-            "cix_ec_gpio pin - which this batch disables. Enabling it is a separate "
-            "experiment that has to be measured on its own, not smuggled in here.",
-    ),
+    # WITHDRAWN (2026-12-22, after the first boot trial of this tree failed to come
+    # up): sound-dp-audio-only (/sound -> okay), no-codec-link (its codec_alc5682 ->
+    # disabled) and ipb-hda-off (ipb-hda@070c0000 -> disabled). Measured against the
+    # tree the board actually boots - /mnt/esp/SKY1-EVB-PROBE.DTB, NOT factory - that
+    # tree has ipb-hda status="okay" and /sound status="disabled", so these three
+    # flipped both of the things that were already right. Of the batch's changes,
+    # "ASoC card enabled while its codec sub-node is disabled" is the only one that
+    # can fault a driver probe (simple-card parses the sub-node), so it is the prime
+    # suspect; there is no panic log to confirm it, because the entries in use have no
+    # ramoops region. Lesson recorded in docs/platform/boot-chain.md: validate a tree
+    # against the DTB that boots, and never arm a trial the board cannot recover from.
 ]
 
 

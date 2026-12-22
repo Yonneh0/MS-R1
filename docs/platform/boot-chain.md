@@ -98,24 +98,35 @@ an external SPI programmer (DediProg SF100 per the BIOS README) to recover.
 
 ## 5. Boot policy on this unit
 
-`/mnt/esp` = `nvme0n1p1` FAT: `EFI/`, the GRUB config (`GRUB.CFG`), `IMAGE/`, `ROOTFS.CPIO.GZ`,
-`SKY1-*.DTB` (uppercase; `ls *.dtb` finds nothing). `GRUB.CFG` is 41 lines, `set timeout=2`,
-**`set default=2`**, and carries **three** menuentries (read 2026-12-22 05:39 UTC with the sanctioned
-reader `bench/msr1-grub-read.sh`, which mounts the ESP read-only and unmounts on every exit path — do
-not hand-mount it): **0** stock EVB tree (`SKY1-EVB.DTB`); **1** ACPI; **2** DT-nicfix
-(`SKY1-EVB-NICFIX.DTB`) = the live default. **`set default=2` must stay:** the `-nicfix` DTB carries
-the one device-tree property that restores NIC #2 (`4c6ee82`), so moving default to 0 silently drops
-the second RTL8127 and to 1 lands the boot-looping ACPI path. The ESP holds **27** `SKY1-*.DTB`,
-including `SKY1-EVB-NICFIX.DTB` (entry 2) and an unpointed-at `SKY1-EVB-DISPLAY.DTB` (no menuentry
-aims at it; untested, availability only). `next_entry` is inert — this hand-written cfg has no
-`load_env` block. There is no "roll back to `set default=0`": any GRUB edit goes through a dated
-`GRUB.CFG.bak-<stamp>` copy beside the live file, `grub-script-check`, then re-read (the R1 fleet
-card); the six `GRUB.CFG.bak-20261222-*` files there carry a **+8 h** filename skew (stamped before
-the box moved to UTC) — convert, never restamp.
+`/mnt/esp` = `nvme0n1p1` FAT, uppercase: `EFI/`, `GRUB/GRUB.CFG`, `IMAGE/`, `ROOTFS.CPIO.GZ`,
+`SKY1-*.DTB` (`ls *.dtb` finds nothing). Read it with `bench/msr1-grub-read.sh` (mounts read-only,
+unmounts on every exit path) — do not hand-mount. Entry counts, `default` values and DTB lists drift
+every time the menu is edited, so they are not written here; read them:
+`grep -E '^set (default|timeout|msr1_entry)=' /mnt/esp/GRUB/GRUB.CFG` and
+`grep -nE '^menuentry |devicetree ' /mnt/esp/GRUB/GRUB.CFG`.
 
-cmdline: `BOOT_IMAGE=/Image console=tty0 console=ttyAMA2,115200 efi=noruntime
+Rules that do not change:
+
+- Any GRUB edit takes a dated `GRUB.CFG.bak-<utc>` copy beside the live file, is re-read after `sync`,
+  and is never rebooted into without that read-back. `next_entry`/`grubenv` is inert here (no
+  `load_env` block), so GRUB has no working one-shot.
+- **The second RTL8127 works only if the DTB that the chosen entry names carries the `4c6ee82` NIC
+  fix** — check the file named by that entry's `devicetree` line, never the entry number.
+- **A test entry is chosen by hand, once — never by `set default`, never by a flag file.** A flag that
+  the booted OS deletes cannot survive a panic: a kernel that dies before systemd never runs the
+  deleter, so the dead tree is re-selected on every following boot and only a physical intervention
+  ends it. That loop cost a recovery boot on 2026-12-22. Test entries instead carry `panic=20`, so an
+  oops reboots on its own into the untouched default. The firmware's `BootNext` is the one genuinely
+  self-consuming mechanism (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` §2), and arming it needs one
+  `efi=runtime` boot.
+- **Validate a device tree against the DTB the board actually boots**, not the factory blob:
+  `dtc -I dtb -O dts <the file the entry names>` and `tools/msr1-dt-diff.py` against your build.
+  `/chosen` `bootargs`, `kaslr-seed` and `linux,uefi-*` are injected by the bootloader, so they show up
+  in a `/sys/firmware/fdt` capture but never in a built DTB — 7 of the apparent diffs are that.
+
+DT-path cmdline: `BOOT_IMAGE=/Image console=tty0 console=ttyAMA2,115200 efi=noruntime
 earlycon=pl011,0x040d0000 arm-smmu-v3.disable_bypass=0 acpi=off splash loglevel=4
-root=PARTUUID=9b09cd6c-… rootwait rw`.
+root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
 
 ## 6. Open items
 

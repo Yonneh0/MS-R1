@@ -28,8 +28,17 @@ ESP_DIR=/mnt/esp
 GRUB_CFG=$ESP_DIR/GRUB/GRUB.CFG
 GOOD_DTB=/SKY1-EVB-PROBE.DTB          # what entry 6 boots today
 MODE=${1:-check}
+MODE=${MODE#--}                      # "--try" == "try": compare on the bare word
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
+
+case $MODE in
+  check|try|install|revert) ;;
+  # An unrecognised mode must not fall through: the old build treated any
+  # unmatched argument as "install", so a typo'd --revert would have written a
+  # new DTB and left GRUB pointing at the test tree.
+  *) fail "unknown mode '${1:-check}' (accepted: check | --try | --install | --revert)" ;;
+esac
 
 [ -f "$SRC" ] || fail "SRC missing: $SRC"
 mkdir -p "$(dirname "$OUT")"
@@ -135,6 +144,21 @@ text = re.sub(r"(?m)^set msr1_entry=\d+$", "set msr1_entry=%d" % idx, text)
 open(cfg, "w", encoding="utf-8", errors="surrogateescape").write(text)
 print("grub: msr1_entry=%d, entry=%s" % (idx, title))
 PY
+
+if [ "$MODE" = install ]; then
+  # Make the test tree the standing default. The one-shot flag stays absent, so
+  # this is sticky by intent; undo with --revert (or edit default back to 6).
+  python3 - "$GRUB_CFG" <<'PY'
+import re, sys
+cfg = sys.argv[1]
+t = open(cfg, encoding="utf-8", errors="surrogateescape").read()
+t2 = re.sub(r"(?m)^set default=\d+$", "set default=$msr1_entry", t)
+if t2 == t:
+    sys.exit("no plain 'set default=<n>' line found - refusing to guess")
+open(cfg, "w", encoding="utf-8", errors="surrogateescape").write(t2)
+print("grub: default -> $msr1_entry (=%s)" % re.search(r"(?m)^set msr1_entry=(\d+)$", t2).group(1))
+PY
+fi
 
 if [ "$MODE" = try ]; then
   : > $ESP_DIR/msr1-try

@@ -1796,8 +1796,7 @@
 			reset-names = "hda";
 			cru-ctrl = <0x56>;
 			#sound-dai-cells = <0x00>;
-			/* MSR1-FIX(ipb-hda-off): The factory blob leaves this controller enabled while the running known-good tree (SKY1-EVB-PROBE.DTB) has it disabled, and that is the state this batch must not silently change: ipb-hda is the user of the audio_alsa@d0000000 reservation (the same region whose loss caused the earlier audio panic), and in the running tree its depop-mute-gpios is a cix_ec_gpio pin - which this batch disables. Enabling it is a separate experiment that has to be measured on its own, not smuggled in here. */
-			status = "disabled";
+			status = "okay";
 			pinctrl-names = "default";
 			pinctrl-0 = <0x5d>;
 			pdb-gpios = <0x2a 0x05 0x00>;
@@ -5486,8 +5485,7 @@
 	sound {
 		compatible = "cix,sky1-sound-card";
 		model = "cix,sky1";
-		/* MSR1-FIX(sound-dp-audio-only): MS-R1 has no analog codec, but the dptx0..4_audio DAI links are real digital outputs, so the card should still exist for DP/HDMI audio. UNVERIFIED: the boot trial must confirm the card instantiates (/proc/asoc/cards appears) and that no new error appears; if it misbehaves, this entry is the one to revert. */
-		status = "okay";
+		status = "disabled";
 		pdb0-gpios = <0x2a 0x05 0x00>;
 		pdb1-gpios = <0x2a 0x06 0x00>;
 		pdb2-gpios = <0x2a 0x07 0x00>;
@@ -5506,8 +5504,7 @@
 		};
 
 		codec_alc5682 {
-			/* MSR1-FIX(no-codec-link): The codec this link names is the absent rt5682s (see phantom-codec); leaving it enabled keeps the whole card deferred behind a device that is not on the board. */
-			status = "disabled";
+			status = "okay";
 			clocks = <0x53 0x24>;
 			clock-names = "mclk";
 			format = "i2s";

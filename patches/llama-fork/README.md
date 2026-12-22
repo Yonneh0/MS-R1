@@ -1,6 +1,6 @@
 # llama-fork ? final shipped series (mirrored on the fork)
 
-`series/` = the last-generation patch set as shipped: 0001?0013 (+ `TIP_feat-b60-cap.txt`).
+`series/` = the last-generation patch set as shipped: 0001?0013.
 Includes the perf-summary line, DFlash2 adaptive width + suffix-graft, GGUF sampling defaults,
 review hardening, per-device graph capture (T6b), device-scheduled MoE (T6a), buffer-reset
 removal, and the docs commits.

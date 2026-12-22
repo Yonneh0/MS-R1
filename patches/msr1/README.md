@@ -3,6 +3,12 @@
 Canonical patch dir for the MS-R1 (ARM, CIX P8180) llama.cpp port stack.
 Reorganized + renumbered 2026-12-19 by impl4 (git/integration agent). MOVE-only: nothing deleted; superseded files live in `history\`.
 
+> **2026-12-22:** references below to `docs/b60/`, `patches/seppia/`, and `patches/platform/b60/`
+> are historical — those R9 / Intel-Arc-Pro-B60 campaign artifacts were removed from this repo
+> (R9 contamination, unrelated to the MS-R1) and are recoverable only from git history (the commit
+> that removed them). The MS-R1 series here (0001–0007) and its `git patch-id` verification against
+> the R9 commits are unchanged.
+
 ## Series — TWO BASES, not one linear stack
 
 0001–0007 apply to the **MS-R1 conversion base** (author Belokopytov); 0008–0014 apply to
@@ -42,4 +48,4 @@ fail at 0001 by design. `git am` each group on its own base.
 
 ## Related dirs
 - `branch\`, `branch2\`: reference file snapshots (conversion scripts, speculative.cpp, qwen4exp.cpp) — not patches; left in place.
-- `patches/platform\`: platform-specific patch sets (kleidiai flat + `b60\` subdir).
+- `patches/platform\`: platform-specific patch sets (kleidiai flat line; the B60/SYCL `b60\` subdir was removed 2026-12-22 — see note above).

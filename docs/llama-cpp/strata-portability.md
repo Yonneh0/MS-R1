@@ -1,3 +1,4 @@
+> Provenance (2026-12-22): the `/root/b60/` paths in this record are historical. `/root/b60` was the board bench root when these runs happened; it has since been superseded by `/root/msr1/`. The `b60` name came from the R9 host's Intel Arc Pro B60 cards, not from this MS-R1 machine. Left as written; run provenance is not rewritten.
 # STRATA-PORTABILITY.md — deep portability analysis of github.com/Niko1221/Strata against the MS-R1 llama.cpp stack
 
 Date: 2026-12-19. Author: `strata-src` (delegated read-only analysis). Source tree: `C:\Projects\strata-src` (shallow clone, depth 200, HEAD `1503ce9f`, 2026-12-19). Comparison tree: `C:\Projects\llama.cpp` at `8c0c0a61` (2026-12-18), our build-b1 base.

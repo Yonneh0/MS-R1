@@ -1,3 +1,4 @@
+> Provenance (2026-12-22): the `/root/b60/` paths in this record are historical. `/root/b60` was the board bench root when these runs happened; it has since been superseded by `/root/msr1/`. The `b60` name came from the R9 host's Intel Arc Pro B60 cards, not from this MS-R1 machine. Left as written; run provenance is not rewritten.
 # DRIVER-PLAN — NVIDIA driver for TESLA V100 (GV100) on MS-R1 / CIX CP8180 (aarch64)
 
 Status: RESEARCH COMPLETE 2026-12-19. Nothing installed, nothing downloaded to the board.

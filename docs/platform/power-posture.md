@@ -1,8 +1,7 @@
 # Power / performance posture — what is actually controllable on this board
 
 `[MEASURED 2026-12-22]` kernel `6.6.10-cix-build-generic`, DT boot (`acpi=off`, `sky1-evb.dtb`),
-GNOME running. Related: [ec-supply-chain.md](ec-supply-chain.md) (the dead EC → no fan control),
-[../b60/MSR1-BRIEF.md](../b60/MSR1-BRIEF.md) (superseded power lines, see §4).
+GNOME running. Related: [ec-supply-chain.md](ec-supply-chain.md) (the dead EC → no fan control).
 
 ## 1. The desktop has no Performance entry because there is nothing to talk to
 
@@ -58,7 +57,7 @@ state files are switched off (one per CPU × 2 states).
 
 ## 4. Correcting our own prior claims
 
-- `docs/b60/MSR1-BRIEF.md:12` attributes CPU frequency control to **`cppc_cpufreq`**. On this image
+- `docs/b60/MSR1-BRIEF.md:12` (brief since removed from this repo, 2026-12-22) attributed CPU frequency control to **`cppc_cpufreq`**. On this image
   the path is **`scmi-cpufreq`** (SCMI protocol `0x13`), and it fails with ENODEV. The CPPC story
   belongs to the vendor BSP/ACPI build, not to this one.
 - The same line lists A720 domains at **2600/2500/2300/2200 MHz**. There is **no artifact in this repo

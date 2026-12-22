@@ -78,7 +78,7 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   state, failure locus, closed explanations, reproduction, platform traps) ·
   `docs/v100/cuda-build-bench.md` (CUDA build + measurements) · `docs/v100/driver-plan.md` (strategy) ·
   `docs/platform/` (one file per subsystem: firmware doctrine, Mali/kbase, OpenCL, known issues) ·
-  `docs/llama-cpp/` (engine findings + implementation record) · `docs/pcie/` · `docs/b60/`.
+  `docs/llama-cpp/` (engine findings + implementation record) · `docs/pcie/`.
 
 ---
 
@@ -123,11 +123,12 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   auto-power after AC loss (someone presses the button).
 - Kernel: vendor 6.6.10-cix-build-generic on Debian 12. Vendor updates are NOT coming (CIX
   won't support MGP1WSB boards; intel-audit bios#1).
-- Board work root on disk: `/root/b60/` (never the home root); models sha-verified.
+- Board work root on disk: `/root/msr1/` (never the home root); models sha-verified.
 - ESP policy: `/etc/msr1/boot-policy.md` on board; tools `msr1-esp-rw/-ro/-stage/-check`;
   ESP mounted RO by default.
-- Second machine in the fleet: **"R9" (x86, Intel Arc Pro B60 24G ×2)** — hosts the B60
-  efficiency campaign (§5). Not the R1.
+- Second machine in the fleet: **"R9" (x86)** — formerly hosted the Intel Arc Pro B60 24G ×2
+  llama.cpp campaign (§9); those cards have been removed and R9 is no longer part of the GPU
+  work. Not the R1.
 
 ## 2. PCIe topology & bifurcation (deep RE)
 
@@ -575,20 +576,17 @@ contention); canary ladder first; ≤2-min arms.
   driver bound; `enable_resizable_bar=0` does not reduce it. The #160 parameters are free, and the
   second-GPU window arithmetic does not depend on them.
 
-## 9. The B60 chapter (Intel Arc Pro B60 24 G ×2 on R9, llama.cpp SYCL)
+## 9. Fleet history — the R9 / Intel Arc Pro B60 campaign (removed 2026-12-22)
 
-- Campaign night 2026-12-18/19, fully documented `docs/b60/` (REPORT.md = master). Core
-  finding: workloads were **host-submission-starved** (3.67 µs submit vs 1.2 µs kernel);
-  command-graph replay won 175× but upstream gates it (GGML_SYCL_ENABLE_GRAPH=0, multi-device
-  hard block ggml-sycl:7323, MoE host-wait :7356, HC-prefill off :1804).
-- Wins: **F1 SVE q4_K GEMV +186 % pp512** (validated 4 runs); HC fused pre/comb/post ENGAGED
-  (0 WARN); **T6a device-scheduled MoE +5.4–8.8 %**; T6b per-device graph capture; ladder
-  513→1292→2130 t/s on the needle; tg128 ~43–45 (decode ceiling ~93 GB/s); DFlash2
-  draft p-tuning +0–20 % (p=0.3 sweet, AL~2); FA-over-K/V-rows falls to CPU (missing
-  top_k_rows, upstream #33487 open); F32 build — F16 not live (root-caused, AUDIT-11).
-- Everything shipped: 13-patch series `patches/llama-fork/series/` + branches on the fork
-  (verified live on https://github.com/Yonneh0/llamap.cpp, incl. `feat/b60-eff-t6a`); audit trail
-  `docs/b60/audit/` (11 AUDITs + PATCH-AUDIT-01..10 + RANKED-BACKPORTS).
+- A llama.cpp SYCL campaign ran on the night of 2026-12-18/19 on a **second fleet machine,
+  "R9" (x86)**, fitted with **two Intel Arc Pro B60 24 GB** cards. Those cards have since been
+  **removed from R9**; R9 is no longer part of this fleet's GPU work and has nothing to do with
+  the MS-R1.
+- The campaign's detailed record — the `docs/b60/` tree and the B60 patch artifacts under
+  `patches/` — was **removed from this repo on 2026-12-22** as R9 contamination. It is **not
+  lost**: recover it from git history (the commit that removed it). The 13-patch llama.cpp series
+  itself (`patches/llama-fork/series/`, 0001–0013) and the fork branches stay — they are
+  engine work, not R9 material.
 
 ## 10. Known issues catalog (pointers)
 

@@ -1,3 +1,4 @@
+> Provenance (2026-12-22): the `/root/b60/` paths in this record are historical. `/root/b60` was the board bench root when these runs happened; it has since been superseded by `/root/msr1/`. The `b60` name came from the R9 host's Intel Arc Pro B60 cards, not from this MS-R1 machine. Left as written; run provenance is not rewritten.
 # CUDA build & benchmark — Tesla V100 (sm_70) on MS-R1 — Lane B
 
 **Owner:** llamacuda (Lane B). **Task:** shared board `task-2`. **Status:** build COMPLETE + verified; CPU control banked; **driver-blocked** on cuda:0 runs (Lane A fixing 580.159.03-module vs 580.178.04-userspace skew).

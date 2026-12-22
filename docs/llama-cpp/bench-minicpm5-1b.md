@@ -190,3 +190,25 @@ These are gaps, not numbers. None of the following has ever been measured on thi
 *Add new rows with run id + date + build + raw-output location + **condition set**; mark anything not
 `bq`-wrapped as non-citable. Pre-DVFS / broken-rootfs numbers belong in the KNOWN-BAD BASELINE above,
 never presented as healthy-state or canonical. Do not restate withdrawn Qwen4/35B plans here.*
+
+## 2026-12-22 thread-sweep final matrix (all bq-valid, MiniCPM5-1B Q4_K_M, 6.6.10-cix-build-generic, DT-nicfix boot)
+
+| run id | threads | pin | pp512 t/s | tg128 t/s |
+|---|---:|---|---:|---:|
+| 20261222T132424Z-mc5fx-t4 | 4 | 0,5,6,7 | 93.23 +/- 0.20 | 36.21 +/- 0.02 |
+| 20261222T132506Z-mc5fx-t6 | 6 | 0,5,6,7,8,9 | 136.61 +/- 0.38 | 50.57 +/- 0.16 |
+| 20261222T132539Z-mc5fx-t12 | 12 | 0-11 | 196.47 +/- 0.40 | 47.55 +/- 0.66 |
+| 20261222T132805Z-mc5fin-t12 (repro) | 12 | 0-11 | 196.44 +/- 0.54 | 47.85 +/- 0.79 |
+| 20261222T132827Z-mc5fin-soak | 8 | 0,5-11 | 181.28 +/- 0.02 (pp only) | - |
+| 20261222T150803Z-minicpm5-1b-final-8t | 8 | 0,5-11 | 127.80 +/- 0.13 | 58.35 +/- 0.04 |
+
+SVE-VL system_info (llama-cli -v, /root/benchruns/svevl-systeminfo.txt):
+NEON=1 ARM_FMA=1 FP16_VA=1 MATMUL_INT8=1 SVE=1 DOTPROD=1 SVE_CNT=16 OPENMP=1 REPACK=1; n_threads=8 / batch 8 of 12 logical.
+
+Harness gotcha (cost two refused runs, 2026-12-22): bq's FOREIGN_PAT matches llama-cli
+anywhere in a cmdline, including inside a nohup sh -c wrapper whose command string merely
+mentions the binary; the wrapper is an ancestor of bq and foreign_pids only excludes
+descendants, so bq refuses its own launcher. Invoke bq directly, or from a script file
+whose argv carries no llama token.
+
+Thermals under the 8t final run: all 13 zones 42-43 C at loadavg 3.24 (cooling.md sec.3).

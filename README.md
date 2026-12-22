@@ -21,11 +21,12 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
   machine after a bad PMCF write ([`docs/platform/pmcf-brick-20261222.md`](docs/platform/pmcf-brick-20261222.md));
   the live PMCF sector is **v3.1 / length 3532** and is byte-reproducible from the board's own generator
   ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
-- **Memory is back on the stock 5500 MT/s profile**, not the 6400 many earlier rows describe: DMI
-  `Speed: 5500 MT/s` + `Configured Memory Speed: 5500 MT/s` ×4, `ddrc*_dficlk` 687 MHz, `ddrc*_aclk`
-  916 MHz (6400 state was 800 / 1066). Numbers taken after this are on slower memory than the 6400 rows
-  until the memory config is re-applied — that is a flash write, and an operator decision
-  ([`firmware/MEM-6400.md`](firmware/MEM-6400.md)).
+- **Memory: 6400 MT/s, re-applied 2026-12-22 11:13 UTC.** The recovery re-flash had dropped it to the
+  stock 5500 profile; the type-3 region was rewritten and proven by byte-exact read-back
+  (`post3.bin` = `01b58add…` = the blob written; `pre3.bin` = `f7cc2d1a…` = the prior 5500 state), with
+  DMI `6400 MT/s` ×4 and `ddrc*_dficlk` 799999999 / `ddrc*_aclk` 1066666666 as independent readings
+  ([`firmware/MEM-6400.md`](firmware/MEM-6400.md), `FLASH-HISTORY.md` E18). Any 5500-era number is
+  therefore no longer the machine's state.
 - **No host firewall** (factory posture: `-P INPUT ACCEPT`, zero rules, both families). Deliberate — do
   not "restore" one.
 - **Display output exists.** `card3-DP-3` (HDMI) reports **connected** with 2560×1440 among its modes,

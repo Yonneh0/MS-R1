@@ -202,13 +202,16 @@ side-erased by the E6/E7 `-f` events; re-apply = same flow, a board window).
   by `FwVersionDxe` (setup/HII only) and never appears in the journal, so firmware identity must be
   read from the full string, not inferred from DMI or from the `Beta2` prefix.
 - **PMCF version is a second identity discriminator, and it needs no boot.** The PM-config blob
-  carries a version + length that separates the generations: the live flash (read 2026-12-22) is
-  **PMCF v3.0, length 3516**; both Q3-generation images (`reference/firmware-builds/fw-20260312.bin`,
-  `fw-20260429.bin`) are **v3.1, length 3532**; the factory build `fw-20251115.bin` is **v3.0**.
-  So "which firmware is installed" is decidable from the PMCF marker alone: **v3.1 ⇒ Q3-generation,
-  v3.0 ⇒ factory/PowerSAVE lineage.** The live flash is v3.0 — not a Q3 image — consistent with
-  `dmidecode` reading BIOS `1.0` / release `11/17/2026`, and with §6's rule that only a Q3 image
-  hosts the V100 (hence zero NVIDIA devices on the bus is the expected state, not a fault).
+  carries a version + length that separates the generations: both Q3-generation images
+  (`reference/firmware-builds/fw-20260312.bin`, `fw-20260429.bin`) are **v3.1, length 3532**; the
+  factory build `fw-20251115.bin` is **v3.0, length 3516**. So "which firmware is installed" is
+  decidable from the PMCF marker alone: **v3.1 ⇒ Q3-generation, v3.0 ⇒ factory/PowerSAVE lineage.**
+  The live flash is now **v3.1 / 3532 (Q3 lineage)** — the 2026-12-22 whole-SPI recovery re-flash
+  (after the PMCF brick) installed the Q3 image, byte-reproducible from the board generator
+  (`docs/platform/dvfs-pm-config.md` §4). Consistent with `dmidecode` reading BIOS `1.0` /
+  release `11/17/2026`; §6's rule that only a Q3 image hosts the V100's 32 GiB BAR1 is now satisfied
+  by the installed firmware, so the absent NVIDIA device on the bus is the disconnected card
+  (PCIe bifurcation open), not the firmware.
 - Images held locally: `firmware/r1-spi-backup.bin` (factory), `firmware/ms-r1_2026Q3.bin`,
   `reference/firmware-builds/{fw-20251115,fw-20260312,fw-20260429}.bin`.
 - `FU.efi -s <image> 7` writes the type-7 UEFI region only; NVRAM, memconfig and BL are untouched. This
@@ -308,3 +311,61 @@ reset adopts a correct memconfig — the verified path used `reset -cold`.
 **Post-op hygiene recorded:** `startup.nsh` deleted from the ESP, stale 896-byte `mem6400.bin` /
 `memlive.bin` deleted from `EFI/UPD/`, `GRUB.CFG` back to `set default=0` with 2 entries, `BootNext`
 absent.
+
+---
+
+## E18 - 2026-12-22 11:13 UTC - memconfig (type 3) restored to 6400 MT/s after the E16/E17 recovery
+
+**Why:** the 2026-12-22 whole-SPI recovery (`-f ms-r1_2026Q3.bin`) that fixed the bad PMCF write also
+reset the memory config to the stock profile - DMI `Speed: 5500 MT/s`, `ddrc*_dficlk` 687 MHz,
+`ddrc*_aclk` 916 MHz. Restoring it was explicitly tasked.
+
+**What was written:** `EFI/UPD/mem6400b.bin`, 976 B, sha256 `01b58add547837f7...de9a935a` - the
+976-byte / 16-block CDCB image already proven on this unit (see MEM-6400.md FORMAT WARNING). Not the
+stale 896-byte artifacts. Tool: `FUQ.efi` = FlashUpdate-Q3 build, sha256
+`504b0082d7d7fe69...39cf0` (the only build that can read this board's flash header).
+
+**Procedure:** the documented three-reboot one-shot (APPLY-ONE-SHOT-UEFI-SHELL.md) - normal boot ->
+temporary `efi=runtime` GRUB entry -> `BootNext` -> UEFI Shell -> `startup.nsh`. The script ran
+three tool commands in one pass so the write arrived bracketed by proof:
+
+``
+@echo off / FS0: / cd EFI\UPD
+FUQ.efi -r 3 pre3.bin
+FUQ.efi -mem mem6400b.bin
+FUQ.efi -r 3 post3.bin
+reset -cold
+reset
+``
+
+**Evidence (all three required; tool success text was not used as evidence):**
+`pre3.bin` sha256 `f7cc2d1a...fc7e7f` - identical to the staged 5500 rollback image, so the read
+path is trustworthy and the pre-write state is captured byte-exactly. `post3.bin` sha256
+`01b58add...de9a935a` - **byte-identical to the blob written**. Independently: `dmidecode -t 17` ->
+4x `Speed: 6400 MT/s` + 4x `Configured Memory Speed: 6400 MT/s`; `clk_summary` -> `ddrc0..3_dficlk`
+799999999 (x8 = 6400), `ddrc0_aclk` 1066666666. Idle thermals after boot 39-40 C on all 13 zones.
+
+**Two lessons, both corrections to this file's own instructions:**
+1. **NVRAM is not stable across a `-f` recovery flash.** This file's Phase-B note said BootOrder is
+   `0000 0002 0003` with `Boot0003` the UEFI Shell. After the recovery flash the firmware
+   regenerated its defaults; `efibootmgr` had to be installed first (`apt-get install -y efibootmgr`
+   succeeds on this image - it was previously recorded as simply absent). Shell entry `Boot0003` does
+   exist (`FvFile(7c04a583-9e3e-4f1c-ad65-e05268d0b4d1)`) **but with LOAD_OPTION_ACTIVE cleared**, i.e.
+   disabled - a `BootNext` pointing at a disabled entry is ignored, which would have made the whole
+   cycle silently boot Linux and write nothing. `efibootmgr -b 0003 -a` first.
+2. **Verify the boot mode you are in before trusting any EFI-variable step.** With the normal entry
+   (`efi=noruntime`) efivarfs mount fails with `Operation not supported` and efibootmgr says
+   `EFI variables are not supported on this system` - not "no permissions", not "no entries".
+
+**Post-op hygiene:** `startup.nsh` deleted from ESP (verified absent). `GRUB.CFG` restored **byte-exact**
+from the pre-cycle backup - sha256 `ab8b09d93590493df383d18ef6798e101eadacf81789da07edfaee46edee2164`,
+5 entries, `set default=2`, no grubenv. `BootNext` absent (self-consumed). Rollback image
+`memcur.bin` kept beside the tool.
+
+**Residue, recorded rather than hidden:** `Boot0003` was enabled for this cycle and could **not** be
+disabled again afterwards, because the machine came back on the normal `efi=noruntime` entry. Effect:
+a UEFI Shell now appears as an active firmware boot option - inert unless something selects it. Fix on
+any future runtime boot: `efibootmgr -b 0003 -A`.
+
+**Not yet re-done for the 6400 state:** memtester / sustained soak / thermal validation tiers (December's
+validation was done before the recovery). E18 is verified by rate + clocks + byte-exact read-back only.

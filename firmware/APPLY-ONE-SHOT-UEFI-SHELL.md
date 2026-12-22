@@ -9,8 +9,13 @@ failure that is also recorded below. Related: [MEM-6400.md](MEM-6400.md) (what t
 
 * **A tool's own success text is not evidence.** Only a read-back of the written region, or an
   independent hardware counter, proves a flash landed (E16: `update success` four times, flash unchanged).
-* **`efibootmgr` does not exist on the running image**, and `/sys/firmware/efi/efivars` is **empty**
-  under the default `efi=noruntime` cmdline. Both facts break the older `bench/` scripts (E17).
+* **`/sys/firmware/efi/efivars` cannot mount under the default `efi=noruntime` cmdline** — it fails with
+  `mount(2) ... Operation not supported`, and `efibootmgr` then reports `EFI variables are not supported
+  on this system`. That is a boot-mode consequence, not a permissions problem and not an empty NVRAM.
+  Check the mode before any EFI-variable step: `grep -o 'efi=[a-z]*' /proc/cmdline`.
+* **`efibootmgr` is not preinstalled but installs fine** (`apt-get install -y -qq efibootmgr`, measured
+  2026-12-22 — E18). Older notes here said it "does not exist on the running image", which made people
+  hand-encode `BootNext` instead. Prefer the tool.
 * The ESP is `/dev/nvme0n1p1` (FAT, ~500 MB). `GRUB` config lives there as `GRUB/GRUB.CFG` — a plain
   text file, editable from Linux, which is how we get an `efi=runtime` boot without touching NVRAM.
 
@@ -70,8 +75,24 @@ sync; cd /; umount /mnt/esp
 [ "$D" = "set default=0" ] && [ "$N" = "2" ] && { echo ARMED_REBOOT; systemctl reboot; } || echo NOT_REBOOTING
 ```
 
-`Boot0003` is the firmware's own **UEFI Shell** (BootOrder is `0000 0002 0003`; `0000`=UiApp,
-`0002`=NVMe). `BootNext` is one-shot and self-consuming, so a hang at the prompt cannot loop.
+`Boot0003` is the firmware's own **UEFI Shell** — `FvFile(7c04a583-9e3e-4f1c-ad65-e05268d0b4d1)` — and
+`BootNext` is one-shot and self-consuming, so a hang at the prompt cannot loop.
+
+**Do not hard-code the boot numbers, and do not assume the shell is enabled** (both cost a cycle, E18).
+After a `-f` recovery flash the firmware regenerates its boot variables, so a BootOrder recorded from an
+earlier state is simply wrong; and the shell entry can come back with `LOAD_OPTION_ACTIVE` **cleared**
+(no `*` in `efibootmgr -v`), in which case `BootNext` pointing at it is ignored and the cycle silently
+reboots Linux and writes nothing. Read them, then enable:
+
+```sh
+efibootmgr -v                                  # find the shell's number and note the '*'
+efibootmgr -b 0003 -a                          # required if the '*' is missing
+efibootmgr -n 0003
+od -An -tx1 /sys/firmware/efi/efivars/BootNext-*   # must print 07 00 00 00 03 00
+```
+
+Restore the flag afterwards (`efibootmgr -b 0003 -A`) — but note that step needs another runtime boot,
+so if the machine has already come back on `efi=noruntime` it cannot be undone then; record it instead.
 
 **Phase C — verify from Linux** (§5) and **clean up** (§6). Expect ~30 s to ~2 min for the shell pass
 plus one cold boot.

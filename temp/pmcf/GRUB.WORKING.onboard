@@ -1,0 +1,96 @@
+# Minisforum MS-R1 (CIX Sky1) - GRUB config written from X1, 2026-12-22
+#
+# WHY THIS FILE EXISTS
+#   A bootguard installer added Recovery entries and set a one-shot "next_entry" in
+#   \GRUB\grubenv. This GRUB build does not clear it, so every boot re-selected the new
+#   entry and the machine stopped coming back. This config has NO grubenv, next_entry,
+#   saved_entry or fallback logic of any kind: what is written here is what runs.
+#
+# DESIGN RULES APPLIED HERE (all learned the hard way today)
+#   1. Entry 2 is copied verbatim from the command line that booted this machine
+#      successfully today. Every other entry on our rootfs is entry 2 plus the smallest
+#      possible delta - nothing is dropped, nothing is "improved".
+#   2. All rescue entries use SKY1-EVB-NICFIX.DTB. The stock DTB path was used by three
+#      recovery entries today and none of them came up; a rescue entry that is not a
+#      minimal delta of a verified entry is not a rescue entry.
+#   3. No panic= anywhere. panic=N auto-reboots, which erases the console text that
+#      says why it died. Boot hangs must stay on screen so a person can read them.
+#   4. Entries 3 and 4 are DELTAS of a verified entry but have not themselves been
+#      booted. Boot them once by hand and only then treat them as recovery options.
+
+set default=2
+set timeout=5
+
+menuentry '0 Cix Sky1 on Meigao (Device Tree)' {
+    devicetree /sky1-evb.dtb
+    linux /Image \
+        console=tty0 console=ttyAMA2,115200 \
+        efi=noruntime \
+        earlycon=pl011,0x040d0000 \
+        arm-smmu-v3.disable_bypass=0 \
+        acpi=off splash \
+        pcie_aspm=off \
+        loglevel=4 \
+        root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd /initrd.img-6.6.10-cix-build-generic
+}
+
+menuentry '1 Cix Sky1 on Meigao (ACPI)' {
+    linux /Image \
+        console=tty0 console=ttyAMA0,115200 \
+        earlycon=pl011,0x040d0000 \
+        loglevel=4 \
+        arm-smmu-v3.disable_bypass=0 \
+        cma=640M \
+        acpi=force splash \
+        pcie_aspm=off \
+        root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd /initrd.img-6.6.10-cix-build-generic
+}
+
+# VERIFIED BOOTING TODAY. Byte-for-byte the working cmdline, including splash.
+# Do not edit this entry to add "improvements"; add a new entry instead.
+menuentry '2 DT-nicfix Cix Sky1 on Meigao (Device Tree) [NORMAL]' {
+    devicetree /SKY1-EVB-NICFIX.DTB
+    linux /Image \
+        console=tty0 console=ttyAMA2,115200 \
+        efi=noruntime \
+        earlycon=pl011,0x040d0000 \
+        arm-smmu-v3.disable_bypass=0 \
+        acpi=off splash \
+        loglevel=4 \
+        module_blacklist=mali_kbase \
+        root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd /initrd.img-6.6.10-cix-build-generic
+}
+
+# Entry 2 with logs visible on tty0/ttyAMA2. Same DTB, same initrd, same rootfs.
+menuentry '3 Verbose normal (entry 2 + loglevel=8) [UNTESTED]' {
+    devicetree /SKY1-EVB-NICFIX.DTB
+    linux /Image \
+        console=tty0 console=ttyAMA2,115200 \
+        efi=noruntime \
+        earlycon=pl011,0x040d0000 \
+        arm-smmu-v3.disable_bypass=0 \
+        acpi=off splash \
+        loglevel=8 \
+        module_blacklist=mali_kbase \
+        root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd /initrd.img-6.6.10-cix-build-generic
+}
+
+# Entry 2 dropped to a single-user rescue shell on the console.
+menuentry '4 Rescue shell (entry 2 + rescue.target) [UNTESTED]' {
+    devicetree /SKY1-EVB-NICFIX.DTB
+    linux /Image \
+        console=tty0 console=ttyAMA2,115200 \
+        efi=noruntime \
+        earlycon=pl011,0x040d0000 \
+        arm-smmu-v3.disable_bypass=0 \
+        acpi=off splash \
+        loglevel=8 \
+        module_blacklist=mali_kbase \
+        systemd.unit=rescue.target \
+        root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd /initrd.img-6.6.10-cix-build-generic
+}

@@ -324,7 +324,7 @@ to context. (Upper bound on tolerance — real spill also pays kernel-side ineff
 token. Half the 1B (~0.34 GB) → 101 ms/token → 9.9 t/s ceiling; half the 2B (~0.78 GB) →
 230 ms → 4.3 t/s. For the 35B-A3B MoE: active experts ≈ 3B params × ~4.25 bpw ≈ **1.6 GB/token
 if streamed** → 470 ms/token → **2.1 t/s — catastrophic**. Computed in place on CPU DRAM
-(~44 GB/s) the same 1.6 GB is 36 ms → ~27 t/s ceiling (measured 11–19 t/s in the gap analysis —
+(~44 GB/s, an unverified bandwidth assumption) the same 1.6 GB is 36 ms → ~27 t/s ceiling (measured 11–19 t/s in the gap analysis —
 consistent). **Rule: MoE experts must be computed where they live; never stream them over x4.**
 
 ### P3. The regime where the constrained link actually bites (identified pre-benchmark)
@@ -377,6 +377,8 @@ full-offload device for it on 32 GB.**
 | 35B, ramp ngl 8→32 | partial offload; experts split GPU/host by layer | **rise ~27 → ~50–60 t/s peaking ngl≈20–24, gentle decline after, CLIFF at 41** | ramp optimum beats CPU-only **~2–3×** | mechanism: per-token time ≈ max(CPU-expert time (1−N/41)·1.6 GB ÷ 44 GB/s, GPU HBM weight-read (N/41)·29.84 GiB ÷ ~0.95 TB/s). Crossover at N≈24 where HBM-read (~18 ms) overtakes CPU-expert (~15 ms). Cliff: 29.84 GiB + KV + buffers > ~30 GiB usable → expect clean OOM at 41, log it, don't fight it |
 | 35B, attn-heavy (-ngl 41 + all routed experts→CPU) | attention/dense/shared on GPU (~2–3 GiB), experts in place on CPU | **flat ~18–27 t/s at any context** | ties CPU-only on throughput; **wins on context capacity** (only config with no HBM cliff) | experts never cross PCIe (§4.6 P2-C rule); GPU side is tiny; 32K KV = 2.75 GB fits with room |
 | 35B Q4_K_M (32.77 GiB) | — | — | **dead on arrival for any ngl>0** (weights alone exceed HBM); CPU-only possible but pointless here | out of scope; noted for completeness |
+
+> **Dependency note:** the CPU-side t/s figures in the table above rest on the ~44 GB/s CPU-bandwidth assumption, which is **unverified** — this machine's memory-controller achievable bandwidth was never measured (see `FACTS.md` §4 and `docs/llama-cpp/bench-minicpm5-1b.md` §"What we have never measured"). Treat these projections as **modelling, not measurement**.
 
 **The one regime where x4 bites** (§4.6 P3, restated as a design rule): 35B-class × long
 context × host-side KV — 82 KiB/token (256-dim K/V) makes attention PCIe-bound at any practical
@@ -446,7 +448,7 @@ Model as measured: **1.08 B params, 651.29 MiB** (Q4_K - Medium).
     **contradicts the known hardware** (FACTS: LPDDR5, no ECC), i.e. this platform's SMBIOS
     carries boilerplate it does not verify.
   - Boot dmesg: **no DDR/training-rate line exists** to consult.
-  - Measurement cannot arbitrate: STREAM is fabric-wall-bound (~44 GB/s at both rates, FACTS §4).
+  - Measurement cannot arbitrate: STREAM is fabric-limited in the measured configuration (~44 GB/s at both rates, FACTS §4; not a universal ceiling).
   - Reading A: SE writes both fields from the CDCB memconfig → 6400 is still applied → **FACTS
     §4 is stale** (per the decision framework, all-banks Max+Configured 6400 is meaningful
     evidence for this reading). Reading B: SE writes design/derated values regardless of the

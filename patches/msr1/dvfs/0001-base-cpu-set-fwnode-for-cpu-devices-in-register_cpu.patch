@@ -1,0 +1,42 @@
+From: audit-machine (prepared for lead) <none@none>
+Subject: [PATCH 1/2] base: cpu: set dev->fwnode for cpu devices in register_cpu()
+
+register_cpu() populates dev->of_node via of_get_cpu_node() but, on at least
+6.6.10-cix-build, leaves dev->fwnode NULL. Consumers that walk firmware nodes
+through dev->fwnode then fail. The concrete breakage on MS-R1 (CIX Sky1):
+
+  scmi_cpufreq_init() -> scmi_get_sharing_cpus() -> perf_ops->device_domain_id()
+  = scmi_dev_domain_id() (drivers/firmware/arm_scmi/perf.c:804) calls
+  fwnode_property_get_reference_args(dev->fwnode, "clocks", "#clock-cells", ...).
+  With dev->fwnode == NULL that returns -ENOENT (drivers/base/property.c:530-531),
+  scmi_dev_domain_id() returns -EINVAL, scmi_get_sharing_cpus() aborts with
+  "failed to get sharing cpumask", no CPU is initialized, and
+  cpufreq_register_driver() fails with -ENODEV (-19).
+
+Probe on the running kernel confirms dev->fwnode == 0 for all 12 cpu devices
+while dev->of_node is valid, and device_domain_id() == -22 (-EINVAL).
+
+Set dev->fwnode from the of_node's fwnode handle, mirroring what newer trees
+(6.6.89: drivers/base/cpu.c register_cpu()) already do. of_fwnode_handle()
+returns &of_node->fwnode (or NULL), restoring the driver-core invariant that
+fwnode tracks of_node for OF-built devices. No-op when of_node is NULL.
+
+NOTE: drafted against the 6.6.89 tree; re-base/validate against the actual
+6.6.10-cix-build source (line numbers shift). Apply with:
+  git apply --check 0001-*.patch   (or: patch -p1 --dry-run < 0001-*.patch)
+
+---
+ drivers/base/cpu.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/base/cpu.c b/drivers/base/cpu.c
+--- a/drivers/base/cpu.c
++++ b/drivers/base/cpu.c
+@@ -397,6 +397,7 @@ int register_cpu(struct cpu *cpu, int num)
+ 	cpu->dev.offline_disabled = !cpu->hotpluggable;
+ 	cpu->dev.offline = !cpu_online(num);
+ 	cpu->dev.of_node = of_get_cpu_node(num, NULL);
++	cpu->dev.fwnode = of_fwnode_handle(cpu->dev.of_node);
+ 	cpu->dev.groups = common_cpu_attr_groups;
+ 	if (cpu->hotpluggable)
+ 		cpu->dev.groups = hotplugable_cpu_attr_groups;

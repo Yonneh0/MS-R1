@@ -295,7 +295,7 @@ touch the unbound devfreq cooling device (that is the 0060 / 6.6-branch domain, 
 
 Set measured: `patches-6.18` = **105 patches** (96 numbered `0xxx`, 8 `1xxx` linlondp, 3
 `2xxx` firmware-compat); `patches-7.0` and `patches-7.3` are near-identical siblings (7.3 adds
-panthor `00111-00116` and `1008`). The operator's "~55" undercounts; the 0xxx series has gaps
+panthor `00111-00116` and `1008`). A prior "~55" estimate undercounts; the 0xxx series has gaps
 (e.g. no 0036/0046/0056/0069).
 
 Ranking key: **(matches a measured defect) × (applies to a 6.18.1 build) × (integration
@@ -327,7 +327,7 @@ presumed present in 6.6 form, not individually verified).
 
 | # | patch | note |
 |---|-------|------|
-| 11 | **0053** dptx HPD fast-replug link train (stream-keep) | closest named HPD patch; **operator already records it does NOT fix** "all five DPTX read init hpd high is 0" — that is a firmware/AML or DPTX-init issue, unaddressed by the set |
+| 11 | **0053** dptx HPD fast-replug link train (stream-keep) | closest named HPD patch; **the repo's own records show it does NOT fix** "all five DPTX read init hpd high is 0" — that is a firmware/AML or DPTX-init issue, unaddressed by the set |
 | 12 | **00100/00101/00102 + 1001-1009** linlon-dp driver + fixes | the DP display pipeline; 1004 disables enable_render by default, 1007 fixes 26q2 for mainline |
 | 13 | **0043** AFBC 32x8 priority, **0047** HDMI STR, **0057** dptx null check | display fixes, not HPD-root-cause |
 
@@ -352,7 +352,7 @@ fix), 0035 (clk under ACPI), 0039 (PCI_SKY1_HOST_CIX). **None contains the AER s
 
 ### Gaps / absent
 - **NVMe:** no patch in any set addresses NVMe.
-- **HPD "init hpd high is 0":** no patch demonstrably fixes it (0053 doesn't, per operator).
+- **HPD "init hpd high is 0":** no patch demonstrably fixes it (0053 doesn't — see the table above).
 - **mali_kbase panic:** no cix-linux-main patch touches it (out-of-tree); the only public fix
   is the cix-gpu-kmd guard above.
 - **Exact 6.6.10 source:** not public (T4.2).

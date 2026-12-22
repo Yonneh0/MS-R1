@@ -224,8 +224,8 @@ Two consequences, stated precisely:
 - **First bandwidth numbers.** `clpeak --opencl --global-memory-bandwidth` on the iGPU at 1000 MHz:
   float 42.8 / float2 46.7 / **float4 52.2** / float8 36.2 / float16 15.0 GB/s. The same tool's CPU
   backend on this board: DRAM read 43.5 / copy 43.2 / triad 40.7 GB/s. iGPU and CPU landing in one band
-  is what a shared-LPDDR5X fabric predicts, and ~43 GB/s is the ceiling any CPU-only llama.cpp run here
-  is fighting. These are single-shot order-of-magnitude fabric numbers — **not** a sustained-load or
+  is what a shared-LPDDR5X fabric predicts, and ~43 GB/s is the figure a CPU-only llama.cpp run here
+  is fighting **in this configuration** (not a universal ceiling; controller achievable bandwidth unmeasured). These are single-shot order-of-magnitude fabric numbers — **not** a sustained-load or
   thermal-throttling characterisation of the GPU. `[MEASURED]` —
   `evidence/mali/clpeak-mali-bw-20261221.txt`, `evidence/mali/clpeak-cpu-dram-bw-20261221.txt`.
  - **The thermal cap reaches silicon, and it is cheap for bandwidth-bound work.** Identical OpenCL compute

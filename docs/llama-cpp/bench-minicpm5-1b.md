@@ -1,0 +1,165 @@
+# MiniCPM5-1B — benchmark record (R1)
+
+**MiniCPM5-1B-Q4_K_M is the only supported benchmark target.** Qwen4/35B serving benchmarking is
+**withdrawn** ([`docs/POST-REFLASH-LEDGER.md`](../POST-REFLASH-LEDGER.md);
+[`bench/README.md`](../../bench/README.md)). The 35B numbers that remain in
+[`gap-analysis.md`](gap-analysis.md) are historical, anchored fact — not a plan.
+
+> **KNOWN-BAD BASELINE — read this before quoting any number below.** Every performance figure in this
+> file was measured on a machine with a **broken rootfs and no working CPU DVFS** (no cpufreq; cores
+> firmware-pinned; clocks uncontrolled). These are the **"before" numbers for this machine.** Post-fix
+> numbers are compared against them. They are **never a ceiling, never a target, and never quoted
+> without their conditions.** Nothing here is "canonical", "authoritative", "representative", or a
+> healthy-state measurement — the machine was not in a known-good state when any of it was taken.
+
+---
+
+## Canary
+
+| | |
+|---|---|
+| Model | `MiniCPM5-1B-Q4_K_M.gguf` |
+| Size | 688,065,920 bytes |
+| sha256 | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
+| Re-verified | on-board 2026-12-22 06:00 UTC (pre-bq ladder + `20261222T061328Z-lad-m1-plain`) |
+
+Staging/verify procedure: [`bench/README.md`](../../bench/README.md).
+
+---
+
+## KNOWN-BAD BASELINE (pre-DVFS, broken rootfs)
+
+All rows below share the condition set: **broken rootfs, no CPU DVFS (clocks uncontrolled), and the
+other defects noted per row.** Keep them for comparison against the post-fix matrix; do not read them
+as healthy-state performance.
+
+### 1 · 2026-12-22 — `bq` baseline run
+
+`20261222T061328Z-lad-m1-plain` · **status=valid, exit 0** · host r1.
+
+| metric | value |
+|---|---|
+| Prompt processing | **234.2 t/s** |
+| Generation | **56.8 t/s** |
+
+Conditions: broken rootfs, no CPU DVFS. Build: llama.cpp fork `feat/strata-backport` @ `ea4b00caf`
+(build 13150), gcc 12.2.0, `-DGGML_NATIVE=off` + `-DGGML_CPU_ARM_ARCH=armv9-a+sve2+dotprod+i8mm+fp16+fp16fml+crypto+sha2+sha3+sm4+rcpc+lse+crc+aes+sb+ssbs`,
+`GGML_CPU_KLEIDIAI=OFF`. Harness: `lad-arm.sh` defaults `-t 8 -c 4096 --temp 0 --no-warmup -n 128`,
+no spec args. Pre `load1=1.01 memavail_pct=87.6 swapio=0`.
+Source: [`gap-analysis.md`](gap-analysis.md) §"A720 SVE-VL", [`bench/README.md`](../../bench/README.md) "Runs of record".
+
+**Caveat (load-bearing):** no `system_info` / `SVE_CNT` line was captured — `llama-cli` needs `-v`
+for it, and `/proc/sys/abi/sve_default_vl` does not exist on this kernel. **SVE vector length is
+still unmeasured**; the "128-bit" figure elsewhere is inherited, not measured here.
+
+### 2 · 2026-12-22 — decode-bandwidth estimate (baseline conditions)
+
+Under the same broken-rootfs / no-DVFS conditions, `tg128 ≈ 56 t/s` at 7–8 threads sits against a
+**~59 t/s** bandwidth-derived figure (40.4 GB/s ÷ 0.683 GB/token). This is an estimate of where the
+**uncontrolled-clock** decode lands against the DRAM-bandwidth wall — **not** a healthy-machine ceiling
+and **not** a target. Evidence:
+[`evidence/gpu/clpeak-20261222.txt`](../../evidence/gpu/clpeak-20261222.txt) — CPU SVE2 VL=128 b,
+DRAM read 43.5 / copy 42.9 / triad 40.4 GB/s; SMMLA 21.4 TOPS. Consolidated in
+[`FACTS.md`](../../FACTS.md) §5.
+
+### 3 · 2026-12-20 — CPU control matrix (`bq`)
+
+From [`docs/v100/cuda-build-bench.md`](../v100/cuda-build-bench.md) §5.1 / §5.1b — MiniCPM5-1B-Q4_K_M,
+build-b1, `-ngl 0 -t 8`, r=3. Conditions: broken rootfs, no CPU DVFS.
+
+| run id | pp512 | pp2048 | tg32 | tg128 |
+|---|---|---|---|---|
+| `20261220T101103Z-v100-cpu-ctrl2` | 174.92 ±0.19 | 74.55 ±4.31 | 62.51 ±0.23 | 61.88 ±0.11 |
+| `20261220T114951Z-v100-cpu-verify-postreboot` | 174.58 ±0.45 | 77.17 ±0.09 | 62.17 ±0.13 | 61.76 ±0.05 |
+
+§5.1b 2 B control `20261220T124812Z-v100-cpu-ctrl-2b`: pp512 76.13 ±0.05, pp2048 38.71 ±0.03,
+tg32 26.28 ±0.08, tg128 26.07 ±0.01.
+
+**Caveat:** DRAM rate at run time was not pinned per-run (the 5500↔6400 window); the
+"rate unconfirmed" caveat in `cuda-build-bench.md` §5.1 stands for these rows.
+
+### 4 · 2026-12-21 — Strata A/B (NOT `bq`-wrapped → not citable)
+
+From [`strata-portability.md`](strata-portability.md) §5.4 — base `8c0c0a61a` vs fork tip
+`249fd1f82`, `llama-bench -m MiniCPM5-1B-Q4_K_M -ngl 0 -fa 1 -p 512 -n 128 -r 2 -t 8`. Conditions:
+broken rootfs, no CPU DVFS.
+
+| arm | pp512 base → fork | tg128 base → fork |
+|---|---|---|
+| plain | 171.38 → 171.59 (+0.12 %) | 61.49 → 61.44 (−0.09 %) |
+| placement | 171.23 → 171.49 | 61.33 → 61.47 |
+
+**Null result** — both deltas are smaller than within-arm spread (0.33 % / 0.18 %); no measurable
+throughput effect for R1/R2/R5/R6/R7 on this workload. The correctness-gate transcript was never
+archived. Because this was not run under `bq`, it is **not** a citable bench row
+([`bench/README.md`](../../bench/README.md)).
+
+### 5 · 2026-12-19 — canary ladder (historical, pre-`bq`)
+
+From [`gap-analysis.md`](gap-analysis.md) §"MiniCPM5 canary ladder" (bq `lad-m*`, every arm ≤ 45 s).
+Conditions: broken rootfs, no CPU DVFS.
+
+| arm | gen t/s | verdict |
+|---|---|---|
+| m1-plain (1B) | 59.2 | baseline |
+| m1-dflash | fatal | `ctx_other` — 1B also mismatched |
+| m1-mtp | fatal | MiniCPM5-1B has no MTP heads |
+| m2-plain (2B) | 24.4 | baseline |
+| m2-dflash | 23.1 | **NOT a dflash number** — silent plain-fallback (audit-1) |
+
+`dflash2-f16.gguf` is the Qwen4-family drafter (taps layer 28 → out of range on 1B's 24 layers);
+the m2-dflash arm fell back to plain. Raw outputs were on-board `/root/msr1/lad/` (not archived in
+this repo). Superseded as a *plan* by the baseline row, kept as the first canary record.
+
+### 6 · pre-`bq` historical (weak provenance)
+
+[`evidence/bench/BENCH2_final.txt`](../../evidence/bench/BENCH2_final.txt) rows 3–4, 7: 1 B/2 B at
+6400 MT/s, "config-only, BIOS 1.0", **predates `bq`** (no run id) — 1 B KleidiOFF all12 tg128 49.0,
+big8 tg128 61.6, pp512 big8 176.1; 2 B big8 KleidiOFF tg128 26.1. Kept as historical context only;
+**not citable** (no run id, no policy wrapper).
+
+---
+
+## POST-FIX (pending — the DVFS matrix)
+
+**Empty on purpose.** This is where the post-fix numbers go once the machine is healthy: working CPU
+DVFS in place, rootfs repaired, clocks controlled. Until then there is nothing to compare the
+KNOWN-BAD BASELINE above against. The comparison *is* the point of this document — do not fill this
+section with pre-fix numbers.
+
+Open work that gates a trustworthy POST-FIX matrix (gaps, not numbers):
+
+1. **Working CPU DVFS does not exist yet on this machine.** Every pre-fix number above is therefore
+   uncontrolled with respect to clocks. A post-fix matrix is meaningless until cpufreq/governor/OPP
+   are actually working (see [`FACTS.md`](../../FACTS.md) and `docs/platform/power-posture.md`).
+2. **Thread / arch sweep.** Only `-t 8` (and the 7–8-thread note) is characterised. No `-t 4/6/12`
+   matrix, no per-cluster (A720 vs A520) split beyond the single-core datapoint.
+3. **`bq`-wrapped rows for the Strata null.** Row 4 is a real A/B but was not run under `bq`; re-run
+   it policy-wrapped if the null is to be cited.
+4. **SVE-VL / `system_info` read.** Row 1 captured no `system_info` line; the 128-bit figure is
+   inherited. Re-run with `-v` to measure it.
+5. **Fabric-clock plan.** The ≈44 GB/s ci700-fabric figure (measured in one configuration; not a universal ceiling) and the staged 1.6→1.7 GHz clk-debugfs
+   experiment are planned, not executed.
+6. **12-thread rows + long-run soak.** [`docs/platform/cooling.md`](../platform/cooling.md) points
+   here for a 12-thread row and a long-run thermal soak; **neither was ever captured.**
+
+## What we have never measured
+
+These are gaps, not numbers. None of the following has ever been measured on this machine:
+
+1. **Memory-controller achievable bandwidth.** The ~40–46 GB/s figures are STREAM/clpeak results in
+   one configuration with the fabric clock as the limiter; the controller's actual achievable
+   bandwidth was never measured. Community-cited controller capability (~52 GB/s, ~48 GB/s observed
+   elsewhere) is not a measurement of this machine.
+2. **NPU-side achievable bandwidth.** The NPU's off-chip memory port (~23–24 GB/s from `npu_memclk`
+   750 MHz) is a derived figure; the NPU's actually-achievable memory bandwidth was never measured,
+   and the NPU path's bandwidth assumptions are unverified.
+3. **Per-token memory traffic for MiniCPM5-1B.** The `0.683 GB/token` used in the decode arithmetic
+   is **derived from parameter count, not measured** — it needs its own provenance or must stay
+   labelled derived-from-parameter-count. Actual per-token DRAM traffic was never measured.
+
+---
+
+*Add new rows with run id + date + build + raw-output location + **condition set**; mark anything not
+`bq`-wrapped as non-citable. Pre-DVFS / broken-rootfs numbers belong in the KNOWN-BAD BASELINE above,
+never presented as healthy-state or canonical. Do not restate withdrawn Qwen4/35B plans here.*

@@ -38,7 +38,7 @@
 #                    then pin --type explicitly in any recorded window)
 #
 # THRESHOLDS (defaults, not measurements)
-#   warn  75 °C  log; with --fan, raise the fan
+#   warn  75 °C  log
 #   stop  85 °C  SIGTERM the workload, SIGKILL 5 s later
 #   The stop value matches the trip already programmed in firmware
 #   (`cat /sys/class/thermal/thermal_zoneN/trip_point_1_temp` => 85000 on the
@@ -46,15 +46,13 @@
 #   invented. Override with --warn / --stop.
 #
 # FAN
-#   --fan writes `performance` to /sys/cix_fan/mode at the warn threshold and
-#   restores the previous value on exit. Two recorded facts about that node:
-#     - it takes {normal,performance} (README "Thermals/fans" row), and
-#     - writes do NOT stick: a policy agent resets it to `normal` within ~2 s
-#       (evidence/diaries/impl10_state.md:29 — "reads back 'normal' ~2s later").
-#   The kick is therefore advisory, not enforcement: the script reads the value
-#   back and reports what it found, and the safety action stays the
-#   SIGTERM/SIGKILL, which works whatever the fan is doing. A missing or
-#   unwritable node is logged and the run continues.
+#   No fan branch. /sys/cix_fan cannot exist on a Device-Tree boot — the vendor
+#   fan driver is ACPI-only and never binds (docs/platform/cooling.md §2) — and
+#   fan mode is PM-firmware controlled, not Linux-controlled. The former
+#   --fan / --fan-value / --fan-node / --fan-demand options wrote to a node that
+#   is not there and raced a policy agent that no longer runs; removed
+#   2026-12-22. The safety action was and is the SIGTERM/SIGKILL, which needs
+#   no fan.
 #
 # MODES
 #   mali-thermal-gate.sh [opts] -- <command> [args...]   run and guard a workload
@@ -80,15 +78,6 @@
 #     --stop C            stop  threshold, degC           (default 85)
 #     --interval S        seconds between samples         (default 2)
 #     --csv FILE          append CSV rows (header written once)
-#     --fan               raise /sys/cix_fan/mode at warn, restore on exit
-#     --fan-value V       value written at warn   (default performance — the
-#                         node is documented as {normal,performance} and
-#                         reverts written values within ~2 s)
-#     --fan-node PATH     fan mode node     (default /sys/cix_fan/mode)
-#     --fan-demand PATH   demand file the fan policy honours
-#                         (default /run/msr1-fan-demand; must match the policy's
-#                         FAN_DEMAND, else the request is ignored and the policy
-#                         reverts the direct write within one policy pass)
 #     --watch PID         guard an existing process instead of spawning one
 #     --monitor           sample only; never signal anything
 #     --on-sensor-loss X  stop (default) | ignore
@@ -108,14 +97,11 @@
 set -u
 
 TYPE=auto; ZONE=""; WARN=75; STOP=85; INTERVAL=2; CSV=""
-FAN=0; FAN_NODE=/sys/cix_fan/mode; FAN_VALUE=performance; WATCH_PID=""; MONITOR=0
-# Same path cix-fan-policy.sh reads (its FAN_DEMAND default). One writer on
-# /sys/cix_fan/mode — everyone else expresses a request through this file.
-FAN_DEMAND=${FAN_DEMAND:-/run/msr1-fan-demand}
+WATCH_PID=""; MONITOR=0
 ON_LOSS=stop; REQUIRE_VALID=0; PRINT_ZONES=0
 CMD=()
 
-usage() { sed -n '2,95p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,/^set -u/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -125,10 +111,6 @@ while [ $# -gt 0 ]; do
     --stop)             STOP="$2"; shift 2 ;;
     --interval)         INTERVAL="$2"; shift 2 ;;
     --csv)              CSV="$2"; shift 2 ;;
-    --fan)              FAN=1; shift ;;
-    --fan-value)        FAN_VALUE="$2"; shift 2 ;;
-    --fan-node)         FAN_NODE="$2"; shift 2 ;;
-    --fan-demand)       FAN_DEMAND="$2"; shift 2 ;;
     --watch)            WATCH_PID="$2"; shift 2 ;;
     --monitor)          MONITOR=1; shift ;;
     --on-sensor-loss)   ON_LOSS="$2"; shift 2 ;;
@@ -243,43 +225,6 @@ csv() {
   printf '%s,%s,%s,%s,%s\n' "$1" "thermal_zone$2" "$(zone_type "$2")" "$3" "$4" >> "$CSV"
 }
 
-# --- fan ---------------------------------------------------------------------
-
-FAN_PREV=""
-fan_raise() {
-  [ "$FAN" -eq 1 ] || return 0
-  [ -n "$FAN_PREV" ] && return 0
-  FAN_PREV=$(cat "$FAN_NODE" 2>/dev/null) || { note "fan: $FAN_NODE unreadable — skipping fan control"; FAN=0; return 0; }
-  # Ask the fan's owner; do not fight it. cix-fan-policy is the only writer of
-  # $F that survives: measured 2026-12-21, a direct write of `performance` here
-  # read back `normal` within one 5 s policy pass — the kick did nothing. Touching
-  # the demand file makes the request durable and keeps exactly one writer. The
-  # direct write is still attempted for windows run with the policy agent stopped.
-  : > "$FAN_DEMAND" 2>/dev/null \
-    || note "fan: cannot create demand file $FAN_DEMAND — direct write only, expect the policy agent to revert it"
-  printf '%s' "$FAN_VALUE" > "$FAN_NODE" 2>/dev/null
-  # Verify across a full policy cycle (5 s pass + slack), not a fixed 2 s sleep.
-  local i now=""
-  for i in 1 2 3 4 5 6 7 8; do
-    sleep 1
-    now=$(cat "$FAN_NODE" 2>/dev/null)
-    [ "$now" = "$FAN_VALUE" ] && break
-  done
-  if [ "$now" = "$FAN_VALUE" ]; then
-    note "fan: $FAN_PREV -> $FAN_VALUE (held on read-back; demand $FAN_DEMAND)"
-  else
-    note "fan: wrote $FAN_VALUE + demand, reads back '$now' — fan NOT engaged; continuing (SIGTERM/SIGKILL stays the safety action)"
-  fi
-}
-fan_restore() {
-  [ -n "$FAN_PREV" ] || return 0
-  rm -f "$FAN_DEMAND" 2>/dev/null
-  printf '%s' "$FAN_PREV" > "$FAN_NODE" 2>/dev/null \
-    && note "fan: $FAN_NODE restored to $FAN_PREV" \
-    || note "fan: could not restore $FAN_NODE (was $FAN_PREV)"
-  FAN_PREV=""
-}
-
 # --- workload ----------------------------------------------------------------
 
 PID=""; EXIT_CODE=0; STOPPED=0
@@ -307,11 +252,9 @@ kill_pid() {
 cleanup() {
   # Terminating, not just tidying. Without the exit the handler returned into the
   # sample loop and the gate never stopped: measured 2026-12-21, stopping the
-  # monitor unit left it `deactivating` until systemd's 90 s TimeoutStopSec SIGKILL,
-  # which also skipped the fan restore.
+  # monitor unit left it `deactivating` until systemd's 90 s TimeoutStopSec SIGKILL.
   trap '' INT TERM
   [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null && { note "cleanup: gate interrupted, stopping workload $PID"; kill -TERM "$PID" 2>/dev/null; }
-  fan_restore
   exit 143
 }
 trap cleanup INT TERM
@@ -365,7 +308,6 @@ while :; do
       break
     elif [ "$degc" -ge "$WARN" ]; then
       action=warn
-      fan_raise
     fi
     csv "$now" "$ZONE_N" "$degc" "$action"
     [ "$action" = warn ] && note "WARN: thermal_zone${ZONE_N} ${degc} C >= warn ${WARN} C"
@@ -382,6 +324,5 @@ while :; do
   sleep "$INTERVAL"
 done
 
-fan_restore
 [ "$STOPPED" -eq 1 ] && exit 124
 exit "$EXIT_CODE"

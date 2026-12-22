@@ -1,0 +1,69 @@
+From: audit-machine (prepared for lead) <none@none>
+Subject: [PATCH 2/2] firmware: arm_scmi: perf: fall back to of_node for the CPU perf domain
+
+Small-blast-radius alternative to the register_cpu() fwnode backport
+(0001-base-cpu-*.patch). Instead of fixing register_cpu(), make
+scmi_dev_domain_id() resilient to a NULL dev->fwnode by falling back to the
+of_node's fwnode handle.
+
+On 6.6.10-cix-build, register_cpu() sets dev->of_node but not dev->fwnode for
+cpu devices, so the fwnode-only lookups in scmi_dev_domain_id() fail
+(fwnode_property_get_reference_args() returns -ENOENT for a NULL fwnode,
+drivers/base/property.c:530-531) and scmi_get_sharing_cpus() aborts with
+"failed to get sharing cpumask" -> no CPU initialized -> cpufreq_register_driver()
+-ENODEV. The cpu nodes do carry clocks = <&scmi_dvfs N> (scmi_dvfs = SCMI
+protocol@13, #clock-cells = <1>), so resolving via of_node works.
+
+This variant is version-robust: it is inert on trees where register_cpu()
+already sets dev->fwnode (e.g. 6.6.89), and fixes trees where it does not
+(6.6.10). perf.c already includes <linux/of.h> (perf.c:15), so
+of_fwnode_handle() needs no new include.
+
+NOTE: drafted against the 6.6.89 tree; re-base/validate against the actual
+6.6.10-cix-build source (line numbers shift). Apply with:
+  git apply --check 0002-*.patch   (or: patch -p1 --dry-run < 0002-*.patch)
+If a hunk header is off, re-run with `git apply --recount`.
+
+---
+ drivers/firmware/arm_scmi/perf.c | 13 +++++++++++--
+ 1 file changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/firmware/arm_scmi/perf.c b/drivers/firmware/arm_scmi/perf.c
+--- a/drivers/firmware/arm_scmi/perf.c
++++ b/drivers/firmware/arm_scmi/perf.c
+@@ -803,21 +803,32 @@
+ /* Device specific ops */
+ static int scmi_dev_domain_id(struct device *dev)
+ {
+ 	struct fwnode_reference_args fwnode_args;
++	struct fwnode_handle *fwnode = dev->fwnode;
+ 	int index;
+ 
++	/*
++	 * Some kernels (e.g. 6.6.10-cix-build) do not set dev->fwnode for CPU
++	 * devices in register_cpu(), while dev->of_node is valid; the fwnode-only
++	 * lookups below would then fail. Fall back to the of_node's fwnode handle.
++	 */
++	if (!fwnode && dev->of_node)
++		fwnode = of_fwnode_handle(dev->of_node);
++	if (!fwnode)
++		return -EINVAL;
++
+ 	/* Find the corresponding index for power-domain "perf". */
+-	index = fwnode_property_match_string(dev->fwnode, "power-domain-names", "perf");
++	index = fwnode_property_match_string(fwnode, "power-domain-names", "perf");
+ 	if (index < 0) {
+-		if (fwnode_property_get_reference_args(dev->fwnode, "clocks",
++		if (fwnode_property_get_reference_args(fwnode, "clocks",
+ 											"#clock-cells", 1, 0, &fwnode_args))
+ 			return -EINVAL;
+ 	} else {
+-		if (fwnode_property_get_reference_args(dev->fwnode, "power-domains",
++		if (fwnode_property_get_reference_args(fwnode, "power-domains",
+ 					"#power-domain-cells", 1, index,
+ 					&fwnode_args))
+ 			return -EINVAL;
+ 	}
+ 
+ 	return fwnode_args.args[0];
+ }

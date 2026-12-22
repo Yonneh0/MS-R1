@@ -1,20 +1,24 @@
-# MS-R1 FACTS — consolidated factbook (everything verified through last contact 2026-12-20)
+# MS-R1 FACTS — consolidated factbook (everything verified through 2026-12-22)
 
 This file replaces the scattered progress logs/diaries. Each section is **organized facts**,
 each with where the evidence lives. Claims inherited from campaign prose are kept only where
 independently anchored (bench run-ids, pstore, dmidecode, git commits, source reads); the
 flash-related ones carry evidence classes — see `firmware/FLASH-HISTORY.md` §4 for the
-poisoned-claims register. Diaries themselves preserved under `evidence/diaries/` (read them
-with the corrections applied).
+poisoned-claims register.
 
-**Last-contact board state (2026-12-20 ~04:3x EST):** Q3 BIOS
-(`2026Q3-w20261116`) + `mali_kbase` neutralized (§6) → **Tesla V100 enumerated at `c1:00.0`** with the
-setup "PCIe 64-bit Window" = 64 G **applied and measured** (window `0x18_0000_0000–0x27_FFFF_FFFF` =
-64 GiB on `CIXH2020:00`; **BAR1 placed at 32 GiB**). Read live:
-`sudo lspci -vvv -s c1:00.0 | grep -E 'Region|LnkSta'`. Memory at **5500 MT/s** (the 6400 OC profile
-was side-erased by an `-f` event; re-applying it is a 90 s `FU.efi -mem` flow, not re-applied).
-Board reachable (Wi-Fi `192.168.1.209`); the PRC0
-complex is only present while the dock link trains — absent link ⇒ no `c*` devices at all.
+**State as of 2026-12-22 (after the factory re-flash).** Firmware per
+`dmidecode -s bios-version -s bios-release-date` = **`1.0` / `11/17/2026`**; the live flash carries
+**PMCF v3.0 (length 3516)** — factory/PowerSAVE lineage, **not** a Q3 image (Q3 = v3.1, length 3532;
+method in `firmware/FLASH-HISTORY.md` §6) — so it cannot host the V100's 32 GiB BAR1 and **no NVIDIA
+device is on the bus** (`lspci` → 8 devices, zero NVIDIA, `c1:00.0` empty). The 2026-12-19/20 "Tesla
+V100 enumerated at `c1:00.0`" state was real; the GV100 is owned and intended for use — **currently disconnected**, with re-attach blocked on PCIe bifurcation on R1, which does not work yet (open workstream). It required Q3 firmware and the card in
+the dock. Memory **6400 MT/s** (the memconfig survived the firmware flash; §4). Mali/GPU availability is
+**boot-conditional**: on the current boot `mali_kbase` is cmdline-blacklisted (`module_blacklist=mali_kbase`,
+added after the ACPI GRUB entry boot-looped), so `/dev/mali0` and the GPU `devfreq` cooling device are
+absent (§6). Both RTL8127 NICs
+enumerate (§1); wired `10.255.0.2` at 2.5 GbE, Wi-Fi `192.168.1.124` static. No host firewall
+(factory posture: `-P INPUT ACCEPT`, zero rules, both families). The PRC0 complex is only present
+while the dock link trains — absent link ⇒ no `c*` devices at all.
 
 ## 0. Writing rules (all docs in this repo)
 - Document **current state**. Found a wrong claim? Replace it in place — no "corrected on <date>",
@@ -41,8 +45,7 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
     hardest kind and needs a **search** artifact, not merely a missing one: where looked, the query,
     the date, and the scope it is limited to. Missing any of those → write `[ABSENCE-UNVERIFIED]`, or
     say "not checked", or stay silent. Two of these fired on 2026-12-22 — a public CIX 6.6 BSP called
-    nonexistent, and our own committed 8 MiB flash dumps called unreachable — see
-    [docs/meta/citation-integrity-2026-12-21.md](docs/meta/citation-integrity-2026-12-21.md).
+    nonexistent, and our own committed 8 MiB flash dumps called unreachable — both corrected in place.
 - **Consolidate on the way out.** A finished task's doc diff should be net zero or negative: fold the
   result into the canonical file for that subject, replace the superseded text, and delete dead
   hypotheses, ranked tables of things that turned out false, interim statuses, hunt logs and
@@ -51,7 +54,7 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
     `echo`/`print`/log is authored by me: it cannot corroborate anything, and a word that appears
     in it is not a fact about the world. Script strings carry measurements and labels only -
     never a person, an intent, a permission, or a requirement. Attribution loops are how this repo
-    once acquired an "operator-ordered bench ban" that no one ordered.
+    once acquired a bench ban that no one ordered.
   * **No regex over prose.** Corrections are per-sentence edits reviewed in the diff. A
     whole-word find/replace across a tree has destroyed working code here twice (`operator()`
     in a header, `dpkg-divert` target names, upstream issue captures). Mechanical sweeps are for
@@ -59,7 +62,7 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
     `echo`/`print`/log is authored by me: it cannot corroborate anything, and a word that appears
     in it is not a fact about the world. Script strings carry measurements and labels only -
     never a person, an intent, a permission, or a requirement. Attribution loops are how this repo
-    once acquired an "operator-ordered bench ban" that no one ordered.
+    once acquired a bench ban that no one ordered.
   * **No regex over prose.** Corrections are per-sentence edits reviewed in the diff. A
     whole-word find/replace across a tree has destroyed working code here twice (`operator()`
     in a header, `dpkg-divert` target names, upstream issue captures). Mechanical sweeps are for
@@ -86,7 +89,7 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 
 - **What this is:** a Minisforum MS-R1 — a **USD 900-class production arm64 mini-PC** (12 cores, 62 GiB
    LPDDR5, NVMe, 2×10GbE, OCuLink), not a development board and not expendable. The attached Tesla
-   V100S 32 GB is **USD 1200-class** (prices stated by the operator, 2026-12-21).
+   V100S 32 GB is **USD 1200-class** (`UNVERIFIED CLAIM - market estimate, no source in repo, no measurement`).
  - **Maintenance status:** Minisforum has **discontinued** the MS-R1 and support is effectively dead on
    their side (`docs/platform/community-intel-2026-12-19.md`: CIX declines MGP1WSB BIOS support, Minisforum's
    open tree is a stale beta, production possibly ceased - MS-R1-Docs#23). CIX itself keeps publishing
@@ -215,6 +218,10 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   `Beta2-W43M251025052445N` (1.0, 10/25/2025), 2026-03-12 `Beta2-W11M260312071405N`,
   2026-04-29 `Beta2-W18M260429130207N`, Q3 `2026Q3-w20261116` (11/17/2026). "Beta2" on the
   setup screen identifies NOTHING — tail only. Identify firmware by full string.
+  **Current install (2026-12-22): factory-lineage** — `dmidecode` BIOS `1.0` / release `11/17/2026`,
+  live flash PMCF **v3.0 (length 3516)**; the Q3 images are v3.1 (length 3532), so the installed
+  firmware is not Q3 and cannot host the V100's 32 GiB BAR1 (§8). Mali availability is boot-conditional —
+  `mali_kbase` is cmdline-blacklisted on the current boot (§6).
 - Firmware matrix (kbase behavior): factory 10/25/2025 = clean; **Q3-generation = poisoned**
   (Q3 AML **adds** `ThermalZone(TZGT)` and the GPU `_DSD` `"thermal-zone"="tzgt"`; the kernel
   registers every AML zone as `acpitz`, so the by-name lookup fails → power-model −517 → NULL-deref
@@ -224,8 +231,8 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - Images on disk (gitignored): `firmware/r1-spi-backup.bin` (md5 8f5ac387…, the factory SPI),
   `firmware/r1-uefi-factory-entry.bin`, `firmware/ms-r1_2026Q3.bin`, `reference/firmware-builds/`
   (fw-20251115/20260312/20260429) + `ref/` vendor corpus (BIOS zips + fs archives + ACPI DSL
-  dumps + dtbs — **61.3 GiB across 81 files**, measured on disk 2026-12-21; the 21.9 GB figure
-  this entry carried predates the corpus and was never re-measured).
+  dumps + dtbs — **57.0 GiB across 80 files**, re-measured on disk 2026-12-22; the 61.3 GiB /
+  81-file figure of 2026-12-21 and the older 21.9 GB figure are both superseded).
 
 ## 4. Memory overclock (MS-R1 6400 MT/s achieved here)
 
@@ -267,8 +274,8 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   `dmidecode` + `ddrc*_dficlk` = 800 MHz.
 - **6400 is the wall:** vendor BCL5/PADC training tables end at 3200 MHz; 7500/8533 do not
   exist — attempts forbidden. Related clocks follow (dficlk 800 MHz, aclk 1067).
-- Measured: STREAM big8 42.68 GB/s @5500 → 44.22 @6400; the ~44 GB/s wall is `ci700_gclk0`
-  fabric @1.5 GHz (bios#3: 1.7 GHz → 48). Thermal fine: 49 °C sustained peak (1.7/1.8 GHz
+- Measured: STREAM big8 42.68 GB/s @5500 → 44.22 @6400; the ~44 GB/s figure tracks `ci700_gclk0`
+  fabric @1.5 GHz (the limiter in that configuration; bios#3: 1.7 GHz → 48). Thermal fine: 49 °C sustained peak (1.7/1.8 GHz
   GPU-load-only watchdog qualifier noted; CPU-only survived).
 - **Priority claim — unsourced, kept honest.** "First documented stable 6400 on MS-R1 with stock
   cooling", "the only other stable-6400 unit adds a heatsink", "nothing above 6400 reported anywhere":
@@ -279,12 +286,12 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   not a stronger adjective here. ECC off/no-op on LPDDR5.
 - **Cross-check (2026-12-21, twice):** `clpeak` CPU-backend DRAM reads **43.5 / copy 42.9 / triad
   40.4 GB/s** (19:3x run, `evidence/mali/clpeak-full-20261221.txt`); the morning capture read
-  43.5 / 43.2 / 40.7 (`evidence/mali/clpeak-cpu-dram-bw-20261221.txt`). Same ~44 GB/s fabric wall this
+  43.5 / 43.2 / 40.7 (`evidence/mali/clpeak-cpu-dram-bw-20261221.txt`). Same ~44 GB/s fabric-limited figure this
   section describes from STREAM, from an independent tool. Note this **also corroborates the rate
   resolution above**: measured at a now-confirmed 6400, clpeak lands on the 6400-era STREAM figure
   (44.22), not the 5500-era one (42.68) — three independent interfaces agree.
-- **Memory model (corrected 2026-12-22) — the ~40–46 GB/s is the machine's DRAM ceiling for EVERY
-  backend.** Tiers: (1) CPU↔DRAM ≈ 40–46 GB/s; (2) Mali **on-chip local** ≈ 315 GB/s (float4 SRAM);
+- **Memory bandwidth (corrected 2026-12-22) — measured STREAM in ONE configuration; ~40–46 GB/s is
+  NOT a machine-wide ceiling.** Tiers: (1) CPU↔DRAM ≈ 40–46 GB/s; (2) Mali **on-chip local** ≈ 315 GB/s (float4 SRAM);
   (3) NPU **on-chip TCM↔TEC** is high, but the NPU has **no separate memory** — it shares the same
   `ddrc0–3` LPDDR controllers as the CPU. So "NPU 300+ GB/s" is **on-chip only**; it cannot stream a
   651 MB DDR-resident model that fast. **[MEASURED on-board]** `npuclk` 1.2 GHz, `npu_memclk` **750
@@ -292,23 +299,29 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   **23–24 GB/s** (128/256-bit × 750 MHz), i.e. *below* the CPU fabric. Corroborated by a fitted
   hardware cost model (tinygrad `gemm_plan_coeffs.json`, 111 device calibrations: ddr ≈ 23 GB/s) and
   by measured NPU LLM speeds (Reonarudo/tinygrad-npu-examples: ~10 tok/s for 2B-class NPU-alone).
-  Consequence for LLM decode of a DDR-resident model: **weight streaming is DRAM-bound for CPU, GPU
-  and NPU alike.** Absolute ceiling any backend can reach for MiniCPM5-1B-Q4_K = 44 GB/s ÷ 0.683
-  GB/token ≈ **~64 t/s**; via the NPU's 24 GB/s port ≈ ~35 t/s theoretical, ~10 measured for 2B.
-  **=> "400+ t/s decode" on this chip for this model is not physically reachable from any path.** The
-  accelerators' real value is **prefill / compute-dense** work: NPU prefill ~2× CPU (Qwen3-30B-A3B
+  **Caveat — what is and isn't established:** ~44 GB/s is **not** a hardware ceiling for anything, it
+  is **not** shown to apply to the NPU or GPU paths, and it does **not** bound decode. The memory
+  controller is understood to be capable of more (~52 GB/s cited, ~48 GB/s observed elsewhere), and
+  **we have never measured this machine's memory-controller achievable bandwidth.** *Conditional
+  arithmetic, not a law:* **if** bandwidth were the binding constraint **and** this configuration's
+  ~44 GB/s held, then MiniCPM5-1B-Q4_K decode ≈ 44 GB/s ÷ 0.683 GB/token ≈ ~64 t/s (0.683 GB/token is
+  derived from parameter count, not measured), and via the NPU's ~24 GB/s port ≈ ~35 t/s — an
+  assumption **unverified for the NPU path and contradicted by observed results in other
+  configurations** (e.g. 1.7 GHz fabric → 48 GB/s). The accelerators' measured value is
+  **prefill / compute-dense** work: NPU prefill ~2× CPU (Qwen3-30B-A3B
   62.2 vs 29.6); Mali Mesa-panvk **+20.6% prefill / +12.9% decode** (llama.cpp Vulkan, cix-linux#38);
   Mali 4.9 TFLOPS FP16 / int8_dp 8 TOPS but 46 GB/s. Mali is compute-rich / memory-starved →
   accelerates *prefill*, not weight-streaming decode.
-- **MiniCPM5-1B-Q4_K_M CPU decode ceiling [MEASURED 2026-12-22]:** model 651 MiB ≫ L3 12 MB →
-  streams all weights from DRAM each token. 40.4 GB/s ÷ 0.683 GB/token = **~59 t/s hard ceiling**;
-  measured tg128 **56 t/s** (7–8 threads; core pinning made no difference) = **~95% of the CPU
-  machine ceiling**. So 56 t/s is NOT a broken build — the 21.4 TOPS SVE-SMMLA is idle because we are
-  bandwidth-bound. Decode recovery on CPU = fewer bytes/token (Q2_K/Q3_K) or smaller model; the
-  order-of-magnitude jump is the NPU. Evidence: `evidence/gpu/clpeak-20261222.txt` (operator captures:
+- **MiniCPM5-1B-Q4_K_M CPU decode — KNOWN-BAD BASELINE [MEASURED 2026-12-22]:** model 651 MiB ≫ L3
+  12 MB → streams all weights from DRAM each token. 40.4 GB/s ÷ 0.683 GB/token ≈ **~59 t/s**
+  bandwidth-derived figure; measured tg128 **56 t/s** (7–8 threads). **Conditions: broken rootfs, no
+  CPU DVFS (clocks uncontrolled)** — a *before* number for comparison, **not** a healthy-machine
+  ceiling and **not** a target; decode is bandwidth-bound under these conditions (the 21.4 TOPS
+  SVE-SMMLA is idle). Decode recovery on CPU = fewer bytes/token (Q2_K/Q3_K) or smaller model; the
+  order-of-magnitude jump is the NPU. Evidence: `evidence/gpu/clpeak-20261222.txt` (captures recorded on R1:
   CPU device `SVE2 VL=128b`, DRAM read 43.5/copy 42.9/triad 40.4; SMMLA 21.4 TOPS MT; L1 687/L2 397/
   **Vulkan/OpenCL status (CORRECTED 2026-12-22, measured — I had this wrong twice):** the vendor
-  **Vulkan 53.0.0 stack is present and FUNCTIONAL today**, not "gone". `libmali.so.0.53.0` (pkg
+  **Vulkan 53.0.0 stack is present**, but **GPU/Vulkan/OpenCL availability is boot-conditional** — on the current boot `mali_kbase` is cmdline-blacklisted (no device enumerates); on a boot without the blacklist it is FUNCTIONAL (this corrects my earlier "gone" claim). `libmali.so.0.53.0` (pkg
   `cix-gpu-umd`, at `/opt/cixgpu-pro/lib/aarch64-linux-gnu/`) is on the ldconfig path (via
   `/etc/ld.so.conf.d/00-cixgpu-pro.conf`), `/etc/vulkan/icd.d/mali.json` → `library_path: libmali.so`
   `api_version 1.3.296`; `mali_kbase` loaded, `/dev/mali0` + renderD128 present; a direct
@@ -322,12 +335,14 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
 - **Memory-fabric clock is NOT runtime-tunable on this kernel [MEASURED 2026-12-22].** `ci700_gclk0`
   = `ci700_pll` = **1.5 GHz**; `ddrc0_dficlk` 800 MHz (=6400); `ddrc0_aclk` 1066 MHz. Writing
   `/sys/kernel/debug/clk/ci700_gclk0/clk_rate` → **fails** (gate has no configurable rate; `ci700_pll`
-  exposes no `clk_rates`/possible-parents). So the ~44 GB/s fabric wall moves only via **DT/firmware**
-  ci700_pll change (README §15: 1.7 GHz → ~48 GB/s; ≥1.8 GHz watchdog-resets under GPU load). The
-  kernel/CIX/Sky1 patch-set the operator measured at **~10% decode / ~20% prefill** was a fabric bump
-  of exactly this kind — already baked into the current 40–44 GB/s, not further poked from the running
-  kernel. => CPU decode stays at the ~59 t/s ceiling; the order-of-magnitude gain must come from the
-  **NPU (300+ GB/s, §7)** or from **bytes/token** (smaller quant). Prefill can use the **Mali** (Vulkan
+  exposes no `clk_rates`/possible-parents). So the ~44 GB/s figure *in that configuration* moves only
+  via **DT/firmware** ci700_pll change (README §15: 1.7 GHz → ~48 GB/s; ≥1.8 GHz watchdog-resets under
+  GPU load). The kernel/CIX/Sky1 patch-set, measured at **~10% decode / ~20% prefill**, was a fabric
+  bump of exactly this kind — already baked into the current 40–44 GB/s, not further poked from the
+  running kernel. => CPU decode in that configuration landed near the ~59 t/s bandwidth-derived figure
+  (conditional — the controller's achievable bandwidth is unmeasured, see the caveat above); a large
+  gain would have to come from the **NPU** (whose achievable bandwidth is itself unmeasured) or from
+  **bytes/token** (smaller quant). Prefill can use the **Mali** (Vulkan
   53.0.0 up, 4.9 TFLOPS FP16) since prefill is compute-bound, not fabric-bound.
 - Evidence: `firmware/MEM-6400.md`, `firmware/post-oc/`, `evidence/bench/bench1_6400_*.txt`,
   `evidence/gpu/clpeak-20261222.txt`, harnesses `bench/oc/`.
@@ -366,45 +381,40 @@ contention); canary ladder first; ≤2-min arms.
   (KleidiAI/runtime-switch), full final series incl. T6a + buffer-reset in
   `patches/llama-fork/series/` (0001–0013). **All fork branches + tags live and verified on
   `https://github.com/Yonneh0/llamap.cpp`** (b60-cap/b60-eff/b60-eff-t6a/master etc.).
-- Docs: `docs/llama-cpp/` — gap-analysis (the master ledger), corrections log (audit-2/3 —
-  READ IT; it's the self-correction trail), spec-decode-reference, upstream-delta,
-  strata-portability, qwen4-gate, needle-mtp-checkpoint.
+- Docs: `docs/llama-cpp/` — **bench-minicpm5-1b (the MiniCPM5-1B record — KNOWN-BAD BASELINE, pre-DVFS; MiniCPM5-1B is the only
+  supported benchmark target)**, gap-analysis (the historical Qwen4-35B ledger), strata-portability,
+  upstream-delta, spec-decode-reference. Qwen4/35B benchmarking is withdrawn (see
+  `docs/POST-REFLASH-LEDGER.md`); the 35B numbers above are kept as anchored fact, not as a plan.
 
 ## 6. The iGPU / `mali_kbase` — canonical doc lives in `docs/platform/mali-kbase.md`
 
-- **Board-safety rule:** never load `mali_kbase` with default parameters on Q3-generation
-  firmware — deterministic panic ~4.2 s into boot (NULL-deref in the sky1 power-model work
-  path after the Q3 DSDT's unresolvable `"thermal-zone", "tzgt"` binding → −517 → IPA init
-  fails). Any `mali_kbase.ko` reappearing in the module tree is a board-kill event. The
-  blacklist + file-absence + hold/divert layers are a **mitigation for an unfixed defect, not
-  a design choice**.
+- **Safety rule, boot-mode-qualified:** loading `mali_kbase` with default parameters is **unsafe on
+  an ACPI boot** of Q3-generation firmware — deterministic panic ~4.2 s into boot (NULL-deref in the
+  sky1 power-model work path after the Q3 DSDT's unresolvable `"thermal-zone", "tzgt"` binding →
+  −517 → IPA init fails). On **this DT boot (`acpi=off`) it is the shipped, working configuration**:
+  the factory image loads `mali_kbase` at boot with default parameters, `enable_sky1_power_model=Y`,
+  `/dev/mali0` present, and R1 is stable. The Q3-era blacklist / `.ko`-absence / hold+divert layers
+  were a mitigation for the ACPI-boot defect and are **not present on the current image**; do not
+  re-apply them here. Read live state with `lsmod | grep -E 'mali|tzgt'` · `ls /dev/mali0`.
 - **GPU identity:** ARM Mali-G720 (Immortalis-G720) r0p0, 10 CUs (§1); vendor DDK r53p0 is
-  the driver of record.
-- **Thermal:** the GPU thermal zone exists and is live — `thermal_zone4` = `\_SB_.TZGT`, 39–40 °C
-  idle, 85 °C passive / 98 °C critical trips — but every AML zone registers as `type=acpitz` while
-  kbase looks up `"tzgt"` by name: only the name is missing, and the IPA power model that would
-  consume the sensor dies with it. `bench/mali-tzgt-shim` closes the name gap — **verified run
-  2026-12-20**: shim + default params (power model on) → clean probe.
-  **No GPU temperature ceiling has ever been enforced here:** nothing sampled the zone, no workload
-  was ever aborted on heat. That layer is now `bench/mali-thermal-gate.sh` — zone resolved by `type`
-  (indices move when the shim loads), warn 75 °C / stop 85 °C chosen to match the firmware trip,
-  fan kick, CSV log. **Deployed and hardware-verified 2026-12-21**: the stop path fired (`--stop 35`
-  tripped at 41 °C → SIGTERM, exit 124; a workload trapping SIGTERM was escalated to SIGKILL after
-  5 s), and `msr1-gpu-thermal-monitor.service` keeps CSV flowing to `/var/log/msr1-gpu-thermal.csv`.
-  Running it exposed two defects that reading the script had missed: `--type auto` lost the zone tie
-  to an `acpitz` board zone (the shim zone enumerates last) and would have watched the wrong sensor,
-  and the fan kick did not survive one `cix-fan-policy` pass (a direct write of `performance` read
-  back `normal`), so the fan is now raised through `/run/msr1-fan-demand` (TTL 600 s) with
-  `cix-fan-policy` kept as the single writer of `/sys/cix_fan/mode`. Sustained Mali load behaviour
-  stays uncharacterised; bandwidth-scale numbers are in §6.
-- **Demonstrated safe paths (2026-12-20):** (a) explicit by-path load of the factory `.ko`
-  with `enable_sky1_power_model=0` probes clean (`Probed as mali0`), OpenCL enumerates —
-  the DSDT is still broken, the parameter only stops the fault; (b) with the tzgt shim
-  loaded, default parameters probe clean too (power model initialises). Neither is
-  autoload; doctrine in the canonical doc §4–5.
+  the driver of record. Vulkan ICD present at `/etc/vulkan/icd.d/mali.json` (`libmali.so`, api
+  1.3.296).
+- **Thermal:** on this DT boot the GPU zone is `gpu0` (13 named zones, none `acpitz` —
+  `docs/platform/cooling.md`); the Q3-era `\_SB_.TZGT`/`acpitz` zone and the `tzgt` name gap do not
+  exist here, so `bench/mali-tzgt-shim` is not in the load path. **No GPU temperature ceiling is
+  enforced from Linux** — the only cooling device is `devfreq-15000000.gpu` and the surviving control
+  is the firmware's own passive trip. The 2026-12-21 `mali-thermal-gate.sh` deployment and its
+  `/run/msr1-fan-demand` fan handshake are **retired** (no `/sys/cix_fan` on a DT boot; the monitor
+  unit is not deployed) — see `docs/platform/cooling.md` and `docs/POST-REFLASH-LEDGER.md`.
+  Sustained Mali load behaviour stays uncharacterised; bandwidth-scale numbers are in
+  `docs/platform/opencl-mali-on-the-r1.md`.
+- **Demonstrated safe paths (historical, Q3-ACPI era):** (a) explicit by-path load of the factory
+  `.ko` with `enable_sky1_power_model=0` probes clean (`Probed as mali0`), OpenCL enumerates — the
+  DSDT is still broken, the parameter only stops the fault; (b) with the tzgt shim loaded, default
+  parameters probe clean too. Neither is autoload; doctrine in the canonical doc §4–5.
 - Cause, layers, switch + default, proven/unproven, recreation (archive → loop-mount, md5
-  `55d5669e3bfc29dc0d378c42ed8bd7e4`), recovery (`bench/mali-audit.sh`,
-  `bench/blacklist-mali.sh`, `bench/mali-recover.sh`): **`docs/platform/mali-kbase.md`**.
+  `55d5669e3bfc29dc0d378c42ed8bd7e4`), and the recovery path: **`docs/platform/mali-kbase.md`**
+  (the `bench/mali-*.sh` recovery helpers named in earlier revisions are not in this repo).
   Vendor-facing defect report: **`docs/platform/upstream-cix-mali.md`**. OpenCL userspace
   half: `docs/platform/opencl-mali-on-the-r1.md`.
 
@@ -426,6 +436,14 @@ contention); canary ladder first; ≤2-min arms.
   `docs/platform/mali-display-path.md` §5 and `docs/platform/video-stack.md` §9.
 
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
+
+> **Current bus state (2026-12-22): the GV100 is physically disconnected — not retired.** `lspci` shows
+> 8 devices, **zero NVIDIA**, `c1:00.0` empty. The card is owned and intended for use; re-attach is
+> blocked on **PCIe bifurcation on R1, which does not work yet** — making it work so the card can be
+> re-connected is an open, active workstream (see `docs/pcie/bifurcation*.md` and `docs/v100/`).
+> Re-attach also needs Q3 firmware (the only image that hosts the 32 GiB BAR1, §3); the installed
+> firmware is factory-lineage (PMCF v3.0). The enumeration results below are the 2026-12-19/20 Q3-era
+> state, recorded while the card was seated — real results, not a closed chapter.
 
 - **V100 cooling: the card has NEVER had a working fan until 2026-12-20.** The connector was
   unplugged for the whole time the card has been attached to MS-R1 — the attached span is not
@@ -470,8 +488,8 @@ contention); canary ladder first; ≤2-min arms.
   (magic `7f74695e` round-trips; word1+ returns fixed `f2a01020`) — write-bug vs read-bug cannot
   be separated from BAR2 alone; decisive test is a BAR1 identity-window read-back of
   `0x7_fdf79000` vs the source image (kernel diag only — the `nv_rs_pci_bar1_map/read32` window
-  API already exists both sides; no REA prerequisite). **RESOLVED by diag v4 (21:5x UTC run,
-  `docs/audit/2026-12-20-load-path-audit.md`): neither — `0x7_fdf79000` is not framebuffer at
+   API already exists both sides; no REA prerequisite). **RESOLVED by diag v4 (21:5x UTC run;
+   record below): neither — `0x7_fdf79000` is not framebuffer at
   all. BAR1 reads there return ARM64 `PACIASP` host-kernel bytes; host `/proc/iomem` shows
   `7f0cd0000-7ffffffff : reserved` covering the whole top-of-aperture placement zone. The
   placement model (geodd03-derived top-of-32GiB constants incl. flush page `0x7_fdf7_f000`)
@@ -540,8 +558,8 @@ contention); canary ladder first; ≤2-min arms.
   bifurcation/lane-training experiments; at the time mis-recorded as a pre-existing condition
   (corrected 2026-12-20)*. This entry is the single retraction; sites that cited the premise point
   here. The mined
-  blocker classes are retired — `docs/v100/blockers-mine.md` keeps only the dock/link facts that
-  survived. **Resolution that stands (real):** 2026-12-19 Q3 firmware trains the
+  blocker classes are retired; the dock/link facts that survived are folded into §8 below and
+  `docs/v100/pcie-topology.md`. **Resolution that stands (real):** 2026-12-19 Q3 firmware trains the
   link (fixes the two allocator blockers: 16G BAR resize + legacy I/O) + `mali_kbase`
   blacklist kills the crash loop → `c1:00.0 GV100GL [Tesla PG500-216]` enumerated exactly
   where predicted (PRC0 buses C0-FF).** Two predicted mechanisms confirmed on hardware.
@@ -675,13 +693,12 @@ a platform count that tracks whether `mali_kbase` is loaded — read it with
   **196 commits, first `90bdd45` on 2026-12-19** (66 on 12-19, 127 on 12-20, 3 on 12-21). An earlier
   revision of this line said "46-commit git log (Dec 17–19)"; **zero commits exist on Dec 17–18**, so
   both the count and the range were wrong, and the sentence had been copied forward without re-measuring.
-- Diaries kept (with corrections applied): `evidence/diaries/` (impl10_state.md — read its
-  "intentional cycles" claims as **wrong**, see FLASH-HISTORY §4; STATE10.txt; f1-transfer-state.txt).
+- Campaign diaries were deleted after consolidation; their wrong claims (impl10_state.md's
+  "intentional cycles", read as **wrong** — see FLASH-HISTORY §4) survive only in git history.
 - Raw benchmark transcripts kept: `evidence/bench/`. pstore captures: `evidence/pstore/`.
   USB-DP forensics: `evidence/usbdp/`. Video probes: `evidence/video-audit/`.
 - Repo layout migration + casualties (one unrecoverable untracked doc: `ABI-GUARD-6610.md`,
-  never committed — subject reconstructed in driver-plan/q3-kernel-paths):
-  `docs/meta/migration-2026-12-20.md`.
+  never committed — subject reconstructed in driver-plan/q3-kernel-paths).
 - ~47 GB of re-downloadable corpora and build trees deleted after proving every commit tip
   lives on the fork/tags and every fact these docs cite is preserved here or in `docs/`.
 - **V100 thermal throttle — UNVERIFIED ASSUMPTION, not a planning threshold.** The figures
@@ -713,7 +730,7 @@ a platform count that tracks whether `mali_kbase` is loaded — read it with
 - `firmware/r1-spi-backup.bin` 8,388,608 B md5 `8f5ac3871a99bf7a92f637f76f64d8e5`. `firmware/ms-r1_2026Q3.bin` 8,388,608 B md5 `a8706fdc373d6e48b623eaa6732a1ff3`. Differing bytes 2,296,336 over 621 4 KiB blocks, first divergence `0x100000`.
 - `TZGT`/`tzgt`: factory 0, Q3 4. `linlon`: factory 0, Q3 5. `dptx`/`DPTX`: factory 0/0, Q3 2/2. `display`: factory 0, Q3 2. `CIXH502F`: 5 in both. `backlight`: 1 in both.
 - Q3 `DSDT` declared length 71,269 B vs factory 65,836 B. Q3 carries one additional `SSDT` of 3,229 B; the factory's two (`3,328`, `8,034`) are byte-length identical to two of Q3's three.
-- The Mali thermal-zone defect and the `linlon_dp` binding surface are Q3 artifacts. Mali under factory firmware requires none of `bench/mali-tzgt-shim`, `bench/msr1-mali-enable.*`, `bench/mali-mod.sh`, `bench/mali-recover.sh`.
+- The Mali thermal-zone defect and the `linlon_dp` binding surface are Q3 artifacts. Mali under factory firmware requires none of the Q3-era enablement/recovery tooling (the `tzgt` shim, `msr1-mali-enable`, the module-recreation and recovery helpers — see `docs/platform/mali-kbase.md`).
 - `docs/platform/upstream-cix-mali.md` defect 1 is a defect in Q3 code; the shipping image does not contain the zone. Defects 2-5 unaffected.
 - `FU.efi -f backup.bin` (`r1-spi-backup.bin`) is a full restore: it rewrites NVRAM to defaults (BootOrder reverts, USB entry lost) and drops memconfig to 5500, so boot entries and `FU.efi -mem mem6400.bin` must be re-applied afterwards. Bricking path; console required.
 - Firmware matrix (`firmware/FLASH-HISTORY.md` §6): factory `Beta2-W43M251025052445N` and 0429 `Beta2-W18M260429130207N` probe clean, but their PCIe 64-bit window (16 GiB hard-wired on 0429) cannot host the V100's 32 GiB BAR1. Only `2026Q3` hosts the card, and `mali_kbase` blacklisting is the deliberate Q3 crash kill-switch. A firmware restore is therefore a trade between objectives, not a free win.

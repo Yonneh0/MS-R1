@@ -29,7 +29,7 @@ All llama.cpp facts below re-verified 2026-12-19 against current `ggml-org/llama
     mmap/CPU-offload tricks are host-side → unaffected.
 
 ## 2. Hybrid configs for Qwen4-35B-A3B GGUF (weights ~32 GB staged: UD-IQ4_XS, 2 shards,
-## 32.04 GB / 29.84 GiB per docs/llama-cpp/qwen4-gate.md + GGUF parse)
+## 32.04 GB / 29.84 GiB per docs/llama-cpp/gap-analysis.md + GGUF parse)
 
 Flags verified present in current `common/arg.cpp`: `-dev/--device`, `-ot/--override-tensor`,
 `-ncmoe/--n-cpu-moe`, `-sm/--split-mode {none,layer,row,tensor}`, `-ctk/-ctv`, `-fa/--flash-attn`,
@@ -40,7 +40,7 @@ and speculative-decoding types incl. **DFLASH / DFLASH2** (`COMMON_SPECULATIVE_T
 |---|---|---|
 | **Full offload, 32 GB V100** (weights 29.84 GiB vs 32 GiB HBM2) | **Does not fit usefully** — cuda-build-bench §4.7 (arithmetic on parsed weights + measured-class bandwidth): zero KV headroom, "can never be a full-offload device for it on 32 GB" | n/a as a full-offload config; the honest GPU config is the partial-offload ramp (§4.7: ~2–3× via ngl≈20–24) |
 | Full offload, 16 GB V100 | Weights don't fit at all (~29.84 GiB > 16 GB). Needs IQ3/Q3-class quant with KV squeezed, or partial offload | marginal; quality/complexity cost high |
-| Hybrid: experts on CPU (`-ncmoe N` or `-ot 'blk\.\d+\.ffn_.*exps=CPU'`), attention+KV on GPU | Experts stay **system-RAM-bandwidth-bound (44 GB/s → ~20–26 t/s ceiling)**; PCIe carries activations only. Gain over CPU-only is modest (+30–60%), NOT 3–5× | ~20–30 t/s |
+| Hybrid: experts on CPU (`-ncmoe N` or `-ot 'blk\.\d+\.ffn_.*exps=CPU'`), attention+KV on GPU | Experts stay **system-RAM-bandwidth-bound (the ~44 GB/s measured-in-one-config figure → ~20–26 t/s; this projection rests on the unverified CPU-side bandwidth assumption — modelling, not measurement)**; PCIe carries activations only. Gain over CPU-only is modest (+30–60%), NOT 3–5× | ~20–30 t/s |
 | Hybrid variant: streaming experts over PCIe per token | Would be **PCIe-bound: this slot is Gen3 x4 ≈ 3.9 GB/s raw / ~3.4 GB/s effective (measured LnkSta 8 GT/s × 4, splitter topology) → ~2 t/s** — strictly worse. llama.cpp computes CPU-side experts so it avoids this, but the ceiling stands | avoid |
 | Drafter (DFlash2) on GPU alongside target | No ~10 GB headroom exists next to a 29.84 GiB target (§4.7); a drafter only fits alongside a smaller target quant or a partial offload. Where it fits, spec-decode typically adds **1.3–2×** (acceptance-rate dependent) | ESTIMATE |
 
@@ -52,7 +52,7 @@ weights (§4.7) — F16 KV for long contexts needs a smaller quant or partial of
 **Bottom line**: for this MoE the honest GPU win is *partial offload* (ngl ramp, ~2–3×, §4.7),
 not full offload — IQ4_XS weights leave ~0 KV headroom on 32 GB. 16 GB card → only marginal via
 aggressive quant. All numbers above are estimates except the CPU anchors: tg128 11.31 /
-pp512 37.23 / pp2048 33.69 t/s (measured 2026-12-19, docs/llama-cpp/qwen4-gate.md).
+pp512 37.23 / pp2048 33.69 t/s (measured 2026-12-19, docs/llama-cpp/gap-analysis.md).
 
 ## 3. Other uses (headless ARM server + V100)
 

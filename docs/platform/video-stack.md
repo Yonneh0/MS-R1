@@ -162,7 +162,7 @@ stays attached through every step; serial `ttyAMA0` is the safety line if video 
    per replug (warm trials).
 6. [Agent] Compare cold vs warm EQ lines against the pre-registered positive/negative
    above; state which hypothesis the pattern supports.
-7. [Operator, only if step 6 points at H3 or is ambiguous] Swap to the known-good DP
+7. [Manual step, only if step 6 points at H3 or is ambiguous] Swap to the known-good DP
    alt-mode cable (variant B); repeat steps 2–6 once.
 8. [Agent, gated on link trained + lead green-light] `grub-reboot 2` (one-shot) →
  power-cycle → verify `/sys/module/linlon_dp/parameters/enable_fb`=1,
@@ -175,7 +175,7 @@ configuration.
 
 ### decision point + BOUNCE CHECKLIST v3 (2026-12-19, GRUB-native; supersedes v1/v2)
 Console is status/monitoring only: **pin 1920×1080**; no 2560/4K framebuffer memory reservation. **NEVER `rmmod linlon_dp`** (pstore-oops-dec18.txt = proof).
-**RETRADED (see docs/llama-cpp/corrections-2026-12-19.md H1/H2):** "no GRUB / initramfs carries linlon_dp / update-initramfs needed / efibootmgr clone+bootnext". All false: boot policy is the ESP text file `GRUB.CFG`; the ESP-carried initrd contains NO display modules (video-mine's own state table said "initramfs clean" — correct); `/etc/modprobe.d` applies normally; the stray rootfs initrd copy grepped earlier is not what boots. Stale `/etc/modprobe.d/linlon-fb.conf` removed from board 2026-12-19.
+**RETRADED (2026-12-19; the corrections register is consolidated into git history — see `FACTS.md` §7):** "no GRUB / initramfs carries linlon_dp / update-initramfs needed / efibootmgr clone+bootnext". All false: boot policy is the ESP text file `GRUB.CFG`; the ESP-carried initrd contains NO display modules (video-mine's own state table said "initramfs clean" — correct); `/etc/modprobe.d` applies normally; the stray rootfs initrd copy grepped earlier is not what boots. Stale `/etc/modprobe.d/linlon-fb.conf` removed from board 2026-12-19.
 **BOUNCE CHECKLIST (agent-side decision, no approval (none was recorded) on record; one-shot, self-reverting):**
 1. Board quiet: no `llama-*` processes; no open bq runs.
 2. `grep -n menuentry /boot/efi/GRUB/GRUB.CFG` — confirm the `linlon_fb` entry is menu-index **2** (labels are ordered; verify, don't assume).

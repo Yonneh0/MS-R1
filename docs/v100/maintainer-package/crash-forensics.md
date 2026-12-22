@@ -9,7 +9,7 @@
 - tzgt thermal-zone error (Error -19 getting thermal zone 'tzgt', mali CIXH5000) present in crash-era boots ONLY.
 
 ## Mechanism (high confidence)
-Q3 ACPI adds `ThermalZone(TZGT)` and names it in the GPU `_DSD` (`"thermal-zone"="tzgt"`), but the kernel registers every AML zone as `acpitz`, so kbase's by-name lookup fails (`Error -19 getting thermal zone 'tzgt'`) -> IPA/power-model init fails ('recalculation of power model returned -517', 'IPA initialization failed', 'Continuing without devfreq') -> ~8 ms later the vendor power-model workqueue (`sky1_power_wq`) NULL-derefs (0x10 level-0 translation fault, DABT, PREEMPT SMP Oops) -> panic -> warm reset ~2-4 s into userspace (at the Debian splash). Kernel hard lockup detector is disabled on this kernel (-19), so the reset is panic-policy, not watchdog. Explains ALL negative tests: nomodeset (mali is platform dev, not KMS), iommu.passthrough, SMMU toggle (unrelated table), panic=-1 (if edits reached kernel; micro-boot lifetimes suggest it never got to apply or panic-policy bypassed), and the 'video-init-timed' operator observation.
+Q3 ACPI adds `ThermalZone(TZGT)` and names it in the GPU `_DSD` (`"thermal-zone"="tzgt"`), but the kernel registers every AML zone as `acpitz`, so kbase's by-name lookup fails (`Error -19 getting thermal zone 'tzgt'`) -> IPA/power-model init fails ('recalculation of power model returned -517', 'IPA initialization failed', 'Continuing without devfreq') -> ~8 ms later the vendor power-model workqueue (`sky1_power_wq`) NULL-derefs (0x10 level-0 translation fault, DABT, PREEMPT SMP Oops) -> panic -> warm reset ~2-4 s into userspace (at the Debian splash). Kernel hard lockup detector is disabled on this kernel (-19), so the reset is panic-policy, not watchdog. Explains ALL negative tests: nomodeset (mali is platform dev, not KMS), iommu.passthrough, SMMU toggle (unrelated table), panic=-1 (if edits reached kernel; micro-boot lifetimes suggest it never got to apply or panic-policy bypassed), and the 'video-init-timed' observation.
 
 ## pstore
 /sys/fs/pstore empty (no ramoops backend; volatile evidence lost otherwise). Journal persisted on rootfs - that is why we have this.
@@ -24,7 +24,7 @@ capture copied from the board's `/var/lib/systemd/pstore/console-ramoops-0` (int
 2026-12-19 ~11:50 ET). Storm window 16:38-16:41 UTC = 00:38-00:41 board-local CST, Dec 20
 (hence the filename). The capture holds one boot generation, kernel timestamps 4.05 s -> 8.72 s.
 
-**Death signature (the user classification, measured 11:4x ET):** every micro-boot in the storm
+**Death signature (measured 11:4x ET):** every micro-boot in the storm
 ends the same way - boot -1's console ends `console_flush_all -> console_unlock -> vt_ioctl`
 running **in irq/softirq context** (capture lines 333-353: pid 349, cpu11, `__do_softirq -> ...
 -> console_flush_all -> vt_ioctl -> tty_ioctl`), then `SMP: stopping secondary CPUs` (line 354),
@@ -52,12 +52,12 @@ model ... returned error -517`, `IPA initialization failed`, `Continuing without
 `sky1_power_model_work_handler` / `sky1_power_wq` (lines 34, 213-214), then `Kernel panic -
 not syncing: Oops: Fatal exception` (line 221) and the panic-notifier chain (lines 502-550;
 525-528 `dst::ap_panic_notify`). The hardware string reads `MS-R1/P1WSB, BIOS 1.0 11/17/2026`
-(lines 29, 356); board state per the user = factory 1.0 restored
+(lines 29, 356); board state = factory 1.0 restored (DMI-verified)
 ([internal log]; FLASH-EVENT RESOLUTION).
 **DMI date RESOLVED:** `11/17/2026` is a Q3-generation build date (repo tag: 2026Q3 commit
-11/16, vendor build lands 11/17) - the micro-boot storm ran on the operator's Q3 RE-FLASH
-("BIOS update failed"), which produced the identical kbase crash-loop signature; the operator
-then restored factory (post-restore boot 00:43 CST reads `1.0 / 10/25/2025`, verified twice).
+11/16, vendor build lands 11/17) - the micro-boot storm ran on a Q3 RE-FLASH
+("BIOS update failed"), which produced the identical kbase crash-loop signature; factory was then
+restored (post-restore boot 00:43 CST reads `1.0 / 10/25/2025`, verified twice).
 Consistent firmware matrix from all captures: factory 10/25/2025 = no kbase crash (dec18
 2h20m uptime + dec19 daytime boots); Q3-generation = crash loop; **0429 (April 2026) = the
 unfilled matrix cell** and the staged surgical `-s ... 7` target.

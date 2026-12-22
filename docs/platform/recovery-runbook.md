@@ -3,6 +3,12 @@
 Ladder from least to most invasive. Every rung preserves the one above it. Static facts live in
 `C:\Projects\docs\hardware\R1.md`; this file is the procedure.
 
+**Rescue media (inventory only).** A USB rescue device exists on the X1 thumb drive (`F:`) carrying:
+`vendor/BOOTAA64.EFI`, `vendor/GRUB.CFG`, `vendor/IMAGE`,
+`vendor/initrd.img-6.6.10-cix-build-generic`, `ms-r1_2026Q3.bin`, `FlashUpdate-Q3.efi`, and both
+`cix_flash_all2_MGP1WSB_*.bin`. The use procedure is being written; this is the inventory, not
+the steps.
+
 ## Rung 0 — boot state
 - `/boot/efi/GRUB/GRUB.CFG` (plain text read by EDK2): `set default=1`, timeout 5; entry 2 = `linlon_dp.enable_fb=1`.
 - **GRUB-level one-shot: `grub-reboot 2`** — boots entry 2 (`linlon_dp.enable_fb=1`) once; the
@@ -11,7 +17,7 @@ Ladder from least to most invasive. Every rung preserves the one above it. Stati
   writes the one-shot entry selection. Never repoint `set default=` at an unproven kernel.
   (An earlier revision of this line claimed no GRUB-level one-shot exists — retracted
   2026-12-20, audit S2-H. The canonical bounce across the repo is `grub-reboot 2`:
-  `docs/llama-cpp/corrections-2026-12-19.md` H1, `FACTS.md` §7, `docs/platform/video-stack.md`
+  `FACTS.md` §7 (the 2026-12-19 corrections register is consolidated into git history), `docs/platform/video-stack.md`
   bounce checklist.)
 - ESP is mounted read-only; write boot files only via `/usr/local/sbin/msr1-esp-{rw,stage,ro,check}` (policy `/etc/msr1/boot-policy.md`). `msr1-esp-stage` accepts only its stock payload names (`Image`, `initrd.img-6.6.10-cix-build-generic`, `GRUB/GRUB.CFG`); anything else needs `msr1-esp-rw`.
 - Boot vars: `BootOrder: 0000 UiApp, 0003 UEFI Shell, 0001 NVMe` · `Boot0002* UEFI Shell` not in order · `BootCurrent: 0001` (≠ `BootOrder[0]` — firmware does not boot as printed).
@@ -20,7 +26,7 @@ Ladder from least to most invasive. Every rung preserves the one above it. Stati
 **Blocked as of 2026-12-20.** `Boot0003` (shell) is inside `BootOrder` ahead of NVMe, so after
 `BootNext` is consumed the fallback is `UiApp → Shell → NVMe` and a missing or mis-parsed
 `startup.nsh` parks the board at the shell. Rule (`bench/README.md:70`): a shell entry that is in
-`BootOrder` must be removed from it before `BootNext` use — an operator decision point, not an experiment
+`BootOrder` must be removed from it before `BootNext` use — a decision point, not an experiment
 side effect. An armed `BootNext` is also consumed by anyone else's reboot.
 
 When unblocked: stage a CR-stripped, md5-verified `startup.nsh` (never PowerShell-generated), then
@@ -51,7 +57,7 @@ so a runtime negative is weaker evidence than a boot-parameter negative.
 - **Warm reboot can drop the NIC link** — RTL8127 family bug; ~30 s full power cut recovers it.
  Silence 90 s after `reboot` is not evidence of a brick; ~7 min is, and then it is the operator’s call.
 - **EC will not auto-power after AC loss** — any AC-level cycle ends with a human pressing the
- button, so "needs a cold cycle" means "needs the operator", and that must be said immediately.
+ button, so "needs a cold cycle" means "needs a person at the machine", and that must be said immediately.
 - **Hangs are silent** (hard watchdog disabled) — serial `ttyAMA0` 115200 is the only witness.
 - An unproven default boot entry is **indistinguishable from a dead board over SSH**.
 - Backup before ANY ESP edit: `cp /boot/efi/GRUB/GRUB.CFG /boot/efi/GRUB/GRUB.CFG.bak-<stamp>` + `grub-script-check <file>`. ESP is normally ro — stage via `msr1-esp-stage` (stock payload-name list; it manages `manifest.sha256`). `file_write` clears exec bits → `chmod 755`.

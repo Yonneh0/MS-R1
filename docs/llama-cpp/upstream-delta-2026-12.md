@@ -53,7 +53,7 @@ Method: fetched `origin/master` (tip **6e5718293**, 2026-12-19 17:00 +0800); 204
 
 ## (b) Flags audit — every CLI flag in staged `bench/*.sh` vs current master
 
-Source of truth: master `common/arg.cpp` (fetched 2026-12-19) + master `tools/llama-bench/llama-bench.cpp`. Scripts audited: `gate-qwen4.sh`, `pshape-run.sh`, `pshape.sh`, `mtpshape.sh`, `mtpshape2.sh`, `lad-arm.sh`, `ladder-minicpm.sh`, `check-tree.sh`, `sve-read.sh`, `r1-build.sh`, `r1-sync.sh`, `f1gate-check.sh`, `gov-arm.sh` (+ `serve/needle-mtp.sh`, `serve/spec-arm.sh` share the same set).
+Source of truth: master `common/arg.cpp` (fetched 2026-12-19) + master `tools/llama-bench/llama-bench.cpp`. Scripts audited: `gate-qwen4.sh`, `pshape-run.sh`, `pshape.sh`, `mtpshape.sh`, `mtpshape2.sh`, `lad-arm.sh`, `ladder-minicpm.sh`, `check-tree.sh`, `sve-read.sh`, `r1-build.sh`, `r1-sync.sh`, `f1gate-check.sh`, `gov-arm.sh` (two since-removed `serve/` wrappers shared the same flag set).
 
 ### llama-cli flags (pshape-run / mtpshape2 / lad-arm / sve-read / check-tree)
 

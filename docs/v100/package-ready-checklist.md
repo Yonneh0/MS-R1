@@ -64,7 +64,7 @@
 - **F-1 — `CRASH-FORENSICS-2026-12-19.md` internal-workflow leaks (item 3).** role names ×6 and
   `lead` ×1 at lines 9, 24, 31, 52, 55, 56 (e.g. L31 the struck interim-read line — the
   strikethrough words are still present in raw text). Internal file refs also leak:
-  `docs/llama-cpp/needle-mtp-checkpoint.md:67` (L53), `Q3-KPATHS:81-89` (L15), `FLASH-EVENT RESOLUTION`
+  `docs/llama-cpp/needle-mtp-checkpoint.md:67` (file since consolidated — git history) (L53), `Q3-KPATHS:81-89` (L15), `FLASH-EVENT RESOLUTION`
   (L53), and `ET` wall-clock timing (L21, L24). Action: translate to neutral engineering voice or
   move these passages to a section clearly marked "not for posting." (Minor: L9 still says
   "display-init workqueue path" — the imprecise label the draft fix #1 corrects; `OOPS-DECODE §2`

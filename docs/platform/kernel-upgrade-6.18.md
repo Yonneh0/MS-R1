@@ -1,7 +1,7 @@
 # Kernel upgrade feasibility — moving R1 off vendor 6.6.10-cix onto **6.18 LTS**
 
-Operator's question (2026-12-21): can/should this board move to a newer kernel. Original framing was
-"bleeding-edge 7.x"; the operator redirected to **LTS** ("perhaps 7.x is too much of a change"), and
+Question (2026-12-21): can/should this board move to a newer kernel. Original framing was
+"bleeding-edge 7.x"; the direction was to **LTS** ("perhaps 7.x is too much of a change"), and
 the redirect turned out to be load-bearing — see §3.
 
 **Verdict: 6.18 LTS + CIX `patches-6.18` is the only supported forward path for this SoC, and R1's
@@ -129,7 +129,7 @@ worry that blocked this conclusion was unfounded. (mechanism detail CHILD, name 
 | `00063-reset-backport-fwnode-based-reset-core-from-v7.1.patch` | 48,465 B | Evidence that 6.18 is *actively maintained against newer kernels* (a v7.1 core backported downward) — the opposite of the 7.3 experience, which needed a 43-patch forward port (REPORTED-BY-USER). |
 | ACPI foundation set: `0001` mailbox, `0003` arm_scmi, `0004` clk-scmi clkdev-for-ACPI, `0007` soc resource lookup, `0008` pmdomain, `0015` syscon, `0016` dma350, `0017` gpio-cadence, `0019` i2c-cadence, `0027` ACPI USB scan handler, `00485` pinctrl | 2–25 KB each | Every one of these corresponds to a driver **already bound on our vendor 6.6 kernel** (§4 map) — the strongest available signal that our firmware speaks this stack's dialect. |
 
-## 3. Why LTS 6.18 rather than 7.x (the operator's instinct, evidenced)
+## 3. Why LTS 6.18 rather than 7.x (evidenced)
 
 1. **The 7.x landmines are 7.x-specific.** REPORTED-BY-USER (jbuck, 2026-11-29): kernel 7 had **no USB
    at all** until `cdns_core_init_role()` was restored (7.x stopped setting controller roles during

@@ -4,11 +4,11 @@ Repos live and current as of fetch. This is the standing watch-file; append date
 
 ## 🔴 HEADLINE: the bandwidth wall is the FABRIC, not DRAM
 [cixtech/bios#3](https://github.com/cixtech/bios/issues/3) — OPi6 (same Sky1/CI700 fabric): DRAM at
-full 6400 (dficlk 800 MHz ✓ — same as our board) yet STREAM **caps at ~44 GB/s because `ci700_gclk0`
-is fixed at 1.5 GHz**. Raising it to 1.7 GHz → **48 GB/s**; ≥1.8 GHz → watchdog resets **under GPU
+full 6400 (dficlk 800 MHz ✓ — same as our board) yet STREAM **measured ~44 GB/s with `ci700_gclk0`
+is fixed at 1.5 GHz** (the fabric clock, not the DRAM rate, was the limiter in that configuration — not a universal ceiling; controller achievable bandwidth unmeasured). Raising it to 1.7 GHz → **48 GB/s**; ≥1.8 GHz → watchdog resets **under GPU
 load** (CPU-only survived 1.8 GHz — voltage doesn't follow; our llama.cpp use is CPU-only: extra
 headroom). Our board verified 2026-12-19 (output not archived — re-grab into firmware/post-oc/): `ci700_pll=1.5 GHz, ci700_gclk0=1.5 GHz` — and our
-measured ceiling is 44.22 GB/s. **The next bandwidth lever is the fabric clock, not DDR rate.**
+measured figure is 44.22 GB/s in that configuration. **The next bandwidth lever appears to be the fabric clock, not DDR rate** (controller achievable bandwidth still unmeasured).
 
 ## Corruption class: first real FIX exists (not just workarounds)
 - [armbian/build cix-7.3/4031](https://github.com/armbian/build/blob/main/patch/kernel/archive/cix-7.3/4031-ALSA-hda-cix-ipbloq-take-the-ACPI-DMA-pool-from-memory-the-driver-owns.patch) (+ cix-6.18/2014 twin): the `cix-ipbloq` HDA **RSVL DMA pool sat on RAM the firmware reports usable but nothing reserved** → page allocator shares pages with driver DMA. Diagnosed by jbuck2005 2026-12-08 ([cix-linux#81 comment](https://github.com/cixtech/cix-linux-main/issues/81#issuecomment-7520358979)); merged into Armbian. Our unit screens clean — patch is preventive if we ever move kernels; note vendor 6.6.10 ships the ipbloq driver active.

@@ -255,7 +255,7 @@ clean under `-fsyntax-only` against the in-tree headers. **Not** verified: the f
 at runtime. That needs the board.
 
 **And the drafter choice decides whether the model can discriminate at all.** With
-`bench/ngram-draft-cost.cpp` measured on X1: one ngram lookup = **4.7 µs/1000 = 4.7e-5 ms**
+a scratch ngram-draft-cost probe (not committed) measured on X1: one ngram lookup = **4.7 µs/1000 = 4.7e-5 ms**
 (best of 3, identical corpus each rep), against a MiniCPM5-1B decode step of ~16 ms. Drafting is
 four orders of magnitude cheaper than verifying, so `step_ms(k) = 16 + k·4.7e-5` is flat, and
 since expected-committed-tokens only grows with k, the controller's answer is `k_max` whenever

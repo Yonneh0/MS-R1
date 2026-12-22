@@ -2,6 +2,14 @@
 """MS-R1 DT fix: enable real HDA audio path, disable phantom EVB nodes.
 
 Runs on the board against a decompiled SKY1-EVB-NICFIX DTB (/tmp/rt.dts).
+
+WARNING (root cause of the 2026-12-22 audio5 panic, do not regress):
+  /tmp/rt.dts MUST be a decompile of the last-known-good DTB binary
+  (dtc -I dtb -O dts <known-good.dtb>), NOT `dtc -I fs /proc/device-tree`.
+  The fs decompile cannot represent top-level /memreserve/ reservations, so
+  any DTB rebuilt from it silently frees reserved memory (0x80000000+0x6000000
+  here) to the kernel -> early panic, no journal, no pstore. The audio-fix5
+  DTB died exactly this way; NICFIX-r2.dtb is the corrected rebuild.
 Changes (all evidence-backed, see docs/platform/audio-msr1.md):
   1. ipb-hda@070c0000: compatible "cix,sky1-ipbloq-hda" (matches the
      snd-hda-cix-ipbloq driver of_match; vendor DTB said "ipbloq,hda" which

@@ -147,9 +147,13 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   Wi-Fi `192.168.1.124` static (`SpectrumSetup-1ED4`) fallback; SSH key `id_ai`. The warm-reboot
   link-loss workaround did not reproduce on 2026-12-22 (`r8127: enP2p1s0: link up` at 9.4 s).
 - Firmware/boot: UEFI EDK2 ships **ACPI**, but this board boots a **device tree** — `/SKY1-EVB-PROBE.DTB`
-  on the ESP with `acpi=off efi=noruntime` on the kernel cmdline — so the ACPI tables are never used and
-  there are no efivars (`efibootmgr` cannot work). Any claim sourced from `ref/acpi/dsdt.dsl` describes a
-  boot mode we do not run. Read: `cat /proc/cmdline`, `ls /sys/firmware/devicetree/base`.
+  on the ESP with `acpi=off efi=noruntime` on the kernel cmdline — so the ACPI tables are never used.
+  Any claim sourced from `ref/acpi/dsdt.dsl` describes a boot mode we do not run. Read:
+  `cat /proc/cmdline`, `ls /sys/firmware/devicetree/base`.
+  **EFI variables are boot-mode-dependent, not absent**: under `efi=noruntime` efivarfs will not mount and
+  `efibootmgr` says `EFI variables are not supported on this system` — that is a mode consequence, not
+  permissions and not empty NVRAM. `efibootmgr` is not preinstalled but `apt-get install -y efibootmgr`
+  works. To read or write boot vars, boot menu entry 4 (`efi=runtime`) — `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md`.
   Console: `console=ttyAMA2,115200` (plus `tty0`), no POST codes, no speaker; EC does not
   auto-power after AC loss (someone presses the button).
 - Kernel: vendor 6.6.10-cix-build-generic on Debian 12. Vendor updates are NOT coming (CIX

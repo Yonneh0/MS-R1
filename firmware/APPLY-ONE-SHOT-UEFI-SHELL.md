@@ -36,20 +36,24 @@ Verified by running each on the board and comparing the produced file (E17). Sta
 The shell needs a `BootNext` one-shot; `BootNext` needs efivars; efivars needs a runtime boot;
 making a runtime boot needs GRUB. So it is a three-reboot cycle, fully remote:
 
-**Phase A — from normal Linux, stage files + add a temporary `efi=runtime` menuentry:**
+**Phase A — from normal Linux, stage files and select the permanent runtime entry:**
+
+The menu now carries a **permanent** `EFI-RUNTIME` entry (`boot/GRUB.CFG` entry 4 = entry 0 with
+`efi=noruntime` → `efi=runtime` and nothing else), so the config is no longer edited to obtain a runtime
+boot — the change is one number, and leaving it there is harmless because that entry is a normal boot of
+the same kernel. *(This step used to append a temporary entry and assert `menuentry` counts of 3 then 2;
+those constants were wrong for every menu except the one written that day, and the count guard then
+answered `NOT_REBOOTING`. Counts are never hard-asserted — read them from the file, per
+`docs/platform/boot-chain.md` §5.)*
 
 ```sh
 mount -o rw /dev/nvme0n1p1 /mnt/esp
 cp blob.bin /mnt/esp/EFI/UPD/; cp FlashUpdate-Q3.efi /mnt/esp/EFI/UPD/FUQ.efi
-# write startup.nsh (§3), then add the temp entry (entry 2 = copy of entry 0 with efi=noruntime -> efi=runtime)
-python3 - <<'PY'
-src=open('/mnt/esp/GRUB/GRUB.CFG').read()
-i=src.index("menuentry '0"); j=src.index("}", i)+1
-tmp=src[i:j].replace("menuentry '0","menuentry '2 TEMP-efi-runtime").replace("efi=noruntime","efi=runtime")
-open('/mnt/esp/GRUB/GRUB.CFG','w').write(src.replace("set default=0","set default=2")+"\n"+tmp+"\n")
-PY
-grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG      # must read: set default=2
-grep -ac '^menuentry'  /mnt/esp/GRUB/GRUB.CFG      # must read: 3
+# write startup.nsh (§3)
+grep -a "^menuentry '4  EFI-RUNTIME" /mnt/esp/GRUB/GRUB.CFG   # must print the entry line
+sed -i "s/^set default=.*/set default=4/" /mnt/esp/GRUB/GRUB.CFG
+grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG      # must read: set default=4
+grep -ac '^menuentry'  /mnt/esp/GRUB/GRUB.CFG      # BASELINE for the Phase B restore check (write it down)
 sync; cd /; umount /mnt/esp && systemctl reboot
 ```
 
@@ -65,14 +69,20 @@ print(open(p,'rb').read()[4:].hex())                          # must print 0300
 PY
 ```
 
-Then restore `set default=0`, delete the `TEMP-efi-runtime` entry, verify **while still mounted**,
-`sync`, `cd /`, `umount`, and only then `systemctl reboot`. Do the verify-then-reboot in one guarded
-command so a bad GRUB can never be rebooted into:
+Then restore `set default=0` and verify **while still mounted**, `sync`, `cd /`, `umount`, and only then
+`systemctl reboot`. Do the verify-then-reboot in one guarded command so a bad GRUB can never be
+rebooted into. The guard checks that both safety entries are still present and that the entry count has
+not **decreased** against the Phase A baseline: no cycle may be able to lose a menu entry, least of all
+the recovery one.
 
 ```sh
-D=$(grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG); N=$(grep -ac '^menuentry' /mnt/esp/GRUB/GRUB.CFG)
+BASE=<number printed in Phase A>
+D=$(grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG)
+N=$(grep -ac '^menuentry' /mnt/esp/GRUB/GRUB.CFG)
+grep -aq "^menuentry '0  NORMAL" /mnt/esp/GRUB/GRUB.CFG && grep -aq "^menuentry '1  SAFE" /mnt/esp/GRUB/GRUB.CFG && R=yes || R=no
 sync; cd /; umount /mnt/esp
-[ "$D" = "set default=0" ] && [ "$N" = "2" ] && { echo ARMED_REBOOT; systemctl reboot; } || echo NOT_REBOOTING
+[ "$D" = "set default=0" ] && [ "$R" = yes ] && [ "$N" -ge "$BASE" ] \
+  && { echo ARMED_REBOOT; systemctl reboot; } || echo NOT_REBOOTING
 ```
 
 `Boot0003` is the firmware's own **UEFI Shell** — `FvFile(7c04a583-9e3e-4f1c-ad65-e05268d0b4d1)` — and

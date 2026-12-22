@@ -98,7 +98,7 @@ an external SPI programmer (DediProg SF100 per the BIOS README) to recover.
 
 ## 5. Boot policy on this unit
 
-`/mnt/esp` = `nvme0n1p1` FAT, uppercase: `EFI/`, `GRUB/GRUB.CFG`, `IMAGE/`, `ROOTFS.CPIO.GZ`,
+`/mnt/esp` = `nvme0n1p1` FAT (500 MiB, ~163 MiB free with the safe-set), uppercase: `EFI/`, `GRUB/GRUB.CFG`, `IMAGE` (39 MB uncompressed arm64 Image — a file, not a directory), `ROOTFS.CPIO.GZ`, `initrd.img-6.6.10-cix-build-generic`, the safe-set `Image.safe` + `SKY1-MSR1.DTB` + `SAFE.MANIFEST`,
 `SKY1-*.DTB` (`ls *.dtb` finds nothing). Read it with `bench/msr1-grub-read.sh` (mounts read-only,
 unmounts on every exit path) — do not hand-mount. Entry counts, `default` values and DTB lists drift
 every time the menu is edited, so they are not written here; read them:
@@ -107,11 +107,46 @@ every time the menu is edited, so they are not written here; read them:
 
 Rules that do not change:
 
-- Any GRUB edit takes a dated `GRUB.CFG.bak-<utc>` copy beside the live file, is re-read after `sync`,
-  and is never rebooted into without that read-back. `next_entry`/`grubenv` is inert here (no
-  `load_env` block), so GRUB has no working one-shot.
-- **The second RTL8127 works only if the DTB that the chosen entry names carries the `4c6ee82` NIC
-  fix** — check the file named by that entry's `devicetree` line, never the entry number.
+ - Any GRUB edit takes a dated `GRUB.CFG.bak-<utc>` copy beside the live file, is re-read after `sync`,
+   and is never rebooted into without that read-back. `next_entry`/`grubenv` is inert here (no
+   `load_env` block), so GRUB has no working one-shot.
+ - **`/root/msr1/tools/msr1-dt-build.sh` re-emits the live `GRUB.CFG`** (backup to
+   `GRUB.CFG.bak-<utc>-prenew` and `/root/msr1/dtb/GRUB.CFG.pre-<utc>`, then python rewrites entries).
+   It re-joins the `linux` lines in a double-quoted context, so GRUB variables in the menu expand to
+   literals -- functionally identical (measured: only `$rootpart` -> the PARTUUID, boot unaffected), but
+   the ESP copy is therefore **not** byte-identical to `boot/GRUB.CFG` after a DT build. Compare
+   semantics (`grep -a "^menuentry \|devicetree \|linux "`), and put the canonical file back with
+   `cp /root/msr1/boot/GRUB.CFG /mnt/esp/GRUB/GRUB.CFG`.
+- **Nothing automatic ever deletes a boot.** No script in `boot/` or `/root/msr1` removes a menu entry,
+  a `GRUB.CFG.bak-*`, or an attic file, and no boot-count/`recordfail`/pruning logic exists. The
+  recovery entry and its files are excluded from every cleanup. Removing an entry is a human edit to
+  `boot/GRUB.CFG` made while reading it. Housekeeping so far: 15 superseded `.bak` files were moved to
+  `/root/msr1/esp-attic/<utc>/` only after each copy's sha256 matched the original on the ESP.
+- **The recovery entry boots immutable copies**: `/Image.safe` + `/SKY1-MSR1.DTB` at the ESP root
+  (`SAFE.MANIFEST`, verified with `sha256sum -c`), byte-identical to what the production entry uses, on
+  the same path style the production entry proves GRUB can read. So overwriting or deleting `/Image` or
+  a `SKY1-*.DTB` cannot stop the board booting. The 250 MB initrd cannot be duplicated (no room), which
+  is the one remaining single point of failure; its hash is recorded in `/root/msr1/boot/SHA256`.
+- **The menu carries a permanent `efi=runtime` entry**, so obtaining efivars no longer requires editing
+  this file — the flash cycle changes one number and a leftover runtime boot is harmless. It is also the
+  only way to read NVRAM: under `efi=noruntime` efivarfs will not mount, so **BootOrder/Boot#### are
+  unreadable in the normal boot mode** and no claim about which firmware option fires is verifiable there.
+- `Boot0003` (firmware UEFI Shell) is currently `LOAD_OPTION_ACTIVE` and could not be un-enabled from a
+  noruntime boot (`firmware/FLASH-HISTORY.md` E18). Therefore `\startup.nsh` must stay absent from the ESP
+  root: a shell boot auto-runs it, and that is an unplanned firmware write. `ls /mnt/esp/startup.nsh`
+  must fail. Clear the flag on the next runtime boot: `efibootmgr -b 0003 -A`.
+- **The `4c6ee82` "NIC fix" is measured, and it is not what the shorthand implies** (2026-12-22,
+  `dtc -I dtb -O dts` semantic diff of the ESP trees): stock `SKY1-EVB.DTB` and `SKY1-EVB-NICFIX.DTB`
+  differ in 20 lines, and the PCIe-relevant one is a `ranges` prefetch window grown from
+  `0x4_00000000` to `0x10_00000000`; all five root ports (`0a010000 0a070000 0a0c0000 0a0d0000 0a0e0000`)
+  are `status = "okay"` in the **stock** tree too. The rest of the delta is `wlan-en-supply` removed, a
+  `cix-pm-fan@6590000` node added, an `mclk` clock pair added, and one node disabled. A too-small
+  prefetch window is a plausible cause of an unassigned BAR, but **causation for the second RTL8127 is
+  not established by this diff**. The verified statement is: the entries naming a tree with the 16 GiB
+  window are the ones where both jacks work. Read the tree, not the entry number:
+  `dtc -I dtb -O dts -q <file> | grep -a -B3 "ranges = <0x1000000"`.
+  `SKY1-EVB-PROBE.DTB` = NICFIX plus five more nodes disabled and the HDA compatible widened to
+  `"cix,sky1-ipbloq-hda\0ipbloq,hda"` (36 diff lines).
 - **A test entry is chosen by hand, once — never by `set default`, never by a flag file.** A flag that
   the booted OS deletes cannot survive a panic: a kernel that dies before systemd never runs the
   deleter, so the dead tree is re-selected on every following boot and only a physical intervention

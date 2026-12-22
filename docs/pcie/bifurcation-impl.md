@@ -269,7 +269,7 @@ not-clean-roomable. That asymmetry is why path A leads.
 
 | # | action | flash? | reverses by | decides |
 |---|---|---|---|---|
-| 0 | `FlashUpdate.efi -dump full.bin`, `-i info.txt`, `-r 3`, `-r 4` (all read-only) | no | n/a | offline rollback image + current NVRAM/memconfig baseline |
+| 0 | `FlashUpdate.efi -dump full.bin`, `-i info.txt`, `-r 3`, `-r 4` (read-only **only with the Q3 build** — the `0312` build answers `status unsupported`; see `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md`) | no | n/a | offline rollback image + current NVRAM/memconfig baseline |
 | 1 | **D**: kernel-side `num-lanes`=8 on PRC0, reboot, read `LnkCap`/`LnkSta` | no | reboot | whether firmware edits can move the strap at all |
 | 2 | Set Port0 Bandwidth = **X8** in setup, reboot, re-read | no | setup menu | same question via the firmware route; §2-C |
 | 3 | With the chain proven: author the ACPI/NUML/bus-range change for the **second x4 host bridge**, build via the repo's `build.sh`, flash with **`-s image 7`** (UEFI entry only) | **yes** | `-s backup 7` | path A or B going live |

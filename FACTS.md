@@ -219,10 +219,17 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
     unrecorded per-run. Those numbers keep their "rate unconfirmed" caveat. This bullet resolves the
     board's CURRENT rate, not what past runs ran at.
 - Live now: **6400** (see above). 6400 first achieved 2026-12-19, wiped same day by an `-f`
-  factory-side-event, and is back at 6400 as of 2026-12-21 by an unrecorded route. The re-apply flow
-  if it is ever lost again: `FU.efi -mem r1-mem-6400.bin`, ~90 s, 2 reboots, UEFI console required.
-- Method: CDCB memconfig blob (container type 3, @0x3F8000); 12-byte patch = 4×u16 MaxFreq
-  0x0ABE→0x0C80 at CONF+16 + 4 checksums; flash `FU.efi -mem r1-mem-6400.bin`, ~90 s, 2 reboots.
+  factory-side-event, restored 2026-12-22 **by a recorded, read-back-verified procedure**
+  (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md`; ledger rows E16/E17). The 2026-12-21 "back at 6400 by an
+  unrecorded route" note is superseded — that state did not persist: the board measured 5500 at the
+  start of the 2026-12-22 session.
+- Method: CDCB memconfig blob (container type 3, @0x3F8000; `CDCB` magic at 0x3F8020). Patch = 4×u16
+  `MaxFreq` 0x0ABE→0x0C80 at CONF+16 + 4 block checksums (`cks = ~sum` of block bytes with the cks
+  byte excluded — vendor `GenCheckSum`). **The image size is firmware-generation dependent: 976 B /
+  16 blocks on the current factory-restore layout, 896 B / 14 blocks in December — read the live entry
+  with `FUQ.efi -r 3` and patch that.** Apply with `FlashUpdate-Q3.efi` (the `0312` build cannot read
+  this region and its `update success` line is meaningless), then verify with a `-r 3` read-back +
+  `dmidecode` + `ddrc*_dficlk` = 800 MHz.
 - **6400 is the wall:** vendor BCL5/PADC training tables end at 3200 MHz; 7500/8533 do not
   exist — attempts forbidden. Related clocks follow (dficlk 800 MHz, aclk 1067).
 - Measured: STREAM big8 42.68 GB/s @5500 → 44.22 @6400; the ~44 GB/s wall is `ci700_gclk0`

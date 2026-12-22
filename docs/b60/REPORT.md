@@ -226,3 +226,22 @@ Open next-window items: DSpark spec-n-max ladder (needs scratch window), sm-tens
 **PUSH STATE:** all engine work export-ready: 13 patches (79513e8fb..feat/b60-cap) + 10 (review-hardening) at R9 ~/b60eff/push/ + mirrored docs/b60\push\ (23.patch + tip hashes). **Blocked on credentials:** R9 has no GitHub auth (git@ = permission denied, no gh, origin=upstream which we never push to). NEEDED FROM: fork URL + deploy key (or fine-grained token) -> push = 3 commands.
 > **CORRECTION (auditor-b60, same day, `ls-remote`-verified):** superseded minutes after this line was written — **the push happened from X1**: fork https://github.com/Yonneh0/llamap.cpp live with `feat/b60-cap=c897a7270` (= prod tip, patch series reproduces it byte-exact), `feat/b60-eff=bea2fad7d`, `review-hardening=fb18d220`, `master=a9f1d81`, `docs-um780=8c0c0a61` + all tags; full evidence `PUSH-MANIFEST.md`. Only true residual gap: pushing FROM R9 itself (no auth there). B60 = fully shipped.
 **PIVOT ORDER (03:05 EST):** after B60 tested/perfected/pushed -> optimize MS-R1 "beyond measure" (board ONLINE, V100 attempt failed, stays CPU-only). B60 = sealed pending push creds; MS-R1 recon launched (impl6 phase 1).
+
+---
+
+## Addendum 2026-12-22 (supersedes items 4-6 of the flash section above)
+
+Two claims in this report were correct for the December state and are now wrong for the live board:
+
+- "-r 3 -> live MemConfig.bin (896B)" -- the live type-3 entry is **976 B / 16 blocks** after the
+  E6 factory `-f` restore (third BCL5 @0x230, third PADC @0x280; DQMP -> 0x2B0, TLDF -> 0x360,
+  TNOP -> 0x3B0). `BlockCount` is u8 at header+0x0E, `TotalSize` u16 at header+0x32, and table
+  Offsets are relative to the CDCB header (abs = 0x20 + Offset). The 896 B / 14-block decode below
+  stays valid as the December state, not as the current layout.
+- "Apply via FU.efi -mem mem6400.bin ... read-back verify" -- the 896-byte image is silently ignored
+  by the SE (written, reported `update success`, not adopted), and the FlashUpdate `0312` build
+  cannot read this board's flash at all (`status unsupported`). 6400 was restored on 2026-12-22 with
+  FlashUpdate-Q3.efi against a freshly read 976-byte image, proven by byte-exact read-back.
+  See firmware/APPLY-ONE-SHOT-UEFI-SHELL.md and firmware/FLASH-HISTORY.md section 8.
+
+The decoded field locations and the MaxFreq 0x0ABE -> 0x0C80 patch itself were correct and still are.

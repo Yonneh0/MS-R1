@@ -10,11 +10,21 @@ writes via SAME in-firmware driver: CIX_FW_UPDATE_PROTOCOL / FwUpdateProtocolDxe
 - Vendor all2 bin (6,288,062 B): 0-0x100000 = bootloader1 region (identical 1115/0312/0429), header @0x100000
 
 ## Tool primitives (one action per call; read-back verify after every write; refuse-on-fail)
+
+**Build matters more than flags — measured 2026-12-22.** `FlashUpdate-0312.efi` cannot read this
+board's flash (`read firmware header fail`, `status unsupported` for `-dump`/`-r 3`) yet still writes
+the memconfig sector and prints `update success`; `FlashUpdate-Q3.efi` reads it correctly and is the
+build to use. **Never treat the tool's success line as proof — always read the region back.**
+Arm/run procedure: [APPLY-ONE-SHOT-UEFI-SHELL.md](APPLY-ONE-SHOT-UEFI-SHELL.md).
 - `-dump f.bin`  whole 8MiB SPI backup (via NOR flash driver — WORKS IN RELEASE FW; closed tool cannot read)
 - `-i`           flash entries table + versions + signing chain (read-only)
-- `-r <type> [f]` read ONE entry (default names MemConfig.bin etc.)
+- `-r <type> [f]` read ONE entry (default names MemConfig.bin etc.) — **Q3 build only**; also the only
+  way to learn the live entry's true size before patching (976 B today, 896 B in December)
 - `-s <pkg> 7`   write ONLY type 7 (UEFI) — surgical BIOS update, keeps vars/BL/memconfig. Driver refuses older BL1/BL2.
-- `-mem <f>`     write 4KiB DDR-config sector (type 3; must start 'CDCB' at 0x20; NO reset needed; next boot uses it)
+- `-mem <f>`     write 4KiB DDR-config sector (type 3; must start 'CDCB' at 0x20). The image must match
+  the layout the SE expects — a valid-but-wrong-size image is written, reported as success, and then
+  ignored. Reset: the verified apply used `reset -cold`; whether a warm reset suffices with a correct
+  image is `[UNVERIFIED]`.
 - `-pm <f>`      same for CSU_PM (type 4; 'PMCF' at 0xC)
 - `-f <pkg> [-n]` full image — NOTE: rewrites Nvram = UEFI settings to defaults (boot entries lost; fallback \EFI\BOOT\BOOTAA64.EFI survives?)
 - `-force` overrides start-pattern/downgrade checks (avoid)

@@ -158,7 +158,7 @@ Inbound links from `C:\Projects\docs\hardware\R1.md` (outside this repo, referen
 5. **Memory is at 6400** (corrected the same day by measurement: DMI `Configured Memory Speed: 6400` on
 all four rows + `ddrc0..3_dficlk = 800 MHz` / `ddrc0_aclk = 1066 MHz` — see `FACTS.md` §4, which also
 records that nothing documents what re-applied it). This line read "at 5500" when written. The profile
-remains re-applicable by hand if a future `-f` erases it: `FU.efi -mem mem6400.bin` (~90 s), in UEFI —
+remains re-applicable by hand if a future `-f` erases it, per `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md`: read the live entry with `FUQ.efi -r 3` (976 B / 16 blocks on the current layout), patch that, apply with `FUQ.efi -mem`, verify by read-back — the 896-byte `mem6400.bin` this line originally named is a stale layout the SE silently ignores —
    board access.
 6. **The quarantine directory's own notes are a cautionary artifact**: they placed it outside the
    repo (it was inside) and gave a re-extract path that does not exist (`ref/20260419-…`; the real

@@ -10,6 +10,10 @@ printf 'echo -off\nrm startup.nsh\nEFI\\UPD\\FU.efi -mem EFI\\UPD\\mem6400.bin\n
 sync
 cat /boot/efi/startup.nsh
 # 3) one-shot boot into Shell (0002), then reboot immediately
+# NOTE 2026-12-22: efibootmgr is ABSENT on the running image and efivars is empty under the
+# default efi=noruntime cmdline, so this arm cannot work as written. Use the recorded flow in
+# firmware/APPLY-ONE-SHOT-UEFI-SHELL.md (GRUB efi=runtime entry -> efivarfs BootNext -> shell).
+command -v efibootmgr >/dev/null 2>&1 || { echo "SKIP: no efibootmgr on this image - see firmware/APPLY-ONE-SHOT-UEFI-SHELL.md"; exit 1; }
 efibootmgr -n 0002 > /tmp/bootnext.txt
 sync
 echo ARMED-OK

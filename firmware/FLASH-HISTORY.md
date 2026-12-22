@@ -265,3 +265,36 @@ Two consequences to keep honest:
   `watchdog` label, so Setup-diving for that word finds nothing.
 - **Passthrough precedent** (restated from the disposed log, `d1510e5^:…flash-event-2026-12-19.md:21`, H1 suspects): an OrangePi6-class board with PCIe passthrough went to a black screen —
   corroboration for the H1 suspect above (SMMU/stream-ID).
+
+---
+
+## 8. Ledger addendum — 2026-12-22 (E16–E17): the stale-layout failure class
+
+| # | When (EST) | Transition / action | Flash applied? | Board outcome | Evidence |
+|---|---|---|---|---|---|
+| E16 | Dec 22 ~20:5x–21:1x | **Four memconfig write attempts, all no-ops.** (a) `startup.nsh` using one-line `if exist … goto` → EDK2 parse error, script never ran, board parked at the shell prompt; (b) `FS0:`–`FS4:` volume probe → `fs1: is not a valid mapping` **aborts the script**; (c) kit-dir pattern with `FlashUpdate-0312.efi` → printed `status 1 raw entry type 9 update success`, while its own `-r 3`/`-dump` answered `read firmware header fail` / `status unsupported`; (d) same blob again with `reset -cold` → still 5500. | **NO effect** — writes were accepted and discarded | 5500 throughout, board unharmed | `[MEASURED]` `dmidecode` 4×5500 + `ddrc*_dficlk = 687000000` after each attempt; console text transcribed by operator. Root cause in E17 |
+| E17 | Dec 22 ~21:1x | **6400 restored — root cause: layout mismatch, not a corrupt blob.** The live type-3 entry is **976 B / 16 blocks** (`BlockCount 0x10 @header+0x0E`, `TotalSize 0x3B0`) after the E6 `-f` factory restore; every artifact and doc in the repo described the older **896 B / 14-block** image. Read the live entry with `FlashUpdate-Q3.efi -r 3` (`504b0082…`), patched 12 bytes (4× `MaxFreq` `0x0ABE`→`0x0C80` + 4 block `cks = ~sum`), verified 16/16, applied `FUQ.efi -mem mem6400b.bin` + `reset -cold` via a `BootNext=0003` one-shot | **YES — applied AND read-back verified** | `dmidecode` 4×`6400 MT/s`; `ddrc0..3_dficlk = 799999999`; post-write `-r 3` returned sha256 **identical** to the blob written | `[MEASURED]` `firmware/r1-memlive-2026-12-22.bin` `f7cc2d1a…`, `firmware/r1-mem-6400-2026-12-22.bin` `01b58add…`, `firmware/post-oc/mem-pre-2026-12-22.bin` + `mem-post-2026-12-22.bin`; procedure `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` |
+
+**What E16 actually teaches (three separate traps, each independently sufficient to waste a cycle):**
+
+1. **Tool build, not flags.** The `0312` build cannot read this board's flash at all yet reports
+   `update success` on writes. Only `FlashUpdate-Q3.efi` performs reads. A tool's success line is
+   never evidence; read the region back.
+2. **Image size/layout is firmware-generation dependent.** A structurally valid, correctly
+   checksummed blob of the wrong length is written, reported as success, and then ignored by the SE.
+   Read `-r 3` first, patch *that* image.
+3. **EDK2 shell scripting.** `if` needs `then`/`endif`; a nonexistent `FSx:` mapping *aborts* the
+   script rather than skipping; `echo … > file` redirection is unreliable — let the tool write files
+   and read them from the booted OS.
+
+Two of the misdiagnoses above were made by *this* record's own tooling and are fixed: `tools/memconfig-cdcb.ps1`
+read `BlockCount` from `0x28` (correct: `0x2E`) and computed block addresses as `table + Offset`
+(correct: `0x20 + Offset`), so it validated one block and reported "9 bad" on untouched stock data;
+its non-ASCII literals also broke parsing under Windows PowerShell 5.1.
+
+**Not yet re-done for the E17 state:** memtester / sustained soak / thermal (December's validation
+tiers). E17 is verified by rate + clocks + byte-exact read-back only. `[UNVERIFIED]` whether a warm
+reset adopts a correct memconfig — the verified path used `reset -cold`.
+**Post-op hygiene recorded:** `startup.nsh` deleted from the ESP, stale 896-byte `mem6400.bin` /
+`memlive.bin` deleted from `EFI/UPD/`, `GRUB.CFG` back to `set default=0` with 2 entries, `BootNext`
+absent.

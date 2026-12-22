@@ -12,6 +12,6 @@ HOW IT WAS MADE - no hand-editing of bytes anywhere in this file:
   layout : v3.1 / length 3532 = sizeof(pm_export_config_crc_t)  (the v3.0/3516 hand-built
            blobs in this directory are what bricked the machine: docs/platform/pmcf-brick-20261222.md)
 
-STATUS: candidate only. NOT flashed. Do not flash without the operator's explicit go-ahead, a
-fresh 'FlashUpdate-Q3.efi -r 4' read-back of the current sector stashed first, and the rescue
-stick present. Rollback material is byte-exact: ms-r1_2026Q3.bin at 0x3FC000 (sha aea5e989...).
+STATUS: candidate built, not yet flashed. Before writing: stash a fresh 'FlashUpdate-Q3.efi -r 4'
+read-back of the current sector. Rollback material is byte-exact: ms-r1_2026Q3.bin at 0x3FC000
+(sha aea5e989...).

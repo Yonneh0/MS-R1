@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /root/b60 || exit 1
+cd /root/msr1 || exit 1
 echo "== numpy triad (3x512MiB f32, a=b*c, best-of-5 inner, best-of-3 runs) =="
 echo "-- single core cpu0 --"
 for i in 1 2 3; do taskset -c 0 python3 triad.py; done

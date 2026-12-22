@@ -3,19 +3,19 @@
 # no bq lock taken). The four things f1bench.sh (F1 quant A/B: Q4_K_M vs IQ4_XS,
 # t8/t7, -ngl 0, p512/n128) needs before it may start:
 #   1. verdict.txt  — needle-MTP gate verdict exists and is non-empty
-#                      (/root/b60/needle/verdict.txt: NEEDLE_OK / NEEDLE_DIVERGE / ...)
+#                      (/root/msr1/needle/verdict.txt: NEEDLE_OK / NEEDLE_DIVERGE / ...)
 #   2. llama procs  — zero llama-cli / llama-server / llama-bench processes
 #   3. loadavg      — 1-min load below F1_LOAD_MAX (default 3 — the same bar
 #                      r1-build.sh waits on before it builds)
-#   4. build-b5     — /root/b60/build-b5/bin exists with llama-cli + llama-server
+#   4. build-b5     — /root/msr1/build-b5/bin exists with llama-cli + llama-server
 # bq integration: prints `bq status` (read-only: lock holder, pressure, foreign pids)
 # into the snapshot; never runs a bench, never registers a run, never deletes anything.
 # exit: 0 = all PASS (f1bench may run) · 1 = at least one FAIL · 4 = usage
 set -euo pipefail
 
-VERDICT="${F1_VERDICT:-/root/b60/needle/verdict.txt}"
-B5DIR="${F1_B5:-/root/b60/build-b5}"
-BQ="${BQ_BIN:-/root/b60/bq}"
+VERDICT="${F1_VERDICT:-/root/msr1/needle/verdict.txt}"
+B5DIR="${F1_B5:-/root/msr1/build-b5}"
+BQ="${BQ_BIN:-/root/msr1/bq}"
 LOAD_MAX="${F1_LOAD_MAX:-3}"
 
 case "${1:-}" in

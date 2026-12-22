@@ -5,7 +5,7 @@
 # layer; (2) is the Q3 crash precondition (tzgt-binding firmware) still present.
 # Nothing here writes anything. Exit 0 = neutralized, 1 = not neutralized, 2 = caution.
 #
-#   run:  sh /root/b60/mali-audit.sh      (or: scp bench/mali-audit.sh r1:/tmp/ && sh /tmp/mali-audit.sh)
+#   run:  sh /root/msr1/mali-audit.sh      (or: scp bench/mali-audit.sh r1:/tmp/ && sh /tmp/mali-audit.sh)
 # Full analysis: docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md
 
 # self-heal CRLF if copied from Windows

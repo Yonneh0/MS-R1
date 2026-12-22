@@ -1,4 +1,14 @@
 #!/bin/bash
+#
+# SUPERSEDED — DO NOT USE FOR GATING  (marked 2026-12-22).
+#   This serve/ copy is the pre-rewrite gate driver and still runs the killed
+#   GGML_CPU_KLEIDIAI=0/1 env legs. The CANONICAL gate is bench/gate-qwen4.sh
+#   (the eb68d48 rewrite: canonical k0t8 arm only) — see
+#   docs/llama-cpp/qwen4-gate.md (Files) and repo-qa finding F20.
+#   KleidiAI is a CLOSED lever for this board (docs/llama-cpp/gap-analysis.md F5:
+#   SVE kernels gated to 256-bit VL, A720 is 128-bit; FACTS.md: +7-9% pp /
+#   -1-7% tg), and re-enabling it needs a GitHub tarball fetch, which is banned
+#   on R1.  Kept for history only — do not delete, do not run for gating.
 # =============================================================================
 # gate-qwen4.sh — Qwen4-35B-A3B first-serving-trial gate for MS-R1
 #
@@ -24,7 +34,7 @@
 # appended to $WORKDIR/gate-report.txt.
 # Exit: 0 = all gates passed, 1 = a gate failed / abort tripped, 2 = usage.
 #
-# Deploy: copy this dir to /root/b60/serve on the board; run via `bash` or
+# Deploy: copy this dir to /root/msr1/serve on the board; run via `bash` or
 # chmod +x. No hardcoded model paths: discovery + env overrides only.
 # =============================================================================
 set -u
@@ -34,7 +44,7 @@ VERSION="1.0.0"
 PROG="${0##*/}"
 
 # --------------------------------------------------------------- defaults ---
-WORKDIR="${GATE_WORKDIR:-/root/b60}"
+WORKDIR="${GATE_WORKDIR:-/root/msr1}"
 MODEL_DIR="${GATE_MODEL_DIR:-}"
 BIN_DIR="${GATE_BIN_DIR:-}"
 DRAWS="${GATE_DRAWS:-3}"
@@ -82,7 +92,7 @@ usage: gate-qwen4.sh <check|bench|soak|report> [options]
 
 options:
   --dry-run         print commands, execute nothing
-  --workdir DIR     board work dir   (default $GATE_WORKDIR or /root/b60)
+  --workdir DIR     board work dir   (default $GATE_WORKDIR or /root/msr1)
   --model-dir DIR   model dir        (default $GATE_MODEL_DIR or DIR/models)
   -h, --help        this help
 

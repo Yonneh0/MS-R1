@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /root/b60/llama.cpp || exit 1
+cd /root/msr1/llama.cpp || exit 1
 echo "=== is 6d44fea7 an ancestor of HEAD(e010ee1)? ==="
 git merge-base --is-ancestor 6d44fea7 HEAD && echo "YES-ancestor" || echo "NOT-ancestor"
 echo "=== which commits touched the attn decl / kv_rows in base history ==="

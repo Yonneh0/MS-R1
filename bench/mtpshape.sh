@@ -11,7 +11,7 @@ while [ $i -lt 30 ]; do
   sleep 20; i=$((i+1))
 done
 echo "idle after $i polls"
-/root/b60/bq run psh-code-mtp3 -- /root/b60/pshape-run.sh code-mtp3 "$CODE" --spec-type draft-mtp --spec-draft-n-max 3
-/root/b60/bq run psh-json-mtp3 -- /root/b60/pshape-run.sh json-mtp3 "$JSON" --spec-type draft-mtp --spec-draft-n-max 3
-grep -e Generation /root/b60/psh/code-mtp3.out /root/b60/psh/json-mtp3.out
+/root/msr1/bq run psh-code-mtp3 -- /root/msr1/pshape-run.sh code-mtp3 "$CODE" --spec-type draft-mtp --spec-draft-n-max 3
+/root/msr1/bq run psh-json-mtp3 -- /root/msr1/pshape-run.sh json-mtp3 "$JSON" --spec-type draft-mtp --spec-draft-n-max 3
+grep -e Generation /root/msr1/psh/code-mtp3.out /root/msr1/psh/json-mtp3.out
 echo "MTPSHAPE-DONE $(date -u)"

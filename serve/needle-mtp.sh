@@ -37,26 +37,26 @@
 #   bash needle-mtp.sh judge                   compare arms -> $ND/verdict.txt
 #
 # Board orchestration (sequential; each arm under bq):
-#   bash /root/b60/needle-mtp.sh gen
-#   /root/b60/bq run needle-plain -- bash /root/b60/needle-mtp.sh arm plain 8090
-#   /root/b60/bq run needle-mtp   -- bash /root/b60/needle-mtp.sh arm mtp 8091
-#   bash /root/b60/needle-mtp.sh judge
+#   bash /root/msr1/needle-mtp.sh gen
+#   /root/msr1/bq run needle-plain -- bash /root/msr1/needle-mtp.sh arm plain 8090
+#   /root/msr1/bq run needle-mtp   -- bash /root/msr1/needle-mtp.sh arm mtp 8091
+#   bash /root/msr1/needle-mtp.sh judge
 #
 # The arm subcommand first waits for a quiet board (no llama-cli/llama-server/
 # llama-bench process, no pshape.sh battery, no foreign bq run): poll 60 s,
 # up to NMTP_QUIET_MIN minutes (default 30). It also reports whether
-# /root/b60/pshape.out carries PSHAPE-DONE — warning only; the marker is
+# /root/msr1/pshape.out carries PSHAPE-DONE — warning only; the marker is
 # appended by the battery owner, so process quiescence is the real gate.
 # Server is killed by exact PID (saved from $!) on every exit path.
 #
-# Env overrides: NMTP_WORKDIR (=/root/b60), NMTP_NEEDLE_DIR, NMTP_MODEL,
+# Env overrides: NMTP_WORKDIR (=/root/msr1), NMTP_NEEDLE_DIR, NMTP_MODEL,
 #   NMTP_SERVER, NMTP_DRAFTER, NEEDLE_SENTENCES (=210), NMTP_READY_TIMEOUT
 #   (=300), NMTP_QUIET_MIN (=30), NMTP_PROBE_TIMEOUT (=900).
 # =============================================================================
 set -u
 export LC_ALL=C
 
-WORKDIR="${NMTP_WORKDIR:-/root/b60}"
+WORKDIR="${NMTP_WORKDIR:-/root/msr1}"
 ND="${NMTP_NEEDLE_DIR:-$WORKDIR/needle}"
 MODEL="${NMTP_MODEL:-$WORKDIR/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
 SERVER="${NMTP_SERVER:-$WORKDIR/build-b1/bin/llama-server}"

@@ -10,5 +10,5 @@ while [ $i -lt 120 ]; do
 done
 echo "LAUNCH2 gate passed: procs=$p load1=$l after ${i} polls $(date -u)"
 sleep 10
-cd /root/b60 && ./spec-chain.sh > /root/b60/spec-chain.out 2>&1
-echo "LAUNCH2 chain-exit=$? $(date -u)" >> /root/b60/spec-chain.out
+cd /root/msr1 && ./spec-chain.sh > /root/msr1/spec-chain.out 2>&1
+echo "LAUNCH2 chain-exit=$? $(date -u)" >> /root/msr1/spec-chain.out

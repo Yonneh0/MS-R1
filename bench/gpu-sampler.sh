@@ -23,7 +23,7 @@
 #   are never indistinguishable from sampler death.
 #
 # STATUS: repo-side implementation (2026-12-20). The live board copy is
-#   /root/b60/gpu-sampler.sh, which still implements the retracted NVML-only
+#   /root/msr1/gpu-sampler.sh, which still implements the retracted NVML-only
 #   view; deploying this file to the board is a board operation
 #   (it waits on board access; docs/llama-cpp/known-issues.md). NOT YET RUN ON HARDWARE.
 #

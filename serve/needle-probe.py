@@ -6,7 +6,7 @@ Reads the shared context file plus a per-depth question file, POSTs
 writes the answer text to --out and the response metadata (minus content)
 plus wall time to --meta as JSON. Exit 0 on success, 1 on any error.
 
-Deployed on the board as /root/b60/needle/probe.py (repo: serve/needle-probe.py).
+Deployed on the board as /root/msr1/needle/probe.py (repo: serve/needle-probe.py).
 """
 import argparse
 import json

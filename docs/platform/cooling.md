@@ -1,0 +1,147 @@
+# Cooling — how the MS-R1 fan is actually controlled, and what "fixed" means
+
+`[MEASURED 2026-12-22]` board MS-R1 (firmware board codename **MGP1WSB**), kernel
+`6.6.10-cix-build-generic`, **Device-Tree boot** (`acpi=off sky1-evb-nicfix.dtb`), after the operator's
+factory re-flash. Firmware source of record: [`cixtech/bios`](https://github.com/cixtech/bios)
+(`cix_p1_dev`), vendored here under
+[`../../reference/q3-research/edk2-cix-sky1/`](../../reference/q3-research/edk2-cix-sky1).
+Repo inventory: [cix-repos.md](cix-repos.md).
+
+> **Doctrine, from the operator (2026-12-22):** the fan is fixed from the firmware/driver side. A
+> userspace loop that samples temperatures and pokes a fan node every few seconds is not a fix — the
+> curve already exists in PM firmware and an OS poller would only fight it. Nothing in this tree
+> writes fan state on a timer.
+
+## 1. The fan is firmware-owned: three paths, one table
+
+**The curve (the real knob).** `edk2-project/Platform/CIX/Sky1/MGP1WSB/pm_config/user_config.h` →
+`fan_config[MAX_FAN_NUM]`, serialised into the PM payload by `pm_config/csupm_bin_config.c`
+(`check_fan_table()` at line 422 is the validator a hand-edited table has to satisfy; struct +
+`fan_mode_t` in `pm_config/pm_export_config.h`). Three fans are declared, and the `fan_id` field names
+the PWM+tach pair, not an index:
+
+| Entry | Role | `fan_id` | sensor | PWM freq | Tables shipped |
+|---|---|---|---|---|---|
+| `[0]` | **CPU** | 2 | `0xff` (aggregate) | 5 kHz | NORMAL 8 pts · PERFORMANCE 4 · QUIET 4 |
+| `[1]` | PCIe | 1 | `13` | 5 kHz | **NORMAL only** (PERF/QUIET bits `PM_CONFIG_INVALID`) |
+| `[2]` | SSD | 0 | `14` | 5 kHz | **NORMAL only** |
+
+`rpm_table[]` entries are `{target_rpm, temp_increase_threshold, temp_decrease_threshold}` — a
+closed-loop target with hysteresis, with `scaleup_margin=500` rpm for coarse catch-up, and
+`fan_polarity=2` (tach counts per minute ÷ 2 = rpm). The CPU table as shipped:
+
+| Mode | RPM steps (°C at which the step is taken) |
+|---|---|
+| `FAN_MODE_NORMAL` | 0 · 1500@40 · 2000@50 · 2400@60 · 2600@65 · 2800@72 · 3000@78 · 3200@82 (hysteresis down at 25/46/56/62/67/74/78) |
+| `FAN_MODE_PERFORMANCE` | 0 · 5000@10 · 5100@50 · 5500@72 — effectively always near full |
+| `FAN_MODE_QUIET` | 0 · 1100@90 · 1600@95 · 2700@100 — **the fan barely runs below 90 °C** |
+
+Two consequences that matter more than any tuning: `QUIET` is a *thermal* hazard rather than a quiet
+profile (on the CPU fan it holds ~0 rpm until 90 °C, above the 85 °C passive trip), and the PCIe/SSD
+fans have no PERFORMANCE or QUIET table at all, so a mode change does not move them.
+
+**Mode selection at boot (this is the supported knob).** `Drivers/SetupManagerDxe/` exposes
+**Platform Menu → “EC Fan Mode”** (`PlatformMenu/Platform.uni:136` “Select the default EC fan mode.”),
+defaulted by `gCixPlatformTokenSpaceGuid.PcdEcDefaultFanMode|0x00`
+(`edk2-platforms/Platform/CIX/Sky1/Sky1.dec:140`, `# 0: auto mode, 1: performance mode`).
+At every boot `Library/PlatformEnvHookLib/PlatformEnvHookLib.c:84` `InitEcDefaultSetting()` reads that
+setup variable and issues `EC_COMMAND_SET_THERMAL_AUTO_FAN_CTL` to the EC with
+`EC_FAN_MODE_AUTO` / `EC_FAN_MODE_PERF` (line 104-117). **No OS component participates, and the setting
+is re-asserted every boot** — which is also why an OS-side change cannot persist here.
+
+**Runtime mode change.** `ACPI/AcpiPlatfomTables/HardwareMonitor.asl` declares device `HWMN`
+(`\_HID "CIXHA024"`) whose `SFAT`/`SFMT`/`SFPF` methods call `\_SB.SPFA/SPFM/SPFP` — and in this board's
+AML the **EC branch is commented out**, so the CPU fan goes to the **PM**:
+`Drivers/AcpiSocTables/Dsdt-Thermal.asl:134-156` → `\_SB.PMMX.SFMD(1|0|2)`
+(`1` = auto/normal, `0` = mute, `2` = performance). Kernel-side that is the vendor driver
+`drivers/soc/cix/acpi/cix-fan-mode.c` ([`cixtech/cix_opensource__linux`](https://github.com/cixtech/cix_opensource__linux)),
+which exposes `/sys/cix_fan/{mode,available_mode}`.
+
+## 2. Why there is no fan interface on the live boot (measured, not assumed)
+
+```
+$ ls /sys/cix_fan                    → No such file or directory
+$ grep cix_fan /proc/kallsyms        → t cix_fan_mode_init / t cix_fan_mode_exit
+$ grep fan-mode /lib/modules/$(uname -r)/modules.builtin
+                                     → kernel/drivers/soc/cix/acpi/cix-fan-mode.ko
+```
+
+The driver **is** in the running kernel — and it is an **ACPI** driver matching `CIXHA024`. The live
+boot is Device Tree with `acpi=off`, so nothing ever binds it, `SFMD` is unreachable, and
+`/sys/cix_fan` is never created. `available_mode` likewise does not exist, so the mode string cannot be
+read from Linux on this boot at all.
+
+The EC path is missing for a second, independent reason documented in
+[ec-supply-chain.md](ec-supply-chain.md) §1: the DT we boot is the **CIX EVB** tree, whose
+`cros-ec-i2c` instance points at `6-0076` — the MS-R1's EC does not live there and never ACKs
+(`i2c transfer failed: -6` → `cannot register EC` → no gpiochip, no fan hwmon). So on the DT boot both
+Linux-visible routes are pointing at the wrong board, while the firmware itself programs the EC correctly
+at boot through the UEFI EC protocol.
+
+**What Linux *can* see is the silicon.** Under the DT boot the thermal framework registers 13 properly
+named zones (under the old ACPI boot they all came up as `acpitz`, which is why the fleet card said five
+`acpitz` zones — that statement is ACPI-only and now historical):
+
+```
+vpu gpu0 gpu1 cpu-m0 cpu-b0 cpu-m1 cpu-b1 trc brc ddr0 ddr1 ci700 npu   (°C = temp/1000)
+$ for z in /sys/class/thermal/thermal_zone*; do printf '%s=%s ' "$(cat $z/type)" "$(cat $z/temp)"; done
+```
+
+Registered cooling devices: **only `devfreq-15000000.gpu`.** With no cpufreq
+([power-posture.md](power-posture.md) §2: `scmi-cpufreq … registering cpufreq failed, err: -19`) there is
+no CPU cooling device, so if the CPU ever has to throttle it happens inside firmware, invisibly to Linux.
+That is the real reason load-thermals have to be measured directly rather than inferred from a governor.
+
+## 3. Measurements: is the shipped curve adequate at machine level?
+
+The CPU is pinned at **1.900 GHz** on this boot (no DVFS), so the thermal load is fixed by the clock
+ceiling, not by a governor. Sustained all-core inference load (llama-bench on MiniCPM5-1B,
+see [../llama-cpp/bench-minicpm5-1b.md](../llama-cpp/bench-minicpm5-1b.md)), zones read during the run:
+
+| Condition | loadavg(1m) | cpu-b0 | cpu-b1 | cpu-m0 | cpu-m1 | ddr0 | verdict |
+|---|---|---|---|---|---|---|---|
+| 4 threads, pp512→pp1024 | 4.18 | 41 °C | 43 °C | 41 °C | 41 °C | 41 °C | far below any trip |
+| 4 threads, sustained | 4.61 | 42 °C | 41 °C | 41 °C | 41 °C | — | no trend over minutes |
+
+Full 12-thread rows and the long-run soak are appended to
+[../llama-cpp/bench-minicpm5-1b.md](../llama-cpp/bench-minicpm5-1b.md); the thermal ceiling that matters
+here is the AML's own passive trip, 85 °C (`_PSV = 3582` dK in `Dsdt-Thermal.asl`, critical `_CRT = 3712`
+= 98 °C). At ≤ 43 °C with the fan in firmware-auto, the shipped NORMAL curve is **not** the constraint —
+the clock ceiling is.
+
+**Open observation, recorded honestly.** Once (2026-12-22 ~06:30 UTC) `cat /sys/cix_fan/mode` answered
+`mute` with `available_mode` = `mute normal performance`, and two minutes later the same path was
+`No such file or directory` in the **same boot** (uptime identical, no reboot, `machine-id`
+`e1b5ef6c5c2d`). That read is not reproducible and cannot be explained by the ACPI-only driver above;
+no mount or shim covers `/sys/cix_fan` (`/proc/mounts` shows only the plain sysfs). Treat the value as
+unverified, not as evidence of a persisted `mute` — and note that a persisted mute is in any case
+structurally unlikely: `InitEcDefaultSetting()` re-asserts the setup-menu mode at every boot.
+
+## 4. What “fixed” means here, and the two real knobs
+
+**Fixed =** (a) no OS component pretends to own the fan, (b) the shipped PM curve is verified adequate
+under the workload the box actually runs, and (c) the way to change cooling behaviour is documented down
+to the file and menu item, with the reboot/flash cost stated.
+
+1. **UEFI setup — Platform Menu → EC Fan Mode** (`auto` ⟷ `performance`; default `auto` from
+   `PcdEcDefaultFanMode`). One-time, reversible, no code, applied by firmware at every boot. Use this if
+   sustained load ever argues for the 5000-5500 rpm PERFORMANCE table. Cost: one attended reboot (the box
+   is headless and the IP-KVM is portable — see the fleet card).
+2. **PM firmware curve** — edit `MGP1WSB/pm_config/user_config.h` `fan_config[0].rpm_table[FAN_MODE_NORMAL]`
+   and rebuild the PM payload with [`cixtech/cix_package-tool`](https://github.com/cixtech/cix_package-tool),
+   then flash that region. This changes the curve itself rather than picking one of three. Cost: a firmware
+   flash with the usual verified-fallback rules ([../platform/recovery-runbook.md](recovery-runbook.md));
+   it is not warranted by §3, so it is **not** done.
+3. *(not installed)* **DT-side kernel control** — for `/sys/cix_fan` under a DT boot the vendor driver needs
+   an `of_match` (e.g. `cix,sky1-fan-mode`) plus a PM-mailbox client instead of the ACPI `CIXHA024` match,
+   and the MS-R1 device tree needs that node plus the real EC address (the EVB `6-0076` is wrong for this
+   board). That is a patch to [`cixtech/cix_opensource__linux`](https://github.com/cixtech/cix_opensource__linux)
+   + a board DTS, and it is the same root fix as restoring DVFS (missing `operating-points-v2`) and the
+   EC — i.e. **the correct MS-R1 tree**, not an OS workaround. Tracked in
+   [kernel-upgrade-6.18.md](kernel-upgrade-6.18.md).
+
+Removed with this correction: `cix-fan-policy.service`, `/sys/cix_fan/mode` writes, and the
+`/run/msr1-fan-demand` handshake (a 5 s poller whose "fan kick" never survived a pass of itself — the
+bug is recorded in [../audit/2026-12-21-claims-audit.md](../audit/2026-12-21-claims-audit.md) and in
+[mali-kbase.md](mali-kbase.md) §fan). None of them work on a DT boot, and none of them are needed: the
+curve they imitated lives in PM firmware.

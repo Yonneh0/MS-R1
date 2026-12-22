@@ -26,7 +26,7 @@
 # Both arms: taskset -c 0,1,6-11 (big8) · 'bq precheck' first · logs under gate-logs/.
 #
 # Emits ONE JSON verdict line  GATE_JSON: {...}  and appends GATE: + GATE_JSON lines to
-# /root/b60/gate-report.txt (house style; never delete history).
+# /root/msr1/gate-report.txt (house style; never delete history).
 #
 # usage: gate-qwen4.sh [--dry-run]        ('arm a|b' = internal, runs inside bq)
 # env:   GATE_BIN_DIR GATE_LLAMA_BENCH GATE_MODEL_DIR GATE_WORKDIR GATE_TASKSET
@@ -35,7 +35,7 @@
 #        BQ_BIN BQ_STRICT
 set -euo pipefail
 
-WORKDIR="${GATE_WORKDIR:-/root/b60}"
+WORKDIR="${GATE_WORKDIR:-/root/msr1}"
 MODEL_DIR="${GATE_MODEL_DIR:-}"
 BIN_DIR="${GATE_BIN_DIR:-}"
 BIG8="${GATE_TASKSET:-0,1,6-11}"
@@ -49,7 +49,7 @@ TEMP_MAX="${GATE_TEMP_MAX:-75000}"            # milli-C
 MEM_MIN_KB="${GATE_MEM_MIN_KB:-4194304}"      # 4 GiB
 SKIP_PP2048="${GATE_SKIP_PP2048:-0}"
 SKIP_SWAP="${GATE_SKIP_SWAP:-0}"            # 1 = skip the swap ABORT leg (bq-style escape hatch)
-BQ="${BQ_BIN:-/root/b60/bq}"
+BQ="${BQ_BIN:-/root/msr1/bq}"
 DRY=0
 export BQ_STRICT="${BQ_STRICT:-1}"
 

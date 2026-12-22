@@ -1,6 +1,6 @@
 #!/bin/bash
 # postflash: snapshot dmi+dmesg, quick memtester sanity, then relaunch canary matrix
-cd /root/b60 || exit 1
+cd /root/msr1 || exit 1
 echo "=== POSTFLASH $(date -u) ===" >> POSTFLASH.txt
 echo "--- dmi bios ---" >> POSTFLASH.txt
 dmidecode -s bios-version >> POSTFLASH.txt 2>&1

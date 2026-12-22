@@ -1,6 +1,6 @@
 #!/bin/bash
 # post-read-phase checks: temp peak, dmi decode, BIOS version, dmi entries
-cd /root/b60 || exit 1
+cd /root/msr1 || exit 1
 echo "=== TEMP PEAK across all templog files ==="
 cat templog.txt templog2.txt 2>/dev/null | awk '$1+0>1000 {if($1+0>m)m=$1+0} END{if(m>0)print m/1000 " C peak"; else print "no temp data"}'
 echo "=== templog line counts ==="

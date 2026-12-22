@@ -3,7 +3,7 @@
 # Run on board. Never destroys current branch: works on branch r1-master. Reports drift; cherry-pick conflicts halt loudly.
 set -u
 set -o pipefail        # pipeline status must reflect git, not tail (audit 2026-12-20)
-cd /root/b60/llama.cpp || exit 9
+cd /root/msr1/llama.cpp || exit 9
 git config user.email agent@r1 2>/dev/null; git config user.name "R1 agent" 2>/dev/null
 BEFORE=$(git rev-parse origin/master 2>/dev/null)
 fetch_out=$(timeout 300 git fetch origin master 2>&1 | tail -1); fetch_rc=$?

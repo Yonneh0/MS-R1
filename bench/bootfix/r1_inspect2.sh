@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /root/b60/llama.cpp || exit 1
+cd /root/msr1/llama.cpp || exit 1
 echo "=== 6d44fea7 diff on src/llama-ext.h ==="
 git show 6d44fea7 -- src/llama-ext.h
 echo "=== does parent of 6d44fea7 have llama_uses_kv_rows in llama-ext.h? ==="

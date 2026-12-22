@@ -6,7 +6,7 @@
 #   taskset big8 (0,1,6-11) · llama-cli -ngl 0 -t 8 -c 4096 --temp 0 -n 128
 #   --spec-type draft-mtp --spec-draft-n-max 3   (MTP head is in-model; no -md needed)
 # Model path = exact filename mtpshape.sh uses (via pshape-run.sh):
-#   /root/b60/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf   (override MTP_MODEL)
+#   /root/msr1/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf   (override MTP_MODEL)
 #
 # House rules (bench/README.md): every arm registers through bq (run-ids pshm-<shape>);
 # every arm <= 2 min (timeout 110); CANARY-FIRST — json goes first, and a failed / slow /
@@ -19,10 +19,10 @@
 # exit: 0 battery done · 3 canary abort · 75 bq refused · 4 usage/missing prereq · else arm rc
 set -euo pipefail
 
-BQ="${BQ_BIN:-/root/b60/bq}"
-BIN="${MTP_BIN:-/root/b60/build-b1/bin/llama-cli}"
-MODEL="${MTP_MODEL:-/root/b60/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
-OUT="${MTP_OUT:-/root/b60/pshm}"
+BQ="${BQ_BIN:-/root/msr1/bq}"
+BIN="${MTP_BIN:-/root/msr1/build-b1/bin/llama-cli}"
+MODEL="${MTP_MODEL:-/root/msr1/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
+OUT="${MTP_OUT:-/root/msr1/pshm}"
 BIG8="${MTP_TASKSET:-0,1,6-11}"
 ARM_TIMEOUT="${MTP_ARM_TIMEOUT:-110}"     # s — keeps each arm inside the 2-min ceiling
 CANARY_MAX="${MTP_CANARY_MAX:-120}"       # s — slow-canary abort threshold (arm + bq overhead)

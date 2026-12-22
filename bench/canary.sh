@@ -1,6 +1,6 @@
 #!/bin/bash
 # canary matrix: B1=KleidiAI-OFF B2=KleidiAI-ON x {full12, big8} x {1B, 2B}
-cd /root/b60 || exit 1
+cd /root/msr1 || exit 1
 M1=models/MiniCPM5-1B-Q4_K_M.gguf
 M2=models/MiniCPM5-2B-Q4_K_M.gguf
 for BIN in build-b1 build-b2; do

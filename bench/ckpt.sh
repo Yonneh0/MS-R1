@@ -1,6 +1,6 @@
 #!/bin/bash
 # impl10 pre-reboot checkpoint: stamp STATE10.txt with board clock, kill temp logger
-cd /root/b60 || exit 1
+cd /root/msr1 || exit 1
 T=$(date -u +%H:%M)
 sed -i "1s|^.*|STATE ${T} UTC (impl10 checkpoint before reboot)|" STATE10.txt
 for p in $(pgrep -f templog.sh); do kill "$p" 2>/dev/null; done

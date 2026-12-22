@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-cd /root/b60/llama.cpp
+cd /root/msr1/llama.cpp
 
 echo "=== HEAD original region (for reference) ==="
 git show HEAD:src/llama-ext.h | sed -n '33,44p'

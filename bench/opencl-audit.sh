@@ -1,7 +1,7 @@
 #!/bin/bash
 # opencl-audit.sh — install + dump OpenCL/Vulkan capability, board-side.
 set -u
-D=/root/b60/opencl; mkdir -p "$D"
+D=/root/msr1/opencl; mkdir -p "$D"
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq clinfo vulkan-tools pocl-opencl-icd > "$D/apt.log" 2>&1
 echo "apt-rc=$?"
 echo "== ICDs visible =="

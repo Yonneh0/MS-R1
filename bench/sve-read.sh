@@ -7,14 +7,14 @@
 #      else raw /proc reads — read whatever exists, degrade gracefully (mainline arm64
 #      kernels expose no VL file; absence is expected, not an error)
 #   4. llama system_info SVE lines: (a) llama-cli --version-style run from
-#      /root/b60/build-b1/bin/ (stderr+stdout grep, 10 s cap), (b) grep of pre-existing
-#      llama logs under /root/b60 for system_info / SVE_CNT (the line is free at any
+#      /root/msr1/build-b1/bin/ (stderr+stdout grep, 10 s cap), (b) grep of pre-existing
+#      llama logs under /root/msr1 for system_info / SVE_CNT (the line is free at any
 #      bench/server start — GAP-ANALYSIS F3).
 # Fact sheet: SVE_CNT=16 => 128-bit SVE VL (Cortex-A720) => KleidiAI-SVE (gated to
 # 256-bit) excluded; GAP-ANALYSIS F4 (#34219 128-bit SVE prefill regression) relevant.
 set -euo pipefail
 
-BIN_DIR="${SVE_BIN_DIR:-/root/b60/build-b1/bin}"
+BIN_DIR="${SVE_BIN_DIR:-/root/msr1/build-b1/bin}"
 
 say() { printf '%s\n' "$*"; }
 
@@ -104,7 +104,7 @@ else
 fi
 
 hits=""
-for pat in /root/b60/gate-logs/*.log /root/b60/*server*.log /root/b60/psh/*.err /root/b60/lad/*.err /root/b60/f1out/*.out /root/b60/build-b5-smoke.txt; do
+for pat in /root/msr1/gate-logs/*.log /root/msr1/*server*.log /root/msr1/psh/*.err /root/msr1/lad/*.err /root/msr1/f1out/*.out /root/msr1/build-b5-smoke.txt; do
   [ -e "$pat" ] || continue
   h=$(grep -h -m2 -E 'system_info|SVE_CNT' "$pat" 2>/dev/null || true)
   if [ -n "$h" ]; then hits="$hits$h"$'\n'; fi

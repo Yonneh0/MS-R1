@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /root/b60/llama.cpp || exit 1
+cd /root/msr1/llama.cpp || exit 1
 echo "=== is d521ac5 an ancestor of HEAD? ==="
 git merge-base --is-ancestor d521ac5 HEAD && echo "YES-ancestor" || echo "NOT-ancestor"
 echo "=== does HEAD tree already contain top-k-mask.cu? ==="

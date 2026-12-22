@@ -25,10 +25,10 @@ wrong — fix it before filing anything based on it.
 
 | # | Step | Time-box | Pass criterion |
 |---|------|----------|----------------|
-| P0 | Correctness gate: `/root/b60/v100-correctness-gate.sh` (CHECK-1..5; named failures; non-zero exit) | ≤10 min | exit 0. **Fail ⇒ stop; no numbers this session.** |
+| P0 | Correctness gate: `/root/msr1/v100-correctness-gate.sh` (CHECK-1..5; named failures; non-zero exit) | ≤10 min | exit 0. **Fail ⇒ stop; no numbers this session.** |
 | P1 | `bq precheck` passes; sampler running (`bench/gpu-sampler.sh` repo-side, or the board copy if/when deployed) | ≤2 min | precheck PASS + CSV rows flowing |
 | P2 | Strata fork defects fixed on-board (D1 + D2 below) — **re-read the source on-board before editing; do not patch blind from this sheet** | ≤60 min | post-fix checks in D1/D2 pass |
-| P3 | Fork worktree `/root/b60/llama-strata` clean at `73af05c8`; base build `8c0c0a61a` present with identical flags (`r1-build.sh`/`r1-sync.sh` — board copies stale until sync; sync is a board op) | ≤20 min | both binaries + flags recorded |
+| P3 | Fork worktree `/root/msr1/llama-strata` clean at `73af05c8`; base build `8c0c0a61a` present with identical flags (`r1-build.sh`/`r1-sync.sh` — board copies stale until sync; sync is a board op) | ≤20 min | both binaries + flags recorded |
 
 ## D1 — ratio-array init defect (audit S1-B; `docs/llama-cpp/known-issues.md` §1.1)
 

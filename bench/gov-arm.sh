@@ -17,16 +17,16 @@
 #
 # SVE_CNT: NOT read here by design — the llama-server 'system_info' line is read by the
 # separate helper sve-read.sh (run it after any server/bench start). As a courtesy this
-# script greps pre-existing logs under /root/b60 for an already-present system_info/SVE
+# script greps pre-existing logs under /root/msr1 for an already-present system_info/SVE
 # line and prints it when found.
 #
 # exit: 0 ok · 4 usage · 75 bq refused · 77 no write access to cpufreq (not root)
 set -euo pipefail
 
-BQ="${BQ_BIN:-/root/b60/bq}"
+BQ="${BQ_BIN:-/root/msr1/bq}"
 CPUFREQ_DIR="${CPUFREQ_DIR:-/sys/devices/system/cpu/cpufreq}"
 HOLD_DEFAULT=60
-LOG_HINT_DIR="${LOG_HINT_DIR:-/root/b60}"
+LOG_HINT_DIR="${LOG_HINT_DIR:-/root/msr1}"
 export BQ_STRICT="${BQ_STRICT:-1}"
 
 say() { printf 'gov-arm  %s\n' "$*"; }

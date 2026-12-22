@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /root/b60/llama.cpp || exit 1
+cd /root/msr1/llama.cpp || exit 1
 echo "=== conflict marker counts ==="
 grep -c '^<<<<<<<' src/llama-ext.h
 grep -c '^=======$' src/llama-ext.h

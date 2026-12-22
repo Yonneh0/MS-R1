@@ -14,16 +14,17 @@ recorded in repo evidence; **[SOURCE-INF]** = derived from the held DSDT/EDK2/AC
 | Count | Socket | Shape / standard | Vendor rating | Reaches | Ev. |
 |---|---|---|---|---|---|
 | 2 | RJ45 | 8P8C modular | **2.5 GbE measured** — RTL8127, vendor text says 10 Gbps but `ethtool` reports `Speed: 2500Mb/s` on a live 2026-12-22 link | one PCIe Gen4 **x1** each = **PRC3 / PRC4** (`pcie-topology.md:12-13`; setup names deliberately swapped, `q3-playbook.md:53`). Both jacks work under DT boot since 2026-12-22 — see [ec-supply-chain.md](ec-supply-chain.md) for why PRC4's controller was invisible. SoC's own GMAC0/GMAC1 are present on the die but **not** wired to these jacks (block diagram) | [VENDOR][MEASURED] |
-| 2 | USB-C | USB Type-C receptacle | "full-function": USB up to 10 Gbps + **DP 1.4**, explicitly **not USB4** | per socket: RT5453H PD controller (i2c-6 `i2c-CIXH200D:00/:01`) + combo lane PHY `CIXH2033:00/:01` (`cix-usbdp-phy`) + one xHCI `CIXH2030:00/:01` — socket pairing is verbatim in `docs/hardware/R1.md:47`; DP side is DPTX `CIXH502F:03`/card3 → DRM **DP-3** (`video-stack.md` §9.1-9.2) | [VENDOR][MEASURED] |
-| 1 | HDMI | HDMI Type-A | **HDMI 2.0** | vendor block diagram routes it through an on-SoC **"DP to HDMI"** converter that also receives the two USB-C DP lanes → a DP-TX + fixed bridge, **not** a Mali display-engine output and **not** a separate controller. Which DRM connector it is stays open (§4) | [VENDOR][SOURCE-INF] |
-| 3 | USB-A | USB 3.2 Type-A | **USB 3.2 Gen 2, 10 Gbps** (1 front + 2 rear) | platform xHCI (`CIXH2030:0n`); block diagram labels `USB3.2-2-4 DRD`, `USB3.2-3-3 DRD` | [VENDOR] |
+| 2 | USB-C | USB Type-C receptacle | "full-function": USB up to 10 Gbps + **DP 1.4**, explicitly **not USB4** | per socket: RT5453H PD controller (i2c adapter **7**, `rts5453h@0x30`/`@0x31`) + combo lane PHY `usbc_phy0`@`9030000` / `usbc_phy1`@`90A0000` (`cix,sky1-usbdp-phy`) + one xHCI. DP side: `usbc0_dp_phy` → DPTX `dp0`/`14064000` → DRM **DP-1**; `usbc1_dp_phy` → `dp1`/`140d4000` → **DP-2**. **Alt-mode works unassisted at boot** (`Alt Mode:DP` → `mux_set mode: 6` → `link training done`), both sockets scan out — [video-stack.md](video-stack.md) §2 | [VENDOR][MEASURED] |
+| 1 | HDMI | HDMI Type-A | **HDMI 2.0** | on-SoC **"DP to HDMI"** converter whose input is the SoC's `usbc2` lanes, i.e. DPTX `dp3`/`141b0000` on `usbc2_dp_phy`@`9110000` → DRM **DP-3** on card3. Measured live: `connected`, EDID 256 B, 35 modes, `2560x1440`, trained `rate:540000 lanes:2`, `DP-3 → crtc-0`. A fixed bridge on a DP transmitter — **not** a Mali display-engine output and **not** a separate controller | [VENDOR][MEASURED] |
+| 3 | USB-A | USB 3.2 Type-A | **USB 3.2 Gen 2, 10 Gbps** (1 front + 2 rear) | platform xHCI. The block diagram's four combo blocks are `USB-C0 DRD/USB3.2-0-DPDP1`, `USB-C1/USB3.2-1-DPDP2`, `USB-C2/USB3.2-2-DP`, `USB-C3/USB3.2-3-DP` — and the socket drawn on `USB-C3` is this **Type-A** shape, so one USB 3.2 Type-A receptacle also carries a **DP output**: DPTX `dp4`/`14224000` on `usbc3_dp_phy`@`9180000` → DRM **DP-4** (card4). Output, not input — see the note under §2 of [video-stack.md](video-stack.md): the SoC has no DP receiver | [VENDOR][MEASURED] |
 | 4 | USB-A | USB 2.0 Type-A | 480 Mbps (2 front + 2 rear) | platform xHCI; block diagram labels `USB2.0-6/7/8/9` | [VENDOR] |
 | 1 | 3.5 mm combo jack | 4-pin CTIA (headset) | — | 1× HDA → external HDA codec (block diagram) | [VENDOR] |
 | 1 | DC in | **barrel 5.5 × 2.5 mm** | **19 V** | to PMIC1/PMIC2 (block diagram); EC holds the sequencing (`R1.md:46`) | [VENDOR] |
 | 1 | Power button | front, 5 s = force-off | — | EC; after AC loss the EC will not restart the SoC without it or the auto-power-on switch (`R1.md:135-138`) | [VENDOR][MEASURED] |
 
-USB-A total = **7** (3 × 10 Gbps + 4 × USB 2.0). USB-C total = **2**. No DisplayPort, no Thunderbolt,
-no SFP, no mPCIe anywhere in the vendor I/O tables or the block diagram.
+USB-A total = **7** (3 × 10 Gbps + 4 × USB 2.0). USB-C total = **2**. No full-size DP receptacle is
+listed in the vendor I/O tables (the DP carried on the Type-A above is not called out there), and there
+is no Thunderbolt, no SFP and no mPCIe in the tables or the block diagram.
 
 ## 2. Internal
 
@@ -51,7 +52,14 @@ fan shroud and says the pinout is unpublished — press report, **[UNSETTLED]**,
 
 ## 3. 40-pin GPIO header (vendor pinout; `Datasheet/MS-R1-P1WSB-GPIO-Datasheet.md`, mirrored at `evidence/minisforum/`)
 
-All I/O is **3.3 V**. Odd pins = left column, even pins = right column (1‖2 … 39‖40).
+## 2b. Boot path caveat that invalidates a class of older claims in this file
+
+The live board boots a **device tree** (`/SKY1-EVB-PROBE.DTB` on the ESP) with `acpi=off` on the kernel
+command line. Anything derived from `ref/acpi/dsdt.dsl` — `_STA` gates, `enabled_by_gop`, ACPI `_UID`s —
+describes the *ACPI boot path we do not use*, so it can only ever be a hypothesis about the other boot
+mode, never a statement about this running system. Read back with
+`cat /proc/cmdline` and `ls /sys/firmware/devicetree/base`. The DTB-derived rows below are kept because
+the same firmware builds both, but each is labelled by which source it came from.
 
 | Function group | Pins |
 |---|---|
@@ -104,7 +112,7 @@ Minisforum fitted **[SOURCE-INF]**:
 | Power sequencing | prepare 120 ms, enable 120 ms, disable 120 ms, **unprepare 500 ms** | `dsdt.dsl:11931-11953` |
 | Pin group | `pinctrl_edp0` = 2 pins (`0x12`,`0x13`) via `\_SB.MUX0` — control pins only; the 4 lanes are inside the DPTX serdes, not muxed here | `ssdt1.dsl:774-782` |
 | Panel supply | **absent** — no `power-supply`/regulator and no backlight voltage anywhere in the ACPI or the EVB DTB | both sources |
-| DPTX pairing | `"edp-panel" = EDP0` on DPTX `CIXH502F:02` (= card2 / DRM **eDP-1**, §9.1 of `video-stack.md`) | `dsdt.dsl:8926-8930` |
+| DPTX pairing | `"edp-panel" = EDP0` on DPTX `CIXH502F:02` (= card2 / DRM **eDP-1**, `dp2`/`14144000`, `video-stack.md` §1) | `dsdt.dsl:8926-8930` |
 | Firmware gate | `CIXH502F:02` and `CIXH5010:02` `_STA` = `GETV(0x25)`; the whole DPTX/KMS pair can be **absent** depending on the NVRAM variable | `dsdt.dsl:8883-8893, 10283` |
 
 All five DPTX/KMS pairs are individually NVRAM-gated, and **all ten carry `"enabled_by_gop" = Zero`**
@@ -112,11 +120,11 @@ All five DPTX/KMS pairs are individually NVRAM-gated, and **all ten carry `"enab
 
 | `_UID` | DPTX `CIXH502F` gate | KMS `CIXH5010` gate | role (`video-stack.md` §9.1) |
 |---|---|---|---|
-| 0 | `GETV(0x23)` | `GETV(0x23)` | card0 / DP-1 |
-| 1 | `GETV(0x24)` | `GETV(0x24)` | card1 / DP-2 |
+| 0 | `GETV(0x23)` | `GETV(0x23)` | card0 / **DP-1** = front Type-C |
+| 1 | `GETV(0x24)` | `GETV(0x24)` | card1 / **DP-2** = rear Type-C |
 | 2 | `GETV(0x25)` | `GETV(0x25)` | card2 / **eDP-1** (panel path, `EDP0`) |
-| 3 | `GETV(0x26)` | `GETV(0x26)` | card3 / **DP-3** = Type-C DP alt-mode |
-| 4 | `GETV(0x27)` | `GETV(0x27)` | card4 / DP-4 |
+| 3 | `GETV(0x26)` | `GETV(0x26)` | card3 / **DP-3** = **HDMI** socket (`usbc2_dp_phy`) |
+| 4 | `GETV(0x27)` | `GETV(0x27)` | card4 / **DP-4** = `USB 3.2` **Type-A** socket (`usbc3_dp_phy`) |
 
 Live reads (commands, not answers): `acpidump -b && iasl -d dsdt.dat` then grep `GETV`, or on the running
 board `ls /sys/bus/acpi/devices/ | grep -E 'CIXH502|CIXH504'` (which instances exist tells you the gate
@@ -130,10 +138,10 @@ backlight up to 2 A, 4-lane 4K@60" figures come from the **Radxa Orion O6** — 
 board. Usable as a hypothesis about the reference-design convention only; the two variables that differ
 board-to-board (pin-1 orientation and backlight rail) are exactly the two that destroy a panel T-CON.
 
-And the payoff caveat, stated once: today the eDP path drives nothing. `eDP-1` reports disconnected with
-no panel fitted, `linlon_dp` ships `enable_fb=N`, and enabling it by reload is pstore-proven to oops and
-force-reboot (`video-stack.md` §2-§4). For a console, the HDMI socket is the only output the firmware
-paints.
+And the payoff caveat, stated once: today the eDP path drives nothing — `eDP-1` reports disconnected with
+no panel fitted and `linlon_dp` ships `enable_fb=N`. Never `rmmod linlon_dp` (pstore-proven oops,
+`video-stack.md` §5); re-probe a port with platform `unbind`/`bind` instead. The console is no longer a
+firmware-only question: the rear Type-C and the HDMI socket both carry a GNOME desktop under Wayland.
 
 ## 5. What this source changes in this repo
 
@@ -142,15 +150,17 @@ paints.
   (`docs/lan.md:51`) are the switch/cable, not the socket rating. Any statement of "2.5 GbE" for these
   ports is wrong; "10 Gbps capable, negotiating 2.5 Gbps here" is right.
 - **USB-A count**, previously `[UNSETTLED]`: **7** (§1).
-- **HDMI**: socket exists, **HDMI 2.0** [VENDOR]. The block diagram routes it through an on-SoC
-  **"DP to HDMI"** converter that also receives the two USB-C DP lanes; but the held DSDT marks **all
-  five** `linlon_dp` DPTX instances `"enabled_by_gop" = Zero` (§4b), so the console the BIOS paints is
-  not driven by any of them. The two sources point at different silicon and **[UNSETTLED]** stands
-  exactly where `video-stack.md` §9.3 left it: the HDMI socket is a firmware/EFI-GOP-path output
-  (`efi-framebuffer.0`, `FACTS.md:56`) whose DP-TX-vs-iGPU identity no held source settles. Practical
-  rule unchanged: no display work; do not aim `linlon_dp` experiments at a monitor in that socket.
-  Decisive read whenever the box is up with HDMI attached: `cat /sys/class/drm/card*/status` plus
-  `ls /sys/class/drm/` — does one of DP-1/2/4 read connected, and with what EDID?
+- **HDMI — settled by measurement, the older "EFI-GOP path" story is dead.** The HDMI socket is fed by
+  `linlon_dp` DPTX `dp3`/`141b0000` on combo PHY `usbc2_dp_phy`@`9110000`, exposed as card3 **DP-3**, and
+  it is driven by Linux, not by firmware: `connected`, `enabled`, EDID 256 B, 35 modes, `2560x1440`,
+  `rate:540000 lanes:2`, and DRM debugfs `DP-3 → crtc-0`. The `"enabled_by_gop" = Zero` DSDT reasoning
+  (§4b) belongs to the unused ACPI path. Read:
+  `cat /sys/class/drm/card3-DP-3/{status,enabled,modes}` and `cat /sys/kernel/debug/dri/0/summary`.
+- **The DP lane on the `USB 3.2` Type-A socket (`DP-4`) is real but never configured.** The tree inherits
+  `mode-switch` on all four combo PHYs from `sky1-evb.dts`, yet only the two Type-C PHYs have a RT5453
+  typec port to drive it, so `9110000`/`9180000` never get a mode. HDMI still comes up (hardware HPD +
+  fixed bridge) with 100× `mode is not PHY_MODE_DP` + `Wait too long for phy ready!` as the only
+  symptom; `14224000` never even sees an HPD event. `video-stack.md` §3 has the fix and the A/B.
 - **The word "OCuLink" in this repo is ours, not the vendor's.** The vendor's internal list has **one**
   expansion socket — "PCIe port, PCIe 4.0 x8, does not support bifurcation" — and **no OCuLink
   receptacle**; our docs (`q3-playbook.md:27`, `bifurcation.md:161`) call that socket the OCuLink
@@ -168,9 +178,10 @@ paints.
    PCIe x8 socket; the V100 dock's aux-power mating connector and current rating are still not named
    anywhere we hold (`q3-playbook.md:197-198`, `enable-options.md:68-69`). This is the one item on this
    page that gates a 250 W passive card.
-2. **Which DP-TX feeds the HDMI socket** (§5, and `video-stack.md` §9.3).
+2. ~~Which DP-TX feeds the HDMI socket~~ — **settled**: `dp3`/`141b0000` → card3 **DP-3** (§5).
 3. **Physical length of the "PCIe port"** (our docs say x16-length; the vendor table says only x8
    electrical). Matters only for what physically fits in the chassis.
-4. `video-stack.md` §9.2: which of `CIXH2033:01-03` serves the second USB-C socket — the vendor's own
-   socket pairing (`R1.md:47`: PD01 + `CIXH2033:01` + `CIXH2030:01`) says `:01`; the `:02/:03` instances
-   in the DSDT have no documented consumer.
+4. ~~Which combo PHY serves the second USB-C socket~~ — **settled**: `usbc_phy0`@`9030000` = front socket
+   (RT5453 `7-0030` → typec `port0`), `usbc_phy1`@`90A0000` = rear socket (`7-0031` → `port1`), from the
+   `dp-port` phandles in the live tree plus `mux_set`/`alt mode` lines per controller. `usbc_phy2` is
+   HDMI and `usbc_phy3` the Type-A, so all four have a documented consumer after all.

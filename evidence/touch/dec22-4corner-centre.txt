@@ -1,0 +1,82 @@
+capturing 60s on event4,event5
+ 38709 event4  ABS  MT_TRACK  15
+ 38709 event4  ABS  MT_X      8
+ 38709 event4  ABS  MT_Y      9440
+ 38709 event4  KEY  c14a      1
+ 38709 event4  ABS  ABS_X     8
+ 38709 event4  ABS  ABS_Y     9440
+ 39125 event4  ABS  MT_TRACK  -1
+ 39125 event4  KEY  c14a      0
+ 40242 event4  ABS  MT_TRACK  16
+ 40242 event4  ABS  MT_X      16332
+ 40242 event4  ABS  MT_Y      9600
+ 40242 event4  KEY  c14a      1
+ 40242 event4  ABS  ABS_X     16332
+ 40242 event4  ABS  ABS_Y     9600
+ 40575 event4  ABS  MT_TRACK  -1
+ 40575 event4  KEY  c14a      0
+ 41501 event4  ABS  MT_TRACK  17
+ 41501 event4  ABS  MT_X      16375
+ 41501 event4  ABS  MT_Y      0
+ 41501 event4  KEY  c14a      1
+ 41501 event4  ABS  ABS_X     16375
+ 41501 event4  ABS  ABS_Y     0
+ 41860 event4  ABS  MT_TRACK  -1
+ 41860 event4  KEY  c14a      0
+ 43020 event4  ABS  MT_TRACK  18
+ 43020 event4  ABS  MT_X      0
+ 43020 event4  ABS  MT_Y      9600
+ 43020 event4  KEY  c14a      1
+ 43020 event4  ABS  ABS_X     0
+ 43020 event4  ABS  ABS_Y     9600
+ 43461 event4  ABS  MT_TRACK  -1
+ 43461 event4  KEY  c14a      0
+ 49429 event4  ABS  MT_TRACK  19
+ 49429 event4  ABS  MT_X      8268
+ 49429 event4  ABS  MT_Y      4684
+ 49429 event4  KEY  c14a      1
+ 49429 event4  ABS  ABS_X     8268
+ 49429 event4  ABS  ABS_Y     4684
+ 49583 event4  ABS  MT_X      8260
+ 49583 event4  ABS  MT_Y      4702
+ 49583 event4  ABS  ABS_X     8260
+ 49583 event4  ABS  ABS_Y     4702
+ 49592 event4  ABS  MT_X      8251
+ 49592 event4  ABS  MT_Y      4711
+ 49592 event4  ABS  ABS_X     8251
+ 49592 event4  ABS  ABS_Y     4711
+ 49601 event4  ABS  MT_Y      4720
+ 49601 event4  ABS  ABS_Y     4720
+ 49609 event4  ABS  MT_X      8243
+ 49609 event4  ABS  MT_Y      4728
+ 49609 event4  ABS  ABS_X     8243
+ 49609 event4  ABS  ABS_Y     4728
+ 49620 event4  ABS  MT_Y      4737
+ 49620 event4  ABS  ABS_Y     4737
+ 49638 event4  ABS  MT_X      8234
+ 49638 event4  ABS  MT_Y      4746
+ 49638 event4  ABS  ABS_X     8234
+ 49638 event4  ABS  ABS_Y     4746
+ 49655 event4  ABS  MT_Y      4755
+ 49655 event4  ABS  ABS_Y     4755
+ 49692 event4  ABS  MT_Y      4764
+ 49692 event4  ABS  ABS_Y     4764
+ 49709 event4  ABS  MT_X      8226
+ 49709 event4  ABS  ABS_X     8226
+ 49718 event4  ABS  MT_Y      4773
+ 49718 event4  ABS  ABS_Y     4773
+ 49736 event4  ABS  MT_Y      4782
+ 49736 event4  ABS  ABS_Y     4782
+ 49772 event4  ABS  MT_Y      4791
+ 49772 event4  ABS  ABS_Y     4791
+ 49799 event4  ABS  MT_Y      4800
+ 49799 event4  ABS  ABS_Y     4800
+ 49825 event4  ABS  MT_TRACK  -1
+ 49825 event4  KEY  c14a      0
+== min/max observed ==
+  event4  ABS_X     min=0       max=16375  
+  event4  ABS_Y     min=0       max=9600   
+  event4  MT_TRACK  min=-1      max=19     
+  event4  MT_X      min=0       max=16375  
+  event4  MT_Y      min=0       max=9600   
+done

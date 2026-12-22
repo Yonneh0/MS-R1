@@ -2,6 +2,10 @@
 /*
  * msr1_dpforce - give the display DP TX a PHY mode, from the consumer side.
  *
+ * STATUS: DIAGNOSTIC ONLY - not part of the MS-R1 boot configuration, and the
+ * service is disabled.  See the MEASURED paragraph below before believing this
+ * was ever what made video work.
+ *
  * Why this exists (all line numbers are 6.6.10-cix-build-generic sources on
  * the board at /root/src/linux-cix-6.6, mirrored for the PHY driver at
  * reference/vendor-kernel/drivers_phy_cix_phy-cix-usbdp.c):
@@ -19,15 +23,28 @@
  *     write is deferred to usbdp_typec_mux_set() (:857-896), the typec-mux
  *     ".set" callback registered at :912.
  *   - No typec port is bound to that mux: /sys/class/typec has port0/port1
- *     (RT5453 at i2c-7 0x30/0x31) and they drive 9030000 / 90a0000.  9110000 -
- *     the one behind the live display - is never driven, so next_mode stays at
- *     the boot value from default_conf and attrs.mode is never PHY_MODE_DP.
+ *     (RT5453 at i2c-7 0x30/0x31) and they drive 9030000 / 90a0000.  9110000
+ *     serves the full-size HDMI socket, which has no typec port, so nothing
+ *     drives it and attrs.mode stays whatever default_conf left.
  *
- * phy_set_mode() cannot be used as the clean path: cix_dp_phy_ops has no
- * .set_mode, so it returns -EOPNOTSUPP.  This module therefore performs the
- * same single field write the mux callback would do, on the live consumer's
- * phy, so the failure can be confirmed or rejected without touching the device
- * tree and without a reboot.  rmmod leaves the field written (documented).
+ * MEASURED, A/B on one build (this service enabled vs "systemctl disable --now"
+ * + rmmod + reboot): the gate is real but NOT fatal.  With the module absent,
+ * 141b4000.dp logs 8x "mode is not PHY_MODE_DP" then "Wait too long for phy
+ * ready!", and the connector still reaches status=connected, enabled=enabled,
+ * 256-byte EDID, 35 modes, with DRM debugfs showing DP-3 -> crtc-0.  The USB-C
+ * monitor on DP-2 never logs a mode error and needs nothing here at all.  So
+ * this module fixes no video; loaded, its only effect is to silence those lines
+ * and to take that socket's USB3 away while the write stands.
+ *
+ * The residual "Wait too long for phy ready!" on the HDMI port is a tree defect,
+ * not something to paper over here: the clean change is dropping "mode-switch"
+ * from the board's usb-phy@9110000 node so probe applies default_conf itself
+ * (:1595).  Nothing drives that mux, so nothing is lost.  Verify with
+ *   dmesg | grep -ac "Wait too long"        (expect 0)
+ * and that /sys/class/drm/card3-DP-3/status and .../modes are unchanged.
+ *
+ * phy_set_mode() cannot be used as the clean path: cix_dp_phy_ops (:1335) has
+ * no .set_mode, so it returns -EOPNOTSUPP.  rmmod leaves the field written.
  */
 #include <linux/module.h>
 #include <linux/moduleparam.h>
@@ -44,8 +61,25 @@ static int power;
 module_param(power, int, 0644);
 MODULE_PARM_DESC(power, "also call phy_power_on() after the mode write");
 
-static struct phy *got_phy;
-static struct device *got_dev;
+/* One entry per DPTX consumer that matched "target" and holds a dp_phy.
+ * The sockets are (from the live tree, dp@ nodes and their phys phandles):
+ *   DP0  eDP   card2 140f0000  dp@14140000 / 14144000.dp  phys=<none>
+ *   DP1        card0 14010000  dp@14060000 / 14064000.dp  phys=0x9f
+ *   DP2        card1 14080000  dp@140d0000 / 140d4000.dp  phys=0xa2
+ *   DP3 =HDMI card3 14160000  dp@141b0000 / 141b4000.dp  phys=0xa8
+ *   DP4        card4 141d0000  dp@14220000 / 14224000.dp  phys=0xab
+ * So target="140" selects DP1+DP2, target="141b" selects the HDMI socket.
+ * Forcing DP mode on a combo PHY that a RT5453 typec port drives as USB takes
+ * that port's USB3 away for as long as the write stands (DP alt-mode is
+ * either/or); the typec mux .set callback can write it back at any time.
+ */
+#define MSR1_MAX 8
+struct msr1_hit {
+	struct phy *phy;
+	struct device *dev;
+};
+static struct msr1_hit hits[MSR1_MAX];
+static int nhits;
 
 static int cb(struct device *dev, void *data)
 {
@@ -64,8 +98,14 @@ static int cb(struct device *dev, void *data)
 		return 0;
 	}
 
-	got_phy = phy;
-	got_dev = get_device(dev);
+	if (nhits == MSR1_MAX) {
+		phy_put(dev, phy);
+		pr_info("msr1_dpforce: %s: hit table full\n", dev_name(dev));
+		return 0;
+	}
+	hits[nhits].phy = phy;
+	hits[nhits].dev = get_device(dev);
+	nhits++;
 
 	before = phy_get_mode(phy);
 	pr_info("msr1_dpforce: %s phy=%px mode before=%d want PHY_MODE_DP=%d\n",
@@ -82,13 +122,13 @@ static int cb(struct device *dev, void *data)
 		pr_info("msr1_dpforce: %s phy_power_on -> %d\n", dev_name(dev), ret);
 	}
 
-	return 1;
+	return 0;
 }
 
 static int __init msr1_dpforce_init(void)
 {
 	bus_for_each_dev(&platform_bus_type, NULL, NULL, cb);
-	if (!got_phy)
+	if (!nhits)
 		pr_info("msr1_dpforce: no 'trilin-dptx-cix' device matching '%s' holds dp_phy\n",
 			target);
 	return 0;
@@ -96,14 +136,16 @@ static int __init msr1_dpforce_init(void)
 
 static void __exit msr1_dpforce_exit(void)
 {
-	if (got_phy) {
-		pr_info("msr1_dpforce: releasing phy, mode left at %d\n",
-			phy_get_mode(got_phy));
+	int i;
+
+	for (i = 0; i < nhits; i++) {
+		pr_info("msr1_dpforce: releasing %s phy, mode left at %d\n",
+			dev_name(hits[i].dev), phy_get_mode(hits[i].phy));
 		/* this fork declares phy_put(struct device *dev, struct phy *phy) */
-		phy_put(got_dev, got_phy);
+		phy_put(hits[i].dev, hits[i].phy);
+		put_device(hits[i].dev);
 	}
-	if (got_dev)
-		put_device(got_dev);
+	nhits = 0;
 }
 
 module_init(msr1_dpforce_init);

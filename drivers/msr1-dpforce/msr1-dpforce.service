@@ -1,0 +1,17 @@
+[Unit]
+Description=MS-R1 DP combo-PHY mode + DPU re-init (DP1/DP2)
+Documentation=file:/usr/local/sbin/msr1-dp-setup.sh
+DefaultDependencies=no
+After=sysinit.target
+Before=lightdm.service gdm.service graphical.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# MSR1_DP_TARGET=140 drives DP1 (14064000.dp) and DP2 (140d4000.dp).
+# Use 141b for the HDMI socket (DP3) instead, or 14 for every combo-PHY port.
+Environment=MSR1_DP_TARGET=140
+ExecStart=/usr/local/sbin/msr1-dp-setup.sh
+
+[Install]
+WantedBy=multi-user.target

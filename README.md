@@ -47,13 +47,9 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
   no cpufreq policies because the SCMI perf-domain-id lookup fails for CPU devices; the live DT carries
   no `operating-points-v2`, `power-domains` or `cix,scmi-perf-id` node anywhere. This is driver and DTB
   work owned here, not a vendor gap ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
-- **V100 / GV100:** owned, in use on the bus and **driver-blocked, not seating-blocked**. Re-measured
-  2026-12-22: `lspci -d 10de:` → `0001:c1:00.0 GV100GL [Tesla PG500-216]` with its 32 GiB BAR1 allocated and
-  `nvidia` bound, but RM refuses init (`Chipset not recognized (vendor ID 0x1f6c, device ID 0x0001)` →
-  `RmInitAdapter failed!`), so `nvidia-smi` says "No devices were found" and CUDA cannot open the card. The
-  replacement-driver path (`nvidia_rs.ko`) is its own workstream — see
-  [`docs/v100/`](docs/v100) and `FACTS.md` §8. (Earlier wording here claimed the card was disconnected; it
-  was stale. Do not repeat it.)
+- **V100 / GV100:** on the bus and **driver-blocked, not seating-blocked** — `lspci -d 10de:` shows it with
+  32 GiB BAR1 and `nvidia` bound, but RM refuses init, so `nvidia-smi` finds no device. Replacement driver
+  (`nvidia_rs.ko`) is its own workstream: [`docs/v100/`](docs/v100), `FACTS.md` §8.
 - Verify live state with probes (`lsmod`, `lspci -nn`, `lspci -d 10de:`, `cat /proc/cmdline`, `dmidecode -t 17`,
   `ls /sys/class/drm/card*-*/status`, `grep dficlk /sys/kernel/debug/clk/clk_summary`), not this list.
 

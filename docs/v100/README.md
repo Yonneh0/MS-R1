@@ -1,14 +1,10 @@
 # `docs/v100/` — Tesla V100 / GV100 on R1
 
-> **STATUS — re-measured 2026-12-22T18:20Z: the card is docked and enumerated; the blocker is driver
-> init, not seating.** The earlier sentence here ("currently physically disconnected") was true when it was
-> written and is now stale: `lspci -d 10de:` → `0001:c1:00.0 GV100GL [Tesla PG500-216]`, BAR1 32 GiB
-> allocated at `0x1800000000`, `LnkSta` Gen3 **x4**, `Kernel driver in use: nvidia`. What blocks this shelf
-> is the proprietary driver's adapter init — `NVRM: Chipset not recognized (vendor ID 0x1f6c, device ID
-> 0x0001)` → `RmInitAdapter failed!`, so `nvidia-smi` reports "No devices were found" — and the
-> `nvdriver` / `nvidia_rs.ko` path that replaces it (`FACTS.md` §8).
-> **Before acting on any state sentence in this shelf, run `lspci -d 10de:`.** This dossier is **not
-> retired** — it is the research record. Do not delete or mark dead.
+> **STATUS — card on the bus; blocked on driver init, not on seating.** `lspci -d 10de:` → `0001:c1:00.0`
+> GV100GL, 32 GiB BAR1, `LnkSta` Gen3 x4, `Kernel driver in use: nvidia` — but `Chipset not recognized
+> (vendor ID 0x1f6c, device ID 0x0001)` → `RmInitAdapter failed!`, so `nvidia-smi` reports no device. The way
+> forward is `nvdriver` / `nvidia_rs.ko` (`FACTS.md` §8). **Run `lspci -d 10de:` before trusting any state
+> sentence here.** Not retired — this is the research record; do not delete or mark dead.
 
 ## The open TODO (what unblocks this shelf)
 

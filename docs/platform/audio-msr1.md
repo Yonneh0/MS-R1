@@ -1,55 +1,34 @@
-# MS-R1 audio — topology, panic post-mortem, fix state
+# MS-R1 audio — what is on the board, and the DTB rule that keeps boots alive
 
-`[MEASURED 2026-12-22]` board MS-R1 (P1WSB), kernel 6.6.10-cix-build-generic, DT boot.
+Kernel 6.6.10-cix-build-generic, DT boot. `[MEASURED 2026-12-22]`
 
-## 1. Topology: the jack is HDA, not I2S
+## Topology — the jack is HDA, not I2S
 
-- Minisforum block diagram (`minisforum-docs/MS-R1-Docs/Datasheet/MS-R1-P1WSB-Block.png`):
-  "HDA Codec" -> "Audio Jack", attached to P1's HDA interface. No I2S codec on the board.
-- DSDT `Device (HDA)`, `_HID CIXH6020`, `_CRS` mem 0x070C0000 len 0x10000, irq 0x10A,
-  `pinctrl_hda`, `pdb-gpios` -> matches DT node `ipb-hda@070c0000` (`reg = <0 0x70c0000 0 0x10000>`).
-- Kernel driver: `sound/pci/hda/hda_cix_ipbloq.c` (azx-based HDA controller), of-match
-  `cix,sky1-ipbloq-hda`; codec on the HDA bus is Realtek (ALC256-class), handled by
-  `snd-hda-codec-realtek`. The DT's `alc256_codec` node and the sound-node `hda` dai-link
-  are vestigial ASoC descriptions that never matched the driver.
-- The vendor DTB's I2S audio (RT5682/ALC5682 at i2c-2 addr 0x1a, `codec_alc5682` link,
-  `i2s_lp`) is **EVB hardware, absent on the MS-R1**: i2cdetect on bus 2 ACKs nothing
-  (neither 0x1a nor the EVB's 0x68 HID), and the block diagram shows no I2S codec.
-  Likewise `ec@76` (cros-ec) on i2c-6 is EVB-only: no EC in the MS-R1 ACPI namespace or
-  block diagram (power = PMIC1/2 on CSU_PM_I2C), and bus 6 ACKs nothing.
+- The 3.5 mm jack sits behind the **HDA controller**: DT `ipb-hda@070c0000` (`reg 0x70c0000+0x10000`,
+  ACPI `_HID CIXH6020`), driver `sound/pci/hda/hda_cix_ipbloq.c` → `snd-hda-cix-ipbloq.ko` (installed),
+  codec Realtek ALC256-class via `snd-hda-codec-realtek.ko`. The P1WSB block diagram says
+  "HDA Codec → Audio Jack"; it draws no I2S codec.
+- **The driver's only OF match is `cix,sky1-ipbloq-hda`** (`hda_cix_ipbloq.c:878-882`). The running tree's
+  compatible is just `"ipbloq,hda"`, so the controller has *never* bound here. The fix is that compatible
+  plus `status = "okay"`; `tools/msr1-dt-patch.py` carries both behind the `ipb-hda-off` guard so it is
+  flipped as its own measured step, not smuggled in with the phantom cleanup.
+- The EVB I2S stack is absent on this board: rt5682s `codec@1a`, its `codec_alc5682` link, `i2c-hid-dev@68`,
+  `keyboard@3a`, the cros-ec `ec@76` and `wlan-poweren` all live on buses that ACK nothing. Check:
+  `i2cdetect -y -r <adapter>` — only adapter 3 (RTC 0x32) and 7 (PD pair 0x30/0x31) answer; `ls /dev/snd`
+  shows only `timer`; `/proc/asoc/cards` is empty. So **analog audio over I2S is impossible here**, and
+  DP/HDMI audio via the `dptx*_audio` links is the only sound path.
+- `cix-audio-switch.service` is vendor-shipped, has no live `ExecStart`, and is disabled.
 
-## 2. The 2026-12-22 panic: a pipeline bug, not the DT edits
+## Doctrine — never rebuild a DTB from the running tree
 
-The audio5 DTB (HDA enabled + phantom nodes disabled) panic-looped three times, early
-kernel: no journal boot IDs, no pstore records. The DTB binary diff against the
-known-good audio4 tree showed **8582 changed lines**, of which the fatal one:
+`dtc -I fs /proc/device-tree` cannot represent top-level `/memreserve/` directives, so any rebuild routed
+through it silently returns reserved memory — including the `audio_alsa@d0000000` pool the audio path uses —
+to the kernel, which corrupts early boot. That is what made the earlier audio DTB panic-loop; the intended
+status flips were never the cause.
 
-```
-< /memreserve/  0x0000000080000000 0x0000000006000000;   # present in audio4
-                                                          # absent in audio5
-```
-
-Cause: the DTB was rebuilt from `dtc -I fs /proc/device-tree`. The fs decompile cannot
-represent top-level `/memreserve/` reservations, so every rebuild through that path
-silently freed reserved memory to the kernel -> early corruption/panic. The intended
-edits (status flips, one compatible string, one property removal) are all inert to the
-early kernel and were never the cause.
-
-ramoops context: the running kernel DOES have ramoops (`/sys/module/ramoops/parameters/`
-exposes mem_address/mem_size/console_size/...; `kernel/fs/pstore/ramoops.ko` in
-modules.builtin), but no boot cmdline or DT node ever fed it, so panics recorded
-nothing. Entry 5 now carries `ramoops.mem_address=0x83d00000 ramoops.mem_size=0xa0000
-ramoops.console_size=0x20000 ramoops.dmesg_size=0x20000 ramoops.pmsg_size=0x8000`
-(region = reserved-memory `cix_ramoops@83d00000`), plus `initcall_debug ignore_loglevel`.
-
-## 3. Fix state
-
-- Corrected rebuild: `NICFIX-r2.dtb` (md5 `411bc0731e1ab3938a907ddba10df7cf`), built by
-  applying `tools/msr1-dt-audio-fix.py` to the decompile of the known-good audio4 DTB.
-  Diff vs known-good = exactly the intended 8 edits; memreserve preserved.
-- Staged as `/SKY1-EVB-PROBE.DTB` on the ESP = GRUB entry 5. Default entry 2 remains the
-  known-good audio4 DTB until entry 5 is verified booted with audio.
-- Promotion path once verified: copy `NICFIX-r2.dtb` over `SKY1-EVB-NICFIX.DTB` (entry 2
-  then boots the fixed tree on its next reboot); keep the audio4 backup on the ESP.
-- Doctrine added to `tools/msr1-dt-audio-fix.py`: rebuild only from a known-good DTB
-  decompile, never from `dtc -I fs /proc/device-tree`.
+Build only from `dtb/` sources through `tools/msr1-dt-build.sh`, whose `check` gate compares the semantic
+diff, requires `reg_format=0`, and compares `reserved-memory` content against a live capture. `[MEASURED]`
+the current lineage has no `/memreserve/` directives at all and its `reserved-memory` children (42 lines,
+incl. `audio_alsa@d0000000` `no-map`) are identical to the running tree — so that failure mode cannot
+recur through this pipeline. Capture a reference with
+`dtc -I dtb -O dts /sys/firmware/fdt -o dtb/live-entry6.dts`.

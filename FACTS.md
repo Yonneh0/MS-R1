@@ -452,28 +452,16 @@ contention); canary ladder first; ≤2-min arms.
 
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
 
-> **Current bus state — re-measured 2026-12-22T18:20Z: the card is docked and enumerated.** This line, and
-> the same claim in `README.md` and `docs/v100/README.md`, said "physically disconnected" until 2026-12-22
-> and that was stale; the enumeration below is not history, it is the live state. Measured:
-> `lspci -d 10de:` → `0001:c1:00.0 3D controller: NVIDIA Corporation GV100GL [Tesla PG500-216] [10de:1df0] (rev a1)`,
-> behind root port `0001:c0:00.0` (CIX P1 CD8180); `lspci -vvv -s 0001:c1:00.0` → `Region 1: Memory at
-> 1800000000 (64-bit, prefetchable) [size=32G]`, `LnkCap: Speed 8GT/s, Width x16` vs `LnkSta: Speed 8GT/s,
-> Width x4 (downgraded)`; `lspci -k` → `Kernel driver in use: nvidia` (+ `nvidia_drm, nvidia` as
-> `Kernel modules`); `/proc/driver/nvidia/gpus/0001:c1:00.0` → `Model: Tesla PG500-216`,
-> `GPU UUID: GPU-f20bc882-2a6d-9153-7d72-3e3c4a0e782c`, `Bus Type: PCIe`, `DMA Size: 47 bits`.
-> **Check the bus with `lspci -d 10de:` rather than trusting any state sentence in this repo — it has been
-> wrong here more than once.**
-> Domain note: the endpoint sits under PCI domain **0001** today where the 2026-12-19/20 records show
-> `0000:c1:00.0`, and `lspci` lists domains `0000 0001 0002 0003 0004`. Recorded as measured; cause not
-> established. Do not grep only `0000:`.
-> What still does not work: the proprietary driver's adapter init, hence `nvidia-smi` → "No devices were
-> found" — see the driver entry below. **Getting a working V100 driver is its own workstream**
-> (`nvdriver` / `nvidia_rs.ko`) and is out of scope for the kernel-drivers + DTB work tracked in the top of
-> this file; do not re-open it from here.
-> Q3 firmware (the only image that hosts the 32 GiB BAR1, §3) is installed, as it has always been — the
-> 2026-12-22 recovery re-flash put that *same image* back after the PMCF brick; it was not an upgrade. The
-> enumeration results below are the 2026-12-19/20 Q3-era
-> state, recorded while the card was seated — real results, not a closed chapter.
+> **Bus state (re-measured 2026-12-22): card docked and enumerated, `nvidia` bound, RM init failing.**
+> `lspci -d 10de:` → `0001:c1:00.0 GV100GL [Tesla PG500-216]` behind CIX root port `0001:c0:00.0`;
+> `lspci -vvv` → `Region 1 … [size=32G] @ 0x1800000000`, `LnkSta 8GT/s x4` (cap x16); `lspci -k` →
+> `Kernel driver in use: nvidia`; `/proc/driver/nvidia/gpus/0001:c1:00.0` → Model, UUID, DMA 47 bits.
+> Any "disconnected / zero NVIDIA" sentence in this repo is stale — **probe, don't trust prose.** Note the
+> domain is **0001** here (older records say `0000:`); domains 0000–0004 all exist, so never grep one prefix.
+> Q3 firmware (the only image hosting the 32 GiB BAR1, §3) is installed. The blocker is driver init:
+> `nvidia-smi` → "No devices were found" (driver entry below); a replacement driver
+> (`nvdriver`/`nvidia_rs.ko`) is its own workstream, not this file's scope. Records below are Q3-era, taken
+> while the card was seated — real results, not a closed chapter.
 
 - **V100 cooling: the card has NEVER had a working fan until 2026-12-20.** The connector was
   unplugged for the whole time the card has been attached to MS-R1 — the attached span is not
@@ -608,20 +596,13 @@ contention); canary ladder first; ≤2-min arms.
   across 4 attempts **with the version pair matched** (userspace 580.178.04 was already on the box
   from a partial `.run`). NVIDIA's RM has no platform table for the CIX root complex — that is a
   host-side structural limit, not a build defect, so no amount of stock 580.x work fixes it.
-  **Confirmed again on the 575 branch (`[MEASURED]` 2026-12-22T18:23Z):** CUDA 12.9.2's `.run` puts
-  575.57.08 `nvidia` / `nvidia_uvm` / `nvidia_modeset` / `nvidia_drm` on this kernel (`NVRM version:`
-  reports 575.57.08 aarch64, and `nvidia-smi --version` reports the same DRIVER version, so there is **no
-  version skew**), the modules bind the card, and RM then fails identically: `NVRM: Chipset not recognized
-  (vendor ID 0x1f6c, device ID 0x0001)` → `RmInitAdapter failed! (0x24:0x72:1589)` → `rm_init_adapter
-  failed, device minor number 0`. The third field is a source line, so `…:1603` and `…:1589` are the same
-  path across the two branches, not two different failures. 575.x therefore joins 580.x on the dead list.
-  **Two misreads to prevent.** (1) The same `.run` **never completed**: `/var/log/cuda-installer.log` ends
-  `installation status shows that mofed is not installed, please install mofed before continuing nvidia_fs
-  install` → `[ERROR]: Install of nvidia-fs failed, quitting`, and `/usr/local/cuda-12.9` is a 108 KB
-  skeleton with no `nvcc` and no `libcudart.so`. That is an optional GPU-Direct component's dependency gate,
-  **not** a CUDA-on-arm64 or sm_70 limitation. (2) A CUDA run can still leave **kernel modules loaded and a
-  card bound** even when it fails, so "the driver is present" proves nothing about CUDA working; the only
-  live test is `nvidia-smi` plus the `dmesg` line it produces (`RmInitAdapter` vs a clean table).
+  Same gate on the 575 branch (`[MEASURED]` 2026-12-22): the CUDA 12.9.2 `.run` installs 575.57.08 modules
+  that bind the card with no version skew, and RM fails identically — `Chipset not recognized (vendor ID
+  0x1f6c, device ID 0x0001)` → `RmInitAdapter failed! (0x24:0x72:1589)`. The third field is a source line,
+  so `…:1603` and `…:1589` are one path; 575.x joins 580.x on the dead list. Not causes: arm64/sm_70, nor
+  the `.run`'s own abort on an optional GPU-Direct dependency (`Install of nvidia-fs failed, quitting` —
+  MOFED absent — leaving a 108 KB `/usr/local/cuda-12.9` with no `nvcc`). A failed `.run` still leaves
+  modules loaded and the card bound, so the test is `nvidia-smi` plus the `RmInitAdapter` line in `dmesg`.
   `nvdriver` is a `#![no_std]` Rust driver that (a) builds `aarch64-unknown-none` with
   **explicit non-coherent DMA cache sync for ARM64 PCIe boards**, (b) has **Tesla V100 / GV100 as
   its primary validated silicon** — including 8× V100-SXM2-32GB (`10de:1db5`: same GV100 silicon and

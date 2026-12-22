@@ -45,13 +45,13 @@ section as a substitute for a probe.
 - **Audio.** The MS-R1 jack is HDA (ALC256-class) per the Minisforum block diagram and DSDT
   `Device(HDA)` CIXH6020 @ `0x070C0000`; the I2S RT5682 path in the vendor DTB is EVB hardware
   (bus 2 ACKs nothing). A prior audio-DTB rebuild panicked because the rebuild pipeline dropped
-  the top-level `/memreserve/` reservation; the corrected approach and post-mortem live in
-  [`platform/audio-msr1.md`](platform/audio-msr1.md). No audio DTB is installed on the board now.
+   the top-level `/memreserve/` reservation; the build rule that keeps that from recurring is in
+   [`platform/audio-msr1.md`](platform/audio-msr1.md).
 - **Bench.** MiniCPM5-1B only. Qwen4/35B is a POC artifact and is **never** benchmarked.
 
 ## Repo hygiene
 
 `temp/` is purged; PMCF doc refs point at `firmware/`; the bench harness lives in `bench/`;
-`tools/msr1-dt-audio-fix.py` + `tools/msr1-dt-install.sh` are the DT patch/install path
-(mount-aware, md5-verified). No diary/log files are kept; history lives in `FACTS.md` and
-`firmware/FLASH-HISTORY.md`.
+the DT path is `tools/msr1-dt-patch.py` (FIXES + provenance) → `tools/msr1-dt-build.sh check|try`, whose
+gate is semantic diff + `reg_format=0` + reserved-memory parity. No diary/log files are kept; history lives
+in `FACTS.md` and `firmware/FLASH-HISTORY.md`.

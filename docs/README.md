@@ -8,7 +8,7 @@ is re-probed, never asserted. Investigation end states: [`END-STATES.md`](END-ST
 | Subdir | What belongs there |
 |---|---|
 | [`platform/`](platform) | MS-R1 platform RE: boot chain, firmware, PCIe, thermal/cooling, display/video, iGPU (`mali_kbase`), connectors, known issues, recovery runbook, forensics, power posture, audio. |
-| [`v100/`](v100) | Tesla V100 / GV100 dossier. Blocked pending PCIe bifurcation — see its README. |
+| [`v100/`](v100) | Tesla V100 / GV100 dossier. Card **is** on the bus (`lspci -d 10de:`); blocked on proprietary-driver init, not on seating — see its README. |
 | [`llama-cpp/`](llama-cpp) | llama.cpp performance work on R1. **MiniCPM5-1B only** (Qwen4/35B is never benchmarked). Canonical record: `bench-minicpm5-1b.md`. |
 | [`pcie/`](pcie) | PCIe bifurcation / root-complex / lane-width analysis (the open V100 workstream). |
 | [`firmware/`](firmware) | Firmware-menu / setup-surface diffs and firmware-domain notes. Flash ledger: `../firmware/FLASH-HISTORY.md`. |

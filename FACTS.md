@@ -11,9 +11,11 @@ poisoned-claims register.
 **PMCF v3.1 (length 3532)** — Q3 lineage, restored by the 2026-12-22 whole-SPI recovery re-flash after
 the PMCF brick (byte-reproducible from the board's own generator; `docs/platform/dvfs-pm-config.md` §4;
 method in `firmware/FLASH-HISTORY.md` §6). Q3 is the BAR1-capable image, so the GV100's absence is not
-the firmware — **no NVIDIA device is on the bus** (`lspci` → 8 devices, zero NVIDIA, `c1:00.0` empty). The 2026-12-19/20 "Tesla
-V100 enumerated at `c1:00.0`" state was real; the GV100 is owned and intended for use — **currently disconnected**, with re-attach blocked on PCIe bifurcation on R1, which does not work yet (open workstream). It required Q3 firmware and the card docked;
-Q3 is now installed (recovery re-flash) but the card remains disconnected. Memory is back on **6400 MT/s**
+the firmware. **The card is docked and enumerating** — that wording was stale until 2026-12-22 and §8 now
+carries the re-measured state (`lspci -d 10de:` → `0001:c1:00.0 GV100GL [Tesla PG500-216]`, BAR1 32 GiB at
+`0x1800000000`, `LnkSta` Gen3 **x4**). The 2026-12-19/20 enumeration state was real, it is real again, and the
+driver conclusion is unchanged: RM has no platform table for the CIX root complex, so stock NVIDIA cannot
+init the adapter (now reproduced on the 575.57.08 branch too — §8). Memory is back on **6400 MT/s**
 (the recovery re-flash had reset memconfig to stock 5500; re-applied the same day, §4, `FLASH-HISTORY.md`
 E18), not 5500. Mali/GPU availability is
 **boot-conditional**: on the current boot `mali_kbase` is cmdline-blacklisted (`module_blacklist=mali_kbase`,
@@ -224,7 +226,7 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   **Current install (2026-12-22): Q3 — and the generation has never changed** — `dmidecode` BIOS `1.0` / release `11/17/2026`,
   live flash PMCF **v3.1 (length 3532)**, restored by the 2026-12-22 whole-SPI recovery re-flash after
   the PMCF brick (byte-reproducible from the board generator; `docs/platform/dvfs-pm-config.md` §4).
-  Q3 is the BAR1-capable image (§8), so the GV100's absence is the disconnected card, not the firmware.
+   Q3 is the BAR1-capable image (§8), so a missing GV100 would be a seating/firmware question, not the firmware's BAR window — re-check with `lspci -d 10de:` (§8).
   Mali availability is boot-conditional —
   `mali_kbase` is cmdline-blacklisted on the current boot (§6).
 - Firmware matrix (kbase behavior): factory 10/25/2025 = clean; **Q3-generation = poisoned**
@@ -450,14 +452,27 @@ contention); canary ladder first; ≤2-min arms.
 
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
 
-> **Current bus state (2026-12-22): the GV100 is physically disconnected — not retired.** `lspci` shows
-> 8 devices, **zero NVIDIA**, `c1:00.0` empty. The card is owned and intended for use; re-attach is
-> blocked on **PCIe bifurcation on R1, which does not work yet** — making it work so the card can be
-> re-connected is an open, active workstream (see `docs/pcie/bifurcation*.md` and `docs/v100/`).
-> Re-attach needs Q3 firmware (the only image that hosts the 32 GiB BAR1, §3); the installed firmware
-> is Q3 (PMCF v3.1/3532) as it has always been — the 2026-12-22 recovery re-flash put that *same image*
-> back after the PMCF brick; it was not an upgrade. So the remaining
-> blockers are PCIe bifurcation and re-seating the card. The enumeration results below are the 2026-12-19/20 Q3-era
+> **Current bus state — re-measured 2026-12-22T18:20Z: the card is docked and enumerated.** This line, and
+> the same claim in `README.md` and `docs/v100/README.md`, said "physically disconnected" until 2026-12-22
+> and that was stale; the enumeration below is not history, it is the live state. Measured:
+> `lspci -d 10de:` → `0001:c1:00.0 3D controller: NVIDIA Corporation GV100GL [Tesla PG500-216] [10de:1df0] (rev a1)`,
+> behind root port `0001:c0:00.0` (CIX P1 CD8180); `lspci -vvv -s 0001:c1:00.0` → `Region 1: Memory at
+> 1800000000 (64-bit, prefetchable) [size=32G]`, `LnkCap: Speed 8GT/s, Width x16` vs `LnkSta: Speed 8GT/s,
+> Width x4 (downgraded)`; `lspci -k` → `Kernel driver in use: nvidia` (+ `nvidia_drm, nvidia` as
+> `Kernel modules`); `/proc/driver/nvidia/gpus/0001:c1:00.0` → `Model: Tesla PG500-216`,
+> `GPU UUID: GPU-f20bc882-2a6d-9153-7d72-3e3c4a0e782c`, `Bus Type: PCIe`, `DMA Size: 47 bits`.
+> **Check the bus with `lspci -d 10de:` rather than trusting any state sentence in this repo — it has been
+> wrong here more than once.**
+> Domain note: the endpoint sits under PCI domain **0001** today where the 2026-12-19/20 records show
+> `0000:c1:00.0`, and `lspci` lists domains `0000 0001 0002 0003 0004`. Recorded as measured; cause not
+> established. Do not grep only `0000:`.
+> What still does not work: the proprietary driver's adapter init, hence `nvidia-smi` → "No devices were
+> found" — see the driver entry below. **Getting a working V100 driver is its own workstream**
+> (`nvdriver` / `nvidia_rs.ko`) and is out of scope for the kernel-drivers + DTB work tracked in the top of
+> this file; do not re-open it from here.
+> Q3 firmware (the only image that hosts the 32 GiB BAR1, §3) is installed, as it has always been — the
+> 2026-12-22 recovery re-flash put that *same image* back after the PMCF brick; it was not an upgrade. The
+> enumeration results below are the 2026-12-19/20 Q3-era
 > state, recorded while the card was seated — real results, not a closed chapter.
 
 - **V100 cooling: the card has NEVER had a working fan until 2026-12-20.** The connector was
@@ -593,6 +608,20 @@ contention); canary ladder first; ≤2-min arms.
   across 4 attempts **with the version pair matched** (userspace 580.178.04 was already on the box
   from a partial `.run`). NVIDIA's RM has no platform table for the CIX root complex — that is a
   host-side structural limit, not a build defect, so no amount of stock 580.x work fixes it.
+  **Confirmed again on the 575 branch (`[MEASURED]` 2026-12-22T18:23Z):** CUDA 12.9.2's `.run` puts
+  575.57.08 `nvidia` / `nvidia_uvm` / `nvidia_modeset` / `nvidia_drm` on this kernel (`NVRM version:`
+  reports 575.57.08 aarch64, and `nvidia-smi --version` reports the same DRIVER version, so there is **no
+  version skew**), the modules bind the card, and RM then fails identically: `NVRM: Chipset not recognized
+  (vendor ID 0x1f6c, device ID 0x0001)` → `RmInitAdapter failed! (0x24:0x72:1589)` → `rm_init_adapter
+  failed, device minor number 0`. The third field is a source line, so `…:1603` and `…:1589` are the same
+  path across the two branches, not two different failures. 575.x therefore joins 580.x on the dead list.
+  **Two misreads to prevent.** (1) The same `.run` **never completed**: `/var/log/cuda-installer.log` ends
+  `installation status shows that mofed is not installed, please install mofed before continuing nvidia_fs
+  install` → `[ERROR]: Install of nvidia-fs failed, quitting`, and `/usr/local/cuda-12.9` is a 108 KB
+  skeleton with no `nvcc` and no `libcudart.so`. That is an optional GPU-Direct component's dependency gate,
+  **not** a CUDA-on-arm64 or sm_70 limitation. (2) A CUDA run can still leave **kernel modules loaded and a
+  card bound** even when it fails, so "the driver is present" proves nothing about CUDA working; the only
+  live test is `nvidia-smi` plus the `dmesg` line it produces (`RmInitAdapter` vs a clean table).
   `nvdriver` is a `#![no_std]` Rust driver that (a) builds `aarch64-unknown-none` with
   **explicit non-coherent DMA cache sync for ARM64 PCIe boards**, (b) has **Tesla V100 / GV100 as
   its primary validated silicon** — including 8× V100-SXM2-32GB (`10de:1db5`: same GV100 silicon and

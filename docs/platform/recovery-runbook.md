@@ -67,7 +67,7 @@ The firmware has a built-in UEFI Shell in the boot order. From it:
 FS0:
 Image initrd=\initrd.img-6.6.10-cix-build-generic root=PARTUUID=1733039a-9fa3-41c3-944d-85420869d4a8 rootwait rw console=tty0 console=ttyAMA0,115200 earlycon=pl011,0x040d0000 acpi=force cma=640M
 ```
-(The EFI stub takes the shell command line as the Linux cmdline.) Use to verify hardware/paths while GRUB is broken.
+(The EFI stub takes the shell command line as the Linux cmdline.) Use to verify hardware/paths while GRUB is broken. [Historical: the `root=PARTUUID=1733039a-…` in the Rung-2 command above is the pre-re-flash root; the live root is `9b09cd6c-f03a-44f3-8b56-a9ef965e825f` after the 2026-12-22 re-flash — see `docs/platform/boot-chain.md` §5.]
 
 ## Rung 3 — off-line ESP fix
 Root is NVMe (never remove it from a kernel's feature set). To fix a corrupted ESP without booting

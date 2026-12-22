@@ -14,7 +14,7 @@ Board state (as of writing): **factory BIOS 1.0 restored post-flash-event**. **U
 | URLs | `https://dl.armbian.com/cix-acpi/archive/<file>` (302 -> `https://armbian.chi.auroradev.org/dl/cix-acpi/archive/<file>`) |
 | sha256 (sidecar fetched 2026-12-19, identical from both endpoints) | `d3ae1e5a06b09182f8d3ca1234725bc2aeca9ec09ee81cf94b1eaee797943720` |
 | Edge contingency ISO | `Armbian_26.11.9_Cix-acpi_forky_edge_7.3.9_hyprland-crypt_desktop.iso` (2,877,782,016 B) |
-| Root PARTUUID (LIVE - confirm with lsblk before use) | `1733039a-9fa3-41c3-944d-85420869d4a8` (Q3-KERNEL-PATHS sec.1/sec.8; docs\03 Rung 2) |
+| Root PARTUUID (historical — superseded by the 2026-12-22 re-flash; live root is now `9b09cd6c-f03a-44f3-8b56-a9ef965e825f`, confirm with lsblk) | `1733039a-9fa3-41c3-944d-85420869d4a8` (Q3-KERNEL-PATHS sec.1/sec.8; docs\03 Rung 2) |
 | Disk | NVMe `2646:502d`: p1 = 500M vfat ESP (GRUB.CFG + own Image/initrd copies + backup.bin), p2 = 953.4G ext4 root |
 | Vendor boot chain | ESP text `/GRUB/GRUB.CFG` (`set default=1`, timeout 5, 3 entries); kernel Image + initrd boot FROM THE ESP, rootfs /boot does not boot (Q3-KPATHS sec.1) |
 | shellaa64.efi sha256 (verified 2026-12-19, matches CE2290...AA9E) | `CE22900F22BCE4E31EDC26ADC7BDB7608ECE852D24370A9CF4095E4A2BE5AA9E` (1,105,920 B, at `docs/v100/`) |

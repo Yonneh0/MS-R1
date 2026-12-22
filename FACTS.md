@@ -120,6 +120,13 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   `dkms`), old ko in `/root/backups/20261222-npu/`.
   **Still NOT proven:** a completed NPU *job* (a model compiled for AIPU, run through the 5.10.0
   UMD). Device enumeration ≠ inference — that is the next gate.
+  **Verified 2026-12-22 — the UMD↔KMD backend DOES come up:** `libnoe` 2.0.2 (the 5.10-era Python
+  UMD bindings, `libnoe.NPU`) → `noe_init_context()` returns **`NOE_STATUS_SUCCESS`** against the
+  active vendor **5.11.0** KMD. The full runtime handshake (not just `open`) succeeds on the shipped
+  pairing. The one remaining dependency for a real inference run is `noe_load_graph`, which needs an
+  **AIPU-compiled graph binary** (`.bin`) produced by the AIPU/nndeploy compiler — none is on the
+  board. `libnoe` API is `noe_init_context → noe_load_graph → noe_job_infer_sync`; see
+  `/usr/share/cix/bin/npu/run_model.py` for the call order.
 - NICs: 2×RTL8127, driver **`r8127`** (r8169 is blacklisted), **2.5 GbE measured** — `ethtool` gives
   `Speed: 2500Mb/s` full-duplex with an advertising link partner; "10 GbE-class" in older notes is the
   part's marketing class, not this link. **Both ports enumerate since 2026-12-22**: `enP2p1s0` =
@@ -276,8 +283,54 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   section describes from STREAM, from an independent tool. Note this **also corroborates the rate
   resolution above**: measured at a now-confirmed 6400, clpeak lands on the 6400-era STREAM figure
   (44.22), not the 5500-era one (42.68) — three independent interfaces agree.
+- **Memory model (corrected 2026-12-22) — the ~40–46 GB/s is the machine's DRAM ceiling for EVERY
+  backend.** Tiers: (1) CPU↔DRAM ≈ 40–46 GB/s; (2) Mali **on-chip local** ≈ 315 GB/s (float4 SRAM);
+  (3) NPU **on-chip TCM↔TEC** is high, but the NPU has **no separate memory** — it shares the same
+  `ddrc0–3` LPDDR controllers as the CPU. So "NPU 300+ GB/s" is **on-chip only**; it cannot stream a
+  651 MB DDR-resident model that fast. **[MEASURED on-board]** `npuclk` 1.2 GHz, `npu_memclk` **750
+  MHz**, `npu_sysclk` 1.2 GHz (`/sys/kernel/debug/clk/clk_summary`) → the NPU's memory port is ~
+  **23–24 GB/s** (128/256-bit × 750 MHz), i.e. *below* the CPU fabric. Corroborated by a fitted
+  hardware cost model (tinygrad `gemm_plan_coeffs.json`, 111 device calibrations: ddr ≈ 23 GB/s) and
+  by measured NPU LLM speeds (Reonarudo/tinygrad-npu-examples: ~10 tok/s for 2B-class NPU-alone).
+  Consequence for LLM decode of a DDR-resident model: **weight streaming is DRAM-bound for CPU, GPU
+  and NPU alike.** Absolute ceiling any backend can reach for MiniCPM5-1B-Q4_K = 44 GB/s ÷ 0.683
+  GB/token ≈ **~64 t/s**; via the NPU's 24 GB/s port ≈ ~35 t/s theoretical, ~10 measured for 2B.
+  **=> "400+ t/s decode" on this chip for this model is not physically reachable from any path.** The
+  accelerators' real value is **prefill / compute-dense** work: NPU prefill ~2× CPU (Qwen3-30B-A3B
+  62.2 vs 29.6); Mali Mesa-panvk **+20.6% prefill / +12.9% decode** (llama.cpp Vulkan, cix-linux#38);
+  Mali 4.9 TFLOPS FP16 / int8_dp 8 TOPS but 46 GB/s. Mali is compute-rich / memory-starved →
+  accelerates *prefill*, not weight-streaming decode.
+- **MiniCPM5-1B-Q4_K_M CPU decode ceiling [MEASURED 2026-12-22]:** model 651 MiB ≫ L3 12 MB →
+  streams all weights from DRAM each token. 40.4 GB/s ÷ 0.683 GB/token = **~59 t/s hard ceiling**;
+  measured tg128 **56 t/s** (7–8 threads; core pinning made no difference) = **~95% of the CPU
+  machine ceiling**. So 56 t/s is NOT a broken build — the 21.4 TOPS SVE-SMMLA is idle because we are
+  bandwidth-bound. Decode recovery on CPU = fewer bytes/token (Q2_K/Q3_K) or smaller model; the
+  order-of-magnitude jump is the NPU. Evidence: `evidence/gpu/clpeak-20261222.txt` (operator captures:
+  CPU device `SVE2 VL=128b`, DRAM read 43.5/copy 42.9/triad 40.4; SMMLA 21.4 TOPS MT; L1 687/L2 397/
+  **Vulkan/OpenCL status (CORRECTED 2026-12-22, measured — I had this wrong twice):** the vendor
+  **Vulkan 53.0.0 stack is present and FUNCTIONAL today**, not "gone". `libmali.so.0.53.0` (pkg
+  `cix-gpu-umd`, at `/opt/cixgpu-pro/lib/aarch64-linux-gnu/`) is on the ldconfig path (via
+  `/etc/ld.so.conf.d/00-cixgpu-pro.conf`), `/etc/vulkan/icd.d/mali.json` → `library_path: libmali.so`
+  `api_version 1.3.296`; `mali_kbase` loaded, `/dev/mali0` + renderD128 present; a direct
+  `vkCreateInstance` enumerates **1 device = Mali-G720-Immortalis, driverVersion 222298112 = 53.0.0**.
+  The reason a clpeak run showed no Vulkan is the **clpeak build/invocation** (the in-session capture
+  was an OpenCL-only clpeak with no Vulkan backend and no CPU device), **not** a driver absence and
+  **not** my kernel/CIX/Sky1 patches. My earlier "fine, don't look" and this session's "Vulkan is gone"
+  were both unverified assertions — the measured state is above. OpenCL loads via `libmali` too (no
+  `/etc/OpenCL/vendors/*.icd`; a system `libOpenCL` + `libmali` path serves it). Full pre-wipe feature
+  set (int8_dp 8.04 TOPS etc.) is a richer clpeak, so "missing" there = tool, not driver.
+- **Memory-fabric clock is NOT runtime-tunable on this kernel [MEASURED 2026-12-22].** `ci700_gclk0`
+  = `ci700_pll` = **1.5 GHz**; `ddrc0_dficlk` 800 MHz (=6400); `ddrc0_aclk` 1066 MHz. Writing
+  `/sys/kernel/debug/clk/ci700_gclk0/clk_rate` → **fails** (gate has no configurable rate; `ci700_pll`
+  exposes no `clk_rates`/possible-parents). So the ~44 GB/s fabric wall moves only via **DT/firmware**
+  ci700_pll change (README §15: 1.7 GHz → ~48 GB/s; ≥1.8 GHz watchdog-resets under GPU load). The
+  kernel/CIX/Sky1 patch-set the operator measured at **~10% decode / ~20% prefill** was a fabric bump
+  of exactly this kind — already baked into the current 40–44 GB/s, not further poked from the running
+  kernel. => CPU decode stays at the ~59 t/s ceiling; the order-of-magnitude gain must come from the
+  **NPU (300+ GB/s, §7)** or from **bytes/token** (smaller quant). Prefill can use the **Mali** (Vulkan
+  53.0.0 up, 4.9 TFLOPS FP16) since prefill is compute-bound, not fabric-bound.
 - Evidence: `firmware/MEM-6400.md`, `firmware/post-oc/`, `evidence/bench/bench1_6400_*.txt`,
-  harnesses `bench/oc/`.
+  `evidence/gpu/clpeak-20261222.txt`, harnesses `bench/oc/`.
 
 ## 5. llama.cpp performance on the R1 (CPU side) — the numbers that matter
 

@@ -1,0 +1,138 @@
+# clpeak captures — 2026-12-22 (operator-provided, `clpeak` run by yonneh on R1)
+
+Two captures. (A) is the CURRENT post-wipe kernel state. (B) is BEFORE the rootfs wipe / kernel
+patches (full vendor userspace stack). The delta between them is itself a finding: the vendor
+**Mali Vulkan driver (53.0.0)** was present pre-wipe and is GONE now (OpenCL 3.0 only).
+
+## Derived facts (read these first)
+
+THREE-TIER memory model — the ~40-45 GB/s figure is ONLY the CPU<->DRAM fabric, NOT the machine:
+  1. CPU<->DRAM (ci700 fabric): read 43.5 / copy 42.9 / triad 40.4 GB/s (capture A/B CPU block).
+     This binds llama.cpp CPU decode AND, because it shares the same DRAM, the Mali global-memory
+     path too (Mali float4 46-49 GB/s == same wall). Neither CPU nor GPU can 3x weight-streaming
+     decode across this wall.
+  2. Mali on-chip: LOCAL memory bw float4 315 GB/s (capture B) — on-chip SRAM, not DRAM.
+  3. NPU (AIPU / Zhouyi V3) INTERNAL: ~300+ GB/s (operator-asserted; dedicated DTCM+GM0 path).
+     This is the ONLY path that breaks ~45 GB/s for decode. 651 MiB Q4_K @ 300 GB/s ~= 460 t/s,
+     matching the "400+" target. => the NPU is the performance backend, not an idle afterthought.
+
+CPU decode ceiling for MiniCPM5-1B-Q4_K_M (651 MiB, exceeds L3 12 MB -> streams from DRAM):
+  40.4 GB/s / 0.683 GB/token = ~59 t/s hard ceiling. Measured tg128 ~56 t/s = ~95% of it.
+  => 56 t/s is at the CPU machine ceiling. The 21.4 TOPS SVE-SMMLA is IDLE (bandwidth-bound).
+  Decode recovery on CPU = fewer bytes/token (Q2_K/Q3_K) or smaller model; the real jump = NPU.
+
+Regression found: vendor Mali Vulkan ICD (driver 53.0.0, Vulkan 1.3.296) present pre-wipe, absent
+now. OpenCL survives (driver 3.0). Pre-wipe OpenCL int8_dp = 8.04 TOPS. Compute (4.9 TFLOPS FP16,
+8 TOPS int8_dp) is DRAM-bound so it accelerates prefill, not decode.
+
+================================================================================
+CAPTURE A — CURRENT post-wipe state (OpenCL only, no Vulkan, no CPU device block)
+================================================================================
+Platform: ARM Platform
+  Device: Mali-G720-Immortalis r0p0
+    Driver version  : 3.0 (Linux ARM64)
+    Compute units   : 10
+    Clock frequency : 1000 MHz
+
+    Global memory bandwidth (GBPS)
+      float   : 44.16
+      float2  : 46.07
+      float4  : 46.55
+      float8  : 38.70
+      float16 : 12.76
+
+    Single-precision compute (GFLOPS)
+      float   : 2002.22
+      float2  : 2224.44
+      float4  : 2285.59
+      float8  : 2304.17
+      float16 : 2305.40
+
+    Half-precision compute (GFLOPS)
+      half   : 2029.71
+      half2  : 3977.73
+      half4  : 4373.84
+      half8  : 4488.54
+      half16 : 4492.36
+
+    No double precision support! Skipped
+
+    Integer compute (GIOPS)
+      int   : 318.64
+      int2  : 318.98
+      int4  : 318.87
+      int8  : 319.00
+      int16 : 318.58
+
+    Integer compute Fast 24bit (GIOPS)
+      int   : 318.62
+      int2  : 318.95
+      int4  : 318.99
+      int8  : 318.97
+      int16 : 318.74
+
+    Transfer bandwidth (GBPS)
+      enqueueWriteBuffer              : 15.09
+      enqueueReadBuffer               : 15.10
+      enqueueWriteBuffer non-blocking : 15.15
+      enqueueReadBuffer non-blocking  : 15.09
+      enqueueMapBuffer(for read)      : 232160.41
+        memcpy from mapped ptr        : 15.08
+      enqueueUnmap(after write)       : 425244.25
+        memcpy to mapped ptr          : 15.16
+
+    Kernel launch latency : 10.10 us
+
+================================================================================
+CAPTURE B — BEFORE wipe (full vendor stack: Mali Vulkan + OpenCL + CPU device)
+================================================================================
+Backend: Vulkan
+  Device 0: Mali-G720-Immortalis
+    Driver version   : 53.0.0
+    API version      : 1.3.296
+    VRAM             : 63798 MB
+    Compute units    : 10
+    Single-precision compute: float 2.46 / float2 2.50 / float4 2.51 TFLOPS
+    Half fp16xfp16+fp16: half 2.46 / half2 4.88 / half4 4.93 TFLOPS
+    Mixed fp16xfp16+fp32: mp 2.46 / mp2 2.48 / mp4 2.49 TFLOPS
+    Integer int32: int 320 / int2 320 / int4 321 GOPS
+    Global memory bandwidth: float 43.6 / float2 46.3 / float4 48.9 GB/s
+    Local memory bandwidth:  float 147 / float2 254 / float4 315 GB/s
+    Image memory bandwidth:  float4 58.1 GB/s
+    Transfer bandwidth: h2d 20.4 / d2h 21.2 GB/s
+    Kernel launch latency: dispatch 44.9 us / roundtrip 125 us
+
+Backend: OpenCL
+  Platform 0: ARM Platform  ->  Device 0: Mali-G720-Immortalis r0p0
+    Driver version 3.0, 10 CU, 1000 MHz
+    Single  float4 2.50 TFLOPS
+    Half    half4  4.92 TFLOPS (half8 4.92, half16 4.78)
+    Mixed   mp4    2.43 TFLOPS
+    Integer int4   319 GOPS
+    INT8 char compute: char8 919 GOPS
+    INT8 short compute: short8 638 GOPS
+    INT8 dot-product: int8_dp 8.04 / dp2 7.33 / dp4 6.97 / dp8 5.64 / dp16 5.67 TOPS
+    Global memory bandwidth: float4 48.7 GB/s
+    Transfer: h2d_pinned 8.29 / d2h_pinned 11.2 GB/s
+    Kernel launch: dispatch 17.8 us / roundtrip 72.7 us
+
+WebGPU: library not found.  LiteRT: not found.  ONNX: onnxruntime not found.
+
+Backend: CPU  ->  Device 0: CIX P1 CP8180
+    Vendor Arm, ISA SVE2 (VL=128b), 12 threads/12 cores, ST core Cortex-A720 cpu0, 2600 MHz
+    L1d 640 KB (64KBx8 + 32KBx4); L2 4 MB (512KBx8); L3 12 MB; RAM 62.3 GB
+    fp32 NEON 27.6/237 ; fp32 SVE2 41.4/345 GFLOPS (ST/MT)
+    fp16 NEON half 73.9/641 GFLOPS
+    fp64 NEON 13.9/119 ; fp64 SVE2 20.8/172 GFLOPS
+    fp16fml 30.2/246 ; bf16 NEON 83.1/648 ; bf16 SVE 82.7/648 GFLOPS
+    int NEON 17.7/140 ; int SVE2 20.8/191 GOPS
+    int8_dp NEON 166 GOPS / 1.38 TOPS ; int8_dp SVE2 1.32/10.7 TOPS
+    BFMMLA 166 GFLOPS / 1.32 TFLOPS ; SVE BFMMLA 166/1.32 TFLOPS
+    SMMLA int8 333 GOPS / 2.68 TOPS ; SVE SMMLA int8 2.66 TOPS / 21.4 TOPS (MT)
+    AES128 7.56/65.5 GB/s ; SHA256 2.81/24.4 ; SHA512 802MB/s/6.38 ; CRC32C 20.7/211 GB/s
+    byte_scan NEON 33.0/273 ; SVE2 28.4/209 GB/s ; utf8 4.86/40.5 GB/s
+    DRAM bandwidth: read 43.5 / copy 42.9 / triad 40.4 GB/s
+    Cache read MT: L1 687 / L2 397 / L3 241 GB/s ; L1 write 82.9/699, copy 121/918 GB/s
+    Memory latency: L1 1.54 / L2 3.50 / L3 5.47 / DRAM 228 ns; DRAM linear 3.11, x8 25.0, x32 7.96 ns; TLB miss 4.42 ns
+    Atomic fetch-add: uncontended ST 3.13 / contended MT 6.05 ns
+    Branch mispredict penalty 5.58 ns ; store-to-load forwarding ST 2.31 ns

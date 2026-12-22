@@ -1,0 +1,60 @@
+### >>> msr1 bootguard (inserted by ops/bootguard/install-bootguard.py - edit there, not here)
+# Why this exists. On 2026-12-22 an experiment left R1 dying ~20 s into boot. GRUB
+# re-selected `default=2` every single time, so the machine looped BIOS -> GRUB -> dying
+# kernel -> warm reset until a human held the power button. There was no grubenv on the
+# ESP at all, so `next_entry` / `fallback` / `recordfail` were inert, and no entry had a
+# panic timeout, so a hung kernel just sat there black.
+#
+# The guard is an ESP marker file, NOT grubenv: `r1-bootguard arm` creates /GUARD/SAFE
+# before the risky reboot, and `r1-bootguard confirm` (systemd, once the box has been
+# healthy for 60 s) deletes it. If the boot never becomes healthy the marker survives and
+# the next GRUB pass boots Recovery instead of the usual entry. A marker file only needs
+# `test -f`, which every GRUB build has; `save_env` would have put an unverifiable
+# dependency inside the menu entries themselves.
+if [ -f /GUARD/SAFE ]; then
+    set default=3
+fi
+
+menuentry '3 Recovery (stock DTB, no mali, vendor kernel)' {
+    devicetree /SKY1-EVB.DTB
+    linux /Image \
+        console=tty0 console=ttyAMA2,115200 \
+        efi=noruntime \
+        earlycon=pl011,0x040d0000 \
+        arm-smmu-v3.disable_bypass=0 \
+        acpi=off \
+        loglevel=8 panic=20 \
+        module_blacklist=mali_kbase \
+        systemd.unit=multi-user.target \
+        root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd /initrd.img-6.6.10-cix-build-generic
+}
+
+menuentry '4 Safe (rescue.target, forced fsck, no mali)' {
+    devicetree /SKY1-EVB.DTB
+    linux /Image \
+        console=tty0 console=ttyAMA2,115200 \
+        efi=noruntime \
+        earlycon=pl011,0x040d0000 \
+        arm-smmu-v3.disable_bypass=0 \
+        acpi=off \
+        loglevel=8 panic=20 \
+        module_blacklist=mali_kbase \
+        fsck.mode=force fsck.repair=yes \
+        systemd.unit=rescue.target \
+        root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd /initrd.img-6.6.10-cix-build-generic
+}
+
+menuentry '5 Factory initramfs (vendor kernel + ROOTFS.CPIO.GZ, network off)' {
+    devicetree /SKY1-EVB.DTB
+    linux /Image \
+        console=tty0 console=ttyAMA2,115200 \
+        efi=noruntime \
+        earlycon=pl011,0x040d0000 \
+        acpi=off \
+        loglevel=8 panic=20 \
+        module_blacklist=mali_kbase
+    initrd /ROOTFS.CPIO.GZ
+}
+### <<< msr1 bootguard

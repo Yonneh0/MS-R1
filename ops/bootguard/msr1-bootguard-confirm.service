@@ -1,0 +1,27 @@
+# Confirms a boot as healthy so the ESP guard marker (GUARD/SAFE) is cleared and the
+# sky1-wdt armed by `r1-bootguard arm` is disarmed. Runs ~60 s after the box reaches
+# multi-user, which is past the window where the 2026-12-22 failure killed it (~20 s).
+#
+# If this unit fails - kernel dead, userspace never reached, or the health check refuses -
+# the marker survives and/or the watchdog bites, and the next boot goes to Recovery.
+# That is the whole point: confirmation is the only thing that keeps the normal entry.
+#
+# Installed at /etc/systemd/system/msr1-bootguard-confirm.service on R1 by
+# ops/bootguard/install-bootguard.sh (which also runs `systemctl enable`).
+[Unit]
+Description=MS-R1 boot guard: confirm this boot healthy, disarm fallback + watchdog
+Wants=network-online.target
+After=network-online.target multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Wait out the fragile window before declaring success.
+ExecStartPre=/bin/sleep 60
+ExecStart=/usr/local/sbin/r1-bootguard confirm
+# A failed health check must NOT be retried into a false confirm; leave the marker.
+SuccessExitStatus=0
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

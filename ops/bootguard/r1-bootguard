@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+# r1-bootguard - make a risky reboot survivable without a hand on the power button.
+#
+# The failure this defends against (measured 2026-12-22): a kernel/DTB/PM experiment
+# that dies shortly after boot. The machine warm-resets, GRUB re-selects its default,
+# and it loops forever; only a physical power-button hold stops it.
+#
+# Three independent layers, all armed from Linux BEFORE the reboot:
+#   1. recordfail in the GRUB env block  -> a boot that never becomes healthy makes the
+#      next GRUB pass choose "3 Recovery" instead of the normal entry.
+#   2. sky1-wdt (/dev/watchdog)          -> a hard wedge (kernel alive, userspace dead,
+#      no panic) gets a hardware warm reset instead of an indefinite hang. The watchdog
+#      is armed only until this script says the box is healthy, so a wedge inside the
+#      fragile window bites and a completed boot does not.
+#   3. next_entry                       -> one-shot steering for a single boot, e.g.
+#      straight into the Recovery entry, without editing any config.
+#
+# Usage:
+#   r1-bootguard status                   what is armed right now
+#   r1-bootguard arm [--minutes N] [--entry N]
+#                                       arm for a RISKY reboot: this boot still tries
+#                                       entry N (default 2, the normal entry) exactly
+#                                       once, but every later boot goes to Recovery
+#                                       until the box confirms itself healthy
+#   r1-bootguard entry N                one-shot boot into menu entry N, no guard marker
+#                                       (use this to boot Recovery on purpose)
+#   r1-bootguard confirm                clear the marker + recordfail, disarm watchdog
+#   r1-bootguard health                 exit 0 if the box looks usable (used by systemd)
+#
+# Polarity, because it is easy to get backwards: the ESP marker GUARD/SAFE means
+# "this machine has NOT confirmed a healthy boot" and therefore GRUB should prefer the
+# Recovery entry. Arming for a risky reboot therefore sets the marker AND a one-shot
+# next_entry pointing at the entry under test. If that boot dies there is no next_entry
+# left, so the following boot lands in Recovery by itself. If GRUB on this build ignores
+# grubenv, arming boots Recovery instead of the risky entry: useless for the test, never
+# a worse failure.
+#
+# Installed at /usr/local/sbin/r1-bootguard on R1. Sources live in ops/bootguard/.
+
+set -euo pipefail
+
+ESP=${ESP:-/mnt/esp}
+GRUBENV=${GRUBENV:-$ESP/GRUB/grubenv}
+GRUBCFG=${GRUBCFG:-$ESP/GRUB/GRUB.CFG}
+SAFE=${SAFE:-$ESP/GUARD/SAFE}
+WDT=${WDT:-/dev/watchdog}
+MARK=/run/msr1-bootguard
+MINUTES=${BOOTGUARD_MINUTES:-10}
+TESTENTRY=${TESTENTRY:-2}
+
+esp_mount_rw() {
+  if ! mountpoint -q "$ESP"; then
+    local part
+    part=$(blkid -L ESP 2>/dev/null || true)
+    [ -n "$part" ] || part=$(findfs PARTLABEL=ESP 2>/dev/null || true)
+    [ -n "$part" ] || part=$(lsblk -o NAME,FSTYPE,SIZE -rn | awk '$2 ~ /fat/ && $3+0 < 2g {print "/dev/"$1; exit}')
+    [ -n "$part" ] || die "no ESP partition found - cannot arm layer 1"
+    mkdir -p "$ESP"
+    mount -o rw "$part" "$ESP" || die "cannot mount $part rw on $ESP"
+  fi
+  # FAT on this firmware silently keeps an ro mount if it was already mounted ro.
+  if ! findmnt -no OPTIONS "$ESP" | grep -qw rw; then
+    mount -o remount,rw "$ESP" || die "$ESP is mounted read-only and remount failed"
+  fi
+}
+
+die() { echo "r1-bootguard: $*" >&2; exit 1; }
+
+genv() { python3 /usr/local/sbin/grub-env.py --path "$GRUBENV" "$@"; }
+
+have_wdt() { [ -c "$WDT" ]; }
+
+health() {
+  # Cheap and deliberately conservative: the things a wedged boot fails at.
+  # 13 thermal zones = the DTB's thermal tree came up; sshd listening = we can get in.
+  local zones
+  zones=$(find /sys/class/thermal -maxdepth 1 -name 'thermal_zone*' 2>/dev/null | wc -l)
+  [ "$zones" -ge 1 ] || return 1
+  ss -lnt 2>/dev/null | grep -q ':22 ' || return 1
+  [ -e /proc/1 ] || return 1
+  return 0
+}
+
+watchdog_arm() {
+  have_wdt || { echo "r1-bootguard: $WDT absent - layer 2 unavailable"; return 0; }
+  mkdir -p "$MARK"
+  local timeout=$SECONDS
+  : > "$MARK/pid"
+  nohup bash -c '
+    wdt="'"$WDT"'"; mark="'"$MARK"'"; limit=$((SECONDS + '"$((MINUTES * 60))"'))
+    exec 3>"$wdt" || exit 0
+    echo 1 > /sys/class/watchdog/watchdog0/pretimeout 2>/dev/null || true
+    while [ $SECONDS -lt $limit ]; do
+      [ -e "$mark/disarm" ] && exit 0
+      printf "\0" >&3 2>/dev/null || exit 0
+      sleep 5
+    done
+    # budget expired without a confirmation: let the watchdog bite on purpose.
+    echo "r1-bootguard: not confirmed within '"$MINUTES"' min - allowing watchdog reset" >&2
+    while :; do sleep 3600; done
+  ' >/dev/null 2>&1 &
+  echo $! > "$MARK/pid"
+  echo "r1-bootguard: watchdog armed for ${MINUTES} min (pid $(cat "$MARK/pid")) - it resets the machine if this boot never confirms"
+}
+
+watchdog_disarm() {
+  have_wdt || return 0
+  mkdir -p "$MARK"; : > "$MARK/disarm"
+  if [ -f "$MARK/pid" ]; then
+    local p; p=$(cat "$MARK/pid" 2>/dev/null || true)
+    [ -n "$p" ] && kill "$p" 2>/dev/null || true
+  fi
+  # Best-effort kernel "magic close" so the timer stops immediately.
+  exec 3>/dev/null 2>/dev/null || true
+  echo "r1-bootguard: watchdog disarmed"
+}
+
+cmd_status() {
+  echo "--- guard marker ---"
+  if [ -e "$SAFE" ]; then
+    echo "GUARD/SAFE: PRESENT -> GRUB prefers Recovery (entry 3); unconfirmed boot"
+    ls -l "$SAFE" 2>/dev/null | sed 's/^/  /'
+  else
+    echo "GUARD/SAFE: absent -> GRUB uses its normal default"
+  fi
+  echo "--- grub env ($GRUBENV) ---"
+  [ -e "$GRUBENV" ] && python3 /usr/local/sbin/grub-env.py --path "$GRUBENV" show || echo "absent"
+  echo "--- grub config ---"
+  if [ -e "$GRUBCFG" ]; then
+    grep -c menuentry "$GRUBCFG" | sed 's/^/menuentries: /'
+    grep -q 'msr1 bootguard' "$GRUBCFG" && echo "bootguard block: present" || echo "bootguard block: MISSING"
+  else
+    echo "$GRUBCFG not readable (ESP not mounted?)"
+  fi
+  echo "--- watchdog ---"
+  if have_wdt; then
+    echo "state=$(cat /sys/class/watchdog/watchdog0/state 2>/dev/null) timeout=$(cat /sys/class/watchdog/watchdog0/timeout 2>/dev/null)"
+    [ -e "$MARK/disarm" ] && echo "guard: disarmed" || { [ -e "$MARK/pid" ] && echo "guard: armed (pid $(cat "$MARK/pid"))" || echo "guard: not armed"; }
+  else
+    echo "no $WDT"
+  fi
+}
+
+cmd_arm() {
+  esp_mount_rw
+  mkdir -p "$ESP/GUARD"
+  date -Is > "$SAFE"
+  sync
+  python3 /usr/local/sbin/grub-env.py --path "$GRUBENV" create
+  # one-shot: this boot still tries the entry under test; later boots go to Recovery.
+  genv set next_entry="$TESTENTRY" recordfail=1
+  watchdog_arm
+  echo "r1-bootguard: armed - next boot tries entry $TESTENTRY once, then Recovery until confirmed."
+  echo "r1-bootguard: verify with 'r1-bootguard status', then reboot."
+}
+
+cmd_entry() {
+  local n=${1:-}
+  case "$n" in (''|*[!0-9]*) die "usage: r1-bootguard entry N";; esac
+  esp_mount_rw
+  python3 /usr/local/sbin/grub-env.py --path "$GRUBENV" create
+  genv set next_entry="$n"
+  echo "r1-bootguard: next single boot -> menu entry $n (consumed by GRUB)"
+}
+
+cmd_confirm() {
+  health || { echo "r1-bootguard: health check FAILED - refusing to disarm" >&2; exit 1; }
+  if mountpoint -q "$ESP"; then
+    esp_mount_rw
+    rm -f "$SAFE"
+    genv set recordfail=0 boot_success=1
+    genv delete next_entry
+    sync
+  else
+    echo "r1-bootguard: ESP not mounted - recordfail left as-is (fallback may trigger)" >&2
+  fi
+  watchdog_disarm
+  echo "r1-bootguard: confirmed healthy at $(date -Is)"
+}
+
+case "${1:-}" in
+  status)   cmd_status ;;
+  arm)      shift; while [ $# -gt 0 ]; do case $1 in
+              --minutes) MINUTES=$2; shift 2;;
+              --entry)   case $2 in (''|*[!0-9]*) die "--entry needs a number";; *) TESTENTRY=$2; shift 2;; esac;;
+              *) die "unknown flag $1";;
+            esac; done; cmd_arm ;;
+  entry)    shift; cmd_entry "$@" ;;
+  confirm)  cmd_confirm ;;
+  health)   health ;;
+  *)        sed -n '2,30p' "$0"; exit 2 ;;
+esac

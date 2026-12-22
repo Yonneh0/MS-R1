@@ -6,13 +6,16 @@ independently anchored (bench run-ids, pstore, dmidecode, git commits, source re
 flash-related ones carry evidence classes — see `firmware/FLASH-HISTORY.md` §4 for the
 poisoned-claims register.
 
-**State as of 2026-12-22 (after the factory re-flash).** Firmware per
+**State as of 2026-12-22 (after the whole-SPI recovery re-flash).** Firmware per
 `dmidecode -s bios-version -s bios-release-date` = **`1.0` / `11/17/2026`**; the live flash carries
-**PMCF v3.0 (length 3516)** — factory/PowerSAVE lineage, **not** a Q3 image (Q3 = v3.1, length 3532;
-method in `firmware/FLASH-HISTORY.md` §6) — so it cannot host the V100's 32 GiB BAR1 and **no NVIDIA
-device is on the bus** (`lspci` → 8 devices, zero NVIDIA, `c1:00.0` empty). The 2026-12-19/20 "Tesla
-V100 enumerated at `c1:00.0`" state was real; the GV100 is owned and intended for use — **currently disconnected**, with re-attach blocked on PCIe bifurcation on R1, which does not work yet (open workstream). It required Q3 firmware and the card in
-the dock. Memory **6400 MT/s** (the memconfig survived the firmware flash; §4). Mali/GPU availability is
+**PMCF v3.1 (length 3532)** — Q3 lineage, restored by the 2026-12-22 whole-SPI recovery re-flash after
+the PMCF brick (byte-reproducible from the board's own generator; `docs/platform/dvfs-pm-config.md` §4;
+method in `firmware/FLASH-HISTORY.md` §6). Q3 is the BAR1-capable image, so the GV100's absence is not
+the firmware — **no NVIDIA device is on the bus** (`lspci` → 8 devices, zero NVIDIA, `c1:00.0` empty). The 2026-12-19/20 "Tesla
+V100 enumerated at `c1:00.0`" state was real; the GV100 is owned and intended for use — **currently disconnected**, with re-attach blocked on PCIe bifurcation on R1, which does not work yet (open workstream). It required Q3 firmware and the card docked;
+Q3 is now installed (recovery re-flash) but the card remains disconnected. Memory is back on **6400 MT/s**
+(the recovery re-flash had reset memconfig to stock 5500; re-applied the same day, §4, `FLASH-HISTORY.md`
+E18), not 5500. Mali/GPU availability is
 **boot-conditional**: on the current boot `mali_kbase` is cmdline-blacklisted (`module_blacklist=mali_kbase`,
 added after the ACPI GRUB entry boot-looped), so `/dev/mali0` and the GPU `devfreq` cooling device are
 absent (§6). Both RTL8127 NICs
@@ -218,9 +221,11 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   `Beta2-W43M251025052445N` (1.0, 10/25/2025), 2026-03-12 `Beta2-W11M260312071405N`,
   2026-04-29 `Beta2-W18M260429130207N`, Q3 `2026Q3-w20261116` (11/17/2026). "Beta2" on the
   setup screen identifies NOTHING — tail only. Identify firmware by full string.
-  **Current install (2026-12-22): factory-lineage** — `dmidecode` BIOS `1.0` / release `11/17/2026`,
-  live flash PMCF **v3.0 (length 3516)**; the Q3 images are v3.1 (length 3532), so the installed
-  firmware is not Q3 and cannot host the V100's 32 GiB BAR1 (§8). Mali availability is boot-conditional —
+  **Current install (2026-12-22): Q3 — and the generation has never changed** — `dmidecode` BIOS `1.0` / release `11/17/2026`,
+  live flash PMCF **v3.1 (length 3532)**, restored by the 2026-12-22 whole-SPI recovery re-flash after
+  the PMCF brick (byte-reproducible from the board generator; `docs/platform/dvfs-pm-config.md` §4).
+  Q3 is the BAR1-capable image (§8), so the GV100's absence is the disconnected card, not the firmware.
+  Mali availability is boot-conditional —
   `mali_kbase` is cmdline-blacklisted on the current boot (§6).
 - Firmware matrix (kbase behavior): factory 10/25/2025 = clean; **Q3-generation = poisoned**
   (Q3 AML **adds** `ThermalZone(TZGT)` and the GPU `_DSD` `"thermal-zone"="tzgt"`; the kernel
@@ -239,7 +244,9 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
 - **SMBIOS on this platform is not evidence.** `[MEASURED]` `dmidecode -t 16` reports
   "Single-bit ECC" on ECC-less LPDDR5, so the SE populates fields it does not verify. Do not treat
   any `dmidecode` field as proof of hardware state; cross-check elsewhere or mark it unconfirmed.
-- **DRAM rate: RESOLVED 2026-12-21, live rate is 6400 MT/s.** `[MEASURED]` `dmidecode -t 17` reads
+- **DRAM rate: RESOLVED 2026-12-21, re-confirmed 2026-12-22.** The 6400 profile was live then; the
+  2026-12-22 whole-SPI recovery re-flash reset memconfig to stock 5500 and 6400 was re-applied the same
+  day (`FLASH-HISTORY.md` E18). `[MEASURED]` at the 6400 state, `dmidecode -t 17` read
   `Configured Memory Speed: 6400 MT/s` on all four 16 GB rows, and the memory controller agrees
   independently: `ddrc0..3_dficlk = 799999999` (800 MHz) and `ddrc0_aclk = 1066666666` (1066 MHz) in
   `/sys/kernel/debug/clk/clk_summary`. The discriminator is ours, established on this board by
@@ -252,19 +259,25 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
     ("Related clocks follow (dficlk 800 MHz, aclk 1067)") — the resolution was sitting in our own file
     unused. The surviving rule is the one directly above this bullet: no single SMBIOS field is proof;
     cross-check, and that is exactly what settled it.
-  - **Open provenance gap (honest):** WHAT re-applied the 6400 profile is not recorded anywhere —
-    no commit, no board artifact, no window. `firmware/FLASH-HISTORY.md` ends its ledger at "mem 5500"
-    (E15, 2026-12-19). Do not attribute it. If it was applied blind, it was applied without a record,
-    and that is itself worth knowing before the next `-f` restore erases it again.
+  - **Provenance gap closed 2026-12-22.** WHAT re-applied 6400 is recorded end to end: `firmware/FLASH-HISTORY.md`
+    **E18** (blob + sha256, the `pre3.bin` / `post3.bin` bracketing read-backs, tool identity) and
+    `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` (the flow, corrected in the same commit as the apply). The
+    ledger runs E15 → E16 → E17 → E18; "no commit, no board artifact, no window" described the 2026-12-21
+    state and is superseded. The rule that produced the gap stays: an apply without a read-back is not a
+    fact, and every `-f` restore silently erases type 3, so the rate is re-verified after each one.
   - **What stays unresolved:** the DRAM rate of the historical CPU baselines in §5
     (37.2 / 33.7 / 11.31 and siblings, measured inside the 5500↔6400 window on 2026-12-19) is still
     unrecorded per-run. Those numbers keep their "rate unconfirmed" caveat. This bullet resolves the
     board's CURRENT rate, not what past runs ran at.
-- Live now: **6400** (see above). 6400 first achieved 2026-12-19, wiped same day by an `-f`
-  factory-side-event, restored 2026-12-22 **by a recorded, read-back-verified procedure**
-  (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md`; ledger rows E16/E17). The 2026-12-21 "back at 6400 by an
-  unrecorded route" note is superseded — that state did not persist: the board measured 5500 at the
-  start of the 2026-12-22 session.
+- Live now: **6400 MT/s** (re-applied 2026-12-22 11:13 UTC). History: 6400 first achieved 2026-12-19, wiped same day by an
+  `-f` factory-side-event, restored 2026-12-22 by a recorded read-back-verified procedure
+  (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md`; ledger rows E16/E17); the 2026-12-21 "back at 6400 by an
+  unrecorded route" note is superseded — that state did not persist. The board measured 5500 at the
+  start of the 2026-12-22 session, was returned to 6400, then the **whole-SPI recovery re-flash** (after
+  the PMCF brick) put it back on the **stock 5500 profile** for the third time; it was returned to 6400
+  the same day by the same flow, bracketed by read-backs: `pre3.bin` matched the staged 5500 image and
+  `post3.bin` came back byte-identical to the blob written (E18). **Verify the rate before comparing any
+  two perf numbers** — this machine has moved between 5500 and 6400 four times in four days.
 - Method: CDCB memconfig blob (container type 3, @0x3F8000; `CDCB` magic at 0x3F8020). Patch = 4×u16
   `MaxFreq` 0x0ABE→0x0C80 at CONF+16 + 4 block checksums (`cks = ~sum` of block bytes with the cks
   byte excluded — vendor `GenCheckSum`). **The image size is firmware-generation dependent: 976 B /
@@ -441,8 +454,10 @@ contention); canary ladder first; ≤2-min arms.
 > 8 devices, **zero NVIDIA**, `c1:00.0` empty. The card is owned and intended for use; re-attach is
 > blocked on **PCIe bifurcation on R1, which does not work yet** — making it work so the card can be
 > re-connected is an open, active workstream (see `docs/pcie/bifurcation*.md` and `docs/v100/`).
-> Re-attach also needs Q3 firmware (the only image that hosts the 32 GiB BAR1, §3); the installed
-> firmware is factory-lineage (PMCF v3.0). The enumeration results below are the 2026-12-19/20 Q3-era
+> Re-attach needs Q3 firmware (the only image that hosts the 32 GiB BAR1, §3); the installed firmware
+> is Q3 (PMCF v3.1/3532) as it has always been — the 2026-12-22 recovery re-flash put that *same image*
+> back after the PMCF brick; it was not an upgrade. So the remaining
+> blockers are PCIe bifurcation and re-seating the card. The enumeration results below are the 2026-12-19/20 Q3-era
 > state, recorded while the card was seated — real results, not a closed chapter.
 
 - **V100 cooling: the card has NEVER had a working fan until 2026-12-20.** The connector was

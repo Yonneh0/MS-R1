@@ -73,6 +73,8 @@ boot is Device Tree with `acpi=off`, so nothing ever binds it, `SFMD` is unreach
 `/sys/cix_fan` is never created. `available_mode` likewise does not exist, so the mode string cannot be
 read from Linux on this boot at all.
 
+> **TBC — which sysfs node the fan driver creates.** `/sys/cix_fan` is confirmed **not present under this DT boot** (above). The current boot does expose `/sys/cix_sysctl_fan/{mode,available_mode}` (both present, reading empty — §1). Which node the vendor fan driver actually registers is being confirmed from its source — `drivers/soc/cix/cix_sysctl/cix_sysctl_drv.c` (mirror `reference/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c`); note `drivers/msr1-pm-fan/README.md` records it as `/sys/cix_scmi_fan/`. **Do not conclude** — scoped as TBC pending that check.
+
 The EC path is missing for a second, independent reason documented in
 [ec-supply-chain.md](ec-supply-chain.md) §1: the DT we boot is the **CIX EVB** tree, whose
 `cros-ec-i2c` instance points at `6-0076` — the MS-R1's EC does not live there and never ACKs
@@ -89,7 +91,7 @@ vpu gpu0 gpu1 cpu-m0 cpu-b0 cpu-m1 cpu-b1 trc brc ddr0 ddr1 ci700 npu   (°C = t
 $ for z in /sys/class/thermal/thermal_zone*; do printf '%s=%s ' "$(cat $z/type)" "$(cat $z/temp)"; done
 ```
 
-Registered cooling devices: **only `devfreq-15000000.gpu`.** With no cpufreq
+Registered cooling devices: **`devfreq-15000000.gpu` only — and only on a boot with `mali_kbase` loaded.** The **current** boot runs `module_blacklist=mali_kbase`, so that cooling device never binds and there are **zero** `/sys/class/thermal/cooling_device*` (two boot conditions, two answers — label them as such). With no cpufreq
 ([power-posture.md](power-posture.md) §2: `scmi-cpufreq … registering cpufreq failed, err: -19`) there is
 no CPU cooling device, so if the CPU ever has to throttle it happens inside firmware, invisibly to Linux.
 That is the real reason load-thermals have to be measured directly rather than inferred from a governor.
@@ -110,6 +112,8 @@ Full 12-thread rows and the long-run soak are appended to
 here is the AML's own passive trip, 85 °C (`_PSV = 3582` dK in `Dsdt-Thermal.asl`, critical `_CRT = 3712`
 = 98 °C). At ≤ 43 °C with the fan in firmware-auto, the shipped NORMAL curve is **not** the constraint —
 the clock ceiling is.
+
+Two trip-point sources, scoped differently (both correct): the `_PSV`/`_CRT` above are the **ACPI/AML** thresholds; on the current **Device-Tree boot** the thermal-zone trip points live in sysfs — `cat /sys/class/thermal/thermal_zone{8,9,10,11}/trip_point_0_temp` reads **60000** (60 °C) for the `cpu-m1`/`cpu-b1`/`cpu-m0`/`cpu-b0` zones, while every non-CPU zone reads 85000-95000.
 
 **Open observation, recorded honestly.** Once (2026-12-22 ~06:30 UTC) `cat /sys/cix_fan/mode` answered
 `mute` with `available_mode` = `mute normal performance`, and two minutes later the same path was

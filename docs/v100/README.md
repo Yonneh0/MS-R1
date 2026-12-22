@@ -9,8 +9,9 @@
 
 1. **PCIe bifurcation on R1** — the blocking item. See [`../pcie/bifurcation.md`](../pcie/bifurcation.md)
    and [`../pcie/bifurcation-impl.md`](../pcie/bifurcation-impl.md) (the 2nd-V100 / width plan).
-2. **Re-attach + Q3 firmware** — the card needs Q3 firmware to host its 32 GiB BAR1 (the installed
-   firmware is factory-lineage, PMCF v3.0); see [`q3-playbook.md`](q3-playbook.md) and
+2. **Re-attach** — the card needs Q3 firmware to host its 32 GiB BAR1, and Q3 is now installed
+   (**PMCF v3.1 / 3532**, restored by the 2026-12-22 recovery re-flash); the remaining blockers are PCIe
+   bifurcation and re-seating the card. See [`q3-playbook.md`](q3-playbook.md) and
    [`enable-options.md`](enable-options.md).
 3. **Driver bring-up** — once connected: the stage-8 ACR / **BAR2 aperture data path** is the known
    failure locus; no CUDA run has ever happened on this card. See

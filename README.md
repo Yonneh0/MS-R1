@@ -29,10 +29,15 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
   therefore no longer the machine's state.
 - **No host firewall** (factory posture: `-P INPUT ACCEPT`, zero rules, both families). Deliberate — do
   not "restore" one.
-- **Display output exists.** `card3-DP-3` (HDMI) reports **connected** with 2560×1440 among its modes,
-  `fb0` runs on `efi-framebuffer` with `fbcon`, and all five display cards expose DRM + render nodes. A
-  bound KMS console and the USB-C path are separate open questions
-  ([`docs/platform/video-stack.md`](docs/platform/video-stack.md)).
+- **Display: nothing in Linux drives a connector.** `card3-DP-3` reports `status=connected` with a
+  2560×1440 EDID (mfr `CQB`, product `0x3674`, model string `6CM0200WMQ`) but **`enabled=disabled`** — it
+  has never been modeset. The visible console is `fb0` = `EFI VGA` at 1920×1080, the firmware GOP path: a
+  different output at a different resolution. On the measured connector map card3/DP-3 is the **Type-C
+  DP-alt-mode** instance and HDMI is not on the `linlon_dp` stack at all, so which physical socket the GOP
+  console actually lands on is **[UNSETTLED]**. All five `linlondp` cards plus `renderD128-132` bind; the
+  other four connectors report `disconnected`. *(This bullet previously read "Display output exists —
+  `card3-DP-3` (HDMI)" and was wrong on both counts.)*
+  ([`docs/platform/video-stack.md`](docs/platform/video-stack.md) §9)
 - **iGPU is boot-conditional:** `mali_kbase` is **cmdline-blacklisted on the current boot**
   (`module_blacklist=mali_kbase`, added after the ACPI GRUB entry boot-looped), so `/dev/mali0` is absent
   and there are **zero** thermal cooling devices; the 13 DTB thermal zones are present, the four

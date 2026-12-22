@@ -138,8 +138,8 @@ board.**
 (commit-cited in `firmware/MEM-6400.md`; verified live via dmidecode, `firmware/post-oc/`).
 Rollback = `-mem r1-memlive.bin` (stock-trained capture committed in `firmware/`). The 6400
 patch is the 12-byte CDCB edit documented there; the profile wall is 6400 — **7500/8533 do not
-exist in the BCL tables and are forbidden attempts.** Current live config: **5500** (6400 was
-side-erased by the E6/E7 `-f` events; re-apply = same flow, a board window).
+exist in the BCL tables and are forbidden attempts.** Current live config: **6400 MT/s** (6400 was
+side-erased by the E6/E7 `-f` events; restored the same day by the same flow - see E18, with pre/post byte-exact read-backs).
 
 ---
 

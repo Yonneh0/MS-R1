@@ -101,9 +101,17 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   and enumerates it (`Probed as mali0`, OpenCL 3.0, 62.3 GiB unified) — for this SoC the
   driver of record is the vendor DDK; the kbase-vs-panthor question is settled. See §6.
 - NPU: present, idle/broken upstream — irrelevant to our work.
-- NICs: 2×RTL8127 2.5G/10GbE-class (in-tree r8169-ish; link-loss after warm reboot ~30 s
-  power-cut workaround). Connectivity: wired SSH `root@10.255.0.2` (fleet LAN 10.255.0.0/24),
-  Wi-Fi 192.168.1.209 fallback; SSH key `id_ai`. Wired SSH works whenever the OS is up.
+- NICs: 2×RTL8127, driver **`r8127`** (r8169 is blacklisted), **2.5 GbE measured** — `ethtool` gives
+  `Speed: 2500Mb/s` full-duplex with an advertising link partner; "10 GbE-class" in older notes is the
+  part's marketing class, not this link. **Both ports enumerate since 2026-12-22**: `enP2p1s0` =
+  `38:05:25:34:15:0f` (RC4 `pcie@0a0d0000`) and `enP3p49s0` = `38:05:25:34:15:10` (RC3 `pcie@0a0e0000`).
+  RC4 had never enumerated under DT boot: the EVB tree hangs `wlan-en-supply` (a cros-EC GPIO
+  regulator, and the EC does not ACK) on that one node, so it sat in deferred probe forever — fixed by
+  a one-property device tree ([docs/platform/ec-supply-chain.md](docs/platform/ec-supply-chain.md)).
+  Enumeration order changed with it, so **profiles match by MAC, never by name** (`r1-lan` retargeted).
+  Connectivity: wired SSH `root@10.255.0.2` (fleet LAN 10.255.0.0/24, no DHCP; X1 side is `10.255.0.3`),
+  Wi-Fi `192.168.1.124` static (`SpectrumSetup-1ED4`) fallback; SSH key `id_ai`. The warm-reboot
+  link-loss workaround did not reproduce on 2026-12-22 (`r8127: enP2p1s0: link up` at 9.4 s).
 - Firmware: UEFI EDK2 + **ACPI** (no DT), SystemReady-ish; headless: iGPU HDMI only (video
   disabled by default, §7), serial `ttyAMA0` 115200, no POST codes, no speaker; EC does not
   auto-power after AC loss (someone presses the button).

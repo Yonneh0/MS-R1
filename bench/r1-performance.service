@@ -1,0 +1,20 @@
+# r1-performance.service — MS-R1 performance posture at boot.
+# Deploy:  install -m 755 r1-performance.sh /usr/local/bin/
+#          install -m 644 r1-performance.service /etc/systemd/system/
+#          systemctl enable --now r1-performance.service
+# Verify:  /usr/local/bin/r1-performance.sh status   (or: cat /run/r1-performance.stamp)
+# This unit replaces the posture lost when the board was re-imaged (the previous
+# /etc/msr1/power.conf + r1-performance.service are gone from the current image).
+
+[Unit]
+Description=MS-R1 performance posture (accelerator ceilings + idle-latency floor)
+Documentation=file:///root/bench/r1-performance.sh
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/r1-performance.sh apply
+
+[Install]
+WantedBy=multi-user.target

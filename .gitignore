@@ -29,6 +29,14 @@ v100-research/
 *.iso
 _tmp/
 _scratch/
+# `scratch/` (no underscore) is also ephemeral: it is where throwaway exports
+# land, and a 432 MB git bundle once got committed there, which GitHub rejects
+# (>100 MB) and which then had to be stripped from history before anything
+# could push. Same for bundles/packfiles in general - they are git objects, not
+# source, and one copy is enough.
+scratch/
+*.bundle
+*.pack
 
 
 __pycache__/

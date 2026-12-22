@@ -45,7 +45,11 @@ command line that asked for the check, so bq refuses a caller whose named pid ha
 (pids `13710`, `14049` — both gone on inspection, which is the tell). Use the wrapped form above
 (`bq run NAME -- /root/msr1/lad-arm.sh m1-plain "$M1"`): a script path plus arguments is inert to
 the pattern, and the real child is then excluded correctly via `is_descendant`. Env is not argv, so
-pointing at a binary with `LAD_BIN=…` is safe. **Do not solve this with `BQ_FOREIGN_PAT=''`** — that
+pointing at a binary with `LAD_BIN=…` is safe. The boundary is the **whole argv, not just the
+binary**: a harness literally named e.g. `llama-bench-harness.sh` trips the gate even when wrapped.
+The excluded set is exactly `{bq's own pid} ∪ {descendants of $$}` — ancestors of the invocation are
+*reported*, which is fail-closed and correct, so this needs no patch to `bq`, only correct usage.
+**Do not solve this with `BQ_FOREIGN_PAT=''`** — that
 switches off contention detection, which is the whole reason the tool exists.
 Runs live under `$BQ_RUNS` (default `~/benchruns/<UTCstamp>-NAME/`): stdout.log + monitor.log;
 registry.jsonl holds start/end snapshots (load1, MemAvailable%, si+so/s) + status.

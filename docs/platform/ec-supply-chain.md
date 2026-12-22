@@ -111,5 +111,8 @@ from `0002:31:00.0` to `0003:31:00.0` and its interface name changed `enP2p49s0`
 the new one took `enP2p1s0`. Any profile or script pinning those names breaks; `r1-lan` was changed to
 match `802-3-ethernet.mac-address = 38:05:25:34:15:0f` with `connection.interface-name` cleared.
 
-Rollback: set `set default=0` in `GRUB/GRUB.CFG` (entry 0 = untouched `SKY1-EVB.DTB`), then delete
-`/SKY1-EVB-NICFIX.DTB` and the `'2 DT-nicfix'` entry.
+Rollback (reverts the NIC fix — read the caveat): setting `set default=0` boots entry 0, the untouched
+`SKY1-EVB.DTB`, which lacks the nicfix property and therefore **drops NIC #2 (the second RTL8127)**;
+only do this if you mean to give up the second NIC. To keep both NICs, leave `set default=2` (see
+[boot-chain.md](boot-chain.md) §5 / the R1 fleet card). If you do roll back, also delete
+`/SKY1-EVB-NICFIX.DTB` and the '2 DT-nicfix' entry.

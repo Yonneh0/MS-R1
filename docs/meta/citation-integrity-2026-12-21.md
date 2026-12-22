@@ -11,7 +11,9 @@ python tools/md-link-check.py            # exit 1 if any citation fails to resol
 python tools/md-link-check.py --show all # also list the ignored-tree pointers
 ```
 
-It resolves markdown links (`[x](path)`, `![x](path)`) and bare code-span paths
+It resolves markdown links (`[x](path)`, `![x](path)`) and bare code-span paths (`some/dir/file.ext`)
+against the repo root, then against the citing file's directory.
+
 ## 2026-12-22 addendum: negative claims are the failure mode
 
 The instrument above catches links that do not resolve. It cannot catch the class of error we
@@ -58,7 +60,6 @@ repos, the boot-relevant ones named with branches). "Where to look" is now a loo
 Related process findings: [`repo-qa-2026-12-19.md`](repo-qa-2026-12-19.md), and the withdrawn
 "bench ban" in `docs/audit/2026-12-20-msr1-docs-code-audit.md:56` — same disease, different symptom:
 our own writing treated as evidence of the world.
-(`some/dir/file.ext`) against the repo root, then against the citing file's directory.
 
 A bare filename is **not** a citation. `mali_kbase.ko`, `FU.efi`, `gv100.fw` in prose are
 mentions of files that live on the board, in a firmware image, or in a third-party tree; they

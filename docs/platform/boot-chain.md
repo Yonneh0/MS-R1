@@ -32,7 +32,7 @@ certainly an **Alcor**-family Minisforum) changes behaviour so dramatically; see
 
 ## 2. Authoritative layout: published map vs our flash
 
-Map source, verbatim: [`cixtech/cix_package-tool@cix_p1_community_dev/spi_flash_config_all.json`](https://github.com/cixtech/cix_package-tool/blob/cix_p1_community_dev/spi_flash_config_all.json)
+Map source, verbatim: [spi_flash_config_all.json in cix_package-tool](https://github.com/cixtech/cix_package-tool/blob/cix_p1_community_dev/spi_flash_config_all.json)
 (`flash_size 0x800000`, `image_count 8`, `align_size 4096`). "Ours" = `firmware/ms-r1_2026Q3.bin`,
 sha256 `c91950dc…31917e`; second dump `firmware/r1-spi-backup.bin` `c9939578…bef2b` (different state —
 they are not the same capture). Vendor package `reference/firmware-builds/fw-20260429.bin` 6,288,062 B
@@ -65,7 +65,7 @@ Org: [`github.com/cixtech`](https://github.com/cixtech) — **74 public repos**.
 |---|---|---|
 | [`bios`](https://github.com/cixtech/bios) | `cix_p1_dev` | **CIX P1 BIOS** — TianoCore port; pins edk2 `fbe0805b…`, edk2-platforms `8ea6ec38…`; boards **Merak (EVB) / Radxa Orion O6 / Alcor & Rigel**; build `./build_and_package.sh [Alcor]` → `cix_flash_all2.bin` + `SKY1_BL33_UEFI.fd` |
 | [`cix_opensource__release__edk2-platforms`](https://github.com/cixtech/cix_opensource__release__edk2-platforms) | — | platform code incl. `Platform/CIX/Sky1/Drivers/Pci/…` (our PciBus root-bridge-skip analysis) |
-| [`cix_opensource__release__edk2-non-osi`](https://github.com/cixtech/cix_opensource__release__edk2-non-osi) | `cix_p1_dev` | `Platform/CIX/Sky1/{Application,Drivers,FlashTool,Library,PackageTool,WinBuildTool}` — **`FlashTool/FlashUpdate.efi`** |
+| [`cix_opensource__release__edk2-non-osi`](https://github.com/cixtech/cix_opensource__release__edk2-non-osi) | `cix_p1_dev` | `Platform/CIX/Sky1/{Application,Drivers,FlashTool,Library,PackageTool,WinBuildTool}` — **the FlashUpdate.efi build** |
 | [`cix_proprietary__cix_firmware`](https://github.com/cixtech/cix_proprietary__cix_firmware) | `cix_p1_K6.6_2025Q3_dev` | **`release/{pbl_fw,pm_fw,se_fw,tee_fw,tfa_fw}`** — the low-level boot/SCP/secure-engine/TEE binaries |
 | [`cix_package-tool`](https://github.com/cixtech/cix_package-tool) | `cix_p1_community_dev` | `fiptool`, `cert_create_rsa`, `cert_uefi_create_rsa`, `cix_regen_trusted_key_cert`, `cix_package_tool`, `cix-build.sh`, `spi_flash_config_all.json`, `Firmwares/{BL32_AP_EFI_STMM.fd,bootloader1.img,sfh_fw.bin,se_config.bin}`, **`Keys/oem_{private,public}key.pem`** |
 | [`tools__cix_binary`](https://github.com/cixtech/tools__cix_binary) | `cix_p1_k6.6_master` | `device/{fct_test,images,misc}` |
@@ -75,7 +75,7 @@ Org: [`github.com/cixtech`](https://github.com/cixtech) — **74 public repos**.
 Already in-repo (independent fork, still useful): `reference/q3-research/edk2-cix-sky1/` (HeyMeco),
 which carries the open `FlashUpdate.efi` build we actually use.
 
-**Security consequence of `Keys/oem_privatekey.pem`:** the OEM signing key for the UEFI/FIP chain is
+**Security consequence of the published oem_privatekey.pem:** the OEM signing key for the UEFI/FIP chain is
 published in the community packaging repo. Anyone can therefore produce a package that the signing
 scheme accepts, and our own `FUQ.efi` already reads and writes flash regions through the in-firmware
 `CIX_FW_UPDATE_PROTOCOL`. Whether the *fuses* on this unit reject non-CIX signatures is **[UNVERIFIED]**

@@ -1,0 +1,394 @@
+=== A. counts by level (this boot) ===
+emerg   0
+alert   0
+crit    0
+err     209
+warn    71
+notice  24
+info    1480
+dbg     0
+TOTAL_NEGATIVE=280
+
+=== B. every negative line, boot order, full text ===
+[    0.000857] [pid:1,cpu0,swapper/0]cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    0.002141] [pid:0,cpu1,swapper/1]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1. Boot CPU: 0x1001111010312122, CPU1: 0x1001111011312122
+[    0.002153] [pid:0,cpu1,swapper/1]CPU features: Unsupported CPU feature variation detected.
+[    0.002510] [pid:0,cpu2,swapper/2]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1. Boot CPU: 0x1001111010312122, CPU2: 0x1001111011312122
+[    0.002849] [pid:0,cpu3,swapper/3]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1. Boot CPU: 0x1001111010312122, CPU3: 0x1001111011312122
+[    0.003194] [pid:0,cpu4,swapper/4]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1. Boot CPU: 0x1001111010312122, CPU4: 0x1001111011312122
+[    0.137742] [pid:1,cpu2,swapper/0]arm-scmi firmware:scmi-smc: Malformed reply - real_sz:8  calc_sz:4  (loop_num_ret:1)
+[    0.188525] [pid:1,cpu3,swapper/0]gpio gpiochip0: Static allocation of GPIO base is deprecated, use dynamic allocation.
+[    0.188991] [pid:1,cpu3,swapper/0]gpio gpiochip1: Static allocation of GPIO base is deprecated, use dynamic allocation.
+[    0.189326] [pid:1,cpu3,swapper/0]gpio gpiochip2: Static allocation of GPIO base is deprecated, use dynamic allocation.
+[    0.189654] [pid:1,cpu3,swapper/0]gpio gpiochip3: Static allocation of GPIO base is deprecated, use dynamic allocation.
+[    0.228960] [pid:1,cpu4,swapper/0]arm-smmu-v3 b1b0000.iommu: IDR0.COHACC overridden by FW configuration (false)
+[    0.229677] [pid:1,cpu4,swapper/0]arm-smmu-v3 b1b0000.iommu: 2-level strtab only covers 25/32 bits of SID
+[    0.252252] [pid:1,cpu4,swapper/0]of_reserved_mem_lookup() returned NULL
+[    0.405682] [pid:1,cpu5,swapper/0]rtc-rx8900 3-0032: Update was detected
+[    0.408947] [pid:1,cpu5,swapper/0]rts5453h 7-0030: Failed to register port
+[    0.415966] [pid:1,cpu5,swapper/0]rts5453h 7-0031: Failed to register port
+[    0.425760] [pid:1,cpu5,swapper/0]debugfs: Directory '16003000.watchdog' with parent 'regmap' already present!
+[    0.436451] [pid:1,cpu5,swapper/0]cpu cpu0: failed to get sharing cpumask
+[    0.436468] [pid:1,cpu5,swapper/0]cpu cpu1: failed to get sharing cpumask
+[    0.436480] [pid:1,cpu5,swapper/0]cpu cpu2: failed to get sharing cpumask
+[    0.436491] [pid:1,cpu5,swapper/0]cpu cpu3: failed to get sharing cpumask
+[    0.436502] [pid:1,cpu5,swapper/0]cpu cpu4: failed to get sharing cpumask
+[    0.436513] [pid:1,cpu5,swapper/0]cpu cpu5: failed to get sharing cpumask
+[    0.436523] [pid:1,cpu5,swapper/0]cpu cpu6: failed to get sharing cpumask
+[    0.436533] [pid:1,cpu5,swapper/0]cpu cpu7: failed to get sharing cpumask
+[    0.436543] [pid:1,cpu5,swapper/0]cpu cpu8: failed to get sharing cpumask
+[    0.436553] [pid:1,cpu5,swapper/0]cpu cpu9: failed to get sharing cpumask
+[    0.436563] [pid:1,cpu5,swapper/0]cpu cpu10: failed to get sharing cpumask
+[    0.436573] [pid:1,cpu5,swapper/0]cpu cpu11: failed to get sharing cpumask
+[    0.436581] [pid:1,cpu5,swapper/0]scmi-cpufreq scmi_dev.9: scmi_cpufreq_probe: registering cpufreq failed, err: -19
+[    0.514981] [pid:0,cpu0,in irq]sky1-pcie a0c0000.pcie: local err0 int: LTSSTTRAN happend
+[    0.523095] [pid:0,cpu0,in irq]sky1-pcie a0c0000.pcie: ltssttran changed: DISABLE_LINK_6 -> DETECT_QUIET_ENTRY
+[    0.524445] [pid:116,cpu9,kworker/u24:4]pci 0000:c1:00.0: BAR 1: assigned to efifb but device is disabled!
+[    0.619366] [pid:10,cpu0,kworker/0:1]genirq: Flags mismatch irq 111. 00002008 (7-0030) vs. 00002008 (7-0031)
+[    0.835577] [pid:0,cpu0,in irq]sky1-pcie a0d0000.pcie: local err0 int: LTSSTTRAN happend
+[    0.843685] [pid:0,cpu0,in irq]sky1-pcie a0d0000.pcie: ltssttran changed: DISABLE_LINK_6 -> DETECT_QUIET_ENTRY
+[    0.978121] [pid:123,cpu8,kworker/u24:5]GPT:partition_entry_array_crc32 values don't match: 0x6155aaa7 != 0xab54d286
+[    0.978130] [pid:123,cpu8,kworker/u24:5]GPT: Use GNU Parted to correct GPT errors.
+[    2.264109] [pid:266,cpu8,partprobe]GPT:partition_entry_array_crc32 values don't match: 0x6155aaa7 != 0xab54d286
+[    2.264117] [pid:266,cpu8,partprobe]GPT: Use GNU Parted to correct GPT errors.
+[    3.504695] [pid:302,cpu7,(udev-worker)]iommu smmu3.0x000000000b1b0000: IOMMU driver was not able to establish FW requested direct mapping.
+[    3.507605] [pid:292,cpu1,(udev-worker)]cix-edp-panel panel_edp0: supply power not found, using dummy regulator
+[    3.508045] [pid:292,cpu1,(udev-worker)]cix-edp-panel panel_edp0: Specify missing bus_format
+[    3.508057] [pid:292,cpu1,(udev-worker)]cix-edp-panel panel_edp0: Expected bpc in {6,8} but got: 0
+[    3.524466] [pid:268,cpu9,kworker/u24:9]i2c_hid_of 5-003a: supply vdd not found, using dummy regulator
+[    3.526217] [pid:268,cpu9,kworker/u24:9]i2c_hid_of 5-003a: supply vddl not found, using dummy regulator
+[    3.599904] [pid:292,cpu9,(udev-worker)]trilin-dptx-cix 14144000.dp: [drm:trilin_dp_register_phy][warn]no dp_phy
+[    3.607326] [pid:288,cpu11,(udev-worker)]r8127  Copyright (C) 2025 Realtek NIC software team <nicfae@realtek.com> 
+                This program comes with ABSOLUTELY NO WARRANTY; for details, please see <http://www.gnu.org/licenses/>. 
+                This is free software, and you are welcome to redistribute it under certain conditions; see <http://www.gnu.org/licenses/>. 
+[    3.619271] [pid:288,cpu11,(udev-worker)]r8127  Copyright (C) 2025 Realtek NIC software team <nicfae@realtek.com> 
+                This program comes with ABSOLUTELY NO WARRANTY; for details, please see <http://www.gnu.org/licenses/>. 
+                This is free software, and you are welcome to redistribute it under certain conditions; see <http://www.gnu.org/licenses/>. 
+[    5.835165] [pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[    9.915157] [2026:12:22 16:05:05][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   13.995155] [pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   14.599120] [pid:8,cpu0,kworker/0:0]trilin-dptx-cix 141b4000.dp: [drm:trilin_dp_hpd_event_work_func][ERROR]Wait too long for phy ready!
+[   18.075155] [2026:12:22 16:05:13][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   22.155154] [pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   26.235155] [pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   26.870074] [pid:1,cpu8,systemd]systemd[1]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set
+[   26.976634] [pid:1,cpu9,systemd]systemd[1]: Configuration file /lib/systemd/system/cix-audio-switch.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+[   26.976972] [pid:1,cpu9,systemd]systemd[1]: cix-audio-switch.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.
+[   26.990135] [pid:1,cpu9,systemd]systemd[1]: Configuration file /etc/systemd/system/S30tee-supplicant.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+[   27.014626] [pid:1,cpu9,systemd]systemd[1]: Configuration file /etc/systemd/system/load-modules.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+[   27.016340] [pid:1,cpu9,systemd]systemd[1]: Configuration file /lib/systemd/system/cix_resume_prepare.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+[   27.016600] [pid:1,cpu9,systemd]systemd[1]: Configuration file /lib/systemd/system/cix_resume.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+[   27.023012] [pid:1,cpu9,systemd]systemd[1]: cix-audio-switch.service: Cannot add dependency job, ignoring: Unit cix-audio-switch.service has a bad unit file setting.
+[   27.080039] [pid:428,cpu8,systemd-modules]cix_sysctl_drv: loading out-of-tree module taints kernel.
+[   27.450632] [pid:496,cpu5,(udev-worker)]cdns-i2s-sc 7020000.i2s: Failed to register dmaengine component:-517
+[   27.450718] [pid:501,cpu3,(udev-worker)]cdns-i2s-mc 7050000.i2s: Failed to register dmaengine component:-517
+[   27.461086] [pid:496,cpu5,(udev-worker)]cdns-i2s-sc 7040000.i2s: Failed to register dmaengine component:-517
+[   27.462813] [pid:268,cpu10,kworker/u24:9]cdns-i2s-sc 7020000.i2s: Failed to register dmaengine component:-517
+[   27.577570] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: CSF_FIRMWARE_TIMEOUT is capped from 6000ms to 4500ms
+[   27.577577] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: CSF_PM_TIMEOUT is capped from 5000ms to 4500ms
+[   27.577580] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: CSF_GPU_RESET_TIMEOUT is capped from 62000ms to 4500ms
+[   27.577582] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: CSF_GPU_SUSPEND_TIMEOUT is capped from 31000ms to 4500ms
+[   27.577585] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: CSF_FIRMWARE_PING_TIMEOUT is capped from 6000ms to 4500ms
+[   27.577588] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: KCPU_FENCE_SIGNAL_TIMEOUT is capped from 10000ms to 4500ms
+[   27.577590] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: KBASE_PRFCNT_ACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+[   27.577593] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: KBASE_AS_INACTIVE_TIMEOUT is capped from 120000ms to 4500ms
+[   27.577595] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: IPA_INACTIVE_TIMEOUT is capped from 10000ms to 4500ms
+[   27.577597] [pid:11,cpu10,kworker/u24:0]mali 15000000.gpu: CSF_FIRMWARE_STOP_TIMEOUT is capped from 120000ms to 4500ms
+[   27.607156] [pid:512,cpu6,(udev-worker)]sky1-pinctrl 4170000.pinctrl_sky1: pin SKY1_IOMUXC_HDA_BITCLK already requested by 7020000.i2s; cannot claim for 70c0000.ipb-hda
+[   27.622605] [pid:512,cpu6,(udev-worker)]sky1-pinctrl 4170000.pinctrl_sky1: pin-42 (70c0000.ipb-hda) status -22
+[   27.632786] [pid:512,cpu6,(udev-worker)]sky1-pinctrl 4170000.pinctrl_sky1: could not request pin 42 (SKY1_IOMUXC_HDA_BITCLK) from group pinctrl_hda_grp  on device 4170000.pinctrl_sky1
+[   27.649268] [pid:512,cpu6,(udev-worker)]cix-ipbloq-hda 70c0000.ipb-hda: Error applying setting, reverse things back
+[   27.659799] [pid:512,cpu6,(udev-worker)]cix-ipbloq-hda 70c0000.ipb-hda: failed to activate default pinctrl state
+[   27.673311] [pid:159,cpu6,kworker/6:1]cix-ipbloq-hda 70c0000.ipb-hda: no codecs found
+[   27.945395] [pid:489,cpu0,(udev-worker)]armchina 14260000.aipu: sky1_npu_probe: armchina_aipu_probe done
+[   28.225218] [pid:709,cpu10,insmod]RTW: module init start
+[   28.225227] [pid:709,cpu10,insmod]RTW: rtl8852be v1.15.10.0.5-0-gfa2af07cf.20220503
+[   28.225230] [pid:709,cpu10,insmod]RTW: build time: Apr 29 2026 12:05:42
+[   28.303706] [pid:709,cpu10,insmod]RTW: module init ret=0
+[   28.340779] [pid:771,cpu6,insmod]MVX dev: Linlon v5276 identified. cores=4, nlsid=4, id=0.
+[   28.504123] [pid:697,cpu9,NetworkManager]macb 9320000.ethernet eth0: validation of  with support 00,00000000,00000000,00006000 and advertisement 00,00000000,00000000,00000000 failed: -EINVAL
+[   28.504151] [pid:697,cpu9,NetworkManager]macb 9320000.ethernet eth0: Could not attach PHY (-22)
+[   29.520589] [pid:1024,cpu7,gnome-shell]mali 15000000.gpu: CSF_SCHED_PROTM_PROGRESS_TIMEOUT is capped from 36408ms to 4500ms
+[   29.526156] [pid:1024,cpu7,gnome-shell]mali 15000000.gpu: Clearing BASE_MEM_UNCACHED_GPU flag to avoid MMA violation
+[   30.339122] [2026:12:22 16:05:25][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   30.863111] [pid:612,cpu0,kworker/u25:1]Bluetooth: hci0: HCI Enhanced Setup Synchronous Connection command is advertised, but not supported.
+[   31.041900] [pid:1024,cpu0,gnome-shell][drm] Connect mmu without internal TBU!
+[   33.291066] [pid:8,cpu0,kworker/0:0]trilin-dptx-cix 141b4000.dp: [drm:trilin_dp_hpd_event_work_func][ERROR]Wait too long for phy ready!
+[   34.431090] [2026:12:22 16:05:29][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   38.511085] [2026:12:22 16:05:33][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   42.591082] [2026:12:22 16:05:37][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   46.671087] [2026:12:22 16:05:41][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   50.751098] [2026:12:22 16:05:45][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   54.831086] [2026:12:22 16:05:49][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   58.911096] [2026:12:22 16:05:54][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   62.991088] [2026:12:22 16:05:58][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   67.071086] [2026:12:22 16:06:02][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   71.151090] [2026:12:22 16:06:06][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   75.231089] [2026:12:22 16:06:10][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   79.311090] [2026:12:22 16:06:14][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   83.391089] [2026:12:22 16:06:18][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   87.471088] [2026:12:22 16:06:22][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   91.551094] [2026:12:22 16:06:26][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   95.631088] [2026:12:22 16:06:30][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[   99.711089] [2026:12:22 16:06:34][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  103.791088] [2026:12:22 16:06:38][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  107.871089] [2026:12:22 16:06:42][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  111.951086] [2026:12:22 16:06:47][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  116.031087] [2026:12:22 16:06:51][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  120.111088] [2026:12:22 16:06:55][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  124.191088] [2026:12:22 16:06:59][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  128.275093] [2026:12:22 16:07:03][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  132.355089] [2026:12:22 16:07:07][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  136.435089] [2026:12:22 16:07:11][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  140.515090] [2026:12:22 16:07:15][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  144.595088] [2026:12:22 16:07:19][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  148.675088] [2026:12:22 16:07:23][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  152.755089] [2026:12:22 16:07:27][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  156.835091] [2026:12:22 16:07:31][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  160.915088] [2026:12:22 16:07:36][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  164.995100] [2026:12:22 16:07:40][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  169.075089] [2026:12:22 16:07:44][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  173.155088] [2026:12:22 16:07:48][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  177.235086] [2026:12:22 16:07:52][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  181.315088] [2026:12:22 16:07:56][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  185.395089] [2026:12:22 16:08:00][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  189.475091] [2026:12:22 16:08:04][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  193.555087] [2026:12:22 16:08:08][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  197.635088] [2026:12:22 16:08:12][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  201.715088] [2026:12:22 16:08:16][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  205.795088] [2026:12:22 16:08:20][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  209.875093] [2026:12:22 16:08:24][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  213.955111] [2026:12:22 16:08:29][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  218.055090] [2026:12:22 16:08:33][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  222.135092] [2026:12:22 16:08:37][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  226.223097] [2026:12:22 16:08:41][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  230.311091] [2026:12:22 16:08:45][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  234.403119] [pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  238.503112] [2026:12:22 16:08:53][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  242.611099] [2026:12:22 16:08:57][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  246.715090] [2026:12:22 16:09:01][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  250.795513] [2026:12:22 16:09:05][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  254.879093] [2026:12:22 16:09:09][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  258.959105] [2026:12:22 16:09:14][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  263.039107] [2026:12:22 16:09:18][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  267.123102] [2026:12:22 16:09:22][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  271.203087] [pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  275.287088] [2026:12:22 16:09:30][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  279.367095] [2026:12:22 16:09:34][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  283.451090] [2026:12:22 16:09:38][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  287.531086] [2026:12:22 16:09:42][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  291.611088] [2026:12:22 16:09:46][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  295.691087] [2026:12:22 16:09:50][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  299.771088] [2026:12:22 16:09:54][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  303.851095] [2026:12:22 16:09:58][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  307.931084] [2026:12:22 16:10:03][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  312.015086] [2026:12:22 16:10:07][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  316.095086] [2026:12:22 16:10:11][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  320.175086] [2026:12:22 16:10:16][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  324.255085] [2026:12:22 16:10:20][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  328.335084] [2026:12:22 16:10:24][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  332.415085] [2026:12:22 16:10:28][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  336.495086] [2026:12:22 16:10:32][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  340.575087] [2026:12:22 16:10:36][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  344.654854] [2026:12:22 16:10:40][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  348.734630] [2026:12:22 16:10:44][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  352.814468] [2026:12:22 16:10:48][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  356.894341] [2026:12:22 16:10:52][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  360.974243] [2026:12:22 16:10:56][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  365.054163] [2026:12:22 16:11:00][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  369.134106] [2026:12:22 16:11:05][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  373.214058] [2026:12:22 16:11:09][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  377.294030] [2026:12:22 16:11:13][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  381.374004] [2026:12:22 16:11:17][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  385.453982] [2026:12:22 16:11:21][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  389.533973] [2026:12:22 16:11:25][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  393.613958] [2026:12:22 16:11:29][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  397.693946] [2026:12:22 16:11:33][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  401.773934] [2026:12:22 16:11:37][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  405.853698] [2026:12:22 16:11:41][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  409.932502] [2026:12:22 16:11:45][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  414.011448] [2026:12:22 16:11:49][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  418.090444] [2026:12:22 16:11:53][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  422.169573] [2026:12:22 16:11:58][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  426.248792] [2026:12:22 16:12:02][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  430.328100] [2026:12:22 16:12:06][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  434.407453] [2026:12:22 16:12:10][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  438.486884] [2026:12:22 16:12:14][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  442.566382] [2026:12:22 16:12:18][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  446.645891] [2026:12:22 16:12:22][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  450.725452] [2026:12:22 16:12:26][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  454.805047] [2026:12:22 16:12:30][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  458.884691] [2026:12:22 16:12:34][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  462.964339] [2026:12:22 16:12:38][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  467.044034] [2026:12:22 16:12:42][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  471.123725] [2026:12:22 16:12:47][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  475.203453] [2026:12:22 16:12:51][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  479.283186] [2026:12:22 16:12:55][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  483.362944] [2026:12:22 16:12:59][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  487.442718] [2026:12:22 16:13:03][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  491.526495] [2026:12:22 16:13:07][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  495.606280] [2026:12:22 16:13:11][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  499.686074] [2026:12:22 16:13:15][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  503.765883] [2026:12:22 16:13:19][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  507.845684] [2026:12:22 16:13:23][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  511.925498] [2026:12:22 16:13:27][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  516.005309] [2026:12:22 16:13:31][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  520.085135] [2026:12:22 16:13:35][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  524.164965] [2026:12:22 16:13:40][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  528.244799] [2026:12:22 16:13:44][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  532.328642] [2026:12:22 16:13:48][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  536.408472] [2026:12:22 16:13:52][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  540.488313] [2026:12:22 16:13:56][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  544.568153] [2026:12:22 16:14:00][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  548.647988] [2026:12:22 16:14:04][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  552.727846] [2026:12:22 16:14:08][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  556.807689] [2026:12:22 16:14:12][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  560.887538] [2026:12:22 16:14:16][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  564.967385] [2026:12:22 16:14:20][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  569.047238] [2026:12:22 16:14:24][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  573.127084] [2026:12:22 16:14:29][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  577.206942] [2026:12:22 16:14:33][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  581.286788] [2026:12:22 16:14:37][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  585.366648] [2026:12:22 16:14:41][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  589.446492] [2026:12:22 16:14:45][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  593.526350] [2026:12:22 16:14:49][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  597.606200] [2026:12:22 16:14:53][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  601.686053] [2026:12:22 16:14:57][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  605.765911] [2026:12:22 16:15:01][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  609.845772] [2026:12:22 16:15:05][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  613.925629] [2026:12:22 16:15:09][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  618.005484] [2026:12:22 16:15:13][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  622.085337] [2026:12:22 16:15:17][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  626.165185] [2026:12:22 16:15:22][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  630.245058] [2026:12:22 16:15:26][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  634.324903] [2026:12:22 16:15:30][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  638.404760] [2026:12:22 16:15:34][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  642.484613] [2026:12:22 16:15:38][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  646.564466] [2026:12:22 16:15:42][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  650.644331] [2026:12:22 16:15:46][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  654.724186] [2026:12:22 16:15:50][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  658.804038] [2026:12:22 16:15:54][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  662.883904] [2026:12:22 16:15:58][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  666.963794] [2026:12:22 16:16:02][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  671.043610] [2026:12:22 16:16:06][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  675.127471] [2026:12:22 16:16:11][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  679.207326] [2026:12:22 16:16:15][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  683.287187] [2026:12:22 16:16:19][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  687.367045] [2026:12:22 16:16:23][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  691.446897] [2026:12:22 16:16:27][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  695.526751] [2026:12:22 16:16:31][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  699.606604] [2026:12:22 16:16:35][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  703.686464] [2026:12:22 16:16:39][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  707.766324] [2026:12:22 16:16:43][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  711.846181] [2026:12:22 16:16:47][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  715.926034] [2026:12:22 16:16:51][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  720.005888] [2026:12:22 16:16:55][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  724.085744] [2026:12:22 16:16:59][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  728.165599] [2026:12:22 16:17:04][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  732.245455] [2026:12:22 16:17:08][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  736.325312] [2026:12:22 16:17:12][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  740.405171] [2026:12:22 16:17:16][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  744.485030] [2026:12:22 16:17:20][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+[  748.564885] [2026:12:22 16:17:24][pid:10,cpu0,kworker/0:1]usb usb10-port1: Cannot enable. Maybe the USB cable is bad?
+
+=== C. rollup: distinct fault signatures (driver + first 90 chars of message) ===
+ 177  [N:N:N N:N:N][pid:N,cpu0,kworker/0:1]usb usbN-port1: Cannot enable. Maybe the USB cable is bad?
+   6  [pid:N,cpu0,kworker/0:1]usb usbN-port1: Cannot enable. Maybe the USB cable is bad?
+   2  [pid:N,cpuN,(udev-worker)]rN  Copyright (C) N Realtek NIC software team <nicfae@realtek.com> 
+   2  [pid:N,cpu5,(udev-worker)]cdns-i2s-sc N.i2s: Failed to register dmaengine component:N
+   2  [pid:8,cpu0,kworker/0:0]trilin-dptx-cix NbN.dp: [drm:trilin_dp_hpd_event_work_func][ERROR]Wait too l
+   2  [pid:1,cpu5,swapper/0]rtsNh 7N: Failed to register port
+   2  [pid:1,cpu5,swapper/0]cpu cpuN: failed to get sharing cpumask
+   2                  This program comes with ABSOLUTELY NO WARRANTY; for details, please see <http://www.
+   2                  This is free software, and you are welcome to redistribute it under certain conditio
+   1  [pid:N,cpuN,kworker/uN:9]cdns-i2s-sc N.i2s: Failed to register dmaengine component:N
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: KCPU_FENCE_SIGNAL_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: KBASE_PRFCNT_ACTIVE_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: KBASE_AS_INACTIVE_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: IPA_INACTIVE_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: CSF_PM_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: CSF_GPU_SUSPEND_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: CSF_GPU_RESET_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: CSF_FIRMWARE_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: CSF_FIRMWARE_STOP_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,kworker/uN:0]mali N.gpu: CSF_FIRMWARE_PING_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpuN,insmod]RTW: rtlNbe v1.N.N.0.5-0-gfa2afNcf.N
+   1  [pid:N,cpuN,insmod]RTW: module init start
+   1  [pid:N,cpuN,insmod]RTW: module init ret=0
+   1  [pid:N,cpuN,insmod]RTW: build time: Apr N N N:N:N
+   1  [pid:N,cpu9,kworker/uN:9]i2c_hid_of 5Na: supply vddl not found, using dummy regulator
+   1  [pid:N,cpu9,kworker/uN:9]i2c_hid_of 5Na: supply vdd not found, using dummy regulator
+   1  [pid:N,cpu9,kworker/uN:4]pci N:c1:N.0: BAR 1: assigned to efifb but device is disabled!
+   1  [pid:N,cpu9,NetworkManager]macb N.ethernet eth0: validation of  with support N,N,N,N and advertiseme
+   1  [pid:N,cpu9,NetworkManager]macb N.ethernet eth0: Could not attach PHY (N)
+   1  [pid:N,cpu9,(udev-worker)]trilin-dptx-cix N.dp: [drm:trilin_dp_register_phy][warn]no dp_phy
+   1  [pid:N,cpu8,systemd-modules]cix_sysctl_drv: loading out-of-tree module taints kernel.
+   1  [pid:N,cpu8,partprobe]GPT:partition_entry_array_crcN values don't match: 0xADDR != 0xADDR
+   1  [pid:N,cpu8,partprobe]GPT: Use GNU Parted to correct GPT errors.
+   1  [pid:N,cpu8,kworker/uN:5]GPT:partition_entry_array_crcN values don't match: 0xADDR != 0xADDR
+   1  [pid:N,cpu8,kworker/uN:5]GPT: Use GNU Parted to correct GPT errors.
+   1  [pid:N,cpu7,gnome-shell]mali N.gpu: Clearing BASE_MEM_UNCACHED_GPU flag to avoid MMA violation
+   1  [pid:N,cpu7,gnome-shell]mali N.gpu: CSF_SCHED_PROTM_PROGRESS_TIMEOUT is capped from Nms to Nms
+   1  [pid:N,cpu7,(udev-worker)]iommu smmu3.0xADDR: IOMMU driver was not able to establish FW requested di
+   1  [pid:N,cpu6,kworker/6:1]cix-ipbloq-hda NcN.ipb-hda: no codecs found
+   1  [pid:N,cpu6,insmod]MVX dev: Linlon vN identified. cores=4, nlsid=4, id=0.
+   1  [pid:N,cpu6,(udev-worker)]sky1-pinctrl N.pinctrl_sky1: pinN (NcN.ipb-hda) status N
+   1  [pid:N,cpu6,(udev-worker)]sky1-pinctrl N.pinctrl_sky1: pin SKY1_IOMUXC_HDA_BITCLK already requested 
+   1  [pid:N,cpu6,(udev-worker)]sky1-pinctrl N.pinctrl_sky1: could not request pin N (SKY1_IOMUXC_HDA_BITC
+   1  [pid:N,cpu6,(udev-worker)]cix-ipbloq-hda NcN.ipb-hda: failed to activate default pinctrl state
+   1  [pid:N,cpu6,(udev-worker)]cix-ipbloq-hda NcN.ipb-hda: Error applying setting, reverse things back
+   1  [pid:N,cpu3,(udev-worker)]cdns-i2s-mc N.i2s: Failed to register dmaengine component:N
+   1  [pid:N,cpu1,(udev-worker)]cix-edp-panel panel_edp0: supply power not found, using dummy regulator
+   1  [pid:N,cpu1,(udev-worker)]cix-edp-panel panel_edp0: Specify missing bus_format
+   1  [pid:N,cpu1,(udev-worker)]cix-edp-panel panel_edp0: Expected bpc in {6,8} but got: 0
+   1  [pid:N,cpu0,kworker/uN:1]Bluetooth: hci0: HCI Enhanced Setup Synchronous Connection command is adver
+   1  [pid:N,cpu0,kworker/0:1]genirq: Flags mismatch irq N. N (7N) vs. N (7N)
+   1  [pid:N,cpu0,gnome-shell][drm] Connect mmu without internal TBU!
+   1  [pid:N,cpu0,(udev-worker)]armchina N.aipu: sky1_npu_probe: armchina_aipu_probe done
+   1  [pid:1,cpu9,systemd]systemd[1]: cix-audio-switch.service: Service has no ExecStart=, ExecStop=, or S
+   1  [pid:1,cpu9,systemd]systemd[1]: cix-audio-switch.service: Cannot add dependency job, ignoring: Unit 
+   1  [pid:1,cpu9,systemd]systemd[1]: Configuration file /lib/systemd/system/cix_resume_prepare.service is
+   1  [pid:1,cpu9,systemd]systemd[1]: Configuration file /lib/systemd/system/cix_resume.service is marked 
+   1  [pid:1,cpu9,systemd]systemd[1]: Configuration file /lib/systemd/system/cix-audio-switch.service is m
+   1  [pid:1,cpu9,systemd]systemd[1]: Configuration file /etc/systemd/system/load-modules.service is marke
+   1  [pid:1,cpu9,systemd]systemd[1]: Configuration file /etc/systemd/system/SNtee-supplicant.service is m
+   1  [pid:1,cpu8,systemd]systemd[1]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set
+   1  [pid:1,cpu5,swapper/0]scmi-cpufreq scmi_dev.9: scmi_cpufreq_probe: registering cpufreq failed, err: 
+   1  [pid:1,cpu5,swapper/0]rtc-rxN 3N: Update was detected
+   1  [pid:1,cpu5,swapper/0]debugfs: Directory 'N.watchdog' with parent 'regmap' already present!
+   1  [pid:1,cpu5,swapper/0]cpu cpu9: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu8: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu7: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu6: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu5: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu4: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu3: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu2: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu1: failed to get sharing cpumask
+   1  [pid:1,cpu5,swapper/0]cpu cpu0: failed to get sharing cpumask
+   1  [pid:1,cpu4,swapper/0]of_reserved_mem_lookup() returned NULL
+   1  [pid:1,cpu4,swapper/0]arm-smmu-v3 b1bN.iommu: IDR0.COHACC overridden by FW configuration (false)
+   1  [pid:1,cpu4,swapper/0]arm-smmu-v3 b1bN.iommu: 2-level strtab only covers N/N bits of SID
+   1  [pid:1,cpu3,swapper/0]gpio gpiochip3: Static allocation of GPIO base is deprecated, use dynamic allo
+   1  [pid:1,cpu3,swapper/0]gpio gpiochip2: Static allocation of GPIO base is deprecated, use dynamic allo
+   1  [pid:1,cpu3,swapper/0]gpio gpiochip1: Static allocation of GPIO base is deprecated, use dynamic allo
+   1  [pid:1,cpu3,swapper/0]gpio gpiochip0: Static allocation of GPIO base is deprecated, use dynamic allo
+   1  [pid:1,cpu2,swapper/0]arm-scmi firmware:scmi-smc: Malformed reply - real_sz:8  calc_sz:4  (loop_num_
+   1  [pid:1,cpu0,swapper/0]cacheinfo: Unable to detect cache hierarchy for CPU 0
+   1  [pid:0,cpu4,swapper/4]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AANMMFR1_EL1. Boot 
+   1  [pid:0,cpu3,swapper/3]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AANMMFR1_EL1. Boot 
+   1  [pid:0,cpu2,swapper/2]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AANMMFR1_EL1. Boot 
+   1  [pid:0,cpu1,swapper/1]CPU features: Unsupported CPU feature variation detected.
+   1  [pid:0,cpu1,swapper/1]CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AANMMFR1_EL1. Boot 
+   1  [pid:0,cpu0,in irq]sky1-pcie a0dN.pcie: ltssttran changed: DISABLE_LINK_6 -> DETECT_QUIET_ENTRY
+   1  [pid:0,cpu0,in irq]sky1-pcie a0dN.pcie: local err0 int: LTSSTTRAN happend
+   1  [pid:0,cpu0,in irq]sky1-pcie a0cN.pcie: ltssttran changed: DISABLE_LINK_6 -> DETECT_QUIET_ENTRY
+   1  [pid:0,cpu0,in irq]sky1-pcie a0cN.pcie: local err0 int: LTSSTTRAN happend
+
+=== D. subsystem rollup (count per bracketed driver tag) ===
+
+=== E. pstore / ramoops contents (previous boots) ===
+total 0
+drwxr-x--- 2 root root 0 Dec 22 16:05 .
+drwxr-xr-x 9 root root 0 Dec 22 16:04 ..
+=== NEGATIVE-DONE ===

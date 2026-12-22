@@ -1,0 +1,16 @@
+[Unit]
+Description=MS-R1 DT keepalive - clear the one-shot device-tree boot flag
+Documentation=file:///root/msr1/dtb
+# Runs before anything cares about the ESP. Errors are ignored so this unit can
+# never become the reason a boot fails; a failed unit would also add journal noise.
+DefaultDependencies=no
+Before=sysinit.target
+After=local-fs-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/bin/sh -c 'mkdir -p /mnt/esp; if mount /dev/nvme0n1p1 /mnt/esp 2>/dev/null; then if [ -e /mnt/esp/msr1-try ]; then rm -f /mnt/esp/msr1-try; sync; echo "msr1: device-tree try flag cleared"; else umount /mnt/esp; fi; fi'
+
+[Install]
+WantedBy=sysinit.target

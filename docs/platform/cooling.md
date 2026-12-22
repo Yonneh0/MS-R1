@@ -1,13 +1,13 @@
 # Cooling — how the MS-R1 fan is actually controlled, and what "fixed" means
 
 `[MEASURED 2026-12-22]` board MS-R1 (firmware board codename **MGP1WSB**), kernel
-`6.6.10-cix-build-generic`, **Device-Tree boot** (`acpi=off sky1-evb-nicfix.dtb`), after the operator's
+`6.6.10-cix-build-generic`, **Device-Tree boot** (`acpi=off sky1-evb-nicfix.dtb`), after the
 factory re-flash. Firmware source of record: [`cixtech/bios`](https://github.com/cixtech/bios)
 (`cix_p1_dev`), vendored here under
 [`../../reference/q3-research/edk2-cix-sky1/`](../../reference/q3-research/edk2-cix-sky1).
 Repo inventory: [cix-repos.md](cix-repos.md).
 
-> **Doctrine, from the operator (2026-12-22):** the fan is fixed from the firmware/driver side. A
+> **Doctrine (2026-12-22):** the fan is fixed from the firmware/driver side. A
 > userspace loop that samples temperatures and pokes a fan node every few seconds is not a fix — the
 > curve already exists in PM firmware and an OS poller would only fight it. Nothing in this tree
 > writes fan state on a timer.
@@ -39,6 +39,8 @@ closed-loop target with hysteresis, with `scaleup_margin=500` rpm for coarse cat
 Two consequences that matter more than any tuning: `QUIET` is a *thermal* hazard rather than a quiet
 profile (on the CPU fan it holds ~0 rpm until 90 °C, above the 85 °C passive trip), and the PCIe/SSD
 fans have no PERFORMANCE or QUIET table at all, so a mode change does not move them.
+
+**The curves are already in the flashed image — this is not a missing-curve problem.** Decoding the PMCF sector of the flashed Q3 image (`python tools/pm-config-decode.py temp/pmcf/ms-r1_2026Q3-3FC000.bin --all`) shows all three fan slots `fan_valid = valid`, `fan_id` 2 / 1 / 0, `fan_polarity = 2`, `scaleup_margin = 500`, `pwm_freq = 5000` — the tables above, present and valid in what is actually flashed. The gap is on the Linux side, not in firmware: on the current boot `/sys/cix_sysctl_fan/mode` and `available_mode` read empty, there are zero `/sys/class/thermal/cooling_device*`, hwmon is `scmi_sensors` + `mt7921_phy0` only, and no fan/pwm module is loaded besides `pwm_bl`. The fan tables live in the PM firmware; nothing in Linux is bound to drive them on a Device-Tree boot.
 
 **Mode selection at boot (this is the supported knob).** `Drivers/SetupManagerDxe/` exposes
 **Platform Menu → “EC Fan Mode”** (`PlatformMenu/Platform.uni:136` “Select the default EC fan mode.”),

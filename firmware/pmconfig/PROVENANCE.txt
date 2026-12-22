@@ -1,0 +1,17 @@
+pmcf-mgp1wsb-v3.1-opp-on-cix-ladder.bin  (4096 B, sha256 of this file printed by sha256sum)
+
+HOW IT WAS MADE - no hand-editing of bytes anywhere in this file:
+  source : reference/q3-research/edk2-cix-sky1/edk2-project/Platform/CIX/Sky1/MGP1WSB/pm_config/
+           (MS-R1 is board MGP1WSB; ladder from reference/cix-src/.../opp_config_custom.h,
+            PM_OPP_TABLE_CONFIG set to 1 - the only edit, one switch in the board tree copy)
+  built  : clang (LLVM 20) of csupm_bin_config.c on X1; identical result from gcc 12.2 on R1
+  passes : the vendor's own check_opp_table() / check_fan_table() validators
+  delta  : tools/pmcf-diff.py vs the sector currently in flash -> timestamp, crc, and
+           0x98-0xa88 which lies entirely inside opp_config.opps (152..2909).
+           fan_config, pvt_config, noc_idle, wdt, gpio are byte-identical to the shipped sector.
+  layout : v3.1 / length 3532 = sizeof(pm_export_config_crc_t)  (the v3.0/3516 hand-built
+           blobs in this directory are what bricked the machine: docs/platform/pmcf-brick-20261222.md)
+
+STATUS: candidate only. NOT flashed. Do not flash without the operator's explicit go-ahead, a
+fresh 'FlashUpdate-Q3.efi -r 4' read-back of the current sector stashed first, and the rescue
+stick present. Rollback material is byte-exact: ms-r1_2026Q3.bin at 0x3FC000 (sha aea5e989...).

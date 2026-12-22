@@ -23,6 +23,8 @@ sector written into the PM firmware (`firmware/pmconfig/*.bin`, flashed with
 `FUQ.efi -pm`). The PM owns voltage and the actual clock; this driver only names levels,
 so kernel and firmware cannot drift: one preset → one CRC'd 4 KiB sector → one header.
 
+> **Correction (source-verified 2026-12-22):** the `pmcf-opps.h` here does **not** come from a real flashed sector — it derives from a **v3.0 hand-built blob that must NOT be flashed** (the PM firmware parses a specific struct version; a v3.0 blob against the v3.1 parser would mismatch — see `pm_export_config.h` `PM_CONFIG_VERSION`). The **authoritative OPP ladder is CIX's published `opp_config_custom.h`** — `reference/cix-src/common_cix_config_common_pm_config_opp_config_custom.h` (vendored at `reference/cix_proprietary__cix_firmware/common/cix_config/common/pm_config/opp_config_custom.h`). This header is to be **regenerated from that CIX table**, not from the hand-built blob.
+
 Domain ids (`enum dvfs_element_idx`, confirmed by the probe's `info_get` names):
 `2 lit0_perf`, `3 big0_perf`, `4 big1_perf`, `5 mid0_perf`, `6 mid1_perf`, `7 dsu0_perf`.
 

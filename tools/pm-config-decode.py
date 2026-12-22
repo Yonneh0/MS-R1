@@ -14,6 +14,11 @@ Layout is taken verbatim from
 FlashUpdate.h puts the signature at offset 0x0C of the table, so the table
 base = signature_offset - 0x0C (0x3FC000 on the MS-R1 SPI dump).
 
+PMCF layout is version-dependent: PM_CONFIG_VERSION v3.0 -> struct length
+3516 B, v3.1 -> 3532 B (csupm_bin_config.c sets length =
+sizeof(pm_export_config_crc_t)). The flashed sector must match the struct
+version the PM firmware parses.
+
 Usage:
   python tools/pm-config-decode.py FILE [--offset 0x3FC000] [--all]
 
@@ -132,7 +137,7 @@ def dump(b, base, show_empty=False):
         print(f"  domain {i:2d} {name:24s} size={size} sustained_idx={sustained}")
         for j in range(min(size, 13) or (13 if show_empty else 0)):
             lv, mv, hz, mw = rd(b, d + 4 + 16 * j, "<IIII")
-            print(f"      [{j:2d}] level={lv:<6} {mv:>5} mV  {hz/1e6:>8.1f} MHz  {mw:>6} mW")
+            print(f"      [{j:2d}] level={lv:<6} {mv:>5} mV  {hz:>10} kHz  {mw:>10} pwrCost")
 
     # pm_config_fan_t fan_config[3] at +128+2757
     f0 = o + 2757

@@ -43,7 +43,7 @@ now settled from source, and the explanation is simpler and less excusable.
 `timestamp` and the two checksum fields:
 
 ```
-python tools/pmcf-diff.py temp/pmcf/generated-MGP1WSB-OPPoff.bin temp/pmcf/ms-r1_2026Q3-3FC000.bin
+python tools/pmcf-diff.py <generated-blob> firmware/ms-r1_2026Q3.bin   # generated scratch blobs under temp/pmcf/ were deleted in the 2026-12-22 cleanup
   10 differing byte(s) in 4096:
     0x4-0x6    timestamp      0x10-0x12  crc1      0x14-0x17  crc2
 ```
@@ -59,7 +59,7 @@ generator honours `SOURCE_DATE_EPOCH` (`csupm_bin_config.c:44-49`) for byte-exac
 in flash is v3.1/3532. What I wrote was **v3.0/3516** - a 16-byte-shorter layout, whose CRC
 recomputes clean (so nothing about "the CRC was invalid" is true) but whose fields past the
 v3.0→v3.1 growth point do not line up with what the PM firmware parses. Authoritative v3.1
-offsets (from `offsetof()` over the vendor header, see `temp/pmcf/build-local/pmcf_layout.c`):
+offsets (from `offsetof()` over the vendor header, the scratch layout file was deleted in the 2026-12-22 cleanup; the layout is re-derived in `tools/pm-config-decode.py`):
 
 | field | offset | size |
 |---|---|---|
@@ -165,8 +165,8 @@ rollback being nailed down first.
 - Working config as it booted, byte-truth: `ab8b09d93590493df383d18ef6798e101eadacf81789da07edfaee46edee2164`
   saved on R1 at `/root/msr1/esp-live/GRUB.CFG.WORKING-20261222T1026`, plus
   `GRUB.CFG.before-fix2` and `GRUB.CFG.bak-PMCF-20261222-085940` alongside it.
-- PMCF candidates extracted from our full dumps: `temp/pmcf/ms-r1_2026Q3-3FC000.bin`,
-  `temp/pmcf/r1-spi-backup-3FC000.bin`.
+- PMCF candidates extracted from our full dumps: `firmware/ms-r1_2026Q3.bin`,
+  `firmware/r1-spi-backup.bin`.
 - The sector that was in flash immediately before my write (`bd9c1fc8…`) is **not held anywhere**;
   it does not appear at `0x3FC000` in either dump we have (`ffe4d11f…` and `aea5e989…`).
   Unexplained, and recorded as unexplained.

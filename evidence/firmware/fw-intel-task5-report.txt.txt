@@ -1,0 +1,168 @@
+==========================================================================================
+TASK 5: DEBUG vs RELEASE — size / hash / strings / ELF symbols
+==========================================================================================
+
+## pbl_fw.bin
+  release: size=210737 sha256=d0b23a2e67a53f79bffabcb9e2047f90b464b1871008cb9f36abf64d1e686dea
+  debug  : size=210737 sha256=27c12cddb16602a077d4a35296540047453542df02749d4eb7a45869a955b825  identical=False  d_size=0
+  strings: release=620 debug=623  debug-only=4 release-only=1
+
+## bl2.elf
+  release: size=1831400 sha256=7a0c85aa792fd5bba1db76c931521c9596d5e7ce778354a133f5c68ba9ddf8dc
+  debug  : size=1831448 sha256=45aaa981328342e590e4bc5bb9ba6c0a431ccfd395ebae8593b157b627f896e0  identical=False  d_size=48
+  strings: release=3681 debug=3685  debug-only=5 release-only=1
+    + hexdump
+  ELF[rel]: sections=19 symtab=True strtab=True .debug*=8 ['.debug_info', '.debug_abbrev', '.debug_aranges', '.debug_line', '.debug_str', '.debug_loc', '.debug_ranges', '.debug_frame']
+  ELF[dbg]: sections=19 symtab=True strtab=True .debug*=8 ['.debug_info', '.debug_abbrev', '.debug_aranges', '.debug_line', '.debug_str', '.debug_loc', '.debug_ranges', '.debug_frame']
+
+## tf-a.bin
+  release: size=118749 sha256=aa083218bd9923e4c96df4a5f5d8a0e97dbcb259ca165319821f66f51f67e3f6
+  debug  : size=118749 sha256=924dd13312b0b10cb07e717f8946d0d909c952d1af73985a32b62349991e3486  identical=False  d_size=0
+  strings: release=584 debug=584  debug-only=2 release-only=2
+
+## bl31.elf
+  release: size=1332344 sha256=03d367ccb90e130e78cba051d8f54decca95c0abd53c80c1edab94e28bc3eaac
+  debug  : size=1332416 sha256=4d982ce09d056e23f9c09d76f02a1fd0583a5addcc08f75bc6c6b464847260ce  identical=False  d_size=72
+  strings: release=3961 debug=3962  debug-only=3 release-only=2
+  ELF[rel]: sections=19 symtab=True strtab=True .debug*=8 ['.debug_info', '.debug_abbrev', '.debug_aranges', '.debug_line', '.debug_str', '.debug_loc', '.debug_ranges', '.debug_frame']
+  ELF[dbg]: sections=19 symtab=True strtab=True .debug*=8 ['.debug_info', '.debug_abbrev', '.debug_aranges', '.debug_line', '.debug_str', '.debug_loc', '.debug_ranges', '.debug_frame']
+
+## pm_fw.bin
+  release: size=328500 sha256=c16e687fde50e6d03c04f3062183b60d05857f52f662504eb32d95766f4b6e38
+  debug  : size=328644 sha256=0f7b27f061f168a2b10ea1053706d5d5a4622f15795a8d7206ff6e08f11a1729  identical=False  d_size=144
+  strings: release=1822 debug=1821  debug-only=35 release-only=36
+
+## csupm_sky1
+  release: size=2804228 sha256=e9a2d93e3aafab66b645fda16d8a7325fd7375d500a6273fe6b06ca424ff85db
+  debug  : size=2804840 sha256=a2ae6b0440bd602dd5b2da2f8afdd989274ef8a9a60f46e288fdc02d174ddb44  identical=False  d_size=612
+  strings: release=13771 debug=13769  debug-only=36 release-only=38
+  ELF[rel]: NOT-ELF
+  ELF[dbg]: NOT-ELF
+
+## se_fw.bin
+  release: size=333920 sha256=3b5814c4d3ca337ed7c43e8b904ad409ddab80a78ecde03353313a963f305a5f
+  debug  : size=391672 sha256=acefc1d135810eb3d34761b101181b50484ae3fe74e43353a5058e7a82c223f9  identical=False  d_size=57752
+  strings: release=2199 debug=3084  debug-only=893 release-only=8
+    +              https://confluence.cixtech.com/display/SW/Debug+Monitor
+    +  ecc_check:     0(disable ecc) | 1(enable ecc) 
+    +  enable:         0(disable) | 1(enable) 
+    +  iecc_check:    0(disable inline_ecc) | 1(enable inline_ecc) 
+    +  log_ddr_cmd
+    +  se.memrbp value           | bypass SoC memory repair in boottime config for test 
+    +  without param: display current ddr log setting 
+    +  without param: display se_fw log level setting 
+    +  | dump power state for this gropu 
+    + *** Debug Monitor ***
+    + ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/ipc_debug_handler
+    + AXI0_FIXED_PORT_PRIORITY_ENABLE
+    + AXI1_FIXED_PORT_PRIORITY_ENABLE
+    + COMBINED_BQV_ENABLE
+    + COMBINED_TSPEC_ENABLE
+    + DUMP FOR RESET
+    + Debug monitor version: %s
+    + Enable secure boot fail
+    + Enable secure boot successful
+    + Error in debug mode
+    + Fault in debug mode
+    + QOS_OVERRIDE_ENABLE
+    + READ_BQV_ENABLE
+    + READ_TSPEC_ENABLE
+    + SE_FW log level : %d
+    ... (+73 more debug-only)
+
+## se_fw.elf
+  release: size=2281404 sha256=bc76314ffe723bc0d520cdceee756a059c246bbc6aea821deec305c600b7cd8d
+  debug  : size=2554216 sha256=3af7c5e9da2fbad2cc79edba164b9b41a892d57e465fed9894e3568506254d76  identical=False  d_size=272812
+  strings: release=8747 debug=10113  debug-only=1380 release-only=14
+    +              https://confluence.cixtech.com/display/SW/Debug+Monitor
+    +  ecc_check:     0(disable ecc) | 1(enable ecc) 
+    +  enable:         0(disable) | 1(enable) 
+    +  iecc_check:    0(disable inline_ecc) | 1(enable inline_ecc) 
+    +  log_ddr_cmd
+    +  se.memrbp value           | bypass SoC memory repair in boottime config for test 
+    +  without param: display current ddr log setting 
+    +  without param: display se_fw log level setting 
+    +  | dump power state for this gropu 
+    + *** Debug Monitor ***
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/security/firmw
+    + ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/ipc_debug_handler
+    + COMBINED_BQV_ENABLE
+    + COMBINED_TSPEC_ENABLE
+    + DUMP FOR RESET
+    + Debug monitor version: %s
+    + Enable secure boot fail
+    + Enable secure boot successful
+    + Error in debug mode
+    + Fault in debug mode
+    + MNTR_PRIO_EXT_TEST
+    + MNTR_PRIO_LOG
+    + QOS_OVERRIDE_ENABLE
+    + READ_BQV_ENABLE
+    + READ_TSPEC_ENABLE
+    ... (+120 more debug-only)
+  ELF[rel]: NOT-ELF
+  ELF[dbg]: NOT-ELF
+
+## tee.bin[product]
+  release: size=896480 sha256=97fb306f960a5c59b3f71b7b3cae9647e5e12bd356cc8c7f110aa6dbd7f50227
+  debug  : size=900576 sha256=d1d37eacfcbe9765729d8021109222a199cae314e2d4c3639fa1d65e578897de  identical=False  d_size=4096
+  strings: release=2267 debug=2233  debug-only=418 release-only=452
+
+## BL32.fd
+  release: size=2097152 sha256=52fd33d087922fc5eb9dcb0c38146c93ffdcd2b840562744e3d16c148cca526c
+  debug  : size=2097152 sha256=e6602cdaf47b40005fec6683fed18bba048706b96c9c39a45ab1173b518f6a07  identical=False  d_size=0
+  strings: release=2927 debug=2937  debug-only=27 release-only=17
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+    + /data/devops/jenkins/workspace/ks-cix-linux-minimal-build_2/cix_p1_K6.6_2025Q3_dev/ws/bsp/uefi/Build
+
+==========================================================================================
+TASK 5: text artifacts release vs debug (byte-identical?)
+==========================================================================================
+  Release/fwversion.h              identical=False  (rel sha=2f30babdcd47 dbg sha=9f4c4877e100)
+  Release/filecode_sky1.txt        identical=True  (rel sha=7a2c0ae5509c dbg sha=7a2c0ae5509c)
+  Release/md5sum                   identical=False  (rel sha=2149a0ef1c03 dbg sha=de64c42fcaf2)
+  Release/sha256sum                identical=False  (rel sha=c285ff5c6f4f dbg sha=c41be90e90b9)
+  Release/ReleaseNote.md           identical=True  (rel sha=86a1d2288164 dbg sha=86a1d2288164)
+  Release/pmfw_backdoor.tcl        identical=True  (rel sha=d601cfad95ce dbg sha=d601cfad95ce)
+  Release/pmcore_run.tcl           identical=True  (rel sha=f33d05200d8d dbg sha=f33d05200d8d)
+
+--- fwversion.h (release) ---
+/*
+ * This is a test project config file for cmake test
+ */
+
+//
+// CMake autogen
+//
+#define FW_VERSION_MAJOR         (0x00)
+#define FW_VERSION_MINOR         (0x10)
+#define FW_VERSION_PATCH         (0x002)
+#define FW_VERSION_STRING        "00.10.002"
+
+#define FW_BUILD_DATE_STR        "260304"
+#define FW_BUILD_TIME_STR        "171415"
+
+#define FW_BUILD_BRANCH          "cix_trunk"
+#define FW_COMMIT_HASH           "c19c00b9db2d"
+
+#define FW_BUILD_TYPE            "G"
+#define FW_LOCAL_CHANGE          "."
+
+//
+// FW_VERSION_SHA1SUM            e740f5af5373c6791010f555f4c6c9aa71ed9256
+//            base on            cix_trunk:c19c00b9db2d:260304:171415:.
+//
+#define FW_VERSION_U32_MAGIC     (0x30fe81b1)
+
+//
+// set by CMakeLists.txt, will be force at 0 in 'Release' build
+//
+#define LOG_ENABLE 1

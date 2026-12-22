@@ -1,0 +1,426 @@
+[
+  {
+    "cand": "release/pbl_fw/pbl_fw.bin",
+    "size": 210737,
+    "sha256": "d0b23a2e67a53f79bffabcb9e2047f90b464b1871008cb9f36abf64d1e686dea",
+    "matches": []
+  },
+  {
+    "cand": "release/pbl_fw/bl2.elf",
+    "size": 1831400,
+    "sha256": "7a0c85aa792fd5bba1db76c931521c9596d5e7ce778354a133f5c68ba9ddf8dc",
+    "matches": []
+  },
+  {
+    "cand": "release/tfa_fw/tf-a.bin",
+    "size": 118749,
+    "sha256": "aa083218bd9923e4c96df4a5f5d8a0e97dbcb259ca165319821f66f51f67e3f6",
+    "matches": []
+  },
+  {
+    "cand": "release/tfa_fw/bl31.elf",
+    "size": 1332344,
+    "sha256": "03d367ccb90e130e78cba051d8f54decca95c0abd53c80c1edab94e28bc3eaac",
+    "matches": []
+  },
+  {
+    "cand": "release/pm_fw/pm_fw.bin",
+    "size": 328500,
+    "sha256": "c16e687fde50e6d03c04f3062183b60d05857f52f662504eb32d95766f4b6e38",
+    "matches": []
+  },
+  {
+    "cand": "release/pm_fw/Release/csupm_sky1",
+    "size": 2804228,
+    "sha256": "e9a2d93e3aafab66b645fda16d8a7325fd7375d500a6273fe6b06ca424ff85db",
+    "matches": []
+  },
+  {
+    "cand": "release/pm_fw/Release/csupm_sky1.raw",
+    "size": 328500,
+    "sha256": "c16e687fde50e6d03c04f3062183b60d05857f52f662504eb32d95766f4b6e38",
+    "matches": []
+  },
+  {
+    "cand": "release/se_fw/se_fw.bin",
+    "size": 333920,
+    "sha256": "3b5814c4d3ca337ed7c43e8b904ad409ddab80a78ecde03353313a963f305a5f",
+    "matches": [
+      {
+        "dump": "2026Q3",
+        "type": "mid256",
+        "offs": [
+          1722408
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "mid256",
+        "offs": [
+          1722164
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "mid256",
+        "offs": [
+          1722408
+        ]
+      },
+      {
+        "dump": "2026Q3",
+        "type": "tail256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "tail256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "tail256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "cand": "release/se_fw/se_config.bin",
+    "size": 3856,
+    "sha256": "7416e584709b4f35e549a2d22f632cea12181fb8910e50097f1c7db943373e73",
+    "matches": [
+      {
+        "dump": "2026Q3",
+        "type": "head64",
+        "offs": [
+          4182016
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "head64",
+        "offs": [
+          4182016
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "head64",
+        "offs": [
+          4182016
+        ]
+      },
+      {
+        "dump": "2026Q3",
+        "type": "head256",
+        "offs": [
+          4182016
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "head256",
+        "offs": [
+          4182016
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "head256",
+        "offs": [
+          4182016
+        ]
+      },
+      {
+        "dump": "2026Q3",
+        "type": "mid256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "mid256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "mid256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "cand": "release/se_fw/se_fw_clk_full.bin",
+    "size": 345276,
+    "sha256": "2267c7ec104fae102ad2fc427f6bd56d11860402d28586eddb96c50cc70f4f28",
+    "matches": [
+      {
+        "dump": "2026Q3",
+        "type": "tail256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "tail256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "tail256",
+        "offs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "cand": "release/se_fw/se_fw.elf",
+    "size": 2281404,
+    "sha256": "bc76314ffe723bc0d520cdceee756a059c246bbc6aea821deec305c600b7cd8d",
+    "matches": []
+  },
+  {
+    "cand": "release/tee_fw/BL32_AP_EFI_STMM.fd",
+    "size": 2097152,
+    "sha256": "52fd33d087922fc5eb9dcb0c38146c93ffdcd2b840562744e3d16c148cca526c",
+    "matches": [
+      {
+        "dump": "2026Q3",
+        "type": "mid256",
+        "offs": [
+          65536,
+          65537,
+          65538,
+          65539,
+          65540
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "mid256",
+        "offs": [
+          65536,
+          65537,
+          65538,
+          65539,
+          65540
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "mid256",
+        "offs": [
+          65536,
+          65537,
+          65538,
+          65539,
+          65540
+        ]
+      },
+      {
+        "dump": "2026Q3",
+        "type": "tail256",
+        "offs": [
+          65536,
+          65537,
+          65538,
+          65539,
+          65540
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "tail256",
+        "offs": [
+          65536,
+          65537,
+          65538,
+          65539,
+          65540
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "tail256",
+        "offs": [
+          65536,
+          65537,
+          65538,
+          65539,
+          65540
+        ]
+      }
+    ]
+  },
+  {
+    "cand": "release/tee_fw/prototype/tee.bin",
+    "size": 896480,
+    "sha256": "b2d74e072a7d50ee77a0958ee5ff508bdb78721436733356582c7d12c339823d",
+    "matches": [
+      {
+        "dump": "2026Q3",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      }
+    ]
+  },
+  {
+    "cand": "release/tee_fw/sky1_a0_product/tee.bin",
+    "size": 896480,
+    "sha256": "97fb306f960a5c59b3f71b7b3cae9647e5e12bd356cc8c7f110aa6dbd7f50227",
+    "matches": [
+      {
+        "dump": "2026Q3",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      }
+    ]
+  },
+  {
+    "cand": "release/tee_fw/sky1_a0_product_01/tee.bin",
+    "size": 896480,
+    "sha256": "e0f15c06bbd4ad0fe6bcfa3dc53de99629cd1526f8ac0f46565c5c2c83c81dd3",
+    "matches": [
+      {
+        "dump": "2026Q3",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      },
+      {
+        "dump": "backup",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      },
+      {
+        "dump": "fw429",
+        "type": "mid256",
+        "offs": [
+          3202036
+        ]
+      }
+    ]
+  },
+  {
+    "cand": "common/brom/brom.bin",
+    "size": 85220,
+    "sha256": "e8a7dc7f06c3ed55f30adfc1abe883eb7b83333c0187772efcc7021b7dd8640a",
+    "matches": []
+  },
+  {
+    "cand": "common/brom/brom_xip.bin",
+    "size": 85416,
+    "sha256": "84207dbf164c6c114af5bf174e0957b5fc557059c17d637240dfb458427b8d64",
+    "matches": []
+  },
+  {
+    "cand": "common/brom/brom.elf",
+    "size": 786524,
+    "sha256": "bae375817a35ce9808c2c7a344ea09218863192aea969038cb966bd66af768d1",
+    "matches": []
+  },
+  {
+    "cand": "common/brom/brom_xip.elf",
+    "size": 722348,
+    "sha256": "8602dae5cee43afed646ca8da32eef9360600e7a7226d638433a96785776b18b",
+    "matches": []
+  },
+  {
+    "cand": "common/cix_tools/cix_config",
+    "size": 46040,
+    "sha256": "b4bfd28c990ecbdb265fd60ccc328bc66ff2ddd4a0fa46c362a92a61dd0d96c7",
+    "matches": []
+  },
+  {
+    "cand": "common/cix_tools/cix_mkimage_rsa",
+    "size": 8451368,
+    "sha256": "088034c043e973bc5f4d8c709e4a8eef39336e90cafd9a92df48dc072fc946c1",
+    "matches": []
+  }
+]

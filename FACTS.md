@@ -106,7 +106,20 @@ complex is only present while the dock link trains — absent link ⇒ no `c*` d
   "CIXH5000"` — vendor `mali_kbase` (CIX DDK r53p0, CSF firmware). The vendor module binds
   and enumerates it (`Probed as mali0`, OpenCL 3.0, 62.3 GiB unified) — for this SoC the
   driver of record is the vendor DDK; the kbase-vs-panthor question is settled. See §6.
-- NPU: present, idle/broken upstream — irrelevant to our work.
+- NPU (AIPU / Zhouyi): SoC NPU = Arm China AIPU, Zhouyi **V3** (`arch=0 ver=5`), **1 partition, 1
+  cluster, 3 cores, 4 TEC/core**, 4 MiB GM0, behind IOMMU (group 5), `/dev/aipu` 10:115.
+  **ABI finding (controlled A/B, 2026-12-22):** the KMD's `AIPU_IOCTL_QUERY_CAP` **exists in the
+  upstream 6.0.1 ABI but NOT in the shipping 5.11.0 ABI** — the same probe (`bench/npu/probe.c`,
+  written against the 6.0.1 header) returns `en_core_cnt=3` on 6.0.1 and **`ENOTTY` (Inappropriate
+  ioctl)** on 5.11.0. The on-board UMD is `libaipudrv 5.10.0` + `libnoe 2.0.2`, built for the
+  **5.10-era ABI**, and carries a hard version gate (`ENABLE/DISABLE_VER_CHECK`, `get kmd version`,
+  "not supported on UMD"). Therefore **5.11.0 (KMD) ↔ 5.10.0 (UMD) is the matching pair this rootfs
+  ships** and is what must stay active; a newer KMD requires the matching UMD **together**, not a
+  KMD swap alone. **Decision: reverted to vendor 5.11.0 as the active module.** 6.0.1 is built and
+  kept in dkms (`…/extra/` = 5.11.0 active; 6.0.1 uninstalled from the modules path but buildable via
+  `dkms`), old ko in `/root/backups/20261222-npu/`.
+  **Still NOT proven:** a completed NPU *job* (a model compiled for AIPU, run through the 5.10.0
+  UMD). Device enumeration ≠ inference — that is the next gate.
 - NICs: 2×RTL8127, driver **`r8127`** (r8169 is blacklisted), **2.5 GbE measured** — `ethtool` gives
   `Speed: 2500Mb/s` full-duplex with an advertising link partner; "10 GbE-class" in older notes is the
   part's marketing class, not this link. **Both ports enumerate since 2026-12-22**: `enP2p1s0` =

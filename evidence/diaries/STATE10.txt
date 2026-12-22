@@ -1,8 +1,0 @@
-STATE 08:55 UTC (impl10 checkpoint before planned reboot)
-DONE: corruption gate CLEAN - memtester 4G x2 RC=0, stress-ng vm4x2G 120s RC=0, 0 error lines in memsmoke.log, dmesg clean. (deviation: 120s not 180s, predecessor choice)
-DONE: bandwidth - numpy triad single-thread ~24 GB/s all pin configs; C-OpenMP triad: 1core=22.99, big8=42.68, all12=41.85 GB/s. HEALTHY ~97% of 44 ceiling, big8 best, little cores add nothing.
-DONE: BENCH1.txt has gate + bandwidth sections. Peak temp 49C (logger start..now).
-IN FLIGHT: canary matrix llama-bench (B1/B2 x full12/big8 x 1B/2B) relaunching now; verify after reboot: pgrep -f canary.sh; tail /root/b60/canary_out.txt
-NOTE: direct B1 test 1B pp512=79.31 t/s (12thr) vs PATCHES.md fleet claim 276.2 - matrix will resolve (maybe Kleidi-ON number or diff config).
-TODO after reboot: resume canary, BENCH2.txt, message lead, standby for Qwen GO.
-Fan: cix-fan-policy.service auto normal/perf 55-65C; manual echo reverts. templog killed per directive.

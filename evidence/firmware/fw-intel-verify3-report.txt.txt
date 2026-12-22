@@ -1,0 +1,194 @@
+==========================================================================================
+EXACT-MATCH CHECKS at configured offsets
+==========================================================================================
+sfh_fw.bin size=17360 (0x43d0)
+  sfh @0x101000 2026Q3: equal=True  len_seg=17360
+  sfh @0x101000 backup: equal=True  len_seg=17360
+  sfh @0x101000 fw429: equal=True  len_seg=17360
+ec_fw.bin size=131072 (0x20000)
+  ec  @0x10000 2026Q3: equal=False  first4K_nontrivial=False first16=ffffffffffffffffffffffffffffffff
+  ec  @0x10000 backup: equal=False  first4K_nontrivial=False first16=ffffffffffffffffffffffffffffffff
+  ec  @0x10000 fw429: equal=False  first4K_nontrivial=False first16=ffffffffffffffffffffffffffffffff
+
+==========================================================================================
+VERSION / BUILD STRING SCAN
+==========================================================================================
+
+--- 2026Q3 ---
+  PM fw ver 00.10.002      count=3     first@0x20a74a
+  CIXBTFF                  count=2     first@0x188000
+  PMCF                     count=1     first@0x3fc00c
+  OP-TEE                   count=3     first@0x31e4f8
+  optee                    count=19    first@0x2a135e
+
+--- backup ---
+  PM fw ver 00.10.002      count=3     first@0x20a5c2
+  CIXBTFF                  count=2     first@0x188000
+  PMCF                     count=1     first@0x3fc00c
+  OP-TEE                   count=3     first@0x31e4f8
+  optee                    count=19    first@0x2a135e
+
+--- fw429 ---
+  PM fw ver 00.10.002      count=3     first@0x20a74a
+  CIXBTFF                  count=2     first@0x188000
+  PMCF                     count=1     first@0x3fc00c
+  OP-TEE                   count=3     first@0x31e4f8
+  optee                    count=19    first@0x2a135e
+
+==========================================================================================
+INTERESTING STRINGS (2026Q3) — paths/versions/commit
+==========================================================================================
+total strings>=8: 6322; keyword-matching unique: 422
+  0x103d5c  cix_mbox_startup
+  0x103df4  2025-05-26-19-17-43
+  0x103e64  # Compile Commit Id: %s
+  0x104028  May 26 2025
+  0x104036   FreeRTOS V10.4.3 LTS Patch 2(build:%s %s) 
+  0x188000  CIXBTFF!
+  0x1b868c  [%s:%d]BL33 sync fw version+hash: %s
+  0x1b86fc  [%s:%d]Cbff_version: %d
+  0x1b891c  [%s:%d]image_version: %d.%d
+  0x1b8b00  image_version: %d.%d
+  0x1b8b5c  Secure boot enable
+  0x1b8b70  [SE_FW]# Verify header in sram fail, so re-read header from flash & try it again
+  0x1b8bc4  [SE_FW]# Secure boot disable
+  0x1b8e28  #SE-FW version: %s%s.%s
+  0x1b8e44  2025-12-08-19-07-49
+  0x1b90f0  addr2line -e se_fw.elf -a -f 
+  0x1b921c  SecureFault
+  0x1b9254  DebugMonitor
+  0x1b937c  # System will use CIX RSA rotpk
+  0x1b93a0  # System will use CIX SM2 rotpk
+  0x1b97d0  CIXSECDEBUG
+  0x1b97dc  Invalid secure debug binary
+  0x1b980c  [SE_FW]Chip ID mismatch
+  0x1b9828  [SE_FW]Enabel spniden bit for debug
+  0x1b9850  [SE_FW]Enabel niden bit for debug
+  0x1b9874  [SE_FW]Enabel spiden bit for debug
+  0x1b9898  [SE_FW]Enabel dbgen bit for debug
+  0x1b98bc  [SE_FW]Enabel jtagen bit for debug
+  0x1b98e0  [SE_FW]Dfd nv value(0x%x) for debug
+  0x1b9908  Start to check secure debug binary
+  0x1b992c  [SE_FW]Start to verify signature of secure debug binary
+  0x1b9a58  [SE_FW]#################################################################################
+  0x1b9ab4  [SE_FW]# CiX SE firmware Sky1 %s%s.%s
+  0x1b9ae0  [SE_FW]# Weekly Version: %s
+  0x1b9b00  [SE_FW]# Compile Time: %s
+  0x1b9b24  [SE_FW]# Compile Name: %s
+  0x1b9b40  [SE_FW]# Compile Commit Id: %s
+  0x1b9b94  Verify Image header with OEM RSA2048 key successful
+  0x1b9c58  Verify Image by with Cix RSA2048 key successful
+  0x1b9c8c  Verify Image by cix Cix RSA3072 key successful
+  0x1b9cbc  Verify Image by cix SM2 key successful
+  0x1b9d08  [SE_FW]# Check hash data fail
+  0x1b9d28  Verify secure debug binary with OEM RSA2048 key successful
+  0x1b9d64  Verify secure debug binary with OEM RSA3072 key successful
+  0x1b9da0  Verify secure debug binary with OEM SM2 key successful
+  0x1b9dd8  cixtech.com
+  0x1badb4  Non-Secure
+  0x1bb220  %s CE Version: %s r%dp%d
+  0x1bb870  START LOAD SFH FW 
+  0x1bb884  END LOAD SFH FW 
+  0x1bb898  DEINIT THE SFH FW 
+  0x1bb99c  Read by fch when load se fw
+  0x1bba00  CIXSECONFIG
+  0x1bba0c  [SE_FW]# SE config not set, use default value!
+  0x1bba64  [SE_FW]# mte_config: %d
+  0x1bbb20  [SE_FW]# SE wdt start...
+  0x1bbb58   UEFI send mbox to se, and enable the fch region
+  0x1bbc54  [SE_FW]# drv_soc_init_pre start
+  0x1bbcb0  [SE_FW]# drv_soc_init_pre end
+  0x1bbcd0  [SE_FW]# drv_soc_init_post start
+  0x1bbcf4  [SE_FW]# drv_ddr_init start
+  0x1bbd14  [SE_FW]# drv_ddr_init end
+  0x1bbd58  [SE_FW]# drv_soc_init_post end
+  0x1bbfa8  [SE_FW]# TZC400 setup SOC_BASE_TZC_400_0_ADDR successful
+  0x1bbfe4  [SE_FW]# TZC400 setup SOC_BASE_TZC_400_1_ADDR successful
+  0x1bc020  [SE_FW]# TZC400 setup SOC_BASE_TZC_400_2_ADDR successful
+  0x1bc05c  [SE_FW]# TZC400 setup SOC_BASE_TZC_400_3_ADDR successful
+  0x1bc2cc  [SE_FW]%s:%s lock failed 
+  0x1bc764  [SE_FW]# PM V/F - %d.%d
+  0x1bc780  [SE_FW]# PM PVT average - %d
+  0x1bcad4  [SE_FW]pcie hub power on 1 
+  0x1bcaf4  [SE_FW]pcie hub power on 2 
+  0x1bcb14  [SE_FW]pcie hub power on 3 
+  0x1bcb34  [SE_FW]pcie hub power on 4
+  0x1bcb50  [SE_FW]pcie hub power off 1 
+  0x1bcb70  [SE_FW]pcie hub power off 2 
+  0x1bcb90  [SE_FW]pcie hub power off 3 
+  0x1bcbb0  [SE_FW]pcie hub power off 4
+  0x1bcf1c  [SE_FW]# CH: %d Rank: %d DW: %d Row: %d Col: %d BaBg: %d Total Capacity: %dMB
+  0x1bd240  [SE_FW]# DDR type: LPDDR5
+  0x1bda84  [SE_FW]# Channel Mask: 0x%x
+  0x1bdac8  [SE_FW]# f%d %dMhz 
+  0x1bdde4  Expected version: %d.%d
+  0x1bdecc  [SE_FW]# BoardMask 0x%04x.
+  0x1bdf10  [SE_FW]# audio self-test start
+  0x1bdf30  [SE_FW]%s: power on failed 
+  0x1bdf50  [SE_FW]# audio self-test end
+  0x1bdf70  [SE_FW]vpu power off and set max latency then power on 
+  0x1bdfac  [SE_FW]%s:  power off failed 
+  0x1bdfcc  [SE_FW]%s:  power on failed 
+  0x1be054  [SE_FW]ROM will lock!
+  0x1be06c  [SE_FW]ROM locked!
+  0x1be280  [SE_FW]%s-enable ocm mode
+  0x1be3c8  Non-secure Read access Id: 0x%x
+  0x1be3ec  Non-secure Write access Id: 0x%x
+  0x1be434  Secure read access(1 means permit s_read, 0 means not permit): 0x%x
+  0x1be47c  Secure write access(1 means permit s_write, 0 means not permit): 0x%x
+  0x1be6c0  Secure Status:   0x%x(Non-secure access)
+  0x1be6ec  Secure Status:   0x%x(Secure access)
+  0x1beaec  [%s:%d]set debug core%d %s status failed ... 
+  0x1bec14  [%s:%d]set core%d debug mode failed 
+  0x1bee20  [SE_FW]# Chip ID: %08x%08x
+  0x1bee3c  [SE_FW]Default dfd value: 0x%x
+  0x1bee5c  Skip all operation for secure debug
+  0x1bef8c  [SE_FW]# Wait for boot magic  0x%x failed 
+  0x1bf020  [SE_FW]# PM boot start
+  0x1bf038  [SE_FW]!!!! please backdoor CSU_PM
+  0x1bf05c  [SE_FW]# Start to boot pm...
+  0x1bf09c  [SE_FW]# PM boot end
+  0x1bf0b4  [SE_FW]# PBL boot start
+  0x1bf0dc  [SE_FW]# PBL boot end
+  0x1bf0f4  [SE_FW]!!!! please backdoor PBL  !!!
+  0x1bf188  [%s:%d]Service debug Start...
+  0x1bf224  [SE_FW]#CiX SE firmware Sky1 %s%s.%s
+  0x1bf460  [SE_FW]# se save down, request to pm (suspend)
+  0x1bf490  [SE_FW]# se entry wfi!
+  0x1bf4a8  [SE_FW]# power reason: %0x
+  0x1bf52c  [SE_FW]# se restore over, request to pm (resume)
+  0x1c069c  pcix8_ctrl_apb
+  0x1c06ac  pcix4_ctrl_apb
+  ... (+302 more)
+
+==========================================================================================
+fwversion.h release vs debug (key defines)
+==========================================================================================
+--- release ---
+   #define FW_VERSION_MAJOR         (0x00)
+   #define FW_VERSION_MINOR         (0x10)
+   #define FW_VERSION_PATCH         (0x002)
+   #define FW_VERSION_STRING        "00.10.002"
+   #define FW_BUILD_DATE_STR        "260304"
+   #define FW_BUILD_TIME_STR        "171415"
+   #define FW_BUILD_BRANCH          "cix_trunk"
+   #define FW_COMMIT_HASH           "c19c00b9db2d"
+   #define FW_BUILD_TYPE            "G"
+   #define FW_LOCAL_CHANGE          "."
+   // FW_VERSION_SHA1SUM            e740f5af5373c6791010f555f4c6c9aa71ed9256
+   #define FW_VERSION_U32_MAGIC     (0x30fe81b1)
+   #define LOG_ENABLE 1
+--- debug ---
+   #define FW_VERSION_MAJOR         (0x00)
+   #define FW_VERSION_MINOR         (0x10)
+   #define FW_VERSION_PATCH         (0x002)
+   #define FW_VERSION_STRING        "00.10.002"
+   #define FW_BUILD_DATE_STR        "260304"
+   #define FW_BUILD_TIME_STR        "153106"
+   #define FW_BUILD_BRANCH          "cix_trunk"
+   #define FW_COMMIT_HASH           "c19c00b9db2d"
+   #define FW_BUILD_TYPE            "G"
+   #define FW_LOCAL_CHANGE          "."
+   // FW_VERSION_SHA1SUM            cd90b3789d63f0b45d128213bc687ae4e3d68c92
+   #define FW_VERSION_U32_MAGIC     (0xd7262603)
+   #define LOG_ENABLE 1

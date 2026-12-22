@@ -1,0 +1,159 @@
+==========================================================================================
+REGION MAP (offsets decimal / hex) in ms-r1_2026Q3
+==========================================================================================
+CIX boot header magic        b'CIXBTFF!'            n=  2 0x188000 0x1b8ac4
+PM config magic              b'PMCF'                n=  1 0x3fc00c
+SE config magic              b'CIXSECONFIG\x00'     n=  2 0x1bba00 0x3fd000
+FIP ToC magic 0xAA640001     b'\x01\x00d\xaa'       n=  2 0x288000 0x3fe000
+mem-config CDCB sig          b'CDCB'                n=  5 0x1b0de0 0x1bdd3f 0x1bdd97 0x1bddc7 0x3f8020
+secure-debug magic           b'CIXSECDEBUG'         n=  1 0x1b97d0
+ELF                          b'\x7fELF'             n=  0 
+
+==========================================================================================
+BYTE-RUN MAP (runs >= 4096 of identical byte) in 2026Q3
+==========================================================================================
+  run @ 0x000000 len 0x010000 (65536) byte 0x00 (?)
+  run @ 0x010000 len 0x002000 (8192) byte 0xff (?)
+  run @ 0x012000 len 0x0ee000 (974848) byte 0x00 (?)
+  run @ 0x1053c9 len 0x002c37 (11319) byte 0x00 (?)
+  run @ 0x108000 len 0x002000 (8192) byte 0xff (?)
+  run @ 0x10a000 len 0x07e000 (516096) byte 0x00 (?)
+  run @ 0x1cbcb1 len 0x00f14f (61775) byte 0x00 (?)
+  run @ 0x215788 len 0x001008 (4104) byte 0x00 (?)
+  run @ 0x25df84 len 0x02a07c (172156) byte 0x00 (?)
+  run @ 0x37c02f len 0x003fd1 (16337) byte 0x00 (?)
+  run @ 0x380000 len 0x002000 (8192) byte 0xff (?)
+  run @ 0x382000 len 0x076000 (483328) byte 0x00 (?)
+  run @ 0x3f83cd len 0x003c33 (15411) byte 0x00 (?)
+  run @ 0x51e592 len 0x0cfb46 (850758) byte 0xff (?)
+  run @ 0x5ef2ce len 0x100000 (1048576) byte 0xff (?)
+  run @ 0x6ef2ce len 0x100000 (1048576) byte 0xff (?)
+  run @ 0x7ef2ce len 0x010d32 (68914) byte 0xff (?)
+
+==========================================================================================
+VERIFY se_config.bin @ 0x3FD000
+==========================================================================================
+  2026Q3: len(seg)=3856 equal_to_vendor=False  first16=4349585345434f4e4649470000020101
+  backup: len(seg)=3856 equal_to_vendor=False  first16=4349585345434f4e4649470000020101
+  fw429: len(seg)=3856 equal_to_vendor=False  first16=4349585345434f4e4649470000020101
+
+--- CIXBTFF! BL1 header  @0x188000 (2026Q3) ---
+  00188000  43 49 58 42 54 46 46 21 00 03 01 01 00 00 00 00  |CIXBTFF!........|
+  00188010  02 00 00 00 01 00 00 00 83 01 00 00 bb bc b6 4c  |...............L|
+  00188020  70 40 f0 87 43 6c 30 11 28 d1 ed 9b 8a e3 ef 6d  |p@..Cl0.(......m|
+  00188030  6e 62 f5 73 26 5f 02 50 ee df fc ad d3 8e 03 cd  |nb.s&_.P........|
+  00188040  69 49 b7 4f 61 b3 42 a8 56 28 ff 8e ad 33 0b d9  |iI.Oa.B.V(...3..|
+  00188050  61 a0 d1 b2 a5 13 54 86 70 51 0d 07 63 65 a7 c2  |a.....T.pQ..ce..|
+  00188060  a7 33 cd 48 fe c4 4b e9 e5 7f 63 4b 89 5d ec 5e  |.3.H..K...cK.].^|
+  00188070  f6 89 38 97 d1 f3 39 9a 3b dc e7 a2 3a eb 49 6d  |..8...9.;...:.Im|
+
+--- 2nd CIXBTFF!  @0x1b8c44 (2026Q3) ---
+  001b8c44  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 0a 00 00 00  |============....|
+  001b8c54  69 64 78 2c 20 20 20 20 6f 66 66 73 65 74 2c 20  |idx,    offset, |
+  001b8c64  20 20 20 20 20 73 69 7a 65 2c 20 20 20 20 20 20  |     size,      |
+  001b8c74  20 6d 65 6d 5f 61 64 64 72 2c 20 20 20 20 6d 65  | mem_addr,    me|
+  001b8c84  6d 5f 73 69 7a 65 2c 20 20 20 20 20 66 6c 61 67  |m_size,     flag|
+  001b8c94  73 0a 00 00 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d 2d  |s...------------|
+
+--- CIXSECDEBUG  @0x1b9b50 (2026Q3) ---
+  001b9b50  20 43 6f 6d 6d 69 74 20 49 64 3a 20 25 73 0a 00  | Commit Id: %s..|
+  001b9b60  4c 6f 67 20 6d 6f 64 65 20 69 73 3a 20 30 78 25  |Log mode is: 0x%|
+  001b9b70  78 0a 00 00 56 65 72 69 66 79 20 4f 45 4d 20 52  |x...Verify OEM R|
+  001b9b80  4f 54 50 4b 20 73 75 63 63 65 73 73 66 75 6c 0a  |OTPK successful.|
+  001b9b90  00 00 00 00 56 65 72 69 66 79 20 49 6d 61 67 65  |....Verify Image|
+  001b9ba0  20 68 65 61 64 65 72 20 77 69 74 68 20 4f 45 4d  | header with OEM|
+
+--- firmware_header @0x100000  @0x100000 (2026Q3) ---
+  00100000  aa 55 aa 55 01 00 00 00 08 00 00 00 00 00 00 00  |.U.U............|
+  00100010  08 00 00 00 00 10 10 00 d0 43 00 00 00 00 00 00  |.........C......|
+  00100020  01 00 00 00 00 80 18 00 00 60 0d 00 00 00 00 00  |.........`......|
+  00100030  02 00 00 00 00 80 28 00 34 40 0f 00 00 00 00 00  |......(.4@......|
+  00100040  64 00 00 00 00 00 38 00 00 20 00 00 00 00 00 00  |d.....8.. ......|
+  00100050  03 00 00 00 00 80 3f 00 d0 03 00 00 00 00 00 00  |......?.........|
+
+--- sfh_fw @0x101000  @0x101000 (2026Q3) ---
+  00101000  f0 ff 07 20 3d 01 00 20 59 01 00 20 35 01 00 20  |... =.. Y.. 5.. |
+  00101010  63 01 00 20 63 01 00 20 63 01 00 20 63 01 00 20  |c.. c.. c.. c.. |
+  00101020  00 00 00 00 00 00 00 00 00 00 00 00 63 01 00 20  |............c.. |
+  00101030  00 00 00 00 1f 11 00 20 1f 11 00 20 1f 11 00 20  |....... ... ... |
+
+--- FIP @0x288000 (BL2)  @0x288000 (2026Q3) ---
+  00288000  01 00 64 aa d2 04 00 00 00 00 00 00 00 00 00 00  |..d.............|
+  00288010  82 7e e8 90 f8 60 e4 11 a1 b4 77 7a 21 b4 f9 4c  |.~...`....wz!..L|
+  00288020  50 01 00 00 00 00 00 00 50 06 00 00 00 00 00 00  |P.......P.......|
+  00288030  00 00 00 00 00 00 00 00 8a b8 be cc f9 60 e4 11  |.............`..|
+  00288040  9a d0 eb 48 22 d8 dc f8 a0 07 00 00 00 00 00 00  |...H"...........|
+  00288050  5a 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |Z...............|
+  00288060  e2 b2 0c 20 5e 63 e4 11 9c e8 ab cc f9 2b b6 66  |... ^c.......+.f|
+  00288070  fc 0d 00 00 00 00 00 00 30 05 00 00 00 00 00 00  |........0.......|
+
+--- FIP @0x3FE000 (BL33)  @0x3fe000 (2026Q3) ---
+  003fe000  01 00 64 aa 78 56 34 12 00 00 00 00 00 00 00 00  |..d.xV4.........|
+  003fe010  d6 d0 ee a7 fc ea d5 4b 97 82 99 34 f2 34 b6 e4  |.......K...4.4..|
+  003fe020  d8 00 00 00 00 00 00 00 00 00 1f 00 00 00 00 00  |................|
+  003fe030  00 00 00 00 00 00 00 00 82 7e e8 90 f8 60 e4 11  |.........~...`..|
+  003fe040  a1 b4 77 7a 21 b4 f9 4c d8 00 1f 00 00 00 00 00  |..wz!..L........|
+  003fe050  3a 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |:...............|
+  003fe060  8a d5 83 2a fb 60 e4 11 8a af df 30 bb c4 98 59  |...*.`.....0...Y|
+  003fe070  12 07 1f 00 00 00 00 00 73 06 00 00 00 00 00 00  |........s.......|
+
+--- PMCF @0x3FC000  @0x3fc000 (2026Q3) ---
+  003fc000  03 00 01 00 1b 83 91 09 cc 0d 00 00 50 4d 43 46  |............PMCF|
+  003fc010  29 10 70 da d3 2b 21 9b ff ff ff ff ff ff ff ff  |).p..+!.........|
+  003fc020  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  003fc030  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  003fc040  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  003fc050  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+
+--- memcfg CDCB @0x3F8000  @0x3f8000 (2026Q3) ---
+  003f8000  01 ff ff ff ff ff ff ff 0f 00 00 00 04 a2 d9 ee  |................|
+  003f8010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  003f8020  43 44 43 42 00 00 00 00 01 00 06 00 40 00 10 00  |CDCB........@...|
+  003f8030  40 a9 b0 03 00 00 00 00 00 00 00 00 00 00 00 00  |@...............|
+  003f8040  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  003f8050  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+
+--- BL33 tail ~0x51F000  @0x51f000 (2026Q3) ---
+  0051f000  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  0051f010  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  0051f020  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  0051f030  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  0051f040  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  0051f050  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+
+--- 0x520000  @0x520000 (2026Q3) ---
+  00520000  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  00520010  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  00520020  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+  00520030  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  |................|
+
+==========================================================================================
+TEE.BIN VARIANT COMPARISON
+==========================================================================================
+  prototype: size=896480 sha256=b2d74e072a7d50ee77a0958ee5ff508bdb78721436733356582c7d12c339823d
+  sky1_a0_product: size=896480 sha256=97fb306f960a5c59b3f71b7b3cae9647e5e12bd356cc8c7f110aa6dbd7f50227
+  sky1_a0_product_01: size=896480 sha256=e0f15c06bbd4ad0fe6bcfa3dc53de99629cd1526f8ac0f46565c5c2c83c81dd3
+  prototype vs sky1_a0_product: 2 differing bytes range [0xd30e3..0xd30e4]
+  prototype vs sky1_a0_product_01: 2 differing bytes range [0xd30e3..0xd30e4]
+  sky1_a0_product vs sky1_a0_product_01: 2 differing bytes range [0xd30e3..0xd30e4]
+  dump@0x30DBF4 == tee(mid256)? True
+  dump@0x30DBF4 first32=606200f9801640f9606600f9adffff17051440f9bffc3ff128010054230000b0
+  tee mid256   first32=606200f9801640f9606600f9adffff17051440f9bffc3ff128010054230000b0
+
+==========================================================================================
+UNIFORMITY OF 'MATCHING' WINDOWS (True match needs non-uniform window)
+==========================================================================================
+  se_fw.bin mid256 uniform? False distinct=97
+  BL32.fd mid256 uniform? True distinct=1 firstbyte=0xff
+  se_config mid256 uniform? True distinct=1
+
+==========================================================================================
+COMPRESSION / ENCRYPTION PROBES
+==========================================================================================
+  BL33@0x3FE000+0x100: entropy=6.281 (8= random/encrypted/compressed)
+  BL33@0x410000: entropy=7.955 (8= random/encrypted/compressed)
+  BL2@0x288000+0x100: entropy=7.546 (8= random/encrypted/compressed)
+  found LZMA alone (5d0000) in BL2 @ 0x29f272
+  found LZMA alone (5d0000) in BL33 @ 0x3fe241
+  found GZIP (1f8b) in BL2 @ 0x32431d
+  found GZIP (1f8b) in BL33 @ 0x40dc0a

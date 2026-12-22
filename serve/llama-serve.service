@@ -1,0 +1,38 @@
+[Unit]
+Description=llama.cpp serve (local-only :8080) on MS-R1
+Documentation=file:/home/llama/llama-serve.sh
+# No model name or quant here: the identity is the --alias the door passes, and the
+# harness route addresses the port (docs/services.md sec.6). Renaming this unit or
+# changing the alias are different operations -- the alias change is the one that has
+# to be paired with cordis.patch.yml, and in that order: serve first, profile second.
+
+[Service]
+User=llama
+Group=llama
+WorkingDirectory=/home/llama
+ExecStart=/home/llama/llama-serve.sh
+Restart=on-failure
+RestartSec=12
+# mmap+mlock on a 32 GB pair over a 2.5 G link's worth of page faults is minutes on this
+# box, not seconds. A tight start timeout kills a perfectly healthy load.
+TimeoutStartSec=1200
+# MemoryHigh only, never MemoryMax: mlocked weights plus KV growth must be allowed to
+# finish loading. A hard cgroup ceiling here is how a serve gets SIGKILLed mid-load on a
+# box with no swap (Swap total 0), which is unrecoverable without a console.
+MemoryHigh=52G
+# mmap+mlock mlocks the weights; without this the load fails at mlock() and the door
+# exits non-zero into a restart loop that looks like an engine bug.
+LimitMEMLOCK=infinity
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+
+# STAGED DISABLED. This unit is installed for review and is deliberately NOT enabled:
+# docs/services.md sec.7 requires the first start to be exercised by hand, and
+# "first start must be exercised, not assumed" is in sec.5's gotcha list because
+# Restart=on-failure turns one bad flag into a silent loop. Exercise, then enable:
+#   sudo -u llama /home/llama/llama-serve.sh          # manual, watch the logs
+#   curl -s http://127.0.0.1:8080/v1/models           # alias must read qwen4-35b-a3b:iq4_xs
+#   systemctl enable --now llama-serve

@@ -143,6 +143,33 @@ Open work that gates a trustworthy POST-FIX matrix (gaps, not numbers):
 6. **12-thread rows + long-run soak.** [`docs/platform/cooling.md`](../platform/cooling.md) points
    here for a 12-thread row and a long-run thermal soak; **neither was ever captured.**
 
+## Machine-level run — healthy nicfix boot (2026-12-22)
+
+`20261222T123424Z-minicpm5-1b-nicfix` · **status=valid, exit 0** · host r1 · build b13150-ea4b00caf ·
+model MiniCPM5-1B-Q4_K_M (`/srv/models/MiniCPM5-1B/`).
+
+| metric | value |
+|---|---|
+| Prompt processing | **214.2 t/s** |
+| Generation | **56.9 t/s** |
+
+Conditions: DT-nicfix boot (GRUB entry 2, `SKY1-EVB-NICFIX.DTB`), **firmware-pinned clocks — there is no
+CPU DVFS on this platform** (no OPP ladder; `scmi-cpufreq` probes −19; see
+[power-posture.md](../platform/power-posture.md)), so this is the machine-level ceiling at the pinned
+~1.9 GHz big / ~1.747 GHz LITTLE, not a governed result. `lad-arm.sh` defaults
+(`-t 8 -c 4096 --temp 0 --no-warmup -n 128`). Pre `load1=2.05/12c mem=88.7% swapio=0`.
+
+**Read against the KNOWN-BAD BASELINE:** generation 56.9 t/s reproduces the baseline's 56.8 t/s (row 1)
+to within noise; prompt 214 t/s is below the baseline's 234 t/s. A same-day earlier attempt taken on the
+pre-nicfix (stock-DTB) boot returned 115.6 / 22.8 — roughly half — and is **discarded**: it ran while the
+boot chain was in an unknown state, not on the verified nicfix configuration. This run is the citable
+machine-level number.
+
+**The "POST-FIX DVFS matrix" above is moot as scoped:** DVFS cannot be restored without reflashing the PM
+firmware's OPP table (out of scope / not warranted — see power-posture.md and cooling.md §4). The honest
+machine-level figure is this firmware-pinned one. Remaining genuine gaps: thread/arch sweep, SVE-VL
+`system_info`, 12-thread row + soak (items 2–6 above).
+
 ## What we have never measured
 
 These are gaps, not numbers. None of the following has ever been measured on this machine:

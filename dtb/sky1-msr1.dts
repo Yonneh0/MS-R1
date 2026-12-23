@@ -117,11 +117,25 @@
 	 * the PMU (perf stat -e cycles,task-clock). The PM snaps a request UP to its nearest
 	 * internal ladder point, so only values where requested == measured are published here;
 	 * that is why e.g. big1 lists 1900 and 2500 rather than the 1800/2200/2500 of
-	 * reference/cix-src/.../opp_config_custom.h, and why big0/big1 stop at 2500/2600.
-	 * Voltage is deliberately absent: the PM sets V-F itself and no regulator is attached to
-	 * the cpu nodes. Verified ceilings: gb1 2600, gb0 2500, gm0 2300, gm1 2200, lit 1800.
-	 * Measured with all-core load the CPU sensors reach ~46 C at 1.9 GHz, so temperature is
-	 * not the binding constraint here - the un-governed DSU and the un-configured rails are.
+	 * reference/cix-src/.../opp_config_custom.h (domain_opp_config_t tables; PM_OPP_TABLE_CONFIG
+	 * is a build switch, not a hardware limit). Voltage is deliberately absent: the PM sets V-F
+	 * itself and no regulator is attached to the cpu nodes.
+	 *
+	 * Minisforum's published per-core maxima (minisforum-docs/MS-R1-Docs/PlayBook/
+	 * MS-R1-How-To-Install-PVE.md:190-206) are: cores 0,1 = 2.6 GHz; 2-5 = 1.8 GHz;
+	 * 6,7 = 2.4 GHz; 8,9 = 2.3 GHz; 10,11 = 2.5 GHz, with groups big = 0-1,10-11,
+	 * middle = 6-9, small = 2-5.
+	 *
+	 * These do NOT yet reconcile with this tree's cpu<->domain assignment. The shipping blob
+	 * puts cpu0 and cpu2 in perf domain 2 (lit0_perf) with capacity-dmips-mhz 403, while
+	 * Minisforum lists cpu0/cpu1 as 2.6 GHz A720 - so that table's "Core Num" is most likely
+	 * Minisforum's own image enumeration, not this DT's cpu-node order. Unresolved, and the
+	 * ladders below are the vendor tables verbatim rather than an assumed official mapping:
+	 * no point here is invented. The read that settles a domain's real ceiling is asking the PM
+	 * above its current level through /sys/kernel/msr1_perf/domNN/freq_hz and reading freq_hz
+	 * back (measured: dom03/dom04 accept 2.4/2.6 GHz and hold them under load).
+	 * gm1's 2200 MHz point has no counterpart in Minisforum's table and must not be relied on
+	 * until the core<->domain mapping is proven.
 	 */
 	opp_lit: opp-lit {
 		compatible = "operating-points-v2";
@@ -139,7 +153,6 @@
 		opp-1200000000 { opp-hz = /bits/ 64 <1200000000>; };
 		opp-1500000000 { opp-hz = /bits/ 64 <1500000000>; };
 		opp-1800000000 { opp-hz = /bits/ 64 <1800000000>; };
-		opp-1900000000 { opp-hz = /bits/ 64 <1900000000>; };
 		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
 		opp-2200000000 { opp-hz = /bits/ 64 <2200000000>; };
 		opp-2300000000 { opp-hz = /bits/ 64 <2300000000>; };
@@ -152,8 +165,6 @@
 		opp-800000000 { opp-hz = /bits/ 64 <800000000>; };
 		opp-1200000000 { opp-hz = /bits/ 64 <1200000000>; };
 		opp-1500000000 { opp-hz = /bits/ 64 <1500000000>; };
-		opp-1600000000 { opp-hz = /bits/ 64 <1600000000>; };
-		opp-1700000000 { opp-hz = /bits/ 64 <1700000000>; };
 		opp-1800000000 { opp-hz = /bits/ 64 <1800000000>; };
 		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
 		opp-2200000000 { opp-hz = /bits/ 64 <2200000000>; };
@@ -166,8 +177,7 @@
 		opp-800000000 { opp-hz = /bits/ 64 <800000000>; };
 		opp-1200000000 { opp-hz = /bits/ 64 <1200000000>; };
 		opp-1500000000 { opp-hz = /bits/ 64 <1500000000>; };
-		opp-1900000000 { opp-hz = /bits/ 64 <1900000000>; };
-		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
+		opp-1800000000 { opp-hz = /bits/ 64 <1800000000>; };
 		opp-2200000000 { opp-hz = /bits/ 64 <2200000000>; };
 		opp-2400000000 { opp-hz = /bits/ 64 <2400000000>; };
 		opp-2500000000 { opp-hz = /bits/ 64 <2500000000>; };
@@ -180,9 +190,7 @@
 		opp-800000000 { opp-hz = /bits/ 64 <800000000>; };
 		opp-1200000000 { opp-hz = /bits/ 64 <1200000000>; };
 		opp-1500000000 { opp-hz = /bits/ 64 <1500000000>; };
-		opp-1900000000 { opp-hz = /bits/ 64 <1900000000>; };
-		opp-2000000000 { opp-hz = /bits/ 64 <2000000000>; };
-		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
+		opp-1800000000 { opp-hz = /bits/ 64 <1800000000>; };
 		opp-2200000000 { opp-hz = /bits/ 64 <2200000000>; };
 		opp-2500000000 { opp-hz = /bits/ 64 <2500000000>; };
 		opp-2600000000 { opp-hz = /bits/ 64 <2600000000>; };

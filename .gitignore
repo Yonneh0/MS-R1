@@ -42,3 +42,8 @@ scratch/
 __pycache__/
 
 temp/
+
+# Device-tree build tree: derived variants, compiled blobs, dtc logs and the stage markers
+# (build/<variant>.{dts,dtb,gate,staged,booted,promoted}). A marker's existence is that stage's
+# status, so it is generated state, never source: make status recomputes it.
+build/

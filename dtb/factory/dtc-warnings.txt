@@ -1,0 +1,784 @@
+dtb/factory/sky1-evb.dts:3318.6-19: Warning (reg_format): /soc@0/dp@14060000/ports/port@0:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3327.6-19: Warning (reg_format): /soc@0/dp@14060000/ports/port@1:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3359.6-19: Warning (reg_format): /soc@0/dp@140d0000/ports/port@0:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3368.6-19: Warning (reg_format): /soc@0/dp@140d0000/ports/port@1:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3398.6-19: Warning (reg_format): /soc@0/dp@14140000/ports/port@0:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3407.6-19: Warning (reg_format): /soc@0/dp@14140000/ports/port@1:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3439.6-19: Warning (reg_format): /soc@0/dp@141b0000/ports/port@0:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3448.6-19: Warning (reg_format): /soc@0/dp@141b0000/ports/port@1:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3480.6-19: Warning (reg_format): /soc@0/dp@14220000/ports/port@0:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:3489.6-19: Warning (reg_format): /soc@0/dp@14220000/ports/port@1:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+dtb/factory/sky1-evb.dts:340.7-344.4: Warning (unit_address_vs_reg): /msc0: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:449.15-453.5: Warning (unit_address_vs_reg): /reserved-memory/vpu_private: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:455.17-459.5: Warning (unit_address_vs_reg): /reserved-memory/vpu_protected: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:461.19-465.5: Warning (unit_address_vs_reg): /reserved-memory/media_protected: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:483.16-486.5: Warning (unit_address_vs_reg): /reserved-memory/dsp_reserved: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:488.21-491.5: Warning (unit_address_vs_reg): /reserved-memory/dsp_reserved_heap: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:725.8-4675.4: Warning (unit_address_vs_reg): /soc@0: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:1444.19-1449.5: Warning (unit_address_vs_reg): /soc@0/csu_se@05000000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:1451.19-1456.5: Warning (unit_address_vs_reg): /soc@0/csu_pm@06000000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:1879.20-1883.5: Warning (unit_address_vs_reg): /soc@0/sfh_scp@08100000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2007.19-2013.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@9020000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2031.13-2036.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@9030000/usb-port: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:2038.12-2043.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@9030000/dp-port: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:2103.19-2109.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@9090000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2127.13-2132.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@90A0000/usb-port: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:2134.12-2139.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@90A0000/dp-port: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:2199.19-2205.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@9100000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2223.13-2228.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@9110000/usb-port: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:2230.12-2235.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@9110000/dp-port: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:2295.19-2301.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@9170000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2319.13-2324.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@9180000/usb-port: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:2326.12-2331.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@9180000/dp-port: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:2411.19-2417.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@91f0000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2419.19-2425.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@9200000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2439.15-2444.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@9210000/usb-port@0: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2446.15-2451.6: Warning (unit_address_vs_reg): /soc@0/usb-phy@9210000/usb-port@1: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2516.19-2522.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@9270000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2524.19-2530.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@92a0000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2563.19-2569.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@92d0000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:2602.19-2608.5: Warning (unit_address_vs_reg): /soc@0/usb-phy@9300000: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:3578.18-3584.6: Warning (unit_address_vs_reg): /soc@0/gpu@15010000/power_model@0: node has a unit name, but no reg or ranges property
+dtb/factory/sky1-evb.dts:3800.19-3941.5: Warning (unit_address_vs_reg): /soc@0/pinctrl_s5_sky1: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:3943.16-4116.5: Warning (unit_address_vs_reg): /soc@0/pinctrl_sky1: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:4136.12-4142.5: Warning (unit_address_vs_reg): /soc@0/sky1_top: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:4901.16-4906.4: Warning (unit_address_vs_reg): /cix_pmu_ci700: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:4908.16-4913.4: Warning (unit_address_vs_reg): /cix_pmu_ni700: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:4931.14-4935.4: Warning (unit_address_vs_reg): /cix_cpu_ipa: node has a reg or ranges property, but no unit name
+dtb/factory/sky1-evb.dts:501.17-509.4: Warning (unit_address_format): /iommu@0b0e0000: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:511.17-526.4: Warning (unit_address_format): /iommu@0b1b0000: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:528.17-536.4: Warning (unit_address_format): /iommu@0b010000: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:538.27-544.4: Warning (unit_address_format): /smmu-mmhub-tcu@0xb1b0000: unit name should not have leading "0x"
+dtb/factory/sky1-evb.dts:546.32-552.4: Warning (unit_address_format): /smmu-mmhub-npu_tbu0@0xb3d0000: unit name should not have leading "0x"
+dtb/factory/sky1-evb.dts:554.32-560.4: Warning (unit_address_format): /smmu-mmhub-npu_tbu1@0xb3f0000: unit name should not have leading "0x"
+dtb/factory/sky1-evb.dts:773.27-789.6: Warning (unit_address_format): /soc@0/i2c@04010000/virtual_lt7911uxc_0@0d: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:2882.17-2888.6: Warning (unit_address_format): /soc@0/interrupt-controller@0e001000/its@0e050000: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:4889.20-4893.4: Warning (unit_address_format): /sky1-rng@05055300: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:5293.20-5299.4: Warning (unit_address_format): /ddr_ctrl@0C010000: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:5301.20-5307.4: Warning (unit_address_format): /ddr_ctrl@0C030000: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:5309.20-5315.4: Warning (unit_address_format): /ddr_ctrl@0C050000: unit name should not have leading 0s
+dtb/factory/sky1-evb.dts:5317.20-5323.4: Warning (unit_address_format): /ddr_ctrl@0C070000: unit name should not have leading 0s
+/dev/null: Warning (pci_device_reg): Failed prerequisite 'reg_format'
+/dev/null: Warning (pci_device_bus_num): Failed prerequisite 'reg_format'
+/dev/null: Warning (simple_bus_reg): Failed prerequisite 'reg_format'
+/dev/null: Warning (i2c_bus_reg): Failed prerequisite 'reg_format'
+dtb/factory/sky1-evb.dts:1401.17-1422.5: Warning (spi_bus_bridge): /soc@0/xspi@04180000: node name for SPI buses should be 'spi'
+/dev/null: Warning (spi_bus_reg): Failed prerequisite 'reg_format'
+/dev/null: Warning (spi_bus_reg): Failed prerequisite 'spi_bus_bridge'
+dtb/factory/sky1-evb.dts:3317.12-3324.7: Warning (avoid_default_addr_size): /soc@0/dp@14060000/ports/port@0: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3317.12-3324.7: Warning (avoid_default_addr_size): /soc@0/dp@14060000/ports/port@0: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3326.12-3333.7: Warning (avoid_default_addr_size): /soc@0/dp@14060000/ports/port@1: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3326.12-3333.7: Warning (avoid_default_addr_size): /soc@0/dp@14060000/ports/port@1: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3358.12-3365.7: Warning (avoid_default_addr_size): /soc@0/dp@140d0000/ports/port@0: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3358.12-3365.7: Warning (avoid_default_addr_size): /soc@0/dp@140d0000/ports/port@0: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3367.12-3374.7: Warning (avoid_default_addr_size): /soc@0/dp@140d0000/ports/port@1: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3367.12-3374.7: Warning (avoid_default_addr_size): /soc@0/dp@140d0000/ports/port@1: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3397.12-3404.7: Warning (avoid_default_addr_size): /soc@0/dp@14140000/ports/port@0: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3397.12-3404.7: Warning (avoid_default_addr_size): /soc@0/dp@14140000/ports/port@0: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3406.12-3413.7: Warning (avoid_default_addr_size): /soc@0/dp@14140000/ports/port@1: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3406.12-3413.7: Warning (avoid_default_addr_size): /soc@0/dp@14140000/ports/port@1: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3438.12-3445.7: Warning (avoid_default_addr_size): /soc@0/dp@141b0000/ports/port@0: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3438.12-3445.7: Warning (avoid_default_addr_size): /soc@0/dp@141b0000/ports/port@0: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3447.12-3454.7: Warning (avoid_default_addr_size): /soc@0/dp@141b0000/ports/port@1: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3447.12-3454.7: Warning (avoid_default_addr_size): /soc@0/dp@141b0000/ports/port@1: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3479.12-3486.7: Warning (avoid_default_addr_size): /soc@0/dp@14220000/ports/port@0: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3479.12-3486.7: Warning (avoid_default_addr_size): /soc@0/dp@14220000/ports/port@0: Relying on default #size-cells value
+dtb/factory/sky1-evb.dts:3488.12-3495.7: Warning (avoid_default_addr_size): /soc@0/dp@14220000/ports/port@1: Relying on default #address-cells value
+dtb/factory/sky1-evb.dts:3488.12-3495.7: Warning (avoid_default_addr_size): /soc@0/dp@14220000/ports/port@1: Relying on default #size-cells value
+/dev/null: Warning (avoid_unnecessary_addr_size): Failed prerequisite 'avoid_default_addr_size'
+/dev/null: Warning (unique_unit_address): Failed prerequisite 'avoid_default_addr_size'
+dtb/factory/sky1-evb.dts:190.4-25: Warning (clocks_property): /cpus/cpu0@0:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:202.4-25: Warning (clocks_property): /cpus/cpu1@100:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:214.4-25: Warning (clocks_property): /cpus/cpu2@200:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:226.4-25: Warning (clocks_property): /cpus/cpu3@300:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:238.4-25: Warning (clocks_property): /cpus/cpu4@400:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:250.4-25: Warning (clocks_property): /cpus/cpu5@500:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:262.4-25: Warning (clocks_property): /cpus/cpu6@600:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:274.4-25: Warning (clocks_property): /cpus/cpu7@700:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:286.4-25: Warning (clocks_property): /cpus/cpu8@800:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:298.4-25: Warning (clocks_property): /cpus/cpu9@900:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:310.4-25: Warning (clocks_property): /cpus/cpu10@a00:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:322.4-25: Warning (clocks_property): /cpus/cpu11@b00:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:738.4-25: Warning (clocks_property): /soc@0/i2c@04010000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:834.4-25: Warning (clocks_property): /soc@0/i2c@04020000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:919.4-25: Warning (clocks_property): /soc@0/i2c@04030000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:973.4-25: Warning (clocks_property): /soc@0/i2c_slave@04030000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:988.4-26: Warning (clocks_property): /soc@0/i2c@04040000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1013.4-26: Warning (clocks_property): /soc@0/i2c@04050000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1034.4-26: Warning (clocks_property): /soc@0/i2c@04060000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1059.4-26: Warning (clocks_property): /soc@0/i2c@04070000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1147.4-26: Warning (clocks_property): /soc@0/i2c@04080000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1231.4-35: Warning (clocks_property): /soc@0/spi@04090000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1231.4-35: Warning (clocks_property): /soc@0/spi@04090000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1259.4-35: Warning (clocks_property): /soc@0/spi@040a0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1259.4-35: Warning (clocks_property): /soc@0/spi@040a0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1282.4-36: Warning (clocks_property): /soc@0/uart@040b0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1282.4-36: Warning (clocks_property): /soc@0/uart@040b0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1299.4-36: Warning (clocks_property): /soc@0/uart@040c0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1299.4-36: Warning (clocks_property): /soc@0/uart@040c0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1314.4-36: Warning (clocks_property): /soc@0/uart@040d0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1314.4-36: Warning (clocks_property): /soc@0/uart@040d0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1325.4-36: Warning (clocks_property): /soc@0/uart@040e0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1325.4-36: Warning (clocks_property): /soc@0/uart@040e0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1350.4-35: Warning (clocks_property): /soc@0/i3c@040f0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1350.4-35: Warning (clocks_property): /soc@0/i3c@040f0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1379.4-35: Warning (clocks_property): /soc@0/i3c@04100000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1379.4-35: Warning (clocks_property): /soc@0/i3c@04100000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1408.4-45: Warning (clocks_property): /soc@0/xspi@04180000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1408.4-45: Warning (clocks_property): /soc@0/xspi@04180000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1408.4-45: Warning (clocks_property): /soc@0/xspi@04180000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1436.4-25: Warning (clocks_property): /soc@0/dma-controller@4190000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1464.4-20: Warning (clocks_property): /soc@0/i2c@08030000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1477.4-20: Warning (clocks_property): /soc@0/i2c@08040000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1489.4-25: Warning (clocks_property): /soc@0/spi@08070000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1489.4-25: Warning (clocks_property): /soc@0/spi@08070000:clocks: cell 1 is not a phandle reference
+dtb/factory/sky1-evb.dts:1518.4-25: Warning (clocks_property): /soc@0/i3c@08050000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1518.4-25: Warning (clocks_property): /soc@0/i3c@08050000:clocks: cell 1 is not a phandle reference
+dtb/factory/sky1-evb.dts:1544.4-25: Warning (clocks_property): /soc@0/i3c@08060000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1544.4-25: Warning (clocks_property): /soc@0/i3c@08060000:clocks: cell 1 is not a phandle reference
+dtb/factory/sky1-evb.dts:1570.4-75: Warning (clocks_property): /soc@0/audio-dsp@07000000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1570.4-75: Warning (clocks_property): /soc@0/audio-dsp@07000000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1570.4-75: Warning (clocks_property): /soc@0/audio-dsp@07000000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1570.4-75: Warning (clocks_property): /soc@0/audio-dsp@07000000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1570.4-75: Warning (clocks_property): /soc@0/audio-dsp@07000000:clocks: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:1570.4-75: Warning (clocks_property): /soc@0/audio-dsp@07000000:clocks: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:1586.4-25: Warning (clocks_property): /soc@0/dma-controller@07010000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1603.4-65: Warning (clocks_property): /soc@0/i2s@07020000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1603.4-65: Warning (clocks_property): /soc@0/i2s@07020000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1603.4-65: Warning (clocks_property): /soc@0/i2s@07020000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1603.4-65: Warning (clocks_property): /soc@0/i2s@07020000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1603.4-65: Warning (clocks_property): /soc@0/i2s@07020000:clocks: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:1622.4-55: Warning (clocks_property): /soc@0/i2s@07030000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1622.4-55: Warning (clocks_property): /soc@0/i2s@07030000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1622.4-55: Warning (clocks_property): /soc@0/i2s@07030000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1622.4-55: Warning (clocks_property): /soc@0/i2s@07030000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1640.4-55: Warning (clocks_property): /soc@0/i2s@07040000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1640.4-55: Warning (clocks_property): /soc@0/i2s@07040000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1640.4-55: Warning (clocks_property): /soc@0/i2s@07040000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1640.4-55: Warning (clocks_property): /soc@0/i2s@07040000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1656.4-75: Warning (clocks_property): /soc@0/i2s@07050000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1656.4-75: Warning (clocks_property): /soc@0/i2s@07050000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1656.4-75: Warning (clocks_property): /soc@0/i2s@07050000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1656.4-75: Warning (clocks_property): /soc@0/i2s@07050000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1656.4-75: Warning (clocks_property): /soc@0/i2s@07050000:clocks: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:1656.4-75: Warning (clocks_property): /soc@0/i2s@07050000:clocks: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:1677.4-75: Warning (clocks_property): /soc@0/i2s@07060000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1677.4-75: Warning (clocks_property): /soc@0/i2s@07060000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1677.4-75: Warning (clocks_property): /soc@0/i2s@07060000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1677.4-75: Warning (clocks_property): /soc@0/i2s@07060000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1677.4-75: Warning (clocks_property): /soc@0/i2s@07060000:clocks: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:1677.4-75: Warning (clocks_property): /soc@0/i2s@07060000:clocks: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:1698.4-55: Warning (clocks_property): /soc@0/i2s@07070000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1698.4-55: Warning (clocks_property): /soc@0/i2s@07070000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1698.4-55: Warning (clocks_property): /soc@0/i2s@07070000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1698.4-55: Warning (clocks_property): /soc@0/i2s@07070000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1717.4-55: Warning (clocks_property): /soc@0/i2s@07080000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1717.4-55: Warning (clocks_property): /soc@0/i2s@07080000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1717.4-55: Warning (clocks_property): /soc@0/i2s@07080000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1717.4-55: Warning (clocks_property): /soc@0/i2s@07080000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1736.4-55: Warning (clocks_property): /soc@0/i2s@07090000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1736.4-55: Warning (clocks_property): /soc@0/i2s@07090000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1736.4-55: Warning (clocks_property): /soc@0/i2s@07090000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1736.4-55: Warning (clocks_property): /soc@0/i2s@07090000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1755.4-55: Warning (clocks_property): /soc@0/i2s@070a0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1755.4-55: Warning (clocks_property): /soc@0/i2s@070a0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1755.4-55: Warning (clocks_property): /soc@0/i2s@070a0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1755.4-55: Warning (clocks_property): /soc@0/i2s@070a0000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1774.4-55: Warning (clocks_property): /soc@0/i2s@070b0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1774.4-55: Warning (clocks_property): /soc@0/i2s@070b0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1774.4-55: Warning (clocks_property): /soc@0/i2s@070b0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1774.4-55: Warning (clocks_property): /soc@0/i2s@070b0000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1793.4-35: Warning (clocks_property): /soc@0/ipb-hda@070c0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1793.4-35: Warning (clocks_property): /soc@0/ipb-hda@070c0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1839.5-76: Warning (clocks_property): /soc@0/system-controller@07110000/clock-controller:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1839.5-76: Warning (clocks_property): /soc@0/system-controller@07110000/clock-controller:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1839.5-76: Warning (clocks_property): /soc@0/system-controller@07110000/clock-controller:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1839.5-76: Warning (clocks_property): /soc@0/system-controller@07110000/clock-controller:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:1839.5-76: Warning (clocks_property): /soc@0/system-controller@07110000/clock-controller:clocks: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:1839.5-76: Warning (clocks_property): /soc@0/system-controller@07110000/clock-controller:clocks: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:1860.4-35: Warning (clocks_property): /soc@0/sensor-mcu@08000000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1860.4-35: Warning (clocks_property): /soc@0/sensor-mcu@08000000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1909.4-45: Warning (clocks_property): /soc@0/ethernet@9320000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1909.4-45: Warning (clocks_property): /soc@0/ethernet@9320000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1909.4-45: Warning (clocks_property): /soc@0/ethernet@9320000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1938.4-45: Warning (clocks_property): /soc@0/ethernet@9330000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1938.4-45: Warning (clocks_property): /soc@0/ethernet@9330000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1938.4-45: Warning (clocks_property): /soc@0/ethernet@9330000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1970.4-55: Warning (clocks_property): /soc@0/usb@9000000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1970.4-55: Warning (clocks_property): /soc@0/usb@9000000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1970.4-55: Warning (clocks_property): /soc@0/usb@9000000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1970.4-55: Warning (clocks_property): /soc@0/usb@9000000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2023.4-25: Warning (clocks_property): /soc@0/usb-phy@9030000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2066.4-55: Warning (clocks_property): /soc@0/usb@9070000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2066.4-55: Warning (clocks_property): /soc@0/usb@9070000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2066.4-55: Warning (clocks_property): /soc@0/usb@9070000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2066.4-55: Warning (clocks_property): /soc@0/usb@9070000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2119.4-25: Warning (clocks_property): /soc@0/usb-phy@90A0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2162.4-55: Warning (clocks_property): /soc@0/usb@90e0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2162.4-55: Warning (clocks_property): /soc@0/usb@90e0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2162.4-55: Warning (clocks_property): /soc@0/usb@90e0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2162.4-55: Warning (clocks_property): /soc@0/usb@90e0000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2215.4-25: Warning (clocks_property): /soc@0/usb-phy@9110000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2258.4-55: Warning (clocks_property): /soc@0/usb@9150000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2258.4-55: Warning (clocks_property): /soc@0/usb@9150000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2258.4-55: Warning (clocks_property): /soc@0/usb@9150000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2258.4-55: Warning (clocks_property): /soc@0/usb@9150000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2311.4-25: Warning (clocks_property): /soc@0/usb-phy@9180000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2354.4-55: Warning (clocks_property): /soc@0/usb@91c0300:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2354.4-55: Warning (clocks_property): /soc@0/usb@91c0300:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2354.4-55: Warning (clocks_property): /soc@0/usb@91c0300:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2354.4-55: Warning (clocks_property): /soc@0/usb@91c0300:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2387.4-55: Warning (clocks_property): /soc@0/usb@91c0304:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2387.4-55: Warning (clocks_property): /soc@0/usb@91c0304:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2387.4-55: Warning (clocks_property): /soc@0/usb@91c0304:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2387.4-55: Warning (clocks_property): /soc@0/usb@91c0304:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2435.4-35: Warning (clocks_property): /soc@0/usb-phy@9210000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2435.4-35: Warning (clocks_property): /soc@0/usb-phy@9210000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2463.4-55: Warning (clocks_property): /soc@0/usb@9250000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2463.4-55: Warning (clocks_property): /soc@0/usb@9250000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2463.4-55: Warning (clocks_property): /soc@0/usb@9250000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2463.4-55: Warning (clocks_property): /soc@0/usb@9250000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2494.4-55: Warning (clocks_property): /soc@0/usb@9280000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2494.4-55: Warning (clocks_property): /soc@0/usb@9280000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2494.4-55: Warning (clocks_property): /soc@0/usb@9280000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2494.4-55: Warning (clocks_property): /soc@0/usb@9280000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2541.4-55: Warning (clocks_property): /soc@0/usb@92b0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2541.4-55: Warning (clocks_property): /soc@0/usb@92b0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2541.4-55: Warning (clocks_property): /soc@0/usb@92b0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2541.4-55: Warning (clocks_property): /soc@0/usb@92b0000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2580.4-55: Warning (clocks_property): /soc@0/usb@92e0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2580.4-55: Warning (clocks_property): /soc@0/usb@92e0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2580.4-55: Warning (clocks_property): /soc@0/usb@92e0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2580.4-55: Warning (clocks_property): /soc@0/usb@92e0000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2625.4-45: Warning (clocks_property): /soc@0/pcie@0a010000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2625.4-45: Warning (clocks_property): /soc@0/pcie@0a010000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2625.4-45: Warning (clocks_property): /soc@0/pcie@0a010000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2655.4-35: Warning (clocks_property): /soc@0/pcie_phy@0a020000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2655.4-35: Warning (clocks_property): /soc@0/pcie_phy@0a020000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2682.4-45: Warning (clocks_property): /soc@0/pcie@0a070000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2682.4-45: Warning (clocks_property): /soc@0/pcie@0a070000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2682.4-45: Warning (clocks_property): /soc@0/pcie@0a070000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2710.4-35: Warning (clocks_property): /soc@0/pcie_phy@0a080000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2710.4-35: Warning (clocks_property): /soc@0/pcie_phy@0a080000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2737.4-45: Warning (clocks_property): /soc@0/pcie@0a0c0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2737.4-45: Warning (clocks_property): /soc@0/pcie@0a0c0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2737.4-45: Warning (clocks_property): /soc@0/pcie@0a0c0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2765.4-35: Warning (clocks_property): /soc@0/pcie_phy@0a0f0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2765.4-35: Warning (clocks_property): /soc@0/pcie_phy@0a0f0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2808.4-45: Warning (clocks_property): /soc@0/pcie@0a0e0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2808.4-45: Warning (clocks_property): /soc@0/pcie@0a0e0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2808.4-45: Warning (clocks_property): /soc@0/pcie@0a0e0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2845.4-45: Warning (clocks_property): /soc@0/pcie@0a0d0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2845.4-45: Warning (clocks_property): /soc@0/pcie@0a0d0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2845.4-45: Warning (clocks_property): /soc@0/pcie@0a0d0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2921.4-25: Warning (clocks_property): /soc@0/disp-controller@14010000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2933.5-26: Warning (clocks_property): /soc@0/disp-controller@14010000/pipeline@0:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2962.5-26: Warning (clocks_property): /soc@0/disp-controller@14010000/pipeline@1:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2985.4-25: Warning (clocks_property): /soc@0/disp-controller@14080000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2997.5-26: Warning (clocks_property): /soc@0/disp-controller@14080000/pipeline@0:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3026.5-26: Warning (clocks_property): /soc@0/disp-controller@14080000/pipeline@1:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3049.4-25: Warning (clocks_property): /soc@0/disp-controller@140f0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3061.5-26: Warning (clocks_property): /soc@0/disp-controller@140f0000/pipeline@0:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3090.5-26: Warning (clocks_property): /soc@0/disp-controller@140f0000/pipeline@1:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3113.4-25: Warning (clocks_property): /soc@0/disp-controller@14160000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3125.5-26: Warning (clocks_property): /soc@0/disp-controller@14160000/pipeline@0:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3154.5-26: Warning (clocks_property): /soc@0/disp-controller@14160000/pipeline@1:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3177.4-25: Warning (clocks_property): /soc@0/disp-controller@141d0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3189.5-26: Warning (clocks_property): /soc@0/disp-controller@141d0000/pipeline@0:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3218.5-26: Warning (clocks_property): /soc@0/disp-controller@141d0000/pipeline@1:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3239.4-25: Warning (clocks_property): /soc@0/aeu@14030000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3252.4-25: Warning (clocks_property): /soc@0/aeu@140a0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3265.4-25: Warning (clocks_property): /soc@0/aeu@14110000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3278.4-25: Warning (clocks_property): /soc@0/aeu@14180000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3291.4-25: Warning (clocks_property): /soc@0/aeu@141f0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3304.4-45: Warning (clocks_property): /soc@0/dp@14060000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3304.4-45: Warning (clocks_property): /soc@0/dp@14060000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3304.4-45: Warning (clocks_property): /soc@0/dp@14060000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3345.4-45: Warning (clocks_property): /soc@0/dp@140d0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3345.4-45: Warning (clocks_property): /soc@0/dp@140d0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3345.4-45: Warning (clocks_property): /soc@0/dp@140d0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3386.4-45: Warning (clocks_property): /soc@0/dp@14140000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3386.4-45: Warning (clocks_property): /soc@0/dp@14140000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3386.4-45: Warning (clocks_property): /soc@0/dp@14140000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3425.4-45: Warning (clocks_property): /soc@0/dp@141b0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3425.4-45: Warning (clocks_property): /soc@0/dp@141b0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3425.4-45: Warning (clocks_property): /soc@0/dp@141b0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3466.4-45: Warning (clocks_property): /soc@0/dp@14220000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3466.4-45: Warning (clocks_property): /soc@0/dp@14220000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3466.4-45: Warning (clocks_property): /soc@0/dp@14220000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3507.4-25: Warning (clocks_property): /soc@0/vpu@14230000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3569.4-56: Warning (clocks_property): /soc@0/gpu@15010000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3569.4-56: Warning (clocks_property): /soc@0/gpu@15010000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3569.4-56: Warning (clocks_property): /soc@0/gpu@15010000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3569.4-56: Warning (clocks_property): /soc@0/gpu@15010000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:3602.4-36: Warning (clocks_property): /soc@0/gpt_timer@04110000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3602.4-36: Warning (clocks_property): /soc@0/gpt_timer@04110000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3613.4-36: Warning (clocks_property): /soc@0/gpt_timer@04112000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3613.4-36: Warning (clocks_property): /soc@0/gpt_timer@04112000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3624.4-36: Warning (clocks_property): /soc@0/gpt_timer@04114000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3624.4-36: Warning (clocks_property): /soc@0/gpt_timer@04114000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3635.4-36: Warning (clocks_property): /soc@0/gpt_timer@04116000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3635.4-36: Warning (clocks_property): /soc@0/gpt_timer@04116000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3645.4-36: Warning (clocks_property): /soc@0/pwm0@04110000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3645.4-36: Warning (clocks_property): /soc@0/pwm0@04110000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3659.4-36: Warning (clocks_property): /soc@0/pwm1@04111000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3659.4-36: Warning (clocks_property): /soc@0/pwm1@04111000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3695.4-20: Warning (clocks_property): /soc@0/gpio-controller@16004000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3709.4-20: Warning (clocks_property): /soc@0/gpio-controller@16005000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3722.4-20: Warning (clocks_property): /soc@0/gpio-controller@16006000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3735.4-26: Warning (clocks_property): /soc@0/gpio-controller@4120000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3752.4-26: Warning (clocks_property): /soc@0/gpio-controller@4130000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3769.4-26: Warning (clocks_property): /soc@0/gpio-controller@4140000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3785.4-26: Warning (clocks_property): /soc@0/gpio-controller@4150000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4160.4-35: Warning (clocks_property): /soc@0/cix_bridge@142B0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4160.4-35: Warning (clocks_property): /soc@0/cix_bridge@142B0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4183.4-35: Warning (clocks_property): /soc@0/cix_bridge@142C0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4183.4-35: Warning (clocks_property): /soc@0/cix_bridge@142C0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4205.4-35: Warning (clocks_property): /soc@0/cix_bridge@14310000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4205.4-35: Warning (clocks_property): /soc@0/cix_bridge@14310000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4228.4-35: Warning (clocks_property): /soc@0/cix_bridge@14320000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4228.4-35: Warning (clocks_property): /soc@0/cix_bridge@14320000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4252.4-75: Warning (clocks_property): /soc@0/csi@14280000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4252.4-75: Warning (clocks_property): /soc@0/csi@14280000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4252.4-75: Warning (clocks_property): /soc@0/csi@14280000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:4252.4-75: Warning (clocks_property): /soc@0/csi@14280000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:4252.4-75: Warning (clocks_property): /soc@0/csi@14280000:clocks: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:4252.4-75: Warning (clocks_property): /soc@0/csi@14280000:clocks: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:4295.4-45: Warning (clocks_property): /soc@0/csi@14290000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4295.4-45: Warning (clocks_property): /soc@0/csi@14290000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4295.4-45: Warning (clocks_property): /soc@0/csi@14290000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:4338.4-75: Warning (clocks_property): /soc@0/csi@142E0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4338.4-75: Warning (clocks_property): /soc@0/csi@142E0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4338.4-75: Warning (clocks_property): /soc@0/csi@142E0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:4338.4-75: Warning (clocks_property): /soc@0/csi@142E0000:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:4338.4-75: Warning (clocks_property): /soc@0/csi@142E0000:clocks: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:4338.4-75: Warning (clocks_property): /soc@0/csi@142E0000:clocks: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:4381.4-45: Warning (clocks_property): /soc@0/csi@142F0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4381.4-45: Warning (clocks_property): /soc@0/csi@142F0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4381.4-45: Warning (clocks_property): /soc@0/csi@142F0000:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:4654.4-35: Warning (clocks_property): /soc@0/phy@142A0000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4654.4-35: Warning (clocks_property): /soc@0/phy@142A0000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4667.4-35: Warning (clocks_property): /soc@0/phy@14300000:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4667.4-35: Warning (clocks_property): /soc@0/phy@14300000:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 12 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 14 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 16 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 18 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 20 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 22 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 24 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 26 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 28 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 30 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 32 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 34 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 36 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 38 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 40 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 42 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 44 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 46 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 48 is not a phandle reference
+dtb/factory/sky1-evb.dts:4839.3-274: Warning (clocks_property): /cix_vi_hw:clocks: cell 50 is not a phandle reference
+dtb/factory/sky1-evb.dts:4875.3-34: Warning (clocks_property): /armcb_ispmem:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4875.3-34: Warning (clocks_property): /armcb_ispmem:clocks: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:5492.4-25: Warning (clocks_property): /sound/codec_alc5682:clocks: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5000.6-52: Warning (cooling_device_property): /thermal-zones/gpu1-thermal/cooling-maps/map0:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5005.6-52: Warning (cooling_device_property): /thermal-zones/gpu1-thermal/cooling-maps/map1:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5127.6-52: Warning (cooling_device_property): /thermal-zones/cpu-m1-thermal/cooling-maps/map0:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5132.6-52: Warning (cooling_device_property): /thermal-zones/cpu-m1-thermal/cooling-maps/map1:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5164.6-52: Warning (cooling_device_property): /thermal-zones/cpu-b1-thermal/cooling-maps/map0:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5169.6-52: Warning (cooling_device_property): /thermal-zones/cpu-b1-thermal/cooling-maps/map1:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5201.6-52: Warning (cooling_device_property): /thermal-zones/cpu-m0-thermal/cooling-maps/map0:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5206.6-52: Warning (cooling_device_property): /thermal-zones/cpu-m0-thermal/cooling-maps/map1:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5238.6-52: Warning (cooling_device_property): /thermal-zones/cpu-b0-thermal/cooling-maps/map0:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5243.6-52: Warning (cooling_device_property): /thermal-zones/cpu-b0-thermal/cooling-maps/map1:cooling-device: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1289.4-43: Warning (dmas_property): /soc@0/uart@040b0000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1289.4-43: Warning (dmas_property): /soc@0/uart@040b0000:dmas: cell 3 is not a phandle reference
+dtb/factory/sky1-evb.dts:1306.4-43: Warning (dmas_property): /soc@0/uart@040c0000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1306.4-43: Warning (dmas_property): /soc@0/uart@040c0000:dmas: cell 3 is not a phandle reference
+dtb/factory/sky1-evb.dts:1613.4-43: Warning (dmas_property): /soc@0/i2s@07020000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1613.4-43: Warning (dmas_property): /soc@0/i2s@07020000:dmas: cell 3 is not a phandle reference
+dtb/factory/sky1-evb.dts:1631.4-43: Warning (dmas_property): /soc@0/i2s@07030000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1631.4-43: Warning (dmas_property): /soc@0/i2s@07030000:dmas: cell 3 is not a phandle reference
+dtb/factory/sky1-evb.dts:1647.4-43: Warning (dmas_property): /soc@0/i2s@07040000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1647.4-43: Warning (dmas_property): /soc@0/i2s@07040000:dmas: cell 3 is not a phandle reference
+dtb/factory/sky1-evb.dts:1666.4-28: Warning (dmas_property): /soc@0/i2s@07050000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1687.4-28: Warning (dmas_property): /soc@0/i2s@07060000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1706.4-28: Warning (dmas_property): /soc@0/i2s@07070000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1725.4-28: Warning (dmas_property): /soc@0/i2s@07080000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1744.4-28: Warning (dmas_property): /soc@0/i2s@07090000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1763.4-28: Warning (dmas_property): /soc@0/i2s@070a0000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1782.4-28: Warning (dmas_property): /soc@0/i2s@070b0000:dmas: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1907.4-25: Warning (iommus_property): /soc@0/ethernet@9320000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1936.4-25: Warning (iommus_property): /soc@0/ethernet@9330000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2918.4-55: Warning (iommus_property): /soc@0/disp-controller@14010000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2918.4-55: Warning (iommus_property): /soc@0/disp-controller@14010000:iommus: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2918.4-55: Warning (iommus_property): /soc@0/disp-controller@14010000:iommus: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2918.4-55: Warning (iommus_property): /soc@0/disp-controller@14010000:iommus: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:2982.4-55: Warning (iommus_property): /soc@0/disp-controller@14080000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2982.4-55: Warning (iommus_property): /soc@0/disp-controller@14080000:iommus: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2982.4-55: Warning (iommus_property): /soc@0/disp-controller@14080000:iommus: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:2982.4-55: Warning (iommus_property): /soc@0/disp-controller@14080000:iommus: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:3046.4-55: Warning (iommus_property): /soc@0/disp-controller@140f0000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3046.4-55: Warning (iommus_property): /soc@0/disp-controller@140f0000:iommus: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3046.4-55: Warning (iommus_property): /soc@0/disp-controller@140f0000:iommus: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3046.4-55: Warning (iommus_property): /soc@0/disp-controller@140f0000:iommus: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:3110.4-55: Warning (iommus_property): /soc@0/disp-controller@14160000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3110.4-55: Warning (iommus_property): /soc@0/disp-controller@14160000:iommus: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3110.4-55: Warning (iommus_property): /soc@0/disp-controller@14160000:iommus: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3110.4-55: Warning (iommus_property): /soc@0/disp-controller@14160000:iommus: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:3174.4-55: Warning (iommus_property): /soc@0/disp-controller@141d0000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3174.4-55: Warning (iommus_property): /soc@0/disp-controller@141d0000:iommus: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3174.4-55: Warning (iommus_property): /soc@0/disp-controller@141d0000:iommus: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3174.4-55: Warning (iommus_property): /soc@0/disp-controller@141d0000:iommus: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:3236.4-25: Warning (iommus_property): /soc@0/aeu@14030000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3249.4-25: Warning (iommus_property): /soc@0/aeu@140a0000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3262.4-25: Warning (iommus_property): /soc@0/aeu@14110000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3275.4-25: Warning (iommus_property): /soc@0/aeu@14180000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3288.4-25: Warning (iommus_property): /soc@0/aeu@141f0000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3521.4-25: Warning (iommus_property): /soc@0/aipu@14260000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4169.4-25: Warning (iommus_property): /soc@0/cix_bridge@142B0000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4214.4-25: Warning (iommus_property): /soc@0/cix_bridge@14310000:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4885.3-24: Warning (iommus_property): /armcb_ispmem:iommus: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1447.4-35: Warning (mboxes_property): /soc@0/csu_se@05000000:mboxes: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1447.4-35: Warning (mboxes_property): /soc@0/csu_se@05000000:mboxes: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1454.4-35: Warning (mboxes_property): /soc@0/csu_pm@06000000:mboxes: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1454.4-35: Warning (mboxes_property): /soc@0/csu_pm@06000000:mboxes: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1574.4-35: Warning (mboxes_property): /soc@0/audio-dsp@07000000:mboxes: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1574.4-35: Warning (mboxes_property): /soc@0/audio-dsp@07000000:mboxes: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1865.4-35: Warning (mboxes_property): /soc@0/sensor-mcu@08000000:mboxes: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1865.4-35: Warning (mboxes_property): /soc@0/sensor-mcu@08000000:mboxes: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1888.4-35: Warning (mboxes_property): /soc@0/cix_se2ap_mbox:mboxes: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1888.4-35: Warning (mboxes_property): /soc@0/cix_se2ap_mbox:mboxes: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4773.4-35: Warning (mboxes_property): /firmware/scmi:mboxes: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4773.4-35: Warning (mboxes_property): /firmware/scmi:mboxes: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1989.5-19: Warning (phys_property): /soc@0/usb@9000000/usb-controller@9010000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2085.5-19: Warning (phys_property): /soc@0/usb@9070000/usb-controller@9080000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2182.5-19: Warning (phys_property): /soc@0/usb@90e0000/usb-controller@90f0000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2278.5-19: Warning (phys_property): /soc@0/usb@9150000/usb-controller@9160000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2372.5-19: Warning (phys_property): /soc@0/usb@91c0300/usb-controller@91d0000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2405.5-19: Warning (phys_property): /soc@0/usb@91c0304/usb-controller@91e0000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2640.4-18: Warning (phys_property): /soc@0/pcie@0a010000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2695.4-18: Warning (phys_property): /soc@0/pcie@0a070000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2750.4-18: Warning (phys_property): /soc@0/pcie@0a0c0000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2821.4-18: Warning (phys_property): /soc@0/pcie@0a0e0000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2858.4-18: Warning (phys_property): /soc@0/pcie@0a0d0000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3308.4-18: Warning (phys_property): /soc@0/dp@14060000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3349.4-18: Warning (phys_property): /soc@0/dp@140d0000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3429.4-18: Warning (phys_property): /soc@0/dp@141b0000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3470.4-18: Warning (phys_property): /soc@0/dp@14220000:phys: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1835.5-33: Warning (power_domains_property): /soc@0/system-controller@07110000/clock-controller:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2627.4-32: Warning (power_domains_property): /soc@0/pcie@0a010000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2919.4-32: Warning (power_domains_property): /soc@0/disp-controller@14010000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2983.4-32: Warning (power_domains_property): /soc@0/disp-controller@14080000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3047.4-32: Warning (power_domains_property): /soc@0/disp-controller@140f0000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3111.4-32: Warning (power_domains_property): /soc@0/disp-controller@14160000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3175.4-32: Warning (power_domains_property): /soc@0/disp-controller@141d0000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3237.4-32: Warning (power_domains_property): /soc@0/aeu@14030000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3250.4-32: Warning (power_domains_property): /soc@0/aeu@140a0000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3263.4-32: Warning (power_domains_property): /soc@0/aeu@14110000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3276.4-32: Warning (power_domains_property): /soc@0/aeu@14180000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3289.4-32: Warning (power_domains_property): /soc@0/aeu@141f0000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3504.4-82: Warning (power_domains_property): /soc@0/vpu@14230000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3504.4-82: Warning (power_domains_property): /soc@0/vpu@14230000:power-domains: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3504.4-82: Warning (power_domains_property): /soc@0/vpu@14230000:power-domains: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3504.4-82: Warning (power_domains_property): /soc@0/vpu@14230000:power-domains: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:3504.4-82: Warning (power_domains_property): /soc@0/vpu@14230000:power-domains: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:3504.4-82: Warning (power_domains_property): /soc@0/vpu@14230000:power-domains: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:3517.4-62: Warning (power_domains_property): /soc@0/aipu@14260000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3517.4-62: Warning (power_domains_property): /soc@0/aipu@14260000:power-domains: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3517.4-62: Warning (power_domains_property): /soc@0/aipu@14260000:power-domains: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3517.4-62: Warning (power_domains_property): /soc@0/aipu@14260000:power-domains: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:3567.4-42: Warning (power_domains_property): /soc@0/gpu@15010000:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3567.4-42: Warning (power_domains_property): /soc@0/gpu@15010000:power-domains: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4873.3-31: Warning (power_domains_property): /armcb_ispmem:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4918.3-31: Warning (power_domains_property): /cix_bus_ci700:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4926.3-31: Warning (power_domains_property): /cix_bus_ni700:power-domains: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1086.6-25: Warning (pwms_property): /soc@0/i2c@04070000/ec@76/pwm-fan:pwms: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5642.3-30: Warning (pwms_property): /dp2_backlight:pwms: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:739.4-25: Warning (resets_property): /soc@0/i2c@04010000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:835.4-25: Warning (resets_property): /soc@0/i2c@04020000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:920.4-25: Warning (resets_property): /soc@0/i2c@04030000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:974.4-25: Warning (resets_property): /soc@0/i2c_slave@04030000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:989.4-25: Warning (resets_property): /soc@0/i2c@04040000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1014.4-25: Warning (resets_property): /soc@0/i2c@04050000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1035.4-25: Warning (resets_property): /soc@0/i2c@04060000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1060.4-25: Warning (resets_property): /soc@0/i2c@04070000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1148.4-25: Warning (resets_property): /soc@0/i2c@04080000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1233.4-25: Warning (resets_property): /soc@0/spi@04090000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1261.4-25: Warning (resets_property): /soc@0/spi@040a0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1284.4-35: Warning (resets_property): /soc@0/uart@040b0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1284.4-35: Warning (resets_property): /soc@0/uart@040b0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1301.4-35: Warning (resets_property): /soc@0/uart@040c0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1301.4-35: Warning (resets_property): /soc@0/uart@040c0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1352.4-45: Warning (resets_property): /soc@0/i3c@040f0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1352.4-45: Warning (resets_property): /soc@0/i3c@040f0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1352.4-45: Warning (resets_property): /soc@0/i3c@040f0000:resets: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1381.4-45: Warning (resets_property): /soc@0/i3c@04100000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1381.4-45: Warning (resets_property): /soc@0/i3c@04100000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1381.4-45: Warning (resets_property): /soc@0/i3c@04100000:resets: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1410.4-35: Warning (resets_property): /soc@0/xspi@04180000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1410.4-35: Warning (resets_property): /soc@0/xspi@04180000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1438.4-25: Warning (resets_property): /soc@0/dma-controller@4190000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1568.4-45: Warning (resets_property): /soc@0/audio-dsp@07000000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1568.4-45: Warning (resets_property): /soc@0/audio-dsp@07000000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1568.4-45: Warning (resets_property): /soc@0/audio-dsp@07000000:resets: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:1592.4-25: Warning (resets_property): /soc@0/dma-controller@07010000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1605.4-25: Warning (resets_property): /soc@0/i2s@07020000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1624.4-25: Warning (resets_property): /soc@0/i2s@07030000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1642.4-25: Warning (resets_property): /soc@0/i2s@07040000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1658.4-25: Warning (resets_property): /soc@0/i2s@07050000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1679.4-25: Warning (resets_property): /soc@0/i2s@07060000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1700.4-25: Warning (resets_property): /soc@0/i2s@07070000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1719.4-25: Warning (resets_property): /soc@0/i2s@07080000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1738.4-25: Warning (resets_property): /soc@0/i2s@07090000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1757.4-25: Warning (resets_property): /soc@0/i2s@070a0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1776.4-25: Warning (resets_property): /soc@0/i2s@070b0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1795.4-25: Warning (resets_property): /soc@0/ipb-hda@070c0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1837.5-26: Warning (resets_property): /soc@0/system-controller@07110000/clock-controller:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1862.4-35: Warning (resets_property): /soc@0/sensor-mcu@08000000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1862.4-35: Warning (resets_property): /soc@0/sensor-mcu@08000000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:1911.4-25: Warning (resets_property): /soc@0/ethernet@9320000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1940.4-25: Warning (resets_property): /soc@0/ethernet@9330000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1968.4-35: Warning (resets_property): /soc@0/usb@9000000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1968.4-35: Warning (resets_property): /soc@0/usb@9000000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2009.4-25: Warning (resets_property): /soc@0/usb-phy@9020000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2021.4-35: Warning (resets_property): /soc@0/usb-phy@9030000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2021.4-35: Warning (resets_property): /soc@0/usb-phy@9030000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2064.4-35: Warning (resets_property): /soc@0/usb@9070000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2064.4-35: Warning (resets_property): /soc@0/usb@9070000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2105.4-25: Warning (resets_property): /soc@0/usb-phy@9090000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2117.4-35: Warning (resets_property): /soc@0/usb-phy@90A0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2117.4-35: Warning (resets_property): /soc@0/usb-phy@90A0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2160.4-35: Warning (resets_property): /soc@0/usb@90e0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2160.4-35: Warning (resets_property): /soc@0/usb@90e0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2201.4-25: Warning (resets_property): /soc@0/usb-phy@9100000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2213.4-35: Warning (resets_property): /soc@0/usb-phy@9110000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2213.4-35: Warning (resets_property): /soc@0/usb-phy@9110000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2256.4-35: Warning (resets_property): /soc@0/usb@9150000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2256.4-35: Warning (resets_property): /soc@0/usb@9150000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2297.4-25: Warning (resets_property): /soc@0/usb-phy@9170000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2309.4-35: Warning (resets_property): /soc@0/usb-phy@9180000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2309.4-35: Warning (resets_property): /soc@0/usb-phy@9180000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2352.4-35: Warning (resets_property): /soc@0/usb@91c0300:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2352.4-35: Warning (resets_property): /soc@0/usb@91c0300:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2385.4-35: Warning (resets_property): /soc@0/usb@91c0304:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2385.4-35: Warning (resets_property): /soc@0/usb@91c0304:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2413.4-25: Warning (resets_property): /soc@0/usb-phy@91f0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2421.4-25: Warning (resets_property): /soc@0/usb-phy@9200000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2433.4-35: Warning (resets_property): /soc@0/usb-phy@9210000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2433.4-35: Warning (resets_property): /soc@0/usb-phy@9210000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2461.4-35: Warning (resets_property): /soc@0/usb@9250000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2461.4-35: Warning (resets_property): /soc@0/usb@9250000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2492.4-35: Warning (resets_property): /soc@0/usb@9280000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2492.4-35: Warning (resets_property): /soc@0/usb@9280000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2519.4-25: Warning (resets_property): /soc@0/usb-phy@9270000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2527.4-25: Warning (resets_property): /soc@0/usb-phy@92a0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2539.4-35: Warning (resets_property): /soc@0/usb@92b0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2539.4-35: Warning (resets_property): /soc@0/usb@92b0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2566.4-25: Warning (resets_property): /soc@0/usb-phy@92d0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2578.4-35: Warning (resets_property): /soc@0/usb@92e0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2578.4-35: Warning (resets_property): /soc@0/usb@92e0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2605.4-25: Warning (resets_property): /soc@0/usb-phy@9300000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2629.4-25: Warning (resets_property): /soc@0/pcie@0a010000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2684.4-25: Warning (resets_property): /soc@0/pcie@0a070000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2739.4-25: Warning (resets_property): /soc@0/pcie@0a0c0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2810.4-25: Warning (resets_property): /soc@0/pcie@0a0e0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2847.4-25: Warning (resets_property): /soc@0/pcie@0a0d0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2923.4-35: Warning (resets_property): /soc@0/disp-controller@14010000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2923.4-35: Warning (resets_property): /soc@0/disp-controller@14010000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:2987.4-35: Warning (resets_property): /soc@0/disp-controller@14080000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2987.4-35: Warning (resets_property): /soc@0/disp-controller@14080000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3051.4-35: Warning (resets_property): /soc@0/disp-controller@140f0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3051.4-35: Warning (resets_property): /soc@0/disp-controller@140f0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3115.4-35: Warning (resets_property): /soc@0/disp-controller@14160000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3115.4-35: Warning (resets_property): /soc@0/disp-controller@14160000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3179.4-35: Warning (resets_property): /soc@0/disp-controller@141d0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3179.4-35: Warning (resets_property): /soc@0/disp-controller@141d0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3306.4-35: Warning (resets_property): /soc@0/dp@14060000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3306.4-35: Warning (resets_property): /soc@0/dp@14060000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3347.4-35: Warning (resets_property): /soc@0/dp@140d0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3347.4-35: Warning (resets_property): /soc@0/dp@140d0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3388.4-45: Warning (resets_property): /soc@0/dp@14140000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3388.4-45: Warning (resets_property): /soc@0/dp@14140000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3388.4-45: Warning (resets_property): /soc@0/dp@14140000:resets: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:3427.4-35: Warning (resets_property): /soc@0/dp@141b0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3427.4-35: Warning (resets_property): /soc@0/dp@141b0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3468.4-35: Warning (resets_property): /soc@0/dp@14220000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3468.4-35: Warning (resets_property): /soc@0/dp@14220000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3509.4-35: Warning (resets_property): /soc@0/vpu@14230000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3509.4-35: Warning (resets_property): /soc@0/vpu@14230000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3571.4-35: Warning (resets_property): /soc@0/gpu@15010000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3571.4-35: Warning (resets_property): /soc@0/gpu@15010000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:3604.4-25: Warning (resets_property): /soc@0/gpt_timer@04110000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3615.4-25: Warning (resets_property): /soc@0/gpt_timer@04112000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3626.4-25: Warning (resets_property): /soc@0/gpt_timer@04114000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3637.4-25: Warning (resets_property): /soc@0/gpt_timer@04116000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3647.4-25: Warning (resets_property): /soc@0/pwm0@04110000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3661.4-25: Warning (resets_property): /soc@0/pwm1@04111000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3737.4-25: Warning (resets_property): /soc@0/gpio-controller@4120000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3754.4-25: Warning (resets_property): /soc@0/gpio-controller@4130000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3771.4-25: Warning (resets_property): /soc@0/gpio-controller@4140000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:3787.4-25: Warning (resets_property): /soc@0/gpio-controller@4150000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4162.4-25: Warning (resets_property): /soc@0/cix_bridge@142B0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4185.4-25: Warning (resets_property): /soc@0/cix_bridge@142C0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4207.4-25: Warning (resets_property): /soc@0/cix_bridge@14310000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4230.4-25: Warning (resets_property): /soc@0/cix_bridge@14320000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4254.4-35: Warning (resets_property): /soc@0/csi@14280000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4254.4-35: Warning (resets_property): /soc@0/csi@14280000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4297.4-25: Warning (resets_property): /soc@0/csi@14290000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4340.4-35: Warning (resets_property): /soc@0/csi@142E0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4340.4-35: Warning (resets_property): /soc@0/csi@142E0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4383.4-25: Warning (resets_property): /soc@0/csi@142F0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4656.4-35: Warning (resets_property): /soc@0/phy@142A0000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4656.4-35: Warning (resets_property): /soc@0/phy@142A0000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4669.4-35: Warning (resets_property): /soc@0/phy@14300000:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4669.4-35: Warning (resets_property): /soc@0/phy@14300000:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 10 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 12 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 14 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 16 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 18 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 20 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 22 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 24 is not a phandle reference
+dtb/factory/sky1-evb.dts:4841.3-154: Warning (resets_property): /cix_vi_hw:resets: cell 26 is not a phandle reference
+dtb/factory/sky1-evb.dts:4877.3-64: Warning (resets_property): /armcb_ispmem:resets: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4877.3-64: Warning (resets_property): /armcb_ispmem:resets: cell 2 is not a phandle reference
+dtb/factory/sky1-evb.dts:4877.3-64: Warning (resets_property): /armcb_ispmem:resets: cell 4 is not a phandle reference
+dtb/factory/sky1-evb.dts:4877.3-64: Warning (resets_property): /armcb_ispmem:resets: cell 6 is not a phandle reference
+dtb/factory/sky1-evb.dts:4877.3-64: Warning (resets_property): /armcb_ispmem:resets: cell 8 is not a phandle reference
+dtb/factory/sky1-evb.dts:5482.5-24: Warning (sound_dai_property): /sound/hda/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5486.5-24: Warning (sound_dai_property): /sound/hda/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5499.5-24: Warning (sound_dai_property): /sound/codec_alc5682/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5503.5-29: Warning (sound_dai_property): /sound/codec_alc5682/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5512.5-29: Warning (sound_dai_property): /sound/pa_alc1019/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5525.5-24: Warning (sound_dai_property): /sound/bt_audio/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5537.5-24: Warning (sound_dai_property): /sound/i2s_lp/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5541.5-24: Warning (sound_dai_property): /sound/i2s_lp/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5554.5-29: Warning (sound_dai_property): /sound/dprx_lt7911uxc/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5558.5-24: Warning (sound_dai_property): /sound/dprx_lt7911uxc/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5570.5-29: Warning (sound_dai_property): /sound/dptx0_audio/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5574.5-24: Warning (sound_dai_property): /sound/dptx0_audio/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5585.5-29: Warning (sound_dai_property): /sound/dptx1_audio/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5589.5-24: Warning (sound_dai_property): /sound/dptx1_audio/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5600.5-29: Warning (sound_dai_property): /sound/dptx2_audio/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5604.5-24: Warning (sound_dai_property): /sound/dptx2_audio/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5615.5-29: Warning (sound_dai_property): /sound/dptx3_audio/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5619.5-24: Warning (sound_dai_property): /sound/dptx3_audio/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5630.5-29: Warning (sound_dai_property): /sound/dptx4_audio/cpu:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5634.5-24: Warning (sound_dai_property): /sound/dptx4_audio/codec:sound-dai: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4947.4-34: Warning (thermal_sensors_property): /thermal-zones/vpu-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4962.4-34: Warning (thermal_sensors_property): /thermal-zones/gpu0-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:4977.4-34: Warning (thermal_sensors_property): /thermal-zones/gpu1-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5013.4-34: Warning (thermal_sensors_property): /thermal-zones/brc-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5028.4-34: Warning (thermal_sensors_property): /thermal-zones/ddr0-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5043.4-34: Warning (thermal_sensors_property): /thermal-zones/ddr1-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5058.4-34: Warning (thermal_sensors_property): /thermal-zones/ci700-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5073.4-34: Warning (thermal_sensors_property): /thermal-zones/npu-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5088.4-34: Warning (thermal_sensors_property): /thermal-zones/trc-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5103.4-34: Warning (thermal_sensors_property): /thermal-zones/cpu-m1-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5140.4-34: Warning (thermal_sensors_property): /thermal-zones/cpu-b1-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5177.4-34: Warning (thermal_sensors_property): /thermal-zones/cpu-m0-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5214.4-34: Warning (thermal_sensors_property): /thermal-zones/cpu-b0-thermal:thermal-sensors: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:755.5-35: Warning (gpios_property): /soc@0/i2c@04010000/lt7911uxc@43:pwdn-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:756.5-36: Warning (gpios_property): /soc@0/i2c@04010000/lt7911uxc@43:power-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:757.5-37: Warning (gpios_property): /soc@0/i2c@04010000/lt7911uxc@43:power1-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:758.5-36: Warning (gpios_property): /soc@0/i2c@04010000/lt7911uxc@43:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:934.5-35: Warning (gpios_property): /soc@0/i2c@04030000/codec@1a:ldo1-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1802.4-33: Warning (gpios_property): /soc@0/ipb-hda@070c0000:pdb-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1923.4-35: Warning (gpios_property): /soc@0/ethernet@9320000:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1951.4-35: Warning (gpios_property): /soc@0/ethernet@9330000:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:1979.4-31: Warning (gpios_property): /soc@0/usb@9000000:oc-gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2075.4-31: Warning (gpios_property): /soc@0/usb@9070000:oc-gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2171.4-31: Warning (gpios_property): /soc@0/usb@90e0000:oc-gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2267.4-31: Warning (gpios_property): /soc@0/usb@9150000:oc-gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2646.4-35: Warning (gpios_property): /soc@0/pcie@0a010000:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2701.4-35: Warning (gpios_property): /soc@0/pcie@0a070000:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2756.4-35: Warning (gpios_property): /soc@0/pcie@0a0c0000:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2827.4-35: Warning (gpios_property): /soc@0/pcie@0a0e0000:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:2864.4-35: Warning (gpios_property): /soc@0/pcie@0a0d0000:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5473.3-33: Warning (gpios_property): /sound:pdb0-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5474.3-33: Warning (gpios_property): /sound:pdb1-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5475.3-33: Warning (gpios_property): /sound:pdb2-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5476.3-33: Warning (gpios_property): /sound:pdb3-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5641.3-35: Warning (gpios_property): /dp2_backlight:enable-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5661.3-35: Warning (gpios_property): /panel_edp0:enable-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5667.3-37: Warning (gpios_property): /wireless_bluetooth:BT,reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5678.3-27: Warning (gpios_property): /regulator-vdd-3v3-pcie:gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5691.3-27: Warning (gpios_property): /wlan-poweren:gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5701.3-36: Warning (gpios_property): /rfkill_wwan:poweren-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5702.3-33: Warning (gpios_property): /rfkill_wwan:vbat-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5703.3-34: Warning (gpios_property): /rfkill_wwan:reset-gpios: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5711.3-27: Warning (gpios_property): /cam-power-0-3v3:gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5721.3-27: Warning (gpios_property): /cam-power-1-3v3:gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5731.3-27: Warning (gpios_property): /cam-power-2-3v3:gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:5741.3-27: Warning (gpios_property): /cam-power-3-3v3:gpio: cell 0 is not a phandle reference
+dtb/factory/sky1-evb.dts:581.15-588.4: Warning (interrupt_provider): /pdc@16000000: Missing #address-cells in interrupt provider
+dtb/factory/sky1-evb.dts:3692.28-3704.5: Warning (interrupt_provider): /soc@0/gpio-controller@16004000: Missing #address-cells in interrupt provider
+dtb/factory/sky1-evb.dts:3706.28-3717.5: Warning (interrupt_provider): /soc@0/gpio-controller@16005000: Missing #address-cells in interrupt provider
+dtb/factory/sky1-evb.dts:3719.28-3730.5: Warning (interrupt_provider): /soc@0/gpio-controller@16006000: Missing #address-cells in interrupt provider
+dtb/factory/sky1-evb.dts:3732.27-3747.5: Warning (interrupt_provider): /soc@0/gpio-controller@4120000: Missing #address-cells in interrupt provider
+dtb/factory/sky1-evb.dts:3749.27-3764.5: Warning (interrupt_provider): /soc@0/gpio-controller@4130000: Missing #address-cells in interrupt provider
+dtb/factory/sky1-evb.dts:3766.27-3780.5: Warning (interrupt_provider): /soc@0/gpio-controller@4140000: Missing #address-cells in interrupt provider
+dtb/factory/sky1-evb.dts:3782.27-3798.5: Warning (interrupt_provider): /soc@0/gpio-controller@4150000: Missing #address-cells in interrupt provider
+dtb/factory/sky1-evb.dts:10.10-92.4: Warning (alias_paths): /aliases: aliases property name must include only lowercase and '-'
+dtb/factory/sky1-evb.dts:10.10-92.4: Warning (alias_paths): /aliases: aliases property name must include only lowercase and '-'
+dtb/factory/sky1-evb.dts:10.10-92.4: Warning (alias_paths): /aliases: aliases property name must include only lowercase and '-'
+dtb/factory/sky1-evb.dts:10.10-92.4: Warning (alias_paths): /aliases: aliases property name must include only lowercase and '-'
+dtb/factory/sky1-evb.dts:10.10-92.4: Warning (alias_paths): /aliases: aliases property name must include only lowercase and '-'
+dtb/factory/sky1-evb.dts:1994.10-2003.7: Warning (graph_child_address): /soc@0/usb@9000000/usb-controller@9010000/port: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:2045.9-2054.6: Warning (graph_child_address): /soc@0/usb-phy@9030000/port: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:2090.10-2099.7: Warning (graph_child_address): /soc@0/usb@9070000/usb-controller@9080000/port: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:2141.9-2150.6: Warning (graph_child_address): /soc@0/usb-phy@90A0000/port: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:2186.10-2195.7: Warning (graph_child_address): /soc@0/usb@90e0000/usb-controller@90f0000/port: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:2237.9-2246.6: Warning (graph_child_address): /soc@0/usb-phy@9110000/port: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:2282.10-2291.7: Warning (graph_child_address): /soc@0/usb@9150000/usb-controller@9160000/port: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:2333.9-2342.6: Warning (graph_child_address): /soc@0/usb-phy@9180000/port: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4277.12-4287.7: Warning (graph_child_address): /soc@0/csi@14280000/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4320.12-4330.7: Warning (graph_child_address): /soc@0/csi@14290000/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4363.12-4373.7: Warning (graph_child_address): /soc@0/csi@142E0000/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4406.12-4416.7: Warning (graph_child_address): /soc@0/csi@142F0000/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4444.12-4453.7: Warning (graph_child_address): /soc@0/cix_dph_0/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4482.12-4492.7: Warning (graph_child_address): /soc@0/cix_dph_1/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4521.12-4531.7: Warning (graph_child_address): /soc@0/cix_dph_2/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4559.12-4568.7: Warning (graph_child_address): /soc@0/cix_dph_3/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4597.12-4607.7: Warning (graph_child_address): /soc@0/cix_dph_4/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:4636.12-4646.7: Warning (graph_child_address): /soc@0/cix_dph_5/ports/port@1: graph node has single child node 'endpoint@0', #address-cells/#size-cells are not necessary
+dtb/factory/sky1-evb.dts:3317.12-3324.7: Warning (graph_port): /soc@0/dp@14060000/ports/port@0: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3317.12-3324.7: Warning (graph_port): /soc@0/dp@14060000/ports/port@0: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3326.12-3333.7: Warning (graph_port): /soc@0/dp@14060000/ports/port@1: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3326.12-3333.7: Warning (graph_port): /soc@0/dp@14060000/ports/port@1: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3358.12-3365.7: Warning (graph_port): /soc@0/dp@140d0000/ports/port@0: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3358.12-3365.7: Warning (graph_port): /soc@0/dp@140d0000/ports/port@0: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3367.12-3374.7: Warning (graph_port): /soc@0/dp@140d0000/ports/port@1: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3367.12-3374.7: Warning (graph_port): /soc@0/dp@140d0000/ports/port@1: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3397.12-3404.7: Warning (graph_port): /soc@0/dp@14140000/ports/port@0: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3397.12-3404.7: Warning (graph_port): /soc@0/dp@14140000/ports/port@0: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3406.12-3413.7: Warning (graph_port): /soc@0/dp@14140000/ports/port@1: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3406.12-3413.7: Warning (graph_port): /soc@0/dp@14140000/ports/port@1: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3438.12-3445.7: Warning (graph_port): /soc@0/dp@141b0000/ports/port@0: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3438.12-3445.7: Warning (graph_port): /soc@0/dp@141b0000/ports/port@0: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3447.12-3454.7: Warning (graph_port): /soc@0/dp@141b0000/ports/port@1: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3447.12-3454.7: Warning (graph_port): /soc@0/dp@141b0000/ports/port@1: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3479.12-3486.7: Warning (graph_port): /soc@0/dp@14220000/ports/port@0: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3479.12-3486.7: Warning (graph_port): /soc@0/dp@14220000/ports/port@0: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:3488.12-3495.7: Warning (graph_port): /soc@0/dp@14220000/ports/port@1: graph node '#address-cells' is -1, must be 1
+dtb/factory/sky1-evb.dts:3488.12-3495.7: Warning (graph_port): /soc@0/dp@14220000/ports/port@1: graph node '#size-cells' is -1, must be 0
+dtb/factory/sky1-evb.dts:522.13-524.6: Warning (graph_endpoint): /iommu@0b1b0000/port/endpoint: graph connection to node '/soc@0/cix-display' is not bidirectional
+dtb/factory/sky1-evb.dts:4436.17-4441.8: Warning (graph_endpoint): /soc@0/cix_dph_0/ports/port@0/endpoint@1: graph connection to node '/soc@0/i2c@04010000/lt7911uxc@43/port/endpoint' is not bidirectional
+dtb/factory/sky1-evb.dts:4449.17-4452.8: Warning (graph_endpoint): /soc@0/cix_dph_0/ports/port@1/endpoint@0: graph connection to node '/soc@0/csi@14280000/ports/port@0/endpoint@1' is not bidirectional
+dtb/factory/sky1-evb.dts:4551.17-4556.8: Warning (graph_endpoint): /soc@0/cix_dph_3/ports/port@0/endpoint@1: graph connection to node '/soc@0/i2c@04010000/lt7911uxc@43/port/endpoint' is not bidirectional
+dtb/factory/sky1-evb.dts:4564.17-4567.8: Warning (graph_endpoint): /soc@0/cix_dph_3/ports/port@1/endpoint@0: graph connection to node '/soc@0/csi@142E0000/ports/port@0/endpoint@1' is not bidirectional

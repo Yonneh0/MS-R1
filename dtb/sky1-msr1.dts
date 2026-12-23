@@ -91,6 +91,93 @@
 		linlondp4 = "/soc@0/disp-controller@141d0000";
 	};
 
+	/* Per-domain CPU operating points for MS-R1.
+	 *
+	 * Why these are in the board tree: the PM firmware carries no OPP table (live PMCF
+	 * sector decodes opp_valid = 255) and CIX's sky1.dtsi ships no operating-points-v2, so
+	 * nothing ever registered a cpufreq policy. With no policy there is no CPU cooling
+	 * device, so the 60 C / 85 C passive trips in /thermal-zones bind to nothing and the
+	 * cores sit at the PM's parked defaults with no in-kernel governor. These tables let the
+	 * kernel's own cpufreq-dt build one policy per SCMI perf domain; rates are applied
+	 * through each cpu node's clocks = <&scmi_dvfs N>, which is of_node based and therefore
+	 * avoids the 6.6.10 register_cpu() fwnode == NULL bug that breaks arm-scmi-cpufreq.
+	 *
+	 * Every frequency below was measured on this board, not copied from a table: request a
+	 * value through /sys/kernel/msr1_perf/domNN/freq_hz, then read the core clock back from
+	 * the PMU (perf stat -e cycles,task-clock). The PM snaps a request UP to its nearest
+	 * internal ladder point, so only values where requested == measured are published here;
+	 * that is why e.g. big1 lists 1900 and 2500 rather than the 1800/2200/2500 of
+	 * reference/cix-src/.../opp_config_custom.h, and why big0/big1 stop at 2500/2600.
+	 * Voltage is deliberately absent: the PM sets V-F itself and no regulator is attached to
+	 * the cpu nodes. Verified ceilings: gb1 2600, gb0 2500, gm0 2300, gm1 2200, lit 1800.
+	 * Measured with all-core load the CPU sensors reach ~46 C at 1.9 GHz, so temperature is
+	 * not the binding constraint here - the un-governed DSU and the un-configured rails are.
+	 */
+	opp_lit: opp-lit {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp-800000000 { opp-hz = /bits/ 64 <800000000>; };
+		opp-1800000000 { opp-hz = /bits/ 64 <1800000000>; };
+	};
+
+	opp_gm0: opp-gm0 {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp-800000000 { opp-hz = /bits/ 64 <800000000>; };
+		opp-1200000000 { opp-hz = /bits/ 64 <1200000000>; };
+		opp-1500000000 { opp-hz = /bits/ 64 <1500000000>; };
+		opp-1800000000 { opp-hz = /bits/ 64 <1800000000>; };
+		opp-1900000000 { opp-hz = /bits/ 64 <1900000000>; };
+		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
+		opp-2200000000 { opp-hz = /bits/ 64 <2200000000>; };
+		opp-2300000000 { opp-hz = /bits/ 64 <2300000000>; };
+	};
+
+	opp_gm1: opp-gm1 {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp-800000000 { opp-hz = /bits/ 64 <800000000>; };
+		opp-1200000000 { opp-hz = /bits/ 64 <1200000000>; };
+		opp-1500000000 { opp-hz = /bits/ 64 <1500000000>; };
+		opp-1600000000 { opp-hz = /bits/ 64 <1600000000>; };
+		opp-1700000000 { opp-hz = /bits/ 64 <1700000000>; };
+		opp-1800000000 { opp-hz = /bits/ 64 <1800000000>; };
+		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
+		opp-2200000000 { opp-hz = /bits/ 64 <2200000000>; };
+	};
+
+	opp_gb0: opp-gb0 {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp-800000000 { opp-hz = /bits/ 64 <800000000>; };
+		opp-1200000000 { opp-hz = /bits/ 64 <1200000000>; };
+		opp-1500000000 { opp-hz = /bits/ 64 <1500000000>; };
+		opp-1900000000 { opp-hz = /bits/ 64 <1900000000>; };
+		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
+		opp-2200000000 { opp-hz = /bits/ 64 <2200000000>; };
+		opp-2400000000 { opp-hz = /bits/ 64 <2400000000>; };
+		opp-2500000000 { opp-hz = /bits/ 64 <2500000000>; };
+	};
+
+	opp_gb1: opp-gb1 {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp-800000000 { opp-hz = /bits/ 64 <800000000>; };
+		opp-1200000000 { opp-hz = /bits/ 64 <1200000000>; };
+		opp-1500000000 { opp-hz = /bits/ 64 <1500000000>; };
+		opp-1900000000 { opp-hz = /bits/ 64 <1900000000>; };
+		opp-2000000000 { opp-hz = /bits/ 64 <2000000000>; };
+		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
+		opp-2200000000 { opp-hz = /bits/ 64 <2200000000>; };
+		opp-2500000000 { opp-hz = /bits/ 64 <2500000000>; };
+		opp-2600000000 { opp-hz = /bits/ 64 <2600000000>; };
+	};
+
 	cpus {
 		#address-cells = <0x02>;
 		#size-cells = <0x00>;
@@ -182,15 +269,41 @@
 			};
 		};
 
+		/* Core-to-perf-domain assignment corrected for MS-R1 (measured, not inherited).
+		 * CIX's sky1.dtsi pairs the cores as (0-3)(4-5)(6-7)(8-9)(10-11). This silicon
+		 * wraps cpu0 with cpu11, so every boundary after cpu0 is shifted by one core.
+		 * Evidence, all on the live board:
+		 *   MIDR per core      -> cpu1-4 are Cortex-A520 (0xd80), cpu0 and cpu5-11 are
+		 *                        Cortex-A720 (0xd81):
+		 *                        cat /sys/devices/system/cpu/cpuN/regs/identification/midr_el1
+		 *   step one SCMI perf domain, measure all 12 cores with the PMU (cycles/task-clock):
+		 *                        lit0_perf->cpu1-4  mid0_perf->cpu5,6  mid1_perf->cpu7,8
+		 *                        big0_perf->cpu9,10  big1_perf->cpu0,11
+		 * A domain never straddles two micro-architectures under that assignment, and the
+		 * capacity and cpu-idle-states boundary shifts with it (same root cause).
+		 */
 		cpu0@0 {
 			compatible = "arm,armv8";
 			reg = <0x00 0x00>;
 			device_type = "cpu";
 			enable-method = "psci";
-			clocks = <0x0e 0x02>;
+			/* Cache geometry from CIX sky1.dtsi (the shipping blob carries none at all, so
+			 * sysfs had no sizes and claimed one L2 shared by all 12 cores). A720: 64 KB
+			 * L1, 256 sets, private 512 KB L2. A520 (cpu1-4): 32 KB L1, 128 sets, no L2 -
+			 * in this DSU the LITTLE cores join the L3 directly, so they get no
+			 * next-level-cache, exactly as in the vendor tree. */
+			i-cache-size = <65536>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <256>;
+			d-cache-size = <65536>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <256>;
+			next-level-cache = <&l2_cache_0>;
+			operating-points-v2 = <&opp_gb1>;
+			clocks = <0x0e 0x04>;
 			#cooling-cells = <0x02>;
-			cpu-idle-states = <0x0f 0x10>;
-			capacity-dmips-mhz = <0x193>;
+			cpu-idle-states = <0x11 0x10>;
+			capacity-dmips-mhz = <0x400>;
 			phandle = <0x02>;
 		};
 
@@ -199,6 +312,13 @@
 			reg = <0x00 0x100>;
 			device_type = "cpu";
 			enable-method = "psci";
+			i-cache-size = <32768>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <128>;
+			d-cache-size = <32768>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <128>;
+			operating-points-v2 = <&opp_lit>;
 			clocks = <0x0e 0x02>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x0f 0x10>;
@@ -211,6 +331,13 @@
 			reg = <0x00 0x200>;
 			device_type = "cpu";
 			enable-method = "psci";
+			i-cache-size = <32768>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <128>;
+			d-cache-size = <32768>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <128>;
+			operating-points-v2 = <&opp_lit>;
 			clocks = <0x0e 0x02>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x0f 0x10>;
@@ -223,6 +350,13 @@
 			reg = <0x00 0x300>;
 			device_type = "cpu";
 			enable-method = "psci";
+			i-cache-size = <32768>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <128>;
+			d-cache-size = <32768>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <128>;
+			operating-points-v2 = <&opp_lit>;
 			clocks = <0x0e 0x02>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x0f 0x10>;
@@ -235,10 +369,17 @@
 			reg = <0x00 0x400>;
 			device_type = "cpu";
 			enable-method = "psci";
-			clocks = <0x0e 0x05>;
+			i-cache-size = <32768>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <128>;
+			d-cache-size = <32768>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <128>;
+			operating-points-v2 = <&opp_lit>;
+			clocks = <0x0e 0x02>;
 			#cooling-cells = <0x02>;
-			cpu-idle-states = <0x11 0x10>;
-			capacity-dmips-mhz = <0x400>;
+			cpu-idle-states = <0x0f 0x10>;
+			capacity-dmips-mhz = <0x193>;
 			phandle = <0x06>;
 		};
 
@@ -247,6 +388,14 @@
 			reg = <0x00 0x500>;
 			device_type = "cpu";
 			enable-method = "psci";
+			i-cache-size = <65536>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <256>;
+			d-cache-size = <65536>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <256>;
+			next-level-cache = <&l2_cache_5>;
+			operating-points-v2 = <&opp_gm0>;
 			clocks = <0x0e 0x05>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x11 0x10>;
@@ -259,7 +408,15 @@
 			reg = <0x00 0x600>;
 			device_type = "cpu";
 			enable-method = "psci";
-			clocks = <0x0e 0x06>;
+			i-cache-size = <65536>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <256>;
+			d-cache-size = <65536>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <256>;
+			next-level-cache = <&l2_cache_6>;
+			operating-points-v2 = <&opp_gm0>;
+			clocks = <0x0e 0x05>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x11 0x10>;
 			capacity-dmips-mhz = <0x400>;
@@ -271,6 +428,14 @@
 			reg = <0x00 0x700>;
 			device_type = "cpu";
 			enable-method = "psci";
+			i-cache-size = <65536>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <256>;
+			d-cache-size = <65536>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <256>;
+			next-level-cache = <&l2_cache_7>;
+			operating-points-v2 = <&opp_gm1>;
 			clocks = <0x0e 0x06>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x11 0x10>;
@@ -283,7 +448,15 @@
 			reg = <0x00 0x800>;
 			device_type = "cpu";
 			enable-method = "psci";
-			clocks = <0x0e 0x03>;
+			i-cache-size = <65536>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <256>;
+			d-cache-size = <65536>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <256>;
+			next-level-cache = <&l2_cache_8>;
+			operating-points-v2 = <&opp_gm1>;
+			clocks = <0x0e 0x06>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x11 0x10>;
 			capacity-dmips-mhz = <0x400>;
@@ -295,6 +468,14 @@
 			reg = <0x00 0x900>;
 			device_type = "cpu";
 			enable-method = "psci";
+			i-cache-size = <65536>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <256>;
+			d-cache-size = <65536>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <256>;
+			next-level-cache = <&l2_cache_9>;
+			operating-points-v2 = <&opp_gb0>;
 			clocks = <0x0e 0x03>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x11 0x10>;
@@ -307,7 +488,15 @@
 			reg = <0x00 0xa00>;
 			device_type = "cpu";
 			enable-method = "psci";
-			clocks = <0x0e 0x04>;
+			i-cache-size = <65536>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <256>;
+			d-cache-size = <65536>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <256>;
+			next-level-cache = <&l2_cache_10>;
+			operating-points-v2 = <&opp_gb0>;
+			clocks = <0x0e 0x03>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x11 0x10>;
 			capacity-dmips-mhz = <0x400>;
@@ -319,11 +508,112 @@
 			reg = <0x00 0xb00>;
 			device_type = "cpu";
 			enable-method = "psci";
+			i-cache-size = <65536>;
+			i-cache-line-size = <64>;
+			i-cache-sets = <256>;
+			d-cache-size = <65536>;
+			d-cache-line-size = <64>;
+			d-cache-sets = <256>;
+			next-level-cache = <&l2_cache_11>;
+			operating-points-v2 = <&opp_gb1>;
 			clocks = <0x0e 0x04>;
 			#cooling-cells = <0x02>;
 			cpu-idle-states = <0x11 0x10>;
 			capacity-dmips-mhz = <0x400>;
 			phandle = <0x0d>;
+		};
+
+		/* Private L2 per A720 core, and the shared 12 MB DSU L3 - values from CIX's
+		 * sky1.dtsi ("Hunter private L2: 8-ways, 1024 sets, 512KB, line 64"; L3
+		 * 12582912 B / 16384 sets). One node per core is what makes shared_cpu_list
+		 * per-core instead of the all-12 mask the kernel invents without this. */
+		l2_cache_0: l2-cache-0 {
+			compatible = "cache";
+			cache-size = <524288>;
+			cache-line-size = <64>;
+			cache-sets = <1024>;
+			cache-level = <2>;
+			cache-unified;
+			next-level-cache = <&l3_cache>;
+		};
+
+		l2_cache_5: l2-cache-5 {
+			compatible = "cache";
+			cache-size = <524288>;
+			cache-line-size = <64>;
+			cache-sets = <1024>;
+			cache-level = <2>;
+			cache-unified;
+			next-level-cache = <&l3_cache>;
+		};
+
+		l2_cache_6: l2-cache-6 {
+			compatible = "cache";
+			cache-size = <524288>;
+			cache-line-size = <64>;
+			cache-sets = <1024>;
+			cache-level = <2>;
+			cache-unified;
+			next-level-cache = <&l3_cache>;
+		};
+
+		l2_cache_7: l2-cache-7 {
+			compatible = "cache";
+			cache-size = <524288>;
+			cache-line-size = <64>;
+			cache-sets = <1024>;
+			cache-level = <2>;
+			cache-unified;
+			next-level-cache = <&l3_cache>;
+		};
+
+		l2_cache_8: l2-cache-8 {
+			compatible = "cache";
+			cache-size = <524288>;
+			cache-line-size = <64>;
+			cache-sets = <1024>;
+			cache-level = <2>;
+			cache-unified;
+			next-level-cache = <&l3_cache>;
+		};
+
+		l2_cache_9: l2-cache-9 {
+			compatible = "cache";
+			cache-size = <524288>;
+			cache-line-size = <64>;
+			cache-sets = <1024>;
+			cache-level = <2>;
+			cache-unified;
+			next-level-cache = <&l3_cache>;
+		};
+
+		l2_cache_10: l2-cache-10 {
+			compatible = "cache";
+			cache-size = <524288>;
+			cache-line-size = <64>;
+			cache-sets = <1024>;
+			cache-level = <2>;
+			cache-unified;
+			next-level-cache = <&l3_cache>;
+		};
+
+		l2_cache_11: l2-cache-11 {
+			compatible = "cache";
+			cache-size = <524288>;
+			cache-line-size = <64>;
+			cache-sets = <1024>;
+			cache-level = <2>;
+			cache-unified;
+			next-level-cache = <&l3_cache>;
+		};
+
+		l3_cache: l3-cache {
+			compatible = "cache";
+			cache-size = <12582912>;
+			cache-line-size = <64>;
+			cache-sets = <16384>;
+			cache-level = <3>;
+			cache-unified;
 		};
 	};
 
@@ -5140,12 +5430,14 @@
 
 				map0 {
 					trip = <0xd8>;
-					cooling-device = <0x08 0xffffffff 0xffffffff>;
+					/* mid1 = cpu7,cpu8: bind to the policy primary, cpu7 (0x09).
+					 * Was 0x08 = cpu6, a mid0 core. */
+					cooling-device = <0x09 0xffffffff 0xffffffff>;
 				};
 
 				map1 {
 					trip = <0xd9>;
-					cooling-device = <0x08 0xffffffff 0xffffffff>;
+					cooling-device = <0x09 0xffffffff 0xffffffff>;
 				};
 			};
 		};
@@ -5177,12 +5469,14 @@
 
 				map0 {
 					trip = <0xda>;
-					cooling-device = <0x0c 0xffffffff 0xffffffff>;
+					/* big1 = cpu0,cpu11: policy primary is cpu0 (0x02). Was 0x0c = cpu10,
+					 * whose domain is big0. */
+					cooling-device = <0x02 0xffffffff 0xffffffff>;
 				};
 
 				map1 {
 					trip = <0xdb>;
-					cooling-device = <0x0c 0xffffffff 0xffffffff>;
+					cooling-device = <0x02 0xffffffff 0xffffffff>;
 				};
 			};
 		};
@@ -5214,12 +5508,14 @@
 
 				map0 {
 					trip = <0xdc>;
-					cooling-device = <0x06 0xffffffff 0xffffffff>;
+					/* mid0 = cpu5,cpu6: policy primary is cpu5 (0x07). Was 0x06 = cpu4,
+					 * which is an A520 on the LITTLE domain. */
+					cooling-device = <0x07 0xffffffff 0xffffffff>;
 				};
 
 				map1 {
 					trip = <0xdd>;
-					cooling-device = <0x06 0xffffffff 0xffffffff>;
+					cooling-device = <0x07 0xffffffff 0xffffffff>;
 				};
 			};
 		};
@@ -5251,12 +5547,14 @@
 
 				map0 {
 					trip = <0xde>;
-					cooling-device = <0x0a 0xffffffff 0xffffffff>;
+					/* big0 = cpu9,cpu10: policy primary is cpu9 (0x0b). Was 0x0a = cpu8,
+					 * whose domain is mid1. */
+					cooling-device = <0x0b 0xffffffff 0xffffffff>;
 				};
 
 				map1 {
 					trip = <0xdf>;
-					cooling-device = <0x0a 0xffffffff 0xffffffff>;
+					cooling-device = <0x0b 0xffffffff 0xffffffff>;
 				};
 			};
 		};

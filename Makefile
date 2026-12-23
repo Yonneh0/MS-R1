@@ -1,0 +1,155 @@
+# MS-R1 device-tree build system. One file, one entry point; run it on the board (dtc,
+# efibootmgr):  cd /root/msr1 && make status
+#
+# Every stage produces a file, so a stage's existence IS its status and make decides what is
+# stale. Nothing here remembers state.
+#
+#   dtb/factory/live.dts --tools/msr1-dt-patch.py--> dtb/sky1-msr1.dts   (master; carried by
+#                                                                        hand from here, see
+#                                                                        master-regen below)
+#   master --dtb/derive.py--> build/V.dts --dtc--> build/V.dtb --dtb/gate.py--> build/V.gate
+#   gate --(ESP write)--> build/V.staged --(BootNext one-shot)--> boot -->(read-back)-->
+#   build/V.booted --(default flip, gated on V running now)--> build/V.promoted
+#
+# TARGETS
+#   make                        derive, compile and gate every variant          [on the board]
+#   make check-<variant>        same, one variant
+#   make status                 pipeline + ESP/GRUB/BootNext + running kernel   (read-only)
+#   make stage-<variant>        copy the gated artifact to the ESP (needs check-<variant>)
+#   make probe                  arm the one-shot chain with a PRODUCTION payload: this proves
+#                               the chain itself before any experimental tree rides on it
+#   make arm-<variant>          arm the one-shot chain with this variant's tree (needs stage)
+#   make boot-check-<variant>   read back which blob the running kernel booted
+#   make promote-<variant>      make it the standing default; refuses unless it is running now
+#   make disarm                 delete startup.nsh / ONESHOT.CFG / BootNext
+#   make revert                 default=0, drop test entries, disarm
+#   make factory-live           decompile the fdt the running board was given (new baseline)
+#   make factory-gate-log       rebuild the dtc warning baseline from the factory tree
+#   make master-regen           refuses unless FORCE=1 (see the warning it prints)
+#   make push                   copy this tree to the board (needs ssh+tar on the caller)
+#   make clean
+#
+# Variants: identity (core/domain/capacity/idle/cooling only) | cache (+ cache topology)
+#           opp-capped (+ operating points <= CAP). CAP ?= 1900.
+
+VARIANTS     := identity cache opp-capped
+CAP          ?= 1900
+BOARD        ?= r1
+BOARD_DIR    ?= /root/msr1
+PY           ?= python3
+DTC          ?= dtc
+BUILD        := build
+MASTER       := dtb/sky1-msr1.dts
+
+# Without this, make treats build/V.dts and build/V.dtb as throwaway intermediates and DELETES
+# them when the gate fails - destroying exactly the artifact that would explain the failure.
+.SECONDARY:
+# The gate compares dtc warning CLASSES against the factory tree, so this baseline is a build
+# input. It is committed as .txt (the repo's .gitignore excludes *.log globally) AND has a real
+# file rule, so a fresh clone regenerates it from the committed factory tree instead of failing
+# every gate on a step nobody remembered. It was generated on the board by `make factory-gate-log`;
+# if your dtc version differs, delete it and let the rule rebuild it rather than trust the copy.
+FACTORY_DTS  := dtb/factory/sky1-evb.dts
+FACTORY_LOG  := dtb/factory/dtc-warnings.txt
+DEPLOY       := tools/msr1-dt-deploy.py
+
+BOOT_ARGS    ?=
+
+# Only targets that carry their OWN explicit rule may be listed here. Listing a name that a
+# pattern rule is supposed to match silently disables that pattern: the .PHONY entry is recorded
+# as an explicit target with no prerequisites and no recipe, and GNU make prefers an explicit
+# entry over a pattern match. Reproduced on this board's GNU Make 4.3 in twelve lines: with the
+# line present `make` reports "Nothing to be done for 'all'" even with no build/ directory at
+# all; delete the line and every variant builds. The alias rules below therefore stay unlisted -
+# their names are never created as files, so they still run every time they are invoked.
+.PHONY: all check status clean push help probe disarm revert factory-live factory-gate-log master-regen
+
+# The top-level goal depends on the real artifacts, never on the aliases, so a naming problem in
+# an alias can never make `make` believe the work is finished.
+all: $(addprefix $(BUILD)/,$(addsuffix .gate,$(VARIANTS)))
+check: all
+
+help:
+	@sed -n '2,33p' Makefile
+
+# ---------------------------------------------------------------- stages: derive, compile, gate
+$(BUILD)/%.dts: $(MASTER) dtb/derive.py
+	@mkdir -p $(BUILD)
+	$(PY) dtb/derive.py --master $< --variant $* --cap $(CAP) --out $@
+
+$(BUILD)/%.dtb: $(BUILD)/%.dts
+	$(DTC) -I dts -O dtb -o $@ $< 2> $(BUILD)/$*.dtc.log || { cat $(BUILD)/$*.dtc.log; false; }
+
+# Order-only: the baseline must exist before gating, but touching it must not re-gate every tree.
+$(BUILD)/%.gate: $(BUILD)/%.dtb dtb/gate.py dtb/derive.py | $(FACTORY_LOG)
+	$(PY) dtb/gate.py --dtb $< --variant $* --dtc-log $(BUILD)/$*.dtc.log \
+	  --factory-log $(FACTORY_LOG) --id-file $(BUILD)/$*.id --touch $@
+
+check-%: $(BUILD)/%.gate
+	@echo "READY   $* -> make stage-$*"
+
+# ---------------------------------------------------------------- stages: board operations
+$(BUILD)/%.staged: $(BUILD)/%.gate
+	$(PY) $(DEPLOY) stage --variant $*
+
+stage-%: $(BUILD)/%.staged
+	@echo "STAGED  $* -> make arm-$*"
+
+# Deliberately not file-driven: BootNext is consumed when used, so re-arming must always run.
+# The script refuses if the artifact is not staged or the staged id is stale.
+arm-%:
+	$(PY) $(DEPLOY) arm --variant $* $(BOOT_ARGS)
+
+probe:
+	$(PY) $(DEPLOY) probe $(BOOT_ARGS)
+
+boot-check-%:
+	$(PY) $(DEPLOY) boot-check --variant $*
+
+promote-%:
+	$(PY) $(DEPLOY) promote --variant $*
+
+disarm:
+	$(PY) $(DEPLOY) disarm
+
+revert:
+	$(PY) $(DEPLOY) revert
+
+status:
+	$(PY) $(DEPLOY) status
+
+# ---------------------------------------------------------------- baselines
+factory-live:            # decompile the tree the running board was actually given
+	@mkdir -p dtb/factory
+	dtc -I dtb -O dts /sys/firmware/fdt -o dtb/factory/live.dts
+	@echo "CAPTURED dtb/factory/live.dts from the running board"
+
+# The baseline is a build input, so it gets a file rule and `factory-gate-log` is its name. An
+# empty baseline would make every warning class look NEW, so the recipe refuses it instead of
+# leaving a plausible-looking empty file for the gate to read.
+$(FACTORY_LOG): $(FACTORY_DTS)
+	@mkdir -p dtb/factory
+	-$(DTC) -I dts -O dtb $(FACTORY_DTS) -o /dev/null 2> $(FACTORY_LOG)
+	@test -s $(FACTORY_LOG) || { echo "FAIL: $(FACTORY_LOG) is empty - dtc wrote no diagnostics"; false; }
+	@echo "BASELINE $(FACTORY_LOG)"
+
+factory-gate-log: $(FACTORY_LOG)
+
+# The master tree now carries hand-authored nodes (five operating-point tables, eight private
+# L2 nodes, the L3 node, the per-CPU cache properties) that msr1-dt-patch.py does not emit.
+# Regenerating over them would silently delete that work, so this writes .new and stops.
+master-regen:
+	@if [ -z "$(FORCE)" ]; then \
+	  echo "BLOCKED  $(MASTER) has hand-authored nodes the generator does not emit."; \
+	  echo "         Fix the generator first, then: make master-regen FORCE=1"; false; \
+	else \
+	  $(PY) tools/msr1-dt-patch.py -i $(FACTORY_DTS) -o $(MASTER).new && \
+	  echo "WROTE $(MASTER).new - diff against $(MASTER), then move it into place yourself."; fi
+
+push:
+	tar -C . -cf - dtb tools Makefile | ssh $(BOARD) 'mkdir -p $(BOARD_DIR) && tar -C $(BOARD_DIR) -xf - && cd $(BOARD_DIR) && sed -i "s/\r$$//" dtb/*.py tools/*.py Makefile'
+	@echo "PUSHED to $(BOARD):$(BOARD_DIR)"
+
+clean:
+	rm -rf $(BUILD)
+	@echo "CLEAN"

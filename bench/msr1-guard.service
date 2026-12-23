@@ -21,8 +21,13 @@ ExecStart=/usr/local/bin/msr1-guard.sh
 Restart=always
 RestartSec=2
 Nice=-5
-# The guard opens /dev/watchdog0 itself and pets it; a hung unit must not keep silicon hot.
-KillMode=process
+# Kill the whole control group. KillMode=process left the unit's children (its own `sleep` between
+# samples, which inherits the fd 9 that holds /dev/watchdog0 open) alive across a restart: systemd
+# logged "Found left-over process (sleep) in control group", and those strangers keep the watchdog
+# device open, so the timeout can no longer be set by the next instance (sky1-wdt only accepts
+# SETTIMEOUT while nobody else holds it) and the ownership of the safety net becomes unclear.
+# Stopping every member is also the intended fail-safe: after a stop nobody pets, so a hung or
+# disabled guard still ends in a reset rather than in silicon left hot with no monitor.
 TimeoutStopSec=10
 LogsDirectory=msr1
 

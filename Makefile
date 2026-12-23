@@ -151,10 +151,12 @@ pcie-strap:
 	    "$$(tr -d '\0' < $$n/status 2>/dev/null)"; done
 
 pcie-link:
-	@for d in $$(ls /sys/bus/pci/devices/ 2>/dev/null | cut -d: -f1 | sort -u); do \
-	  f=/sys/bus/pci/devices/$$d:00.0; [ -e $$f ] || continue; \
-	  echo "--- domain $$d  vendor=$$(cat $$f/vendor) device=$$(cat $$f/device) class=$$(cat $$f/class)"; \
-	  lspci -vvv -s $$d:00.0 2>/dev/null | grep -E 'LnkCap:|LnkSta:' | sed 's/^/       /'; \
+	@for f in /sys/bus/pci/devices/*:00.0; do \
+	  d=$$(basename $$f); \
+	  out=$$(lspci -vvv -s $$d 2>/dev/null | grep -E 'LnkCap:|LnkSta:'); \
+	  [ -n "$$out" ] || continue; \
+	  echo "--- $$d  vendor=$$(cat $$f/vendor) device=$$(cat $$f/device)"; \
+	  echo "$$out" | sed 's/^/       /'; \
 	done
 promote-%:
 	$(PY) $(DEPLOY) promote --variant $*

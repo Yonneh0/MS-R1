@@ -23,6 +23,12 @@
 #   make promote-<variant>      make it the standing default; refuses unless it is running now
 #   make disarm                 delete startup.nsh / ONESHOT.CFG / BootNext
 #   make revert                 default=0, drop test entries, disarm
+#   make delta-<variant>        SEMANTIC diff of the variant against the bootable production blob,
+#                               phandles resolved so renumbering cancels out; fails on any
+#                               difference not listed in dtb/delta-allow.txt
+#   make factory-blob           decompile the shipped production DTB (the only baseline with proof
+#                               that it boots) and verify its /memreserve/ survived the round trip
+#   make pstore                 print the previous boot's console/panic text from ramoops
 #   make factory-live           decompile the fdt the running board was given (new baseline)
 #   make factory-gate-log       rebuild the dtc warning baseline from the factory tree
 #   make master-regen           refuses unless FORCE=1 (see the warning it prints)
@@ -61,6 +67,14 @@ MASTER       := dtb/sky1-msr1.dts
 FACTORY_DTS  := dtb/factory/sky1-evb.dts
 FACTORY_LOG  := dtb/factory/dtc-warnings.txt
 DEPLOY       := tools/msr1-dt-deploy.py
+# The reference tree for comparison work is the BINARY blob the firmware boots from, because that
+# is the only tree with evidence it works. Both .dts files in dtb/factory/ were decompiled from a
+# live /sys/firmware/fdt and therefore carry a previous boot's UEFI handoff (linux,uefi-mmap-start
+# is a physical address valid only in that boot), while the shipped blob has none and does carry a
+# /memreserve/ entry - so a .dts baseline silently loses the reserve map and inherits the handoff.
+FACTORY_BLOB ?= /mnt/esp/SKY1-EVB-PROBE.DTB
+PROBE_DTS    := dtb/factory/sky1-evb-probe.dts
+DELTA_ALLOW  := dtb/delta-allow.txt
 
 BOOT_ARGS    ?=
 
@@ -71,7 +85,7 @@ BOOT_ARGS    ?=
 # line present `make` reports "Nothing to be done for 'all'" even with no build/ directory at
 # all; delete the line and every variant builds. The alias rules below therefore stay unlisted -
 # their names are never created as files, so they still run every time they are invoked.
-.PHONY: all check status clean push help probe disarm revert factory-live factory-gate-log master-regen
+.PHONY: all check status clean push help probe disarm revert factory-live factory-gate-log master-regen factory-blob pstore
 
 # The top-level goal depends on the real artifacts, never on the aliases, so a naming problem in
 # an alias can never make `make` believe the work is finished.
@@ -115,6 +129,15 @@ probe:
 boot-check-%:
 	$(PY) $(DEPLOY) boot-check --variant $*
 
+# Every difference this reports is a candidate for "why does this tree not boot". Run it before
+# spending a reboot. Exit 1 means the variant differs from the bootable blob somewhere that is not
+# in $(DELTA_ALLOW).
+delta-%: $(BUILD)/%.dtb
+	$(PY) tools/dtb-delta.py --a $(FACTORY_BLOB) --b $(BUILD)/$*.dtb --dtc $(DTC) --allow $(DELTA_ALLOW)
+
+pstore:
+	@mount -t pstore pstore /sys/fs/pstore 2>/dev/null || true
+	@if ls /sys/fs/pstore/* >/dev/null 2>&1; then for f in /sys/fs/pstore/*; do echo "--- $$f ($$(wc -c < $$f) B)"; cat "$$f"; done; else echo "EMPTY: no record. A COLD reset or a failure before ramoops registers both leave nothing; only a warm reboot (panic=N, or reboot) preserves it."; fi
 promote-%:
 	$(PY) $(DEPLOY) promote --variant $*
 
@@ -128,6 +151,17 @@ status:
 	$(PY) $(DEPLOY) status
 
 # ---------------------------------------------------------------- baselines
+# The reference tree is the shipped binary blob, because that is the only tree with evidence it
+# boots. The recipe insists the /memreserve/ entry survive the decompile: silently losing it is
+# what handed firmware-owned RAM to the kernel as free memory (96 MiB at the base of memory@80000000),
+# and a baseline missing it would make every downstream tree look correct.
+factory-blob:
+	@mkdir -p dtb/factory
+	@test -e $(FACTORY_BLOB) || { echo "FAIL: $(FACTORY_BLOB) missing - mount the ESP first"; false; }
+	$(DTC) -I dtb -O dts $(FACTORY_BLOB) -o $(PROBE_DTS)
+	@grep -q '^/memreserve/' $(PROBE_DTS) || { echo "FAIL: $(PROBE_DTS) carries no /memreserve/ - blob changed or dtc dropped it"; false; }
+	@echo "BASELINE $(PROBE_DTS)  <- $(FACTORY_BLOB) ($$(wc -c < $(FACTORY_BLOB)) B, $$(grep -c '^/memreserve/' $(PROBE_DTS)) reserve entry, $$(grep -c 'linux,uefi-' $(PROBE_DTS)) uefi-handoff props)"
+
 factory-live:            # decompile the tree the running board was actually given
 	@mkdir -p dtb/factory
 	dtc -I dtb -O dts /sys/firmware/fdt -o dtb/factory/live.dts

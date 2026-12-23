@@ -1490,7 +1490,22 @@
 
 			rts5453@31 {
 				compatible = "realtek,rts5453h";
-				/* MSR1-FIX(pd01-shared-irq): MGP1WSB ACPI I2cPD.asl: PD00 and PD01 both declare GpioInt(GPI4, pin 7) - one line for both sockets. drivers/usb/typec/rts5453.c requests it without IRQF_SHARED, so the second requester loses with 'genirq: Flags mismatch' and is polled by the first (rts5453h_irq_rts_handle). */
+				/* Restored to the shipped tree: an enabled PD controller must not sit with no
+				 * interrupt source. The shared-line conflict is REAL and predates this tree - the
+				 * running production boot logs it by itself:
+				 *   genirq: Flags mismatch irq 111. 00002008 (7-0031) vs. 00002008 (7-0030)
+				 *   rts5453h 7-0031: irq 111 already registerd
+				 * so devices 0x30 and 0x31 on adapter 7 (i2c@04080000) both request one GPIO line,
+				 * and drivers/usb/typec/rts5453.c requests it without IRQF_SHARED: the second request
+				 * is refused and that device is polled by the first (rts5453h_irq_rts_handle).
+				 * Production runs with exactly that refusal, so the tree keeps the interrupt and the
+				 * conflict stays a driver-side fix (IRQF_SHARED) - never a DT-side deletion. My earlier
+				 * MSR1-FIX(pd01-shared-irq) deleted interrupt-parent/interrupts here for that reason;
+				 * it removed a line the hardware has and is withdrawn.
+				 * Reads the wiring: dtc -I dtb -O dts /sys/firmware/fdt | grep -B2 -A2 'rts5453@'
+				 */
+				interrupt-parent = <0x24>;
+				interrupts = <0x07 0x08>;
 				id = <0x01>;
 				reg = <0x31>;
 				status = "okay";

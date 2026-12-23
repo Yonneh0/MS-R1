@@ -39,9 +39,22 @@ those numbers.
 sets `LIBINPUT_CALIBRATION_MATRIX="0.428571 0 0.571429 0 0.75 0"` — that is
 `a = 1920/4480`, `c = 2560/4480` (the top‑left X offset), `e = 1080/1440`, `f = 0`. Applied and
 verified: `libinput` now prints `Calibration: 0.43 0.00 0.57 0.00 0.75 0.00` for `event4`, and the
-`pointer` interface stays `identity matrix`. **Recompute all four numbers if the layout changes.**
-mutter opens libinput devices once at session start, so it picks this up on a monitor USB replug or
-next boot — not on `udevadm trigger` alone.
+`pointer` interface stays `identity matrix`.
+
+**Those four numbers are a function of the layout, so they are generated, not maintained.**
+[`tools/msr1-touchmap/`](../../tools/msr1-touchmap/) reads the live layout (Mutter
+`GetCurrentState`, else `xrandr`, else `monitors.xml`), places the panel's own rectangle inside the
+stage bounding box, composes in the output's rotation, and writes the rule — then re-probes the HID
+interface so the compositor re-reads the property without unplugging the panel (`mutter` opens
+libinput devices once; `udevadm trigger` alone does not reach it). `watch.py` subscribes to
+`org.gnome.Mutter.DisplayConfig MonitorChanged` and re-applies on connect/disconnect/move/rotate.
+Which connector the panel is on lives in `/etc/msr1/touchmap.conf`; with it unset the tool refuses
+to write a rule rather than map touch onto an arbitrary output.
+
+The regression case in `tools/msr1-touchmap/test_touchmap.py` asserts the generator reproduces the
+matrix above for this exact layout, so the tool cannot silently drift from the verified result.
+Runtime behaviour on the board is still to be confirmed; the geometry is unit-tested, the
+`MonitorChanged` path is not yet observed on this machine.
 
 Three udev traps were measured here and are written into the rule's comments: rules are one-per-line
 (no backslash continuation), the `ATTRS{idVendor}`+`{idProduct}`+`{bInterfaceNumber}` combination does

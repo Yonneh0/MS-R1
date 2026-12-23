@@ -111,9 +111,12 @@ def master_stamp(variant):
 
 def refuse_stale(variant):
     cur, was = MD5(MASTER), master_stamp(variant)
-    if was and cur != was:
+    # derive.py records only 8 hex digits (the same 8 it embeds in the dtb_id), so the comparison
+    # has to be a prefix test. Full-32-vs-truncated-8 made this true on every single run: promote
+    # refused unconditionally, with a message printing two IDENTICAL 8-char prefixes.
+    if was and not cur.startswith(was):
         sys.exit("STALE: %s was derived from master %s but the master on disk is %s. "
-                 "Run: make %s" % (variant, was[:8], cur[:8], variant))
+                 "Run: make %s" % (variant, was, cur[:len(was)], variant))
 
 
 class Esp:
@@ -366,8 +369,8 @@ def arm_common(cfg, entry_body, tag, cfg_arg):
     num = shell_entry()
     if not num:
         fail("no active UEFI Shell boot entry to one-shot into")
-    run("efibootmgr -n %s" % num)
-    ARMED_NEXT = num
+    ARMED_NEXT = num  # before the call: if efibootmgr writes BootNext and then exits non-zero,
+    run("efibootmgr -n %s" % num)  # fail() still has to disarm something this run did set
     got_next = bootnext()
     if got_next != num:
         fail("BootNext reads %r, expected %s" % (got_next, num))
@@ -386,6 +389,9 @@ def arm_common(cfg, entry_body, tag, cfg_arg):
 # ---------------------------------------------------------------- verbs
 def cmd_stage(a):
     dtb = require_gate(a.variant)
+    # The board-operation targets have no make prerequisites, so nothing re-derives when the master
+    # changes; the stale artifact would be staged with a green gate marker on top of it.
+    refuse_stale(a.variant)
     want_id, esp_file = artifact_id(a.variant), esp_name(a.variant)
     if esp_file in PROTECTED:
         fail("%s is a recovery boot file" % esp_file)
@@ -433,6 +439,11 @@ def cmd_arm(a):
     if staged.get("id") != want_id:
         sys.exit("BLOCKED: staged %s but the artifact is now %s - rebuild and re-stage"
                  % (staged.get("id"), want_id))
+    # That comparison is stale-vs-stale: editing the master and re-running make arm-<v> leaves both
+    # sides holding the old id, so BootNext gets set against a tree not derived from the current
+    # master. arm is deliberately not file-driven (BootNext is consumed on use), which is exactly
+    # why this check belongs in the tool rather than in make prerequisites.
+    refuse_stale(a.variant)
     with Esp():
         cfg = read_cfg()
         tpl = entries(cfg)

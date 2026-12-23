@@ -104,7 +104,19 @@ wd_open() {
 	# Writing any data to the device pings it (watchdog_dev_write). Magic close ('V') is never
 	# written, on purpose: a dead guard must NOT be able to disarm the timer by accident.
 	[ "$NO_WDT" = 1 ] && { log "wdt disabled by NO_WDT=1"; return 1; }
-	wdctl -t "$WD_TIMEOUT" "$WD" >/dev/null 2>&1 || log "WARN wdctl settimeout failed on $WD"
+	# Set the timeout with a flag this wdctl actually implements. util-linux 2.38.1 on the board
+	# has -s/--settimeout and NO -t: `wdctl -t` was failing outright here, which is what produced
+	# the "WARN wdctl settimeout failed" line in the boot log while the timeout quietly stayed at
+	# the driver default of 60 s. The sysfs timeout node is read-only once the device is running
+	# ("Permission denied"), so wdctl before opening is the only way to change it.
+	if ! wdctl --settimeout "$WD_TIMEOUT" "$WD" >/dev/null 2>&1; then
+		log "WARN cannot set $WD timeout to ${WD_TIMEOUT}s: $(wdctl -V 2>&1 | head -1)"
+	fi
+	local eff
+	eff=$(cat /sys/class/watchdog/${WD#/dev/}/timeout 2>/dev/null)
+	if [ -n "$eff" ] && [ "$eff" != "$WD_TIMEOUT" ]; then
+		log "WARN watchdog timeout is ${eff}s, not ${WD_TIMEOUT}s; keep the 11s pet interval well under it"
+	fi
 	exec 9<>"$WD" 2>/dev/null || { log "WARN cannot open $WD - running WITHOUT hardware watchdog"; return 1; }
 	WD_OPEN=1
 	log "hardware watchdog armed: $WD timeout=$(cat /sys/class/watchdog/${WD#/dev/}/timeout 2>/dev/null || echo '?')s"
@@ -113,6 +125,7 @@ wd_open() {
 wd_pet() { [ "$WD_OPEN" = 1 ] && printf '\n' >&9 2>/dev/null; }
 
 # ---------------------------------------------------------------- staleness check
+DEGRADED=0
 check_sensors() {
 	local before after l v1 v2 bad=0
 	log "sensor credibility check: sampling, then 12 s of all-core load"
@@ -131,6 +144,13 @@ check_sensors() {
 			log "info (never a gate): $l $v1 -> $v2"
 			continue
 		fi
+		# Only a CPU sensor can fail this check. The probe loads CPU cores, so a DDR or board
+		# sensor sitting still proves nothing about the measurement path. Measured: at 00:57
+		# DDR_btm sat at 35000 through 12 s of all-core load and failed the check, while at 23:40
+		# the same code passed because the board was still warming from boot - i.e. this gate was
+		# non-deterministic, and under Restart=always that means a crash loop spiking 12 cores
+		# every ~15 s. DDR and PCB extremes are still alerted on from the main loop.
+		case "$l" in CPU_*) : ;; *) log "info (not load-responsive): $l $v1 -> $v2"; continue ;; esac
 		if [ "$v2" = missing ] || [ "$v1" = missing ]; then
 			log "STALE/absent: $l (before=$v1 after=$v2)"; bad=1
 		elif [ "$v1" = "$v2" ]; then
@@ -140,8 +160,18 @@ check_sensors() {
 		fi
 	done <<< "$after"
 	rm -f /tmp/.g_b /tmp/.g_a
-	[ $bad = 0 ] || { log "SENSOR CHECK FAILED - refusing to act as the only thermal protection"; return 1; }
-	log "sensor check passed"
+	if [ $bad = 0 ]; then
+		rm -f /var/lib/msr1/sensor-state 2>/dev/null
+		log "sensor check passed"
+		return 0
+	fi
+	# Degrade loudly, never exit. Everything this unit does is a DOWNWARD action (fan boost, revert
+	# to baseline, park) plus arming the hardware watchdog, so refusing to start made the board
+	# strictly less safe: the old "exit 1" left nobody petting the watchdog and no thermal guard at
+	# all while systemd restarted the unit into another all-core load burst.
+	log "SENSOR CHECK DEGRADED: a CPU sensor did not respond to load; logging state and continuing"
+	echo degraded > /var/lib/msr1/sensor-state 2>/dev/null
+	return 1
 }
 
 # ---------------------------------------------------------------- main loop
@@ -150,7 +180,8 @@ check_sensors() {
 
 mkdir -p "$(dirname "$LOG")" /var/lib/msr1
 log "guard start: warn=${WARN_C}C crit=${CRIT_C}C rate=${RATE_CPS}C/s park=${PARK_MHZ}MHz sample=${SAMPLE_S}s dry=$DRY"
-check_sensors || exit 1
+# Never gate startup on this: see check_sensors. The watchdog must be armed either way.
+check_sensors || DEGRADED=1
 wd_open
 fan_perf
 

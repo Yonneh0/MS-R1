@@ -162,6 +162,32 @@ def main():
         verdict(not multi, "opp-domain-consistency",
                 "one table per SCMI perf domain %s%s"
                 % (sorted(d for d in dom if d is not None), ": %s" % multi if multi else ""))
+        # One table per domain is not the same as the RIGHT table per domain: a tree with the big0
+        # and big1 ladders swapped has exactly one table per domain, so the check above passes it
+        # while handing big1 the 2500 MHz ceiling and big0 the 2600 MHz one. Pin the assignment that
+        # the PMU-measured domain map gives (dom02 lit, dom03 big0, dom04 big1, dom05 mid0,
+        # dom06 mid1) and cap each table at its own measured top, so an over-cap value is caught
+        # whatever the --cap was on this run.
+        expect = {2: "opp-lit", 3: "opp-gb0", 4: "opp-gb1", 5: "opp-gm0", 6: "opp-gm1"}
+        ceiling = {2: 1800, 3: 2500, 4: 2600, 5: 2300, 6: 2200}
+        wrong = {d: sorted(t) for d, t in dom.items() if d in expect and t != {expect[d]}}
+        verdict(not wrong, "opp-domain-assignment",
+                "measured map %s%s" % (sorted(expect.items()), " ; got %s" % wrong if wrong else ""))
+        over = []
+        for ph, users in refs.items():
+            name = tables.get(ph, ("?",))[0]
+            body = dtutil.node_body(src, r"^\s*%s\s*\{" % re.escape(name))
+            hz = []
+            for m in re.finditer(r"opp-hz = <([^>]+)>", body):
+                v = 0
+                for cell in m.group(1).split():
+                    v = (v << 32) | int(cell, 0)
+                hz.append(v)
+            for cpu, dm in users:
+                if dm in ceiling and hz and max(hz) > ceiling[dm] * 1000000:
+                    over.append("%s(dom%d max %d > %d)" % (name, dm, max(hz) // 1000000, ceiling[dm]))
+        verdict(not over, "opp-ceiling",
+                "no table exceeds its domain's measured top %s" % (sorted(set(over)) or ""))
     elif a.variant in ("identity", "cache"):
         verdict(not has_opp, "opp-absent", "variant %s must not carry operating points" % a.variant)
 

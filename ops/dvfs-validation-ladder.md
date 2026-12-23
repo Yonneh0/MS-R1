@@ -6,7 +6,15 @@
 > under load, see [`../docs/platform/power-posture.md`](../docs/platform/power-posture.md) §2). The
 > `-517` / false-clock-provider diagnosis below is **confirmed correct**. S1/S2/S3 are therefore no
 > longer needed for cpufreq — they remain only as the route to OPP-in-DT + cache nodes, and **S1's
-> `full` tree panics at boot** (open issue). Do not boot `full` expecting cpufreq; it is not required.
+> `full` tree panics at boot** (open issue). The panic is **not a DT malformation**: the built
+> `full.dtb` was decompiled and its cache nodes (512 K/8-way, `next-level-cache`→l3), OPP tables
+> (phandles resolve, valid `opp-hz`), idle-states (resolve, valid latencies) and corrected
+> core→domain mapping all check out, and `make delta-full` proves the tree is purely additive (43
+> new nodes, zero modified/deletions). So the fault is kernel-handling of the added nodes or
+> non-DT; it needs serial/IP-KVM console (pstore/ramoops is empty — the panic fires too early to
+> capture). An `identity`-variant boot would isolate base-corrections vs cache/OPP, but a panicking
+> one-shot boot-loops until GRUB is restored by hand, so it is not run speculatively. Do not boot
+> `full` expecting cpufreq; it is not required.
 
 The CPU-frequency defect has at least three independent suspects: the device tree (new builder,
 never booted), the out-of-tree cpufreq driver (rewritten this session), and the perf-domain binding

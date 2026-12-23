@@ -158,6 +158,14 @@ pcie-link:
 	  echo "--- $$d  vendor=$$(cat $$f/vendor) device=$$(cat $$f/device)"; \
 	  echo "$$out" | sed 's/^/       /'; \
 	done
+
+# Sample link status and AER while load is on the link; a single idle read proves nothing.
+# Override per run: make pcie-watch WATCH_SECS=600 WATCH_EVERY=10
+WATCH_DEVS ?= c0:00.0 c1:00.0
+WATCH_EVERY ?= 5
+WATCH_SECS ?= 120
+pcie-watch:
+	@bash tools/pcie-watch.sh "$(WATCH_DEVS)" "$(WATCH_EVERY)" "$(WATCH_SECS)"
 promote-%:
 	$(PY) $(DEPLOY) promote --variant $*
 

@@ -105,6 +105,13 @@ def parse(text):
                         c = cell_list(mm.group(2))
                         if c and len(c) == 1:
                             ph2path[c[0]] = path
+                else:
+                    # dtc prints a zero-length property as a bare `name;` (e.g. `usb-role-switch;`).
+                    # Requiring `=` silently discarded these, so a present-but-empty property looked
+                    # absent and a real boolean difference could never appear in the diff at all.
+                    bm = re.match(r'^([#A-Za-z0-9_,.-]+)$', stmt)
+                    if bm:
+                        props[path][bm.group(1)] = "<no value>"
             if one_line:
                 stack.pop()
             continue
@@ -121,6 +128,11 @@ def parse(text):
                 cells = cell_list(val)
                 if cells and len(cells) == 1:
                     ph2path[cells[0]] = path
+            continue
+        bm = re.match(r'^([#A-Za-z0-9_,.-]+);$', line)
+        if bm:
+            path = "/" + "/".join([p for p in stack if p])
+            props.setdefault(path, {})[bm.group(1)] = "<no value>"
             continue
     return props, ph2path
 
@@ -189,6 +201,8 @@ def main():
     ap.add_argument("--dtc", default="dtc")
     ap.add_argument("--allow", help="file of path-substrings considered intended changes")
     ap.add_argument("--list-props", action="store_true")
+    ap.add_argument("--emit-allow", action="store_true",
+                    help="print `path property` for every difference and exit (bootstrap an allowlist)")
     a = ap.parse_args()
 
     pa, ha = parse(to_dts(a.a, a.dtc))
@@ -217,10 +231,25 @@ def main():
                 continue          # phandle renumbering only
             diffs.append((path, k, ra, rb))
 
-    def allowed(path):
-        return any(sub in path for sub in allow)
+    if a.emit_allow:
+        for path, k, ra, rb in diffs:
+            print("%s %s" % (path, k))
+        return
 
-    unexpected = [d for d in diffs if not allowed(d[0])]
+    # An allowlist line is `path-substring` or `path-substring property`. The two-field form exists
+    # because path-only matching is too blunt for this tree: excusing `/cpus/cpu` would also excuse a
+    # regression of the very SCMI domain mapping that the intended changes are about, which is the
+    # opposite of a gate.
+    def allowed(path, key):
+        for line in allow:
+            f = line.split()
+            if not f or f[0] not in path:
+                continue
+            if len(f) == 1 or f[1] == key:
+                return True
+        return False
+
+    unexpected = [d for d in diffs if not allowed(d[0], d[1])]
     print("A=%s  nodes=%d" % (a.a, len(pa)))
     print("B=%s  nodes=%d" % (a.b, len(pb)))
     print("nodes only in A: %d   only in B: %d" % (len(only_a), len(only_b)))

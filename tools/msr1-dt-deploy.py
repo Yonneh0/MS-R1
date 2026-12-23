@@ -326,6 +326,12 @@ def write_oneshot(cfg, entry_body):
 
 def write_startup(tag, cfg_arg):
     remember(STARTUP)
+    # The EFI Shell parser is NOT cmd.exe. A single-line `if not exist X copy Y` is a parse error
+    # there ("no matching endif", measured 2026-12-23) and the interpreter aborts the WHOLE script
+    # before executing any line, so BootNext was consumed and nothing was swapped. Two consequences
+    # are encoded here: the script uses no `if` at all, and shell_script_check() below refuses to
+    # emit one. Snapshotting unconditionally is also strictly better than `if not exist` - this line
+    # runs before the swap in the same script, so GRUB.PROD always holds the pre-swap config.
     # Measured 2026-12-23: BOOTAA64.EFI is a GRUB core image with an EMBEDDED configuration, and
     # such an image ignores command-line arguments. `BOOTAA64.EFI --configfile=...` therefore
     # silently boots the standing default: BootNext did fire (BootCurrent=0003), startup.nsh did
@@ -336,12 +342,39 @@ def write_startup(tag, cfg_arg):
     text = ("@echo off\r\n"
             "echo MSR1 one-shot %s\r\n"
             "FS0:\r\n"
-            "if not exist \\GRUB\\GRUB.PROD copy \\GRUB\\GRUB.CFG \\GRUB\\GRUB.PROD\r\n"
+            "copy \\GRUB\\GRUB.CFG \\GRUB\\GRUB.PROD\r\n"
             "copy \\GRUB\\ONESHOT.CFG \\GRUB\\GRUB.CFG\r\n"
             "%s\r\n"
             "copy \\GRUB\\GRUB.PROD \\GRUB\\GRUB.CFG\r\n"
             "reset -cold\r\n"
             "reset\r\n" % (tag, GRUB_EFI))
+    shell_script_check(text)
+    return _write_startup_text(text)
+
+
+def _write_startup_text(text):
+    with open(STARTUP, "w", newline="") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    return text
+
+
+def shell_script_check(text):
+    """Refuse a startup.nsh the EFI Shell will not parse, instead of discovering it from a console."""
+    lines = [l.strip() for l in text.replace("\r\n", "\n").split("\n") if l.strip()]
+    opens = sum(1 for l in lines if l.lower().startswith("if "))
+    closes = sum(1 for l in lines if l.lower() == "endif")
+    if opens != closes:
+        fail("startup.nsh would not parse in the EFI Shell: %d `if` vs %d `endif`" % (opens, closes))
+    for l in lines:
+        if l.lower().startswith("if ") and not l.lower().endswith(" then"):
+            fail("startup.nsh `if` needs a standalone `then` for the EFI Shell: %r" % l)
+    for i, l in enumerate(lines):
+        low = l.lower()
+        if low.startswith("fs0:") and len(l) > 4 and not low.startswith("fs0:\\"):
+            fail("startup.nsh drive line should be bare `FS0:` with the path in the next command"
+                 " (found %r at line %d)" % (l, i + 1))
     with open(STARTUP, "w", newline="") as f:
         f.write(text)
         f.flush()

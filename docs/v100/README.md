@@ -33,4 +33,4 @@
 | `maintainer-package/` | HeyMeco maintainer submission |
 | `_ref/` | reference extracts (see `_ref/`) |
 
-Closed-driver analysis corpus (separate, first-class): [`../nvdriver-msr1/`](../nvdriver-msr1).
+Closed-driver analysis corpus (separate, first-class): [`../../nvdriver-msr1/`](../../nvdriver-msr1).

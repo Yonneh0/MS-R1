@@ -81,7 +81,7 @@ from the shipped one (see §5).
 | `edk2-project/Platform/CIX/Sky1/MGP1WSB/ACPI/AcpiPlatfomTables/HardwareMonitor.asl` | **the fan mode interface.** `Device(HWMN)` `_HID "CIXHA024"`, methods `SFAT`→`\_SB.SPFA()`, `SFMT`→`\_SB.SPFM()`, `SFPF`→`\_SB.SPFP()`, each `Serialized`. The EC alternatives (`\_SB.EC0.SFAT()` etc.) are **commented out** — on this platform fan mode goes to the **PM**, not the EC. |
 | `…/MGP1WSB/pm_config/pm_export_config.h` | the PM config ABI: `pm_export_config_t` = PMIC + PVT weights (13 named sensors) + **`pm_config_opp_t opp_config`** (13 domains × 13 `dvfs_opp_t {level,voltage,frequency,power}`) + **`pm_config_fan_t fan_config[3]`** (per-mode RPM tables, `FAN_MODE_NORMAL/PERFORMANCE/QUIET`, `pwm_freq`, `fan_polarity`, `sensor_id`) + `spt_config` (skin-power throttling) + `gpio_config` (`PM_GPIO_FUNC_EC` = "handshake with EC to switch fan mode"). Signature `'PMCF'`, version 3.1. |
 | `…/MGP1WSB/pm_config/csupm_bin_config.c` | the board's own PM config values. |
-| `…/MGP1WSB/{MGP1WSB.dsc,BoardInfo.c,GPIO_Tb.c,FlashEnvParsing.c,PlatformEnvHookLib/}` | build + board wiring (see the analysis in [`../firmware/FLASH-HISTORY.md`](../firmware/FLASH-HISTORY.md)). |
+| `…/MGP1WSB/{MGP1WSB.dsc,BoardInfo.c,GPIO_Tb.c,FlashEnvParsing.c,PlatformEnvHookLib/}` | build + board wiring (see the analysis in [`../../firmware/FLASH-HISTORY.md`](../../firmware/FLASH-HISTORY.md)). |
 | `…/Sky1/Application/FlashUpdate/` | the in-firmware flash app (`FlashUpdate.c`, `differences.md`, `README.md`) — what the on-screen "please wait" path really does. |
 | `…/Sky1/Drivers/Realtek/RTS5.exe` | Realtek RTS5453 hub firmware tool (`…/Drivers/Radicssion/Radicssion.c` too). |
 

@@ -1,8 +1,7 @@
 # MS-R1 — Minisforum MS-R1 (CIX CP8180) knowledge base
 
 **Start here.** This README is a short index. The consolidated factbook is
-[`FACTS.md`](FACTS.md); the record of what every investigation concluded is
-[`docs/END-STATES.md`](docs/END-STATES.md); the live static card for the machine is the fleet
+[`FACTS.md`](FACTS.md); the live static card for the machine is the fleet
 file `C:\Projects\docs\hardware\R1.md`.
 
 ## What R1 is
@@ -68,7 +67,6 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
 |---|---|
 | Every consolidated fact, evidence-classed | [`FACTS.md`](FACTS.md) |
 | Which upstream sources this repo is built against, and how far behind | [`sources.md`](sources.md) |
-| What each investigation concluded (end states, rabbit holes, cleanup, kit) | [`docs/END-STATES.md`](docs/END-STATES.md) |
 | Platform RE — boot, firmware, PCIe, thermal, display, iGPU, sockets | [`docs/platform/`](docs/platform) · [`firmware/`](firmware) · [`docs/pcie/`](docs/pcie) |
 | Tesla V100 / GV100 RE (**blocked pending PCIe bifurcation**) | [`docs/v100/`](docs/v100) · [`nvdriver-msr1/`](nvdriver-msr1) |
 | llama.cpp performance + patches (**MiniCPM5-1B only**) | [`docs/llama-cpp/`](docs/llama-cpp) · [`patches/`](patches) · [`bench/`](bench) |
@@ -101,7 +99,7 @@ must not be re-fetched.
 1. **Read [`firmware/FLASH-HISTORY.md`](firmware/FLASH-HISTORY.md) before touching firmware.** Reflashing
    is not routine; R1 has needed manual recovery more than once.
 2. **Benchmarks are MiniCPM5-1B only** — Qwen4/35B is withdrawn
-   ([`docs/POST-REFLASH-LEDGER.md`](docs/POST-REFLASH-LEDGER.md), [`bench/README.md`](bench/README.md)).
+   ([`bench/README.md`](bench/README.md)).
 3. **V100/bifurcation work is open, not dead** — do not retire it; it is blocked on making PCIe
    bifurcation work so the card can be re-connected.
 4. **No firewall here is intentional** — leave the factory `ACCEPT` posture alone.

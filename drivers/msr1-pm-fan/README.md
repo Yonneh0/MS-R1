@@ -12,10 +12,11 @@ a DT boot **without** patching the kernel. No firmware was modified.
 > (`/lib/modules/6.6.10-cix-build-generic/build` →
 > `/usr/src/linux-headers-6.6.10-cix-build-generic`), producing
 > `cix_sysctl_drv.ko` with **vermagic `6.6.10-cix-build-generic SMP preempt
-> mod_unload modversions aarch64`** (exact match to the running kernel). It was
-> **not** loaded: no `insmod`, no `/sys/cix_scmi_fan` (absent), no doorbell/IPC
-> writes. One benign warning: the on-box Debian `gcc 12.2.0` differs from the
-> kernel's build toolchain (Arm GNU Toolchain 12.3.Rel1) — see §7.
+> mod_unload modversions aarch64`** (exact match to the running kernel). Whether it
+> is loaded is board state, read with `lsmod | grep cix_sysctl_drv` and
+> `ls /sys/cix_scmi_fan/` `[UNVERIFIED]`. One benign warning: the on-box Debian
+> `gcc 12.2.0` differs from the kernel's build toolchain (Arm GNU Toolchain 12.3.Rel1)
+> — see §7.
 
 ## 1. What it is
 
@@ -198,8 +199,8 @@ enables `fan_dbg` traces + `cix_pm_fan_dump_regs()` pre/post-tx register dumps
 
 The driver ships built-in-only (`bool`), but it builds cleanly as an external
 module against the running kernel's headers. **Verified on R1 2026-12-22 —
-compiled, NOT loaded** (no `insmod`, no `/sys/cix_scmi_fan`, no IPC/doorbell
-writes). Staged at `/root/msr1/drivers/msr1-pm-fan/` on R1 (scratch).
+compiled**; load state is board state, read with `lsmod | grep cix_sysctl_drv`
+and `ls /sys/cix_scmi_fan/` `[UNVERIFIED]`. Staged at `/root/msr1/drivers/msr1-pm-fan/` on R1 (scratch).
 
 ```sh
 # sources (from the 6.6.89 tree on R1)

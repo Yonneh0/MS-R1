@@ -2,7 +2,7 @@
 """uefi-acpi-scan.py — find the ACPI tables inside a raw SPI/UEFI image and report whether the
 Mali thermal-zone name `tzgt` exists in a given firmware image.
 
-WHY: docs/audit/2026-12-21-operator-corrections.md C2. A vendor-facing defect report
+WHY: A vendor-facing defect report
 (docs/platform/upstream-cix-mali.md, defect #1) rests on the Q3 DSDT binding the iGPU to a thermal
 zone named "tzgt" that the vendor kbase then cannot resolve by name. A byte-search of the raw
 images cannot answer that: ACPI tables live inside LZMA-compressed firmware volumes, so `TZGT` is

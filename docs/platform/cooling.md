@@ -150,6 +150,5 @@ to the file and menu item, with the reboot/flash cost stated.
 
 Removed with this correction: `cix-fan-policy.service`, `/sys/cix_fan/mode` writes, and the
 `/run/msr1-fan-demand` handshake (a 5 s poller whose "fan kick" never survived a pass of itself — the
-bug is recorded in [../audit/2026-12-21-claims-audit.md](../audit/2026-12-21-claims-audit.md) and in
-[mali-kbase.md](mali-kbase.md) §fan). None of them work on a DT boot, and none of them are needed: the
+bug is recorded in [mali-kbase.md](mali-kbase.md) §fan). None of them work on a DT boot, and none of them are needed: the
 curve they imitated lives in PM firmware.

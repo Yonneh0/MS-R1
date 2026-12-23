@@ -20,7 +20,8 @@
  * device name, mirror every domain under /sys/kernel/msr1_perf/, and let the caller issue
  * the same PERF_LEVEL_SET the vendor intends. It translates nothing and asserts nothing:
  * `level` is the raw SCMI performance level, `freq_hz` is what the firmware reports for
- * the domain, and the ground truth is measured outside the kernel (bench/cpuclock.c).
+ * the domain, and the ground truth is measured outside the kernel by a board-side
+ * probe (`bench/msr1-perfctl.sh` drives `/root/msr1/bench/cpuclock`).
  *
  * Safety: PERF_LEVEL_SET is accepted by the PM firmware on every domain (attributes
  * set_perf=1). A level the firmware cannot realise is refused by it, not by this driver.

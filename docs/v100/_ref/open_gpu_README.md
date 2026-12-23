@@ -124,7 +124,7 @@ or linux-bugs@nvidia.com.
 Please see the 'NVIDIA Contact Info and Additional Resources' section
 of the NVIDIA GPU Driver README for details.
 
-Please see the separate [SECURITY.md](SECURITY.md) document if you
+Please see the separate SECURITY.md document if you
 believe you have discovered a security vulnerability in this software.
 
 

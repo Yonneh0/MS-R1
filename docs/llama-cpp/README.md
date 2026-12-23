@@ -1,8 +1,7 @@
 # `docs/llama-cpp/` — what belongs here
 
 llama.cpp performance work on R1. **Benchmark target is MiniCPM5-1B only** — Qwen4/35B serving
-benchmarking is withdrawn (see [`../POST-REFLASH-LEDGER.md`](../POST-REFLASH-LEDGER.md) and
-[`../../bench/README.md`](../../bench/README.md)).
+benchmarking is withdrawn (see [`../../bench/README.md`](../../bench/README.md)).
 
 | File | What it is |
 |---|---|

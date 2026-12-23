@@ -4,7 +4,7 @@
 # Every stage produces a file, so a stage's existence IS its status and make decides what is
 # stale. Nothing here remembers state.
 #
-#   dtb/factory/live.dts --tools/msr1-dt-patch.py--> dtb/sky1-msr1.dts   (master; carried by
+#   dtb/factory/sky1-evb.dts --tools/msr1-dt-patch.py--> dtb/sky1-msr1.dts   (master; carried by
 #                                                                        hand from here, see
 #                                                                        master-regen below)
 #   master --dtb/derive.py--> build/V.dts --dtc--> build/V.dtb --dtb/gate.py--> build/V.gate

@@ -3,7 +3,7 @@
 One subdirectory per subject; each has a `README.md` saying what belongs in it.
 This file is the single readable entry point. Current live board state is **not** duplicated
 here as a diary; it lives in the fleet card `C:\Projects\docs\hardware\R1.md` (read-only) and
-is re-probed, never asserted. Investigation end states: [`END-STATES.md`](END-STATES.md).
+is re-probed, never asserted.
 
 | Subdir | What belongs there |
 |---|---|
@@ -15,7 +15,7 @@ is re-probed, never asserted. Investigation end states: [`END-STATES.md`](END-ST
 | [`sources/`](sources) | Source-map / upstream-source references. |
 
 Cross-cutting: [`../FACTS.md`](../FACTS.md) (consolidated factbook), [`../README.md`](../README.md)
-(short index), [`END-STATES.md`](END-STATES.md) (investigation end states).
+(short index).
 
 ## Board state as of the 2026-12-22 factory re-flash
 

@@ -18,5 +18,4 @@ superseded text in place rather than appending.
 | Known issues / forensics | `known-issues.md`, `forensics/` |
 | Community intel | `community-intel-2026-12-19.md` |
 
-Live state is **not** here — see the fleet card `C:\Projects\docs\hardware\R1.md`. Investigation end
-states: [`../END-STATES.md`](../END-STATES.md).
+Live state is **not** here — see the fleet card `C:\Projects\docs\hardware\R1.md`.

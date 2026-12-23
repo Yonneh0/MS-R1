@@ -1,8 +1,7 @@
 # MiniCPM5-1B — benchmark record (R1)
 
 **MiniCPM5-1B-Q4_K_M is the only supported benchmark target.** Qwen4/35B serving benchmarking is
-**withdrawn** ([`docs/POST-REFLASH-LEDGER.md`](../POST-REFLASH-LEDGER.md);
-[`bench/README.md`](../../bench/README.md)). The 35B numbers that remain in
+**withdrawn** ([`bench/README.md`](../../bench/README.md)). The 35B numbers that remain in
 [`gap-analysis.md`](gap-analysis.md) are historical, anchored fact — not a plan.
 
 > **KNOWN-BAD BASELINE — read this before quoting any number below.** Every performance figure in this

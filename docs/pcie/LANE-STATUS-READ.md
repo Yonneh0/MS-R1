@@ -1,7 +1,7 @@
 # PCIe lane status — can software tell *which* x4 half is trained?
 
-Cycle-9 deliverable (TASK C). Repo-only; **no board access** (R1 off), so nothing here
-is `[MEASURED]`. Classes: `[SOURCE]` file:line in repo, `[UNVERIFIED]` inference.
+Repo-only source read (cycle 9), with the board reads that bear on it tagged `[MEASURED]` below.
+Classes: `[SOURCE]` file:line in repo, `[UNVERIFIED]` inference.
 
 **Question.** The operator moved a V100 between the two x4 halves of an x8 slot's
 splitter. Post-swap the link reads *identical* to the pre-swap baseline (port `c0`:
@@ -10,6 +10,17 @@ x16-capable, running x4 "downgraded"; DT strap `num-lanes=8`). `LnkSta` gives **
 only**, and the Linux PHY prints only `num_lanes` (a **count**, not an offset), so
 software cannot distinguish "populated far half" from "never moved". Is there a
 **permanent** software discriminator for *which physical lanes* trained?
+
+**What the endpoint does expose.** `[MEASURED]` `lspci -vvv -s c1:00.0` on the occupied half reads
+`LnkSta2: EqualizationComplete+ EqualizationPhase1+ EqualizationPhase2+ EqualizationPhase3+` at
+`-6dB` de-emphasis, and the Secondary PCIe capability reads `LaneErrStat: 0`. That second field is
+worth understanding precisely, because it is the one **per-lane** register on this device: the Lane
+Error Status bitmap in the Secondary PCIe capability holds one bit per lane, set when that lane took
+error symbols since the field was last cleared. So per-lane state is not entirely unreadable after
+all — with a caveat that keeps the original question open: it reports *errors*, not identity, and a
+zero is what both a healthy lane and an unpopulated one look like. A **nonzero** `LaneErrStat` under
+load would leak lane offsets and is worth reading before concluding anything about signal quality;
+that is what `make pcie-watch` samples during load rather than at idle.
 
 ## Short answer
 

@@ -216,15 +216,14 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   PHY driver ships register sequences for x8 and for the 4-lane x211 split only). See
   **`docs/pcie/bifurcation-impl.md`** for the ranked paths to a 2nd V100 and the decisive
   zero-flash experiment (kernel-side `num-lanes` override, then re-read `LnkCap`).
-- `_STA` visibility is **link-status-gated** (GPNV RAM-table byte 0x0D = RP0 link status).
-  The earlier "SKU gate" theory is **RETRACTED** (source-verified, commit fa386e0);
-  Port0 is **enabled by default** (`PcdPcieRootPort0Enable` TRUE, x8). Authority:
-  `docs/v100/enable-options.md`; banner on `docs/v100/boot-survival-kit.md`.
+- `_STA` visibility is **link-status-gated** (GPNV RAM-table byte 0x0D = RP0 link status),
+  not a SKU gate. Port0 is **enabled by default** (`PcdPcieRootPort0Enable` TRUE, x8).
+  Authority: `docs/v100/enable-options.md`.
 - MCFG table has a 4-entry base-aliasing bug (all 0x20000000) — Linux tolerates it; note it
   when reading `/proc/iomem`.
 - Docs: `docs/pcie/bifurcation-impl.md` (**the bifurcation/2nd-GPU plan**),
   `docs/pcie/bifurcation.md` (SoC lane/PHY/strap truth; §4 verdict = stock config),
-  `docs/v100/pcie-topology.md` (with correction banner), `docs/v100/enable-options.md`.
+  `docs/v100/pcie-topology.md`, `docs/v100/enable-options.md`.
 
 ## 3. Firmware / flashing (pointer — the authoritative file is separate)
 
@@ -279,12 +278,10 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   measurement at **both** rates during the 2026-12-19 OC session: 687.5 MHz ↔ 5500 (687.5 × 8 = 5500)
   and 800 MHz ↔ 6400 (800 × 8 = 6400). Two unrelated interfaces (SMBIOS + clock tree) agreeing on a
   mapping we derived from the board's own two states is what makes this a measurement, not a guess.
-  - **Correction to the rule, not just the value.** This bullet previously asserted the rate was
-    "in-OS undecidable … not from Linux". **That was wrong.** It is decidable from Linux via
-    `clk_summary`, and the mapping needed for the inference was already recorded in this same section
-    ("Related clocks follow (dficlk 800 MHz, aclk 1067)") — the resolution was sitting in our own file
-    unused. The surviving rule is the one directly above this bullet: no single SMBIOS field is proof;
-    cross-check, and that is exactly what settled it.
+  - **The rate is decidable from Linux.** `clk_summary` resolves it directly (687.5 MHz ↔ 5500,
+    800 MHz ↔ 6400), and the mapping is recorded in this same section ("Related clocks follow
+    (dficlk 800 MHz, aclk 1067)"). The rule that settles it: no single SMBIOS field is proof;
+    cross-check.
   - **Provenance gap closed 2026-12-22.** WHAT re-applied 6400 is recorded end to end: `firmware/FLASH-HISTORY.md`
     **E18** (blob + sha256, the `pre3.bin` / `post3.bin` bracketing read-backs, tool identity) and
     `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` (the flow, corrected in the same commit as the apply). The
@@ -518,8 +515,8 @@ contention); canary ladder first; ≤2-min arms.
     **thermal state, not upstream code, is the finding.**
   - **Still worth one check:** with cooling restored and the current (post-Q3, post-blacklist)
     configuration in place, does the **card-present boot failure** recur? That failure was ours —
-    PCIe bifurcation/lane-training misconfiguration during our own 2026-12-19 experiments, later
-    misrecorded as a pre-existing "M.2 disappears" symptom (retracted 2026-12-20, §8 below). A
+    PCIe bifurcation/lane-training misconfiguration during our own experiments, not a pre-existing
+    "M.2 disappears" symptom. A
     fanless card on the dock's 12 V rail remains a real brown-out candidate if it recurs.
   - **Standing rule:** every GPU number from this board carries a cooling-confidence line and a
     temperature trace.
@@ -567,10 +564,8 @@ contention); canary ladder first; ≤2-min arms.
   themselves land (sparse marker visible). Next: BAR1 marker scan to pin the actual
   translation law (suspect plain block-window law at `NV_PBUS_BAR2_BLOCK c00fffa1`).
   **Healthy-time anchor, measured from the
-  vendor capture's inline timestamps: SEC2 START→HALT = 17.119 ms** (`b3-bar0.txt`; see the
-  correction section of `reports/acr-2201-run-20261220.md`), so ~4 s ≈ 235× healthy and, with a
-  non-OK halt status, an *incorrect* halt — the "normal card finishes in 0.02 ms / it's just
-  slow" conversational figure was ungrounded and is retracted. **Independent defect:**
+  vendor capture's inline timestamps: SEC2 START→HALT = 17.119 ms** (`b3-bar0.txt`), so ~4 s ≈
+  235× healthy and, with a non-OK halt status, an *incorrect* halt. **Independent defect:**
   the unload path special-cases `0x65`
   (`acr_unload.rs:696-706`) while the load path returns it as terminal EIO.
 - **No path to NVML without stage 8.** `bringup=7 runtime_engines=1 compat_chardev_major=1`:
@@ -595,29 +590,30 @@ contention); canary ladder first; ≤2-min arms.
   the V100 present" claim (which was **ours**, misrecorded as an observed symptom: §8 retraction)
   does not reproduce; no M.2 failure was ever measured. An **under-GPU-load** recheck remains open
   until stage 8 passes, as a load-robustness measurement, not a symptom recheck.
-- Card: **Tesla PG500-216 = PCIe Tesla V100S 32 GB** (`10de:1df0`) in a **Minisforum OCuLink dock**
-  on the board's OCuLink slot (PRC0). **It is a PCIe card; there is no SXM2 module here and there
-  never has been.** Older notes in this repo call it an SXM2 module on an adapter carrier — that was
-  pre-PCI-ID guesswork, corrected wherever it still appears. Capacity corrected once
-  mid-campaign (16 GB? → **32 GB**, CONFIRMED by PCI ID + BAR1 size, commit ce7d7df/f2c403e).
-- **RETRACTION (2026-12-20) — the "pre-existing blocker" was ours.** This file and several docs
-  claimed a pre-existing "pre-OS hang with card present" plus an "M.2 disappears
-  when the V100 is present" symptom, with a "months"-long duration. The record shows none of it was
-  pre-existing: "pre-OS hang" first appears 2026-12-19 06:23 (`88f8e12` — within this repo's first
-  hour, in the same commit as the since-retracted SKU-gating theory); "M.2 disappears" first appears
-  12-19 13:48 / 14:23 (`2363bf7` / `24a5690`, "V100 blockers mine"); the boot failures trace to our
-  own PCIe bifurcation/lane-training misconfiguration during 2026-12-19 experiments. The "months"
-  duration was invented by our own consolidation commit `8b5e1fb` (12-20 03:31), ~21 h after the
-  story existed. Corrected form,
-  wherever a premise was needed: *boot failure with a card present during our own 2026-12-19
-  bifurcation/lane-training experiments; at the time mis-recorded as a pre-existing condition
-  (corrected 2026-12-20)*. This entry is the single retraction; sites that cited the premise point
-  here. The mined
-  blocker classes are retired; the dock/link facts that survived are folded into §8 below and
-  `docs/v100/pcie-topology.md`. **Resolution that stands (real):** 2026-12-19 Q3 firmware trains the
-  link (fixes the two allocator blockers: 16G BAR resize + legacy I/O) + `mali_kbase`
-  blacklist kills the crash loop → `c1:00.0 GV100GL [Tesla PG500-216]` enumerated exactly
-  where predicted (PRC0 buses C0-FF).** Two predicted mechanisms confirmed on hardware.
+- Card: **Tesla PG500-216 (`10de:1df0`)**, a PCIe card in a **Minisforum OCuLink dock** on the
+  board's OCuLink slot (PRC0). **It is a PCIe card; there is no SXM2 module here.** Framebuffer
+  capacity is **32 GB**, known from the operator handling the card. `lspci` prints no size and the
+  32 GiB BAR1 is an aperture rather than memory, so no PCIe read settles it; the software
+  confirmation is `nvidia-smi -q -d MEMORY`, unavailable while RM refuses host init. Do not
+  re-open this from a PCI ID table: device ids do not carry memory size.
+- **Endpoint PCIe facts** from `lspci -vvv -s c1:00.0` `[MEASURED]`, each of which bears on a
+  question this repo used to leave open:
+  - `LnkCap2: Supported Link Speeds: 2.5-8GT/s` → the card is **Gen3-max**. Gen4 is not reachable
+    with this card and never was, whatever the root port offers (it advertises 16 GT/s x8). The
+    question "is Gen4 reachable on the platform" needs a different endpoint, not a setting.
+  - `DevCap: MaxPayload 256 bytes` but `DevCtl: MaxPayload 128 bytes, MaxReadReq 512 bytes` → the
+    payload **in use is 128 B**, not the 256 B the capability mentions. Any efficiency arithmetic
+    built on 256 B describes a capability that is not active. The assignment comes from the host
+    side; `setpci` would override it manually and nothing we own sets it.
+  - `LnkSta2: EqualizationComplete+ EqualizationPhase1+ EqualizationPhase2+ EqualizationPhase3+`
+    with `-6dB` de-emphasis → 8 GT/s equalisation ran to completion on the occupied half.
+- **No pre-existing "blocker" existed.** The "pre-OS hang with card present" and "M.2 disappears
+  when the V100 is present" symptoms were never real conditions; the boot failures observed during
+  bring-up were our own PCIe bifurcation / lane-training misconfiguration. What stands: 2026Q3
+  firmware trains the link (fixing the two allocator blockers — 16G BAR resize + legacy I/O) and the
+  `mali_kbase` blacklist kills the crash loop, so the card enumerates as `c1:00.0 GV100GL [Tesla
+  PG500-216]` exactly where predicted (PRC0 buses C0-FF). The dock/link facts that survived are
+  folded into §8 below and `docs/v100/pcie-topology.md`.
 - **Window step DONE (was the staged next step):** setup "PCIe 64-bit Window" = **64 G**
   (32 GiB BAR1 cannot fit the 16 G default; no ReBAR on GV100 so Auto can't key off) →
   **measured**: PRC0 window `0x18_0000_0000–0x27_FFFF_FFFF` (64 GiB, `/proc/iomem`

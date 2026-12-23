@@ -1,3 +1,4 @@
+<!-- vendored: manifest for the _ref/ vendored extracts (kept with them); excluded from prose linting like the files it lists. -->
 # _ref/ — verified small reference files (fetched 2026-12-19, all < 1 MB)
 
 | File | Source URL | Purpose |

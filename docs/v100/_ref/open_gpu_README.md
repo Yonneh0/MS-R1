@@ -1,3 +1,4 @@
+<!-- vendored: verbatim copy of the NVIDIA/open-gpu-kernel-modules README (upstream release 620.85.02); not our prose. Manifest: SOURCES.md alongside. -->
 # NVIDIA Linux Open GPU Kernel Module Source
 
 This is the source release of the NVIDIA Linux open GPU kernel modules,

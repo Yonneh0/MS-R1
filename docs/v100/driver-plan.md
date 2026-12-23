@@ -3,7 +3,7 @@
 
 Status: RESEARCH COMPLETE 2026-12-19. Nothing installed, nothing downloaded to the board.
 Board: Minisforum MS-R1, CIX CP8180 (Sky1), vendor kernel 6.6.10-cix-build-generic, Debian 12.
-GPU: Tesla V100 (GV100, Volta, CC 7.0), PCIe 3.0, 16 or 32 GB HBM2, via OCuLink off the x8-electrical slot.
+GPU: Tesla V100 (GV100, Volta, CC 7.0), PCIe 3.0, 32 GB HBM2, via OCuLink off the x8-electrical slot.
 
 ---
 
@@ -126,23 +126,18 @@ table above is the direct proof the branch we need still has aarch64 binaries.
 
 ## 9. Sequencing note (important)
 
-> **CORRECTION 2026-12-19 (authoritative override — PCIe-TOPOLOGY.md:81-82; ENABLE-OPTIONS.md:6-20):**
-> the "SKU-gated OFF" premise below is RETRACTED. 0xFFFE000D is byte 0x0D of the RAM-side ARV/GPNV
-> link-status table rebuilt every boot (0 = empty slot = normal), not a factory SKU byte; Port0 is
-> enabled-by-default (`PcdPcieRootPort0Enable=TRUE`, x8) in both the retail and HeyMeco trees
-> (MGP1WSB.dsc:371/381). The slot is enabled-by-default (link-status gated). ~~the real, sole blocker
-> is the unexplained pre-OS hang with a card present~~ — **corrected 2026-12-20:** that "sole blocker"
-> was fabricated provenance; the card-present boot failures were our own 2026-12-19 bifurcation /
-> lane-training misconfiguration, and the card has since enumerated (`FACTS.md` §8). This document's
-> sequencing is superseded regardless of the premise: the stock NVIDIA driver does not initialise on
-> this host (it does not recognise the chipset); `nvdriver_rs` is the named, in-progress remedy
-> (FACTS §Driver).
+> **Slot-exposure mechanism.** `GETV(0x0D)` reads byte 0x0D of the RAM-side ARV/GPNV link-status table
+> at 0xFFFE0000, rebuilt every boot (0 = empty slot = normal) — not a factory SKU byte, not NOR. PRC0
+> Port0 is enabled-by-default (`PcdPcieRootPort0Enable=TRUE`, x8; MGP1WSB.dsc:371/381 in both the
+> retail and HeyMeco trees), so the slot is link-status gated, not SKU gated. The card enumerates
+> (`FACTS.md` §8); the stock NVIDIA driver does not initialise on this host (it does not recognise the
+> chipset) and `nvdriver_rs` is the named, in-progress remedy (FACTS §Driver).
 
 PRC0 (the x8 RC behind the OCuLink slot) is **enabled and the card enumerates** (`c1:00.0`,
-`10de:1df0`); the earlier "SKU-gated OFF / GETV(0x0D)=0 / slot not exposed" reading was a misread of
-the RP0 link-status byte (see the correction above and `FACTS.md` §2). Firmware exposure is therefore
-not the gate — the remaining work is the driver: the stock NVIDIA driver does not initialise on this
-host, and `nvdriver_rs` is the named, in-progress path (FACTS §Driver).
+`10de:1df0`); the slot is gated on RP0 link-status (`GETV(0x0D)`), not a SKU gate (see above and
+`FACTS.md` §2). Firmware exposure is therefore not the gate — the remaining work is the driver: the
+stock NVIDIA driver does not initialise on this host, and `nvdriver_rs` is the named, in-progress path
+(FACTS §Driver).
 
 ## Sources (fetched 2026-12-19)
 

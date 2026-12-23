@@ -1,11 +1,5 @@
 # BOOT-SURVIVAL KIT — first V100-present boot on MS-R1 (CIX CP8180)
 
-> **CORRECTION BANNER (2026-12-19, source-verified; commit fa386e0):** section 0's "SKU-gated OFF"
-> paragraph below is **RETRACTED**. 0xFFFE000D is the GPNV link-**status** table (byte 0x0D =
-> RP0 link status), NOT a SKU byte; PRC0 Port0 is **default-ENABLED** (PcdPcieRootPort0Enable TRUE, x8).
-> Authority: [enable-options.md](enable-options.md). The rest of this kit (pre-boot checklist, tiers)
-> remains useful; the historical text below is kept unedited for provenance.
-
 Purpose: the board must NOT hard-hang again. Last attempt hung **before OS** (suspect: PCIe
 enumeration / AER storm territory — cix-linux-main issue #103; V100 attempt left zero OS residue).
 This kit is a checklist for the next window. **It is documentation only — nothing here has been
@@ -15,24 +9,26 @@ board).**
 ## 0. Ground truth we build on (from local dumps + dossier)
 
 - The x8/OCuLink path is **PRC0** (x8 RC, ctrl-id 0, ECAM 0x2C000000, buses C0-FF) — see
-  PCIe-TOPOLOGY.md. On THIS unit PRC0 is **SKU-gated OFF**: DSDT `_STA` ← `GETV(0x0D)`
-  (byte at phys 0xFFFE0000+0x0D); live probe found no `CIXH2020:00` platform device and no
-  0x2C000000 in /proc/iomem; MCFG has no C0-FF ECAM entry.
-- Consequence: with the card attached, the **OS never sees the slot** unless firmware exposes it.
-  A pre-OS hang therefore points at **firmware-level PCIe init/training with the card present**
-  (EDK2 PcieInitDxe / per-controller AXI+refclk init runs regardless of the ACPI SKU gate —
-  flash strings: `pcie_ctrl0..4_axi`, `pcie_ref_x8/_x4/_x211`).
-- Kernel cmdline options below only help if the hang is in **Linux**, not EDK2. Keep both tiers.
+  PCIe-TOPOLOGY.md. Port0 is **enabled-by-default** (`PcdPcieRootPort0Enable=TRUE`, x8, in both
+  the retail and HeyMeco trees).
+- `GETV(0x0D)` reads byte 0x0D of the RAM-side ARV/GPNV table at 0xFFFE0000, rebuilt every boot:
+  it is the **RP0 link-up status** (0 = empty slot = normal), **not** a factory SKU byte. PRC0's
+  ACPI `_STA` is gated on that link-status byte (Dsdt-CdnsPcie.asl:109-117), and UEFI skips
+  link-down root bridges — so an untrained link is invisible (no ECAM, no OS device) until it
+  trains. With the card seated and the link trained it enumerates as `c1:00.0 GV100GL`
+  (`FACTS.md` §8).
+- Kernel cmdline options below only help if a failure is in **Linux**, not EDK2. Keep both tiers.
 
 ## 1. Pre-boot checklist (card OUT baseline first)
 
 - [ ] Boot with **no card** (proven-good baseline). Record: `cat /proc/cmdline`, `lspci -tv`,
       `dmesg | grep -iE 'pcie|aer|smmu'`, GRUB config state, ESP listing (`/boot/efi` contents).
 - [ ] Confirm current cmdline already carries `pcie_aspm=off` (dossier: yes) — keep it.
-- [ ] Check UEFI for **Above-4G decoding / MMIO high size** settings. PRC0's _CRS declares a
-      16 GiB 64-bit window (0x18_0000_0000–0x1B_FFFF_FFFF) for big BARs; V100 BAR1 = full VRAM
-      (16 GB or 32 GB). A 32 GB BAR1 will NOT fit a 16 GiB aperture — prefer the **16 GB V100**,
-      or verify what EDK2 actually allocates before blaming Linux.
+- [ ] Check UEFI for **Above-4G decoding / MMIO high size** settings. The card is **32 GB**
+      (operator-inspected; BAR1 = 32 GiB). PRC0's stock _CRS declares only a 16 GiB 64-bit window
+      (0x18_0000_0000–0x1B_FFFF_FFFF), which a 32 GiB BAR1 will not fit — the 2026Q3 firmware /
+      patch 0010 "PCIe 64-bit Window" = 64 G provides the room (measured, FACTS §8). Verify what
+      EDK2 actually allocates before blaming Linux.
 - [ ] V100 power/cooling: 250 W TDP, **passive** card — needs directed airflow + correct aux
       power connector before first spin. OCuLink cabling: confirm the cable/connector the owner
       used is rated for the link and that PERST#/refclk wiring is sane (a bad cable alone can

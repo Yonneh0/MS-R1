@@ -30,32 +30,19 @@ _DSDT `_CRS`).** M.2 NVMe = PRC1 (x4, buses 90–BF, ECAM 0x29000000 live). Wi-F
    physically attached the V100 there; EVB DT `SKY1-EVB-PCIEX8` enables exactly RC0(x8)+RC1(x4)
    — CIX's own reference config for "x8 slot + NVMe" matches this product shape.
 
-### Resolution of the dossier contradiction
+### The slot is enabled-by-default, gated on link status
 
-The dossier (pcie-bifurcation.md) said: PRC0 **absent**, "no x8 connector", lanes "not brought
-out to any connector". Correct half: **PRC0 is logically absent on THIS unit** —
-- DSDT: PRC0/PCP0/PCI0 `_STA` all gated by `GETV(0x0D)` (byte at phys 0xFFFE0000+0x0D; GETV
-  reads `GNVA=0xFFFE0000` + n; returns 0 for n≥0x2C).
-- Live probe (2026-12-18): no `CIXH2020:00` platform device, no 0x2C000000 in /proc/iomem.
-- MCFG (dumped live): exactly 4 ECAM entries, bus ranges 00–1F / 30–4F / 60–7F / 90–AF = the
-  four enabled RCs; **no C0–FF entry** → firmware itself did not provision the x8 RC.
-  (Side anomaly: all four MCFG entries list base 0x20000000 — aliased/buggy table; the live
-  kernel evidently took real ECAM bases 0x20000000/23/26/29 from the DSDT _CRS windows instead.)
-
-Wrong half: "no connector / nothing to plug into". The connector **exists** (README, owner
-action) and is wired to PRC0's 8 lanes (evidence 1–4 above). So the V100 was **electrically
-connected but logically orphaned**: the OS could never see it. The theory attached to that
-observation — that a pre-existing "pre-OS hang with card present" was EDK2's PCIe init
-(PcieInitDxe / `drv_soc_pcie_init` / per-controller clocks+refclk) failing to train the x8
-controller, the cix#103 AER-storm / strap-failure family — is superseded twice over: the SKU-gate
-premise is wrong (correction at the end of this file), and the "hang with card present" was never a
-pre-existing condition at all (`FACTS.md` §8 retraction, 2026-12-20). What was actually observed was
-boot failure during **our own** 2026-12-19 bifurcation / lane-training experiments.
-
-**To actually use the slot** the factory SKU byte GETV(0x0D) must be set (firmware-config change —
-risky, vendor tooling), or a firmware update must change SKU handling, or (OS-only mitigation) an
-SSDT `_STA` override — but an SSDT cannot fix a pre-OS hang and cannot make firmware enumerate
-what it skipped. Order of operations lives in boot-survival-kit.md.
+The dossier (pcie-bifurcation.md) claimed PRC0 **absent** / "no x8 connector". That is wrong.
+PRC0 Port0 is **enabled-by-default** (`PcdPcieRootPort0Enable=TRUE`, x8, in both the retail and
+HeyMeco trees; MGP1WSB.dsc:371/381). `GETV(0x0D)` reads byte 0x0D of the RAM-side ARV/GPNV table
+at 0xFFFE0000, rebuilt every boot — it is the **RP0 link-up status** (0 = empty slot = normal),
+**not** a factory SKU byte, and there is no NOR patch target. PRC0's ACPI `_STA` is gated on that
+link-status byte (Dsdt-CdnsPcie.asl:109-117, "PCIe is only available if PCIe link is up"), and
+UEFI skips link-down root bridges (`PciHostBridgeGetRootBridges`). So an untrained link is
+invisible everywhere — no ECAM, no setup enumeration, no OS device — until it trains. With the
+card seated and the link trained it enumerates as `c1:00.0 GV100GL [Tesla PG500-216]`
+(`FACTS.md` §8). The boot failures seen during bring-up were our own bifurcation / lane-training
+misconfiguration, not a pre-existing firmware condition (`FACTS.md` §8).
 
 ### Per-link Gen capability & LTSSM
 
@@ -73,16 +60,11 @@ what it skipped. Order of operations lives in boot-survival-kit.md.
 | Claim | Confidence | Basis |
 |---|---|---|
 | x8/OCuLink path = PRC0 (ctrl-id 0, C0–FF, ECAM 0x2C000000) | **High** | DSDT structure unambiguous (only x8-capable RC, slot-class resources, host-bridge mirror, EVB corroboration) |
-| PRC0 gated OFF on this unit (GETV(0x0D)=0) | **Medium-High** | Indirect but triple-corroborated (no platform device, no ECAM in iomem, MCFG coverage); direct byte read blocked by strict devmem |
+| PRC0 present and enabled-by-default | **High** | `PcdPcieRootPort0Enable=TRUE` (x8) in retail + HeyMeco trees; `_STA` gated on RP0 link-status, not a SKU byte |
 | Connector physically present & wired to PRC0 | **Medium-High** | README feature list + owner action + DSDT slot resources; no board schematic on hand |
-| ~~Pre-OS hang = firmware PCIe init w/ card present~~ | **RETRACTED 2026-12-20** | Both halves failed: the SKU-gate premise is wrong (correction below) and the "hang with card present" was never pre-existing — the boot failures were our own 2026-12-19 bifurcation / lane-training misconfiguration. `FACTS.md` §8 |
+| No pre-existing "pre-OS hang with card present" | **High** | The SKU-gate premise is wrong and no such condition existed; the bring-up boot failures were our own bifurcation / lane-training misconfiguration (`FACTS.md` §8) |
 | Gen3 x8 expected link once exposed | **High** | V100 spec + RC caps; standard PCIe negotiation |
 
-Open items: direct read of 0xFFFE0000 region (needs non-strict-devmem path); board schematic for
-connector pinout; whether a firmware update changes SKU handling. ~~UART capture of the original
-hang~~ withdrawn with the retracted premise — a UART capture is still the right witness if a
-card-present boot failure is deliberately reproduced, but that would be documenting *our*
-configuration error, not a mystery.
----
-## CORRECTION 2026-12-19 (authoritative override)
-The GETV(0x0D)=SKU-gate conclusion in this document is WRONG. Source-verified (see ENABLE-OPTIONS.md): 0xFFFE000D is the RAM-side ARV link-STATUS table rebuilt every boot from firmware config; byte 0x0D = RP_00 LINK-UP status (0 = empty slot = normal). Port0 is enabled-by-default (PcdPcieRootPort0Enable=TRUE, x8) in BOTH retail and HeyMeco trees. There is no SKU byte and no NOR patch target. ~~The real, sole blocker: unexplained PRE-OS hang with a card present.~~ — **that "sole blocker" was fabricated provenance, corrected 2026-12-20:** the card-present boot failures were our own bifurcation / lane-training misconfiguration on 2026-12-19, never a pre-existing condition, and with Q3 firmware plus the `mali_kbase` blacklist the card enumerates as `c1:00.0 GV100GL`. See the retraction in `FACTS.md` §8. Keep this file for the topology facts (RC mapping, ECAM, windows) - only the gate theory is superseded.
+Open items: direct read of the 0xFFFE0000 region (needs a non-strict-devmem path); board schematic
+for connector pinout. A UART capture is the right witness if a card-present boot failure is ever
+reproduced.

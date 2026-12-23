@@ -11,9 +11,11 @@ Four checks over every .md in the repo:
   2. NARRATION  heading (and, for the distinctive phrases, any) line that reads as a
                 diary/changelog entry rather than content — reported as *candidates*,
                 because "as of" / "no longer" are legitimate in a correction sentence.
-  3. UNTAGGED   a factual-looking line (number+unit, a 10de:1df0-style device id, a
+  3. SUPPORTED  a factual-looking line (number+unit, a 10de:1df0-style device id, a
                 0x.. register/address, or a file:line cite) whose containing
-                bullet/paragraph/table-row carries no evidence tag anywhere in it.
+                bullet/paragraph/table-row is backed by an explicit [EVIDENCE] tag or
+                an evidence/** path (fully tagged), by a source cite only (cite-only),
+                or by neither (unsupported). --strict counts cite-only as unsupported.
   4. --fix      ONLY the provably safe mechanical repair: rewriting a broken link whose
                 basename has exactly one match in the repo to that match. Everything
                 else (ambiguous links, narration, missing tags) is refused, never guessed.
@@ -25,8 +27,12 @@ repair, so they are skipped — same boundary tools/md-link-check.py already dra
 reference/, ref/ and node_modules/ are excluded per the tasking; the rest of the
 gitignored trees are excluded because they are clones, not this repo's prose.
 
+A file whose first non-blank line is an HTML comment containing `vendored:` is skipped
+entirely — vendored extracts kept inside our own docs (e.g. docs/v100/_ref/) are
+upstream's prose, not ours to style or repair.
+
 Exit status: 1 if any broken link remains (a hard defect), else 0. Narration and
-untagged-claim findings are advisory candidates and do not fail the run.
+support findings are advisory candidates and do not fail the run.
 
 Pure standard library. No third-party dependencies.
 """
@@ -103,6 +109,21 @@ def collect_all_files(root: str) -> dict[str, list[str]]:
 
 
 # ----------------------------------------------------------------------------------
+# vendored extracts
+# ----------------------------------------------------------------------------------
+
+# A vendored extract (a copied upstream file kept inside our own docs, e.g. under
+# docs/v100/_ref/) is marked by an HTML comment containing `vendored:` on its first
+# non-blank line. Such files are skipped entirely: they are upstream's prose, not ours.
+def is_vendored(lines: list[str]) -> bool:
+    for line in lines:
+        if line.strip():
+            s = line.strip()
+            return s.startswith("<!--") and "vendored:" in s
+    return False
+
+
+# ----------------------------------------------------------------------------------
 # check 1 — relative link resolution
 # ----------------------------------------------------------------------------------
 
@@ -166,7 +187,7 @@ HEADING = re.compile(r"^#{1,6}\s")
 
 
 # ----------------------------------------------------------------------------------
-# check 3 — untagged factual claims
+# check 3 — factual-claim support
 # ----------------------------------------------------------------------------------
 
 # Evidence tags actually used in this tree (plus any future ALL-CAPS bracket token).
@@ -185,12 +206,24 @@ DEV_ID = re.compile(r"\b[0-9a-fA-F]{4}:[0-9a-fA-F]{4}\b")  # 10de:1df0
 HEXREG = re.compile(r"\b0x[0-9a-fA-F]+\b")          # 0x1800000000 / 0x08
 FILELINE = re.compile(r"\.[A-Za-z]{1,6}:\d+")      # pci-sky1.c:123 / Alcor.dsc:326
 BACKTICK_LINE = re.compile(r"`:\d+(?:-\d+)?`")     # `:73-74`
+# A source cite that counts as [SOURCE] support but not as a real evidence tag:
+# file:line, a path into reference/**, or a vendor device-tree source.
+DT_SRC = re.compile(r"\.dtsi?\b")
 
 
 def is_factual(line: str) -> bool:
     return bool(NUM_UNIT.search(line) or LANE.search(line) or DEV_ID.search(line)
                 or HEXREG.search(line) or FILELINE.search(line)
                 or BACKTICK_LINE.search(line))
+
+
+def has_source_cite(block: str) -> bool:
+    return bool(FILELINE.search(block) or "reference/" in block or DT_SRC.search(block))
+
+
+def _snip(line: str) -> str:
+    s = line.strip()
+    return s if len(s) <= 110 else s[:107] + "..."
 
 
 def segment_blocks(lines: list[str]):
@@ -268,8 +301,11 @@ def main() -> int:
     ap.add_argument("--fix", action="store_true",
                     help="rewrite broken links whose basename has exactly one match; "
                          "refuse everything else")
-    ap.add_argument("--no-tags", action="store_true", help="skip the untagged-claim check")
+    ap.add_argument("--no-tags", action="store_true", help="skip the support check")
     ap.add_argument("--no-narration", action="store_true", help="skip the narration check")
+    ap.add_argument("--strict", action="store_true",
+                    help="require a real [EVIDENCE] tag or evidence/** path; a bare "
+                         "source cite no longer counts as support")
     args = ap.parse_args()
     root = os.path.abspath(args.root)
 
@@ -277,7 +313,9 @@ def main() -> int:
     all_files_index = collect_all_files(root)
     broken = []          # (relfile, lineno, target)
     narration = []       # (relfile, lineno, kind, text)
-    untagged = []        # (relfile, lineno, snippet)
+    findings = []        # (relfile, lineno, snippet, bucket)  bucket: cite-only|unsupported
+    n_fully = n_cite = n_unsup = 0
+    scanned = skipped_vendored = 0
 
     for md in md_files:
         rel = os.path.relpath(md, root).replace(os.sep, "/")
@@ -287,6 +325,10 @@ def main() -> int:
             print(f"ERROR     {rel}: unreadable ({exc})")
             continue
         lines = text.splitlines()
+        if is_vendored(lines):
+            skipped_vendored += 1
+            continue
+        scanned += 1
         md_dir = os.path.dirname(md)
 
         # -- links -------------------------------------------------------------
@@ -311,27 +353,34 @@ def main() -> int:
                     if m:
                         narration.append((rel, lineno, "body", line.strip()))
 
-        # -- untagged factual claims ------------------------------------------
-        # One finding per untagged *block* (a bullet/paragraph/table-row that carries
-        # factual content but no evidence tag), reported at its first factual line —
-        # not one per line, which would turn a single 14-line bullet into a dozen.
+        # -- factual-claim support --------------------------------------------
+        # One finding per *block* (bullet/paragraph/table-row) that carries factual
+        # content, classified by what backs it: an explicit [EVIDENCE] tag or an
+        # evidence/** path (fully tagged), a source cite only (cite-only), or neither
+        # (unsupported). Reported at the block's first factual line.
         if not args.no_tags:
             for (start, end, kind) in segment_blocks(lines):
                 if kind == "heading":
                     continue
                 block_text = "\n".join(lines[start:end + 1])
-                if TAG.search(block_text):
+                if not any(is_factual(lines[o]) for o in range(start, end + 1)):
                     continue
-                for off in range(start, end + 1):
-                    if is_factual(lines[off]):
-                        snippet = lines[off].strip()
-                        if len(snippet) > 110:
-                            snippet = snippet[:107] + "..."
-                        untagged.append((rel, off + 1, snippet))
-                        break
+                if TAG.search(block_text) or "evidence/" in block_text:
+                    n_fully += 1
+                    continue
+                if has_source_cite(block_text):
+                    n_cite += 1
+                    if args.strict:
+                        off = next(o for o in range(start, end + 1) if is_factual(lines[o]))
+                        findings.append((rel, off + 1, _snip(lines[off]), "cite-only"))
+                    continue
+                n_unsup += 1
+                off = next(o for o in range(start, end + 1) if is_factual(lines[o]))
+                findings.append((rel, off + 1, _snip(lines[off]), "unsupported"))
 
     # -- report ---------------------------------------------------------------
-    print(f"scanned {len(md_files)} markdown files under {root}\n")
+    skip_note = f" (skipped {skipped_vendored} vendored)" if skipped_vendored else ""
+    print(f"scanned {scanned} markdown files under {root}{skip_note}\n")
 
     print(f"== LINKS: {len(broken)} broken ==")
     for rel, lineno, target in broken:
@@ -344,9 +393,10 @@ def main() -> int:
             print(f"  NARRATION[{kind}]  {rel}:{lineno}  {t}")
 
     if not args.no_tags:
-        print(f"\n== UNTAGGED factual claims: {len(untagged)} (add an evidence tag) ==")
-        for rel, lineno, snippet in untagged:
-            print(f"  UNTAGGED  {rel}:{lineno}  {snippet}")
+        print(f"\n== SUPPORTED factual claims: fully-tagged={n_fully}  "
+              f"cite-only={n_cite}  unsupported={n_unsup} ==")
+        for rel, lineno, snippet, bucket in findings:
+            print(f"  {bucket.upper():11s}  {rel}:{lineno}  {snippet}")
 
     # -- fix ------------------------------------------------------------------
     fixed = refused = 0
@@ -389,7 +439,7 @@ def main() -> int:
         print(f"  fixed={fixed} refused={refused}")
 
     print(f"\nSUMMARY  broken_links={len(broken)}  narration={len(narration)}  "
-          f"untagged={len(untagged)}")
+          f"fully_tagged={n_fully}  cite_only={n_cite}  unsupported={n_unsup}")
     return 1 if broken else 0
 
 

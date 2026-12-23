@@ -3,7 +3,7 @@ Date 2026-12-19. Method: local dumps + source forensics on cloned repos (HeyMeco
 cixtech/cix_opensource__release__edk2-platforms, minisforum-cix-p1-repo retail branch
 `a0fb5/5cf6e/cix_p1_mg_mp_dev`), all under `_research/`. No board contact.
 
-## CORRECTION to established facts — 0x0D is NOT a factory SKU byte
+## 0x0D is the GPNV link-status byte, not a factory SKU byte
 - `GETV(n)` reads the **System GPNV/ARV table at phys 0xFFFE0000+0x0D** — a RAM-side table
   firmware REBUILDS EVERY BOOT from `CONFIG_PARAMS_DATA_BLOCK` (AcpiSocDxe.c:824 /
   AcpiPlatformDxe.c:605 in BOTH retail and 2026Q3 sources). It is not NOR, not a varstore byte.

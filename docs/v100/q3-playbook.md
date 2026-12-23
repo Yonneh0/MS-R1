@@ -106,7 +106,7 @@ Inside **PCI Express X8(Port0)** (`PcieConfig.hfr:44-155`):
 
 | Item | Values | Default | Recommendation for V100 |
 |---|---|---|---|
-| **"PCIe Bandwidth"** (`PcieConfig.uni:40-49`; `hfr:57-65`) | X1 / X2 / X4 / X8 | **X8** (`MGP1WSB.dsc:381` LaneNum 0x03; `CixPkg.dec:163`) | Leave **X8**. Width is strap/firmware-only — "there is no runtime bifurcation anywhere on Sky1" (`pcie-topology.md:64-66`); DLUC disabled so links train at the strapped width and never renegotiate (`pcie-topology.md:63-65`). |
+| **"PCIe Bandwidth"** (`PcieConfig.uni:40-49`; `hfr:57-65`) | X1 / X2 / X4 / X8 | **X8** (`MGP1WSB.dsc:381` LaneNum 0x03; `CixPkg.dec:163`) | Leave **X8**. Width is strap/firmware-only — the driver exposes no runtime width/bifurcation control, and the strap is a single lane count with no lane offset (`pcie-topology.md:64-66`); DLUC disabled so links train at the strapped width and never renegotiate (`pcie-topology.md:63-65`). |
 | **"PCIe Max Speed"** (`PcieConfig.uni:52-62`; `hfr:67-75`) | Gen1 / Gen2 / Gen3 / Gen4 | **Gen4** (`MGP1WSB.dsc:376` 0x03; `CixPkg.dec:175`) | Either is fine: V100 is Gen3-only, so the link negotiates down. Setting **Gen3** explicitly removes one negotiation variable (`pcie-topology.md:59-61`: RC is Gen4-capable, V100 Gen3 → "link will train Gen3 x8"). |
 | "Target Link Speed" | — | — | **Hidden** (`suppressif TRUE`, `hfr:76-86`) — not reachable; ignore. |
 | "Max Payload Support" (`hfr:111-118`) | 128/256/512 B | 512 B (`CixPkg.dec:193` 0x02) | Leave. DSDT already advertises max-payload 512 (`pcie-topology.md:28`; `Dsdt-CdnsPcie.asl:194`). |
@@ -289,7 +289,7 @@ PRC1 (M.2, x4) bus-range `_DSD`/`_CRS` mismatch 0x90–0xBF vs 0x90–0xAF — f
 
 ## 6. Verdict template (fill in after the test)
 
-Expected values, computed from the topology notes: RC is Gen4-capable (`max-link-speed=4`, `num-lanes=8` in DSDT `_DSD` — `pcie-topology.md:26-27`; `...\Dsdt-CdnsPcie.asl:188-189`), V100 is Gen3 → **link trains Gen3 x8 ≈ 7.9 GB/s raw, ~7.0–7.4 GB/s effective** (`pcie-topology.md:59-61`). Raw math: 8 lanes × 8 GT/s × 128b/130b ÷ 8 = 7.877 GB/s [computed; anchor `pcie-topology.md:60-61`]. Working acceptance bar (2026-12-19; origin via lead-relay only — unresolved or replace): **usable = sustained ≥ Gen3 x4 (~3.5 GB/s)**; x8 comfortable, x4 marginal pass (resident-weights-only), below x4 fail (`enable-options.md:78-81`). Stream math for the 20.5 GB model: x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s one-time loads (`enable-options.md:80`).
+Expected values, computed from the topology notes: RC is Gen4-capable (`max-link-speed=4`, `num-lanes=8` in DSDT `_DSD` — `pcie-topology.md:26-27`; `...\Dsdt-CdnsPcie.asl:188-189`), the V100 is Gen3 **and sits behind the board's 2-port OCuLink splitter**, so the negotiated link is **Gen3 x4 ≈ 3.94 GB/s raw / ~3.4 GB/s effective** (projection). A direct, unsplitted x8 connection would be ≈ 7.88 GB/s raw (8 lanes × 8 GT/s × 128b/130b ÷ 8 = 7.877 GB/s [computed]). Working acceptance bar (2026-12-19; origin via lead-relay only — unresolved or replace): **usable = sustained ≥ Gen3 x4 (~3.5 GB/s)** is the working floor (projection, not measured on this card); the realized x4 link meets it only for weights-resident configs. Stream math for the 20.5 GB model at x4: ~5.5 s one-time load (`enable-options.md:80`).
 
 | # | Check | Command / source | Expected | Actual | Pass? |
 |---|---|---|---|---|---|
@@ -297,7 +297,7 @@ Expected values, computed from the topology notes: RC is Gen4-capable (`max-link
 | 2 | UEFI enumerates card | shell `pci`: `10de` on bus C0–FF | present | | |
 | 3 | Linux enumerates card | `lspci -nn \| grep 10de` | present, driver `nvidia` after §3.6 | | |
 | 4 | Link speed | `lspci -vvv -s $BDF` → LnkSta Speed | **8 GT/s (Gen3)**; 16/5/2.5 = degraded → investigate | | |
-| 5 | Link width | LnkSta Width | **x4 = PASS on this rig** (2-port OCuLink splitter on PRC0; `FACTS.md §2`). On a rig without the splitter, expect x8; x2/x1 = strap/cable issue → §5.3 levers | | |
+| 5 | Link width | LnkSta Width | **x4 expected on this rig** (2-port OCuLink splitter on PRC0; `FACTS.md §2`). On a rig without the splitter, expect x8; x2/x1 = strap/cable issue → §5.3 levers | | |
 | 6 | Raw bandwidth | computed from #4/#5 | **≈7.9 GB/s** (Gen3 x8) | | |
 | 7 | Acceptance bar | sustained transfer test (e.g. model stream, `enable-options.md:80`) | ≥3.5 GB/s (Gen3 x4 floor); ~2.6 s for 20.5 GB at x8 | | |
 | 8 | AER clean | `dmesg \| grep -i aer` over 30-min soak + load | zero correctable/uncorrectable storms (`boot-survival-kit.md:95`) | | |

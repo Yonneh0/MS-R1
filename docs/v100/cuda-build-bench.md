@@ -147,7 +147,7 @@ Status: built + compiled + syntax-checked; **held for all-clear** (no GPU probes
 Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 
 - `--dev <idx>` → `CUDA_VISIBLE_DEVICES` for device selection; `--t-split "<ts>"` → `--tensor-split`
-  (future 2nd V100 on the splitter's dead port is a drop-in: `--t-split "1,1"`; script records which
+  (a 2nd V100 on the splitter's second port is a drop-in — both halves measured training a clean x4: `--t-split "1,1"`; script records which
   devices were used via the smi CSV + log header).
 - Arms: main ladder at `-ngl 99` (full offload) × {pp 512,2048} × {tg 32,128}, `-r 3` reps,
   `-t 8`: `fa default` → `fa on` → `fa off` → `-b 512 -ub 256` → `-b 2048 -ub 512` →

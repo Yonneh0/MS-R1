@@ -73,10 +73,13 @@ Driver facts (`pci-sky1.c`, authors Peter Chen / Shuyu Li / Hans Zhang @ cixtech
 - Pin muxing is static per width: pinctrl groups `pinctrl_pcie_x8_rc / x4_rc / x2_rc /
   x1_1_rc / x1_0_rc` (SSDT1 in R1's DSDT) — each controller width has its own fixed pad set.
 
-**Verdict from source: Sky1 supports exactly one bifurcation shape — the 4-lane macro
-as 2+1+1 — and only as a fixed factory configuration. There is no x4+x4, no x8 split,
-no runtime bifurcation switch, anywhere in CIX's driver, PHY driver, DT bindings, or
-firmware.**
+**What the source shows: the firmware exposes one lane count per port and no lane offset — the
+strap is a single 3-bit count (`{8,4,2,1}`), and the only multi-controller-on-one-PHY structure in
+the tree is the x211 macro (fixed 2+1+1). Nothing in the driver, PHY driver, DT bindings, or
+firmware *demonstrates* an x8→x4+x4 split. That is a statement about what is implemented and
+described, not about what the silicon cannot do: whether `PX8P` can be partitioned 4+4 is
+undemonstrated either way. The experiment that would settle it is the zero-flash `num-lanes`
+override + re-read `LnkCap` (path D in `docs/pcie/bifurcation-impl.md`), already queued.**
 
 Upstream status: binding `cix,sky1-pcie-host.yaml` exists in u-boot `dts/upstream`
 (maintainer Hans Zhang); a cleaned 238-line RC-only `pci-sky1.c` was submitted for
@@ -136,7 +139,7 @@ disable the rest; `PCIEX2/X4/X8/X10/X11` enable different RC subsets for EVB slo
 populations. The base `SKY1-EVB` runs all five RCs (x8 included). None contains a
 split of the x8 or x4 macro.
 
-## 4. Answer: R1's PCIe capabilities, and the bifurcation verdict
+## 4. Answer: R1's PCIe capabilities, and what the firmware exposes
 
 **Capabilities (SoC):** 5× PCIe Gen4 root complexes, 16 lanes total (x8+x4+x2+x1+x1),
 Cadence HPA controllers, uDSL PHY; x8 controller additionally dual-mode (RC/EP).
@@ -146,7 +149,7 @@ Cadence HPA controllers, uDSL PHY; x8 controller additionally dual-mode (RC/EP).
 - x2 Gen4 → Wi-Fi slot (MT7922, limited by the endpoint to Gen3 x1)
 - x1 Gen4 ×2 → RTL8127 multi-gig NICs (each supports 10M/100M/1G/2.5G/5G/10G base-T; `enp1s0` active at 2.5Gb/s, `enp49s0` no carrier)
 
-**Bifurcation verdict** *(about the STOCK firmware configuration — the implementation plan for
+**What the firmware exposes** *(about the STOCK firmware configuration — the implementation plan for
 changing it is `docs/pcie/bifurcation-impl.md`; "strap-only" means latched from platform data at
 probe, and that platform data is source we hold or can fetch)*:
 1. **No user-accessible bifurcation exists on R1.** The only split-capable PHY (x211,
@@ -166,18 +169,21 @@ probe, and that platform data is source we hold or can fetch)*:
    **PCIe 4.0 x8 (does not support bifurcation)**
    (`C:\Projects\minisforum-docs\MS-R1-Docs\PlayBook\MS-R1-BaseGuide.md:87`, summarised in
    `docs/platform/connectors.md`).
-   Measured on the live link (2026-12-20): root port `0000:c0:00.0` reports `LnkCap Speed 16GT/s,
-   **Width x4**` and trains `8GT/s x4`, i.e. the port presents as **x4, not x8** — see the open
-   question in §4a below.
-4. **What is actually split (unrecorded physical topology, 2026-12-20; not independently confirmed on this boot — software confirmation queued with the driver lane):** the OCuLink
+    Measured on the live link: the root port `0000:c0:00.0` straps to **x8** (`num-lanes=8`,
+    `LnkCap Speed 16GT/s Width x8`) and the link trains `8GT/s x4`. The x4 is the negotiated width
+    of one half of the 2-port OCuLink splitter, not a port-width limit, and 8 GT/s is the V100's own
+    Gen3 ceiling (the port is Gen4-capable) — see §4a below.
+4. **What is actually split (measured 2026-12-20, re-measured this session):** the OCuLink
    connector feeds a **2-port OCuLink splitter** that breaks the board's x8 into **2× x4 OCuLink
-   ports**; the V100 dock is in port A and negotiates x4, which is **expected behavior for that
-   splitter**, not a fault. Port B is dead because there is no second root port behind it: Sky1
-   has **no x8→x4x4 bifurcation** (§4a, §4c above — the only split structure is the x211 macro,
-   already consumed by Wi-Fi + 2 NICs). So a second GPU cannot come from the splitter's second
-   port; the candidate path is a **different root complex** (PRC1 = the M.2 x4, its own PHY and
-   its own reset — `docs/firmware/firmware-menu-diff.md` §4b), subject to the obvious power
-   question (two 250 W cards on a board whose slot rails the firmware does not manage). (The
+   ports**; the V100 dock is in port 0 (inside) and negotiates x4, which is **expected behavior for
+   that splitter**, not a fault. **Both physical halves were measured carrying a working 4-lane
+   link** (`LnkSta 8GT/s x4`, AER `CESta`/`UESta` clear on the path), so the earlier "port B is
+   dead" note is retracted. What the splitter does **not** provide is a second host bridge: the
+   strap is a single lane count with no lane offset, and the only multi-controller-on-one-PHY
+   structure in the source is the x211 macro (already consumed by Wi-Fi + 2 NICs), so a second GPU
+   would need a **different root complex** (PRC1 = the M.2 x4, its own PHY and its own reset —
+   `docs/firmware/firmware-menu-diff.md` §4b), subject to the obvious power question (two 250 W
+   cards on a board whose slot rails the firmware does not manage). (The
    "M.2 disappears with the V100 present" symptom once attached here was **ours** — a boot failure
    from our own 2026-12-19 bifurcation/lane experiments, misrecorded as a pre-existing
  unrecorded condition; retracted 2026-12-20, see FACTS §8.)

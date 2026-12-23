@@ -96,6 +96,6 @@ bifurcation / lane-training misconfiguration on 2026-12-19, never a pre-existing
 done and the card enumerates (`c1:00.0`); the live residual risk is **load-time** — dock power
 delivery (250 W passive) and the AER/strap family.
 ## WORKING BANDWIDTH ACCEPTANCE BAR (2026-12-19; origin via lead-relay only — unresolved or replace)
-Usable = sustained >= Gen3-x4 (~3.5 GB/s). V100 is PCIe3-only; below x4 nothing is usable.
-Full-model stream math (20.5 GB): x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s one-time loads; expert-offload configs pay per token.
-Consequence: PRC0 x8 (7.9 raw) = comfortable. PRC1 M.2 riser x4 = marginal pass (resident-weights-only). TB-host-chip chains (~2.2-2.8) = FAIL the bar (documented in `usb4-egpu.md`; the 2.2-2.8 figure is a community number — source not archived).
+Working figure used here: sustained >= Gen3-x4 (~3.5 GB/s). The V100 is PCIe3-only.
+Projected one-time 20.5 GB weight-load times (Gen3 arithmetic, not measured on this card): x1 ~20 s / x4 ~5.5 s / x8 ~2.6 s; expert-offload configs pay per token.
+Projected (Gen3 arithmetic, not measured on this card): PRC0 through the 2-port splitter realizes Gen3 x4 ~= 3.94 GB/s raw per half (a direct unsplitted x8 would be ~= 7.88 GB/s raw); PRC1 M.2 riser x4 ~= 3.94 GB/s raw (weights-resident only); TB-host-chip chains ~= 2.2-2.8 GB/s (community figure, source not archived) — below the ~3.5 GB/s working figure. See `usb4-egpu.md`.

@@ -134,14 +134,15 @@ table above is the direct proof the branch we need still has aarch64 binaries.
 > is the unexplained pre-OS hang with a card present~~ — **corrected 2026-12-20:** that "sole blocker"
 > was fabricated provenance; the card-present boot failures were our own 2026-12-19 bifurcation /
 > lane-training misconfiguration, and the card has since enumerated (`FACTS.md` §8). This document's
-> sequencing is superseded regardless of the premise: stock NVIDIA is structurally dead on this host
-> and `nvdriver` / `nvidia_rs` is the path (FACTS §Driver).
+> sequencing is superseded regardless of the premise: the stock NVIDIA driver does not initialise on
+> this host (it does not recognise the chipset); `nvdriver_rs` is the named, in-progress remedy
+> (FACTS §Driver).
 
-PRC0 (the x8 RC behind the OCuLink slot) is **SKU-gated OFF on this unit** (GETV(0x0D)=0 — see
-PCIe-TOPOLOGY.md). Installing the driver is only meaningful **after** the slot is exposed by
-firmware (SKU byte / firmware update / SSDT route). Order of operations:
-1) make firmware expose PRC0 (see boot-survival-kit.md §5), 2) confirm `lspci` sees the Volta
-endpoint (vendor 10de), 3) then run the driver install above.
+PRC0 (the x8 RC behind the OCuLink slot) is **enabled and the card enumerates** (`c1:00.0`,
+`10de:1df0`); the earlier "SKU-gated OFF / GETV(0x0D)=0 / slot not exposed" reading was a misread of
+the RP0 link-status byte (see the correction above and `FACTS.md` §2). Firmware exposure is therefore
+not the gate — the remaining work is the driver: the stock NVIDIA driver does not initialise on this
+host, and `nvdriver_rs` is the named, in-progress path (FACTS §Driver).
 
 ## Sources (fetched 2026-12-19)
 

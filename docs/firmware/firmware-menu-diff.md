@@ -111,7 +111,7 @@ From the 0429 `SetupManagerDxe` HII pool (439 unique strings; PCIe-relevant subs
 
 **live facts:** (1) "enabling bifurcation still fails"; (2) **with the V100 present, the M.2 (boot NVMe) disappears/disables.** Question: is there any configuration where the OCuLink slot gets usable lanes AND the M.2 survives, or is it hardware-exclusive?
 
-### 4a. What the menu actually offers (and why "enabling bifurcation" cannot work)
+### 4a. What the menu actually offers (a width selector, not a split control)
 
 The setup item being reached for is **"PCIe Bandwidth"** whose help text reads **"PCIe Bandwidth Bifurcation Configuration"** (`PcieConfig.uni:32-37`, `STR_PCIE_WIDTH_PROMPT0..4` / `STR_PCIE_WIDTH_HELP`). **The help text is misleading — it is a per-port link-width selector, not a bifurcation (split) control.** Per-port oneof (`PcieConfig.hfr`, MGP1WSB/Q3 tree):
 
@@ -126,16 +126,17 @@ The setup item being reached for is **"PCIe Bandwidth"** whose help text reads *
 
 **There is no x8→x4x4 option, no split option, anywhere in the menu.** And critically, **the selected width never touches the PHY**: the value flows `PlatformSetupVar.PcieWidth[]` → `ConfigData->Pcie.PcieWidth[]` (`PlatformSetupVariableInitDxe.c:350-394`) → ARV GPNV area (`AcpiSocDxe.c:829-833`, `ARV_PCIE_RP_0x_BANDWITCH_OFFSET`) → DSDT `_INI` maps 0/1/2/3 → `NUML` = 1/2/4/8 lanes (`Dsdt-CdnsPcie.asl:43-63`). That is an **ACPI description of lane count shown to the OS** — it does **not** reprogram the serdes/PHY lane mux. The real PHY width is a **hardware strap** written at controller probe from firmware `num-lanes`/`_DSD` (`sky1_pcie_set_strap_pin0` → `strap_lane_count_in` {8→3,4→2,2→1,1→0}), with **no runtime width/bifurcation control** and **DLUC disabled** (`I_CFG_5=0x1F000000`, links train at the strapped width and never renegotiate) — `pcie-bifurcation.md:53-59` (citing `armbian/linux-cix@cix-6.6-2025q4` `drivers/pci/controller/cadence/pci-sky1.{c,h}`, `drivers/phy/cix/phy-cix-pcie.c`).
 
-➡ **"Enabling bifurcation" fails as a *menu operation***: the menu cannot reallocate lanes by
-itself, and Sky1 has no runtime bifurcation to enable.
+➡ **"Enabling bifurcation" is not a menu operation**: the menu selects a single lane count per
+port and cannot reallocate lanes, and the driver exposes no runtime width/bifurcation control.
 **CORRECTION (2026-12-20, measured + source):** the last clause above — "the selected width never
 touches the PHY" — is **wrong end to end**. EDK2 only publishes the value; the **vendor kernel**
 latches the PHY strap from the resulting `_DSD "num-lanes"`
 (`sky1_pcie_parse_num_lanes()` → `sky1_pcie_get_max_lane_count()` → `sky1_pcie_set_strap_pin0()`),
 and `phy-cix-pcie.c` writes PHY register sequences selected by that same firmware value (external
 corroboration: cix-linux-main **PR #112** commit text — "DSDT PX2P.NUML **from a setup variable**").
-Measured live: DSDT `PRC0` declares `NUML=0x08` while `lspci` reports `LnkCap Width x4`, i.e. the
-resolved value does reach silicon. So width is **editable platform data**, not a locked door; what
+Measured live: DSDT `PRC0` declares `NUML=0x08`; on the current DT boot `lspci` reports `LnkCap
+Width x8` (an earlier ACPI boot reported `x4` after `NUML` resolved to 4) — the resolved value does
+reach silicon. So width is **editable platform data**, not a locked door; what
 genuinely blocks a 2×x4 split is **one controller = one link** (single 3-bit lane count, no lane
 offset; PHY driver ships only the x8 and the 4-lane x211 sequences).
 Plan: `docs/pcie/bifurcation-impl.md`.
@@ -160,9 +161,9 @@ The SoC's **16 PCIe lanes are fully committed as disjoint sets** — x8 (RC0) + 
 
 ➡ **Answer to (b): there is NO menu combination that steals the M.2's lanes, because the menu doesn't control lanes at all — and hardware-wise the dock and M.2 are on separate PHYs/resets/power, so they are NOT hardware-exclusive.** In principle the OCuLink slot gets its x8 **and** the M.2 keeps its x4 at the same time.
 
-### 4c. How does the x8 PRC0 "bifurcate into x4x4"? (it doesn't)
+### 4c. Does the x8 PRC0 offer an x4x4 split?
 
-**It does not.** There is **no x8→x4x4 bifurcation on Sky1** — no x4+x4 variant, no runtime bifurcation switch, and no "Bifurcation" menu item (`pcie-bifurcation.md:130-134`). The x8 RC0 drives a single 8-lane PHY (`PX8P` @ `pcie_phy@0a020000`) that routes to the OCuLink/x16-length connector as **one x8 port** (`PCIe-TOPOLOGY.md:9-13, 26-28`: PRC0 `_DSD` `num-lanes=8`, phy `^PCP0.PX8P`). The "second x4" does not exist and is **not** routed to M.2_2 or anywhere else — the M.2 is a completely separate controller (RC1) on a separate PHY (`PX4P` @ `pcie_phy@0a080000`). The only lane splits on the SoC are the x211 macro (2+1+1, Wi-Fi+NICs) and an unrouted EP-mode mux on RC0 (dualmode strap bit, `pcie-bifurcation.md:51-52, 61-66`) — neither produces an x4x4 to the dock.
+**The setup menu offers no x4+x4 split, and the strap is a single lane count with no lane offset** — so there is no x4x4 mode to select in firmware. (Whether the `PX8P` silicon could be partitioned 4+4 is not demonstrated by anything we hold; see `bifurcation-impl.md` path D.) The x8 RC0 drives a single 8-lane PHY (`PX8P` @ `pcie_phy@0a020000`) that routes to the OCuLink/x16-length connector as **one x8 port** (`PCIe-TOPOLOGY.md:9-13, 26-28`: PRC0 `_DSD` `num-lanes=8`, phy `^PCP0.PX8P`). The M.2 is a completely separate controller (RC1) on a separate PHY (`PX4P` @ `pcie_phy@0a080000`). The only lane splits in the source are the x211 macro (2+1+1, Wi-Fi+NICs) and an unrouted EP-mode mux on RC0 (dualmode strap bit, `pcie-bifurcation.md:51-52, 61-66`).
 
 ### 4d. PERST / reset coupling between ports
 

@@ -18,15 +18,16 @@ single-x4 V100 regardless of what is decided here.
 
 | observation | value | source |
 |---|---|---|
-| root port capability | `c0:00.0 LnkCap: Speed 16GT/s, **Width x4**` | `lspci -vvv` |
+| root port capability | `c0:00.0 LnkCap: Speed 16GT/s, **Width x8**` | `lspci -vvv` |
 | negotiated link | `LnkSta: Speed 8GT/s, Width x4` (V100 trains, endpoint x16-capable) | `lspci -vvv` |
 | ACPI lane description | `Device (PRC0) { Name (NUML, 0x08) … }` | `/root/acpi/DSDT-q3-live-20261220.dsl:5986` |
 | NUML is **recomputed at boot** | `NUML = Local1` | same file `:6017` (`_INI`) |
 | property the OS reads | `_DSD` `"num-lanes"` (and `"max-link-speed"`) | same file `:6217-6224` |
 | physical rig | OCuLink → **2-port splitter → 2× x4**, ports the operator labels **0 (inside)** and **1 (outside)**. **Both halves carry a working 4-lane link**: with the V100 on port 0 the port reads `LnkSta: Speed 8GT/s, Width x4` with AER `CESta`/`UESta` entirely clear and the GPU on `nvidia` at the same BDF — identical to port 1, so the inherited "port B dead" claim is **retracted**. The two halves are still indistinguishable *by read* (`LnkSta` gives width only, `cix-pcie-phy` prints `num_lanes`, a count and not an offset), so the operator's physical label is the identifier | `make pcie-link; make pcie-strap` |
 
-**Firmware describes 8 lanes; the controller presents 4.** So the `_INI` recomputation resolved
-`NUML` to 4, i.e. the resolved setup/GPNV value on this unit is X4 — and the value reaches silicon:
+**Firmware and the strap both describe 8 lanes** (`NUML = 0x08`; `PcdPcieRootPort0LaneNum = 0x03`
+→ X8), and the root port presents **x8** (`LnkCap Width x8`). The negotiated link is **x4** because
+that is one half of the 2-port splitter, not a controller limit. The strap value reaches silicon:
 
 ```
 PcdPcieRootPort0LaneNum  (MGP1WSB.dsc:381, 0x03 = X8 at build time)
@@ -78,18 +79,21 @@ actually hard is stated in §1.
 
 ## 2. Ranked paths to a second V100
 
-**A. Put GPU #2 on PRC1 / `PX4P` (the M.2 x4) — DEAD (assessed 2026-12-20).**
-An M.2→OCuLink adapter is **not acceptable** on this rig, in any form; the only sanctioned
-second-card path is the existing PRC0 x8→4× splitter plus docks (see §0 physical rig row and
-FACTS §2). The engineering analysis below is kept only as evidence of why it was considered; it
-must not be re-proposed.
+**A. Put GPU #2 on PRC1 / `PX4P` (the M.2 x4) — set aside by operator preference; never tested.**
+An M.2→OCuLink adapter is **not acceptable** on this rig (operator ruling, 2026-12-20); the
+sanctioned second-card path is the existing PRC0 splitter plus docks (see §0 physical rig row and
+FACTS §2). For the record: PRC1 is a Gen4 x4 root complex, and a V100 on it would negotiate
+**Gen3 x4 ≈ 3.94 GB/s raw** (the V100 is a Gen3 endpoint) — the same per-card bandwidth as the
+current splitter half. This path was reasoned about, never tested on this board. The engineering
+analysis below is kept as evidence of why it was considered; it is set aside by the ruling above.
 Historical gate notes (superseded): the once-cited symptom **"M.2 disappears when the V100 is
 present"** was **ours** (a boot failure from our own 2026-12-19 bifurcation/lane experiments,
 misrecorded as pre-existing and unrecorded; retracted, see FACTS §8). The 2×250 W rail
 question (`firmware-menu-diff.md` §4d/§4e) remains a real pre-condition for **any** second card.
 
 **B. Patch `PX8P` to partition 4+4 — the actual "fix the BIOS" goal. Assessment after reading the
-2026Q3 tree: hardware-side authoring is the wall, and it is partly closed.** The ACPI side is
+2026Q3 tree: the PHY-partition authoring is closed-source (an implementation cost), not a hardware
+impossibility.** The ACPI side is
 *expressible* (host bridge = pure data: `sky1,pcie-ctrl-id`, `cdns,pcie-phy` by path, width/speed
 from the GPNV byte) and `edk2-project` shadows any CIX file via `PACKAGES_PATH`. But:
 `ConfigParamsDataBlockLib.c:516-520` is the firmware's own capability model — **Port0 max x8,

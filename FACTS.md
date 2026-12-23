@@ -168,17 +168,25 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
 ## 2. PCIe topology & bifurcation (deep RE)
 
 - 5 Gen4 root complexes over 16 physical lanes (Cadence host-PCI-adapter + uDSL PHY):
-  **PRC0** = the OCuLink "x16-length" slot (ECAM 0x2C000000, buses C0-FF, 64 GiB 64-bit
-  window at 0x18_0000_0000, slot-class resources, dualmode) — the V100 dock lives here;
+  **PRC0** = the OCuLink "x16-length" slot (ECAM 0x2C000000, buses C0-FF, slot-class resources,
+  dualmode) — the V100 dock lives here. **Two nested windows, both correct, not a contradiction:**
+  the host bridge claims `1800000000-27ffffffff` = **64 GiB** (`grep pcie@0a010000 /proc/iomem`),
+  while the root port's prefetchable **bridge** window is `1800000000-23ffffffff` = **48 GiB**
+  (`lspci -vv -s c0:00.0 | grep -i prefetchable`). The bridge window is the one that binds a card:
+  the V100's 32 GiB BAR1 and 32 MiB BAR3 both land inside it from `0x1800000000`. Quote the bridge
+  window when reasoning about what a device can be given; quote the host window when reasoning
+  about what the RC can decode.
   PRC1 x4 = boot NVMe (Gen4 live); PRC2 x2 = Wi-Fi; PRC3/PRC4 x1 = the NICs.
-- **Physical topology at the dock: `[UNVERIFIED]`.** What is measured is at the controller:
-  `LnkCap: Speed 16GT/s, **Width x4**`, `LnkSta: 8GT/s x4` — **x4 is the silicon/strap limit, not a
-  cable fault** (§ below). How the slot is physically wired — how many docks, whether a splitter sits
-  in the path, which leg carries the card — has never been observed or recorded here, so the
-  "existing x8→4×x4 splitter + 2 OCuLink docks" description that stood in this entry is dropped.
-  No partner root port exists for extra legs: Sky1 has **no x8→x4x4 bifurcation** (the only split
-  structure is the x211 macro, already consumed by Wi-Fi + 2 NICs), so extra legs would carry
-  endpoints but not distinct host bridges.
+- **Physical topology at the dock (measured).** The board's x8 OCuLink feeds a **2-port splitter**
+  that presents each half as x4; **both halves were measured carrying a working 4-lane link**
+  (`LnkSta 8GT/s x4`, AER `CESta`/`UESta` clear on the path), so the earlier "port B dead" note is
+  retracted and the splitter description stands — it was briefly dropped as "unverified", but the
+  halves are identified by the operator's physical labels (0 = inside, 1 = outside), since `LnkSta`
+  gives width only. The root port straps to **x8** (`num-lanes=8`; `LnkCap 16GT/s Width x8` on DT
+  boot); the negotiated **x4** is one splitter half and **8 GT/s** is the V100's own Gen3 ceiling —
+  neither is a fault (per-boot-mode detail below). The strap is a single lane count with no lane
+  offset, and the only multi-controller-on-one-PHY structure in the source is the x211 macro
+  (consumed by Wi-Fi + 2 NICs), so a splitter leg carries an endpoint but not a second host bridge.
   Second GPU: **no path is proven and none is ruled out by anyone.** Both candidates — a second leg
   on the existing dock assembly, or an M.2→OCuLink adapter — are unmeasured, and PRC1 x4 is the
   **boot NVMe's** root complex, so an adapter there puts the boot device at risk. Ranked flash-free
@@ -618,17 +626,22 @@ contention); canary ladder first; ≤2-min arms.
   decode off) — that is NOT an allocation failure; the earlier read of "regions [disabled] ⇒
   window too small" was a misread, do not repeat it. `docs/v100/q3-playbook.md` §2.4/§5 is the
   procedure; §5's window item is checked.
-- **Driver: stock NVIDIA is structurally dead on this board; `nvdriver` (`nvidia_rs.ko`) is the
-  path.** The 580.159.03 proprietary modules were built clean against the vendor kernel (exact
+- **Driver: the stock NVIDIA driver does not initialise on this host; `nvdriver_rs` is the named,
+  in-progress remedy. The platform side is good — the card enumerates as `GV100GL [Tesla PG500-216]`
+  `10de:1df0`, the link trains `8GT/s x4` on either splitter half, AER is clean, and firmware fully
+  allocates the 32 GiB BAR1 (above-4G decoding works); `nvidia-smi -L` currently reports "No devices
+  found."** The 580.159.03 proprietary modules were built clean against the vendor kernel (exact
   vermagic, zero warnings) and **did bind**, but RM fails host init: `NVRM: Chipset not recognized
   (vendor ID 0x1f6c, device ID 0x0001)` → `RmInitAdapter failed! (0x24:0x72:1603)`, deterministic
   across 4 attempts **with the version pair matched** (userspace 580.178.04 was already on the box
-  from a partial `.run`). NVIDIA's RM has no platform table for the CIX root complex — that is a
-  host-side structural limit, not a build defect, so no amount of stock 580.x work fixes it.
+  from a partial `.run`). NVIDIA's RM has no platform table for the CIX root complex and does not
+  recognise this chipset (`CPUID: unknown implementer/part 0x41/0xd81`) — a driver-support gap on
+  the host side (a software problem with a named remedy in progress), not a hardware limit and not
+  a build defect.
   Same gate on the 575 branch (`[MEASURED]` 2026-12-22): the CUDA 12.9.2 `.run` installs 575.57.08 modules
   that bind the card with no version skew, and RM fails identically — `Chipset not recognized (vendor ID
   0x1f6c, device ID 0x0001)` → `RmInitAdapter failed! (0x24:0x72:1589)`. The third field is a source line,
-  so `…:1603` and `…:1589` are one path; 575.x joins 580.x on the dead list. Not causes: arm64/sm_70, nor
+  so `…:1603` and `…:1589` are one path; 575.x hits the same refusal as 580.x. Not causes: arm64/sm_70, nor
   the `.run`'s own abort on an optional GPU-Direct dependency (`Install of nvidia-fs failed, quitting` —
   MOFED absent — leaving a 108 KB `/usr/local/cuda-12.9` with no `nvcc`). A failed `.run` still leaves
   modules loaded and the card bound, so the test is `nvidia-smi` plus the `RmInitAdapter` line in `dmesg`.
@@ -667,12 +680,14 @@ contention); canary ladder first; ≤2-min arms.
   the whole §2 analysis rests on; keep the currently-booting kernel as an explicit GRUB fallback
   and never remove it; no `apt upgrade`/purges; and keep `nvdriver`'s DKMS **unregistered** so a
   future kernel update cannot auto-load a GPU driver on this board.
-- Link trains at **Gen3 8 GT/s × 4**. Why x4 is **not settled**: this entry once explained it with an
-  x8→2×x4 OCuLink splitter, and that claim was dropped in §2 because nothing on this board measures how
-  the slot is wired — x4 is equally consistent with dock, cable, bifurcation latch, or slot. Width is
-  not the current blocker either way. Budget **~3.9 GB/s raw / ~3.4 GB/s effective per GPU** for load /
-  partial-offload spill, and note that HBM-resident decode is not link-bound: this card is
-  **`10de:1df0` = PCIe V100S-32GB**, whose **rated** HBM2 clock is **1107 MHz (~1134 GB/s)** — ~1040 GB/s
+- Link trains at **Gen3 8 GT/s × 4**. The board's x8 OCuLink feeds a **2-port splitter** that presents
+  each half as x4; **both halves were measured carrying a working 4-lane link** (AER `CESta`/`UESta`
+  clear), so x4 is the splitter half-width — not a dock/cable/latch/slot unknown (an earlier note
+  dropped the splitter as "unverified"; it is not, and the halves are told apart only by the
+  operator's physical labels, since `LnkSta` gives width only). Budget **~3.9 GB/s raw / ~3.4 GB/s
+  effective per GPU** for load / partial-offload spill, and note that HBM-resident decode is not link-bound.
+  This card is **`10de:1df0`**, which `lspci` names exactly as `GV100GL [Tesla PG500-216]`. Its
+  **rated** HBM2 clock is **1107 MHz (~1134 GB/s)** — ~1040 GB/s
   reachable per upstream Triad on a V100 at that clock. **Trap:** `nvdriver` defaults all V100s to
   `v100_hbm_ndiv=0` = **877.5 MHz (~900 GB/s)** as a family-wide safety default aimed at the
   low-power SXM2 modules, so benching at its defaults silently costs ~26 % memory bandwidth on this
@@ -700,10 +715,11 @@ contention); canary ladder first; ≤2-min arms.
   backend (CUDA 12.x toolkit); FA has Volta branches (untuned); FP16-TC ~125 TF but **no
   int8-TC** (DP4A present ⇒ Q4/Q8 fine), no BF16 ⇒ full offload of Q4/Q8 is the play (~60–120
   t/s estimated vs CPU 12–19); no display outputs; HBM2 ECC on + `nvidia-persistenced`.
-- eGPU alternatives: **dead** — the board has no USB4/TB (DSDT: DWC3 10 Gbps Type-C + TCPC only),
-  and TB-chip chains at 2.2–2.8 GB/s fail the ≥3.5 GB/s bar. The M.2/PRC1 riser path is out on
-  hardware grounds: no M.2→OCuLink adapter exists in this fleet in any form (weights resident only).
-  `docs/v100/usb4-egpu.md`.
+- eGPU alternatives: **the board has no USB4/Thunderbolt host controller** — absent from everything
+  readable (DSDT/IORT, the EDK2 tree, the running kernel config; the Type-C ports are 10 Gbps USB +
+  TCPC). Projected bandwidth: TB-chip chains ≈ 2.2–2.8 GB/s (community figure), below the ~3.5 GB/s
+  working figure. The M.2/PRC1 riser path is set aside by operator preference and no M.2→OCuLink
+  adapter is in this fleet (weights-resident only); it was never tested. `docs/v100/usb4-egpu.md`.
 - **Card is GV100 stepping A1.0 (PCI rev `a1`).** `[MEASURED]` off BAR0: `PMC_BOOT_0 = 0x140000a1`
   (exact match to nvdriver's GV100 ID constant; the `a1` suffix is chip-type, not stepping) and
   `PMC_BOOT_42 = 0x140a1000` → A1.0. So stage 8 is not an identification failure. nvdriver's ACR

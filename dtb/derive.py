@@ -75,7 +75,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--master", required=True)
     ap.add_argument("--variant", required=True, choices=VARIANTS)
-    ap.add_argument("--cap", type=int, default=1900)
+    # 0 = no cap. There is deliberately NO default ceiling: see the opp-capped branch below.
+    ap.add_argument("--cap", type=int, default=0)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     VARIANT = a.variant
@@ -95,6 +96,18 @@ def main():
         text = strip_opp(text)
         notes.append("operating points removed")
     elif a.variant == "opp-capped":
+        # No default cap, and that is the whole point. Nothing sourced supports a uniform CPU
+        # ceiling on this SoC: the per-domain hardware tops are lit 1800 / gm1 2200 / gm0 2300 /
+        # gb0 2500 / gb1 2600, and the only vendor "reduced" figure is a 1800 MHz *sustained*
+        # operating point (sustained_idx=3), not a limit. The 1900 that used to be the default here
+        # was invented; because `identity` and `cache` strip OPP tables entirely, this branch was
+        # the one place where that number could silently redefine what frequencies the kernel may
+        # ever request. Build `full` for the measured ladders; pass --cap explicitly only for a
+        # deliberate, temporary reduction you can name.
+        if a.cap <= 0:
+            sys.exit("FAIL: --variant opp-capped needs an explicit --cap MHz. There is no sane "
+                     "default: per-domain tops are 1800/2200/2300/2500/2600 and 1900 is unsourced. "
+                     "Use --variant full for the measured ladders.")
         text = cap_opp_to(text, a.cap)
         notes.append("operating points above %d MHz removed" % a.cap)
 
@@ -160,7 +173,7 @@ def cap_opp_to(text, cap):
         kept = []
         while i < len(bl):
             mm = re.match(r"^\s*opp-(\d+) \{", bl[i])
-            # OPP node names are HERTZ (`opp-800000000`) and --cap is MEGAHERTZ (1900). Comparing
+            # OPP node names are HERTZ (`opp-800000000`) and --cap is MEGAHERTZ. Comparing
             # them raw makes every point look above the cap, every table empties, and the variant
             # is un-derivable - which is how this first shipped.
             if mm and int(mm.group(1)) > cap * 1000000:

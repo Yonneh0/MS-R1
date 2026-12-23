@@ -45,7 +45,16 @@
 #include <linux/slab.h>
 #include <linux/types.h>
 
-#include "pmcf-opps.h"
+/*
+ * The ladder comes from the device tree (operating-points-v2, via dev_pm_opp_of_add_table), NOT
+ * from a baked-in header. pmcf-opps.h was generated from a hand-built v3.0 PMCF sector that must
+ * not be flashed, and the shipped MS-R1 board (MGP1WSB) publishes NO firmware OPP table at all
+ * (its opp_config_custom.h is a 225-byte stub with PM_OPP_TABLE_CONFIG 0, which is what opp_valid
+ * = 255 means) - so a table copied from a sector that does not exist on this board cannot be
+ * authoritative. Frequency is applied with freq_set() (a raw rate request), which is measured to
+ * be accepted by the PM on every domain; level_set() would address PMCF level indices that this
+ * firmware does not publish.
+ */
 
 static const struct scmi_perf_proto_ops *perf_ops;
 static struct scmi_protocol_handle *ph;
@@ -63,7 +72,6 @@ static bool writability_tested;
 
 struct msr1_policy {
 	u32 domain;
-	const struct msr1_domain *d;
 	/*
 	 * struct cpufreq_policy gained a 'dev' member only in 6.7; the running 6.6.10
 	 * headers do not have it, so the device we log against is kept here (set once in
@@ -71,16 +79,6 @@ struct msr1_policy {
 	 */
 	struct device *dev;
 };
-
-static const struct msr1_domain *msr1_domain_info(u32 id)
-{
-	unsigned int i;
-
-	for (i = 0; i < MSR1_NDOMAINS; i++)
-		if (msr1_domains[i].id == id)
-			return &msr1_domains[i];
-	return NULL;
-}
 
 /*
  * Perf domain of a cpu, read the way the vendor DT publishes it:
@@ -112,16 +110,6 @@ out:
 	return id;
 }
 
-static const struct msr1_opp *msr1_opp_for_freq(const struct msr1_domain *d, unsigned int khz)
-{
-	unsigned int i;
-
-	for (i = 0; i < d->count; i++)
-		if (d->opps[i].freq_khz == khz)
-			return &d->opps[i];
-	return NULL;
-}
-
 static void msr1_related_cpus(u32 domain, struct cpumask *mask)
 {
 	int cpu;
@@ -137,20 +125,17 @@ static int msr1_target_index(struct cpufreq_policy *policy, unsigned int index)
 {
 	const struct msr1_policy *mp = policy->driver_data;
 	unsigned int khz = policy->freq_table[index].frequency;
-	const struct msr1_opp *opp;
-	unsigned long rate = 0;
+	unsigned long rate = (unsigned long)khz * 1000;
 	int ret;
 
-	opp = msr1_opp_for_freq(mp->d, khz);
-	if (!opp) {
-		dev_err(mp->dev, "%s: no PMCF level for %u kHz\n", __func__, khz);
-		return -EINVAL;
-	}
-
-	ret = perf_ops->level_set(ph, mp->domain, opp->level, false);
+	/*
+	 * Raw rate request. The PM snaps it UP to its own ladder, so a value between two published
+	 * points is not an error; what we get back is whatever freq_get() reports below.
+	 */
+	ret = perf_ops->freq_set(ph, mp->domain, rate, false);
 	if (ret) {
-		dev_err_once(mp->dev, "%s: domain %u level_set(%u) failed %d\n",
-			     __func__, mp->domain, opp->level, ret);
+		dev_err_once(mp->dev, "%s: domain %u freq_set(%lu Hz) failed %d\n",
+			     __func__, mp->domain, rate, ret);
 		return ret;
 	}
 
@@ -181,30 +166,29 @@ static unsigned int msr1_get(unsigned int cpu)
 static int msr1_probe_writability(struct device *dev, u32 domain)
 {
 	unsigned long before = 0, after = 0;
-	u32 level = 0;
 	int ret;
 
 	if (writability_tested || !writetest)
 		return 0;
 
-	ret = perf_ops->level_get(ph, domain, &level, true);
-	if (ret) {
-		dev_warn(dev, "domain %u: level_get failed %d\n", domain, ret);
-		return ret;
+	ret = perf_ops->freq_get(ph, domain, &before, true);
+	if (ret || !before) {
+		dev_warn(dev, "domain %u: freq_get failed (%d) - cannot test writability\n",
+			 domain, ret);
+		return ret ? ret : -ENODATA;
 	}
-	perf_ops->freq_get(ph, domain, &before, true);
 
-	/* same level back: proves the command is accepted without changing anything */
-	ret = perf_ops->level_set(ph, domain, level, true);
+	/* the current rate back to itself: proves the command is accepted, changes nothing */
+	ret = perf_ops->freq_set(ph, domain, before, true);
 	perf_ops->freq_get(ph, domain, &after, true);
 
 	if (ret)
-		dev_warn(dev, "domain %u: SET_PERF_LEVEL refused (%d) at level %u - "
+		dev_warn(dev, "domain %u: frequency request refused (%d) at %lu Hz - "
 			 "PM firmware will not follow cpufreq; DVFS cannot work over SCMI\n",
-			 domain, ret, level);
+			 domain, ret, before);
 	else
-		dev_info(dev, "domain %u: SET_PERF_LEVEL accepted (level %u, %lu Hz -> %lu Hz)\n",
-			 domain, level, before, after);
+		dev_info(dev, "domain %u: frequency request accepted (%lu Hz -> %lu Hz)\n",
+			 domain, before, after);
 
 	writability_tested = true;
 	return ret;
@@ -213,11 +197,10 @@ static int msr1_probe_writability(struct device *dev, u32 domain)
 static int msr1_init(struct cpufreq_policy *policy)
 {
 	struct device *cpu_dev = get_cpu_device(policy->cpu);
-	const struct msr1_domain *d;
 	struct msr1_policy *mp;
 	cpumask_var_t related;
 	int latency, domain;
-	unsigned int i;
+	unsigned int i, count, min_khz = ~0u, max_khz = 0;
 	int ret;
 
 	if (!cpu_dev)
@@ -226,12 +209,6 @@ static int msr1_init(struct cpufreq_policy *policy)
 	domain = msr1_domain_of(policy->cpu);
 	if (domain < 0) {
 		dev_info(cpu_dev, "no SCMI perf domain (%d)\n", domain);
-		return -ENODEV;
-	}
-
-	d = msr1_domain_info(domain);
-	if (!d) {
-		dev_info(cpu_dev, "perf domain %d has no PMCF ladder\n", domain);
 		return -ENODEV;
 	}
 
@@ -246,19 +223,50 @@ static int msr1_init(struct cpufreq_policy *policy)
 	cpumask_copy(policy->cpus, related);
 	free_cpumask_var(related);
 
-	for (i = 0; i < d->count; i++) {
-		ret = dev_pm_opp_add(cpu_dev, d->opps[i].freq_khz * 1000ULL, d->opps[i].uv);
-		if (ret) {
-			dev_err(cpu_dev, "domain %d: failed to add opp %u kHz: %d\n",
-				domain, d->opps[i].freq_khz, ret);
-			goto err_opps;
-		}
+	/* The ladder is the DT table this cpu references (operating-points-v2). */
+	ret = dev_pm_opp_of_add_table(cpu_dev);
+	if (ret) {
+		if (ret == -ENODEV)
+			dev_info(cpu_dev, "domain %d: no OPP table in the device tree\n", domain);
+		else
+			dev_err(cpu_dev, "domain %d: failed to read OPP table: %d\n", domain, ret);
+		return ret;
+	}
+
+	count = dev_pm_opp_get_opp_count(cpu_dev);
+	if (!count) {
+		dev_err(cpu_dev, "domain %d: OPP table is empty\n", domain);
+		dev_pm_opp_of_remove_table(cpu_dev);
+		return -ENODATA;
 	}
 
 	ret = dev_pm_opp_init_cpufreq_table(cpu_dev, &policy->freq_table);
 	if (ret) {
 		dev_err(cpu_dev, "domain %d: failed to build freq table: %d\n", domain, ret);
-		goto err_opps;
+		dev_pm_opp_of_remove_table(cpu_dev);
+		return ret;
+	}
+
+	/*
+	 * Min/max from the table the OPP layer actually built, not from an assumption about its
+	 * order: a table with a disabled or suspended-only point would make opp[0]/opp[count-1]
+	 * the wrong endpoints.
+	 */
+	for (i = 0; policy->freq_table[i].frequency != CPUFREQ_TABLE_END; i++) {
+		unsigned int f = policy->freq_table[i].frequency;
+
+		if (f == CPUFREQ_ENTRY_INVALID)
+			continue;
+		if (f < min_khz)
+			min_khz = f;
+		if (f > max_khz)
+			max_khz = f;
+	}
+	if (min_khz > max_khz) {
+		dev_err(cpu_dev, "domain %d: freq table has no usable entry\n", domain);
+		dev_pm_opp_free_cpufreq_table(cpu_dev, &policy->freq_table);
+		dev_pm_opp_of_remove_table(cpu_dev);
+		return -ENODATA;
 	}
 
 	mp = kzalloc(sizeof(*mp), GFP_KERNEL);
@@ -267,13 +275,12 @@ static int msr1_init(struct cpufreq_policy *policy)
 		goto err_table;
 	}
 	mp->domain = domain;
-	mp->d = d;
 	mp->dev = cpu_dev;
 	policy->driver_data = mp;
 
 	policy->dvfs_possible_from_any_cpu = true;
-	policy->cpuinfo.min_freq = policy->min = d->opps[0].freq_khz;
-	policy->cpuinfo.max_freq = policy->max = d->opps[d->count - 1].freq_khz;
+	policy->cpuinfo.min_freq = policy->min = min_khz;
+	policy->cpuinfo.max_freq = policy->max = max_khz;
 
 	/* transition_latency is microseconds here and unsigned int in cpufreq_policy (nSec) */
 	latency = perf_ops->transition_latency_get(ph, cpu_dev);
@@ -282,16 +289,14 @@ static int msr1_init(struct cpufreq_policy *policy)
 
 	msr1_probe_writability(cpu_dev, domain);
 
-	dev_info(cpu_dev, "domain %d (%s): %u levels %u-%u kHz, sustained %u kHz, latency %u ns\n",
-		 domain, d->name, (unsigned int)d->count, policy->cpuinfo.min_freq,
-		 policy->cpuinfo.max_freq, (unsigned int)d->opps[d->sustained_idx].freq_khz,
+	dev_info(cpu_dev, "domain %d: %u OPPs from device tree, %u-%u kHz, latency %u ns\n",
+		 domain, count, min_khz, max_khz,
 		 (unsigned int)policy->cpuinfo.transition_latency);
 	return 0;
 
 err_table:
 	dev_pm_opp_free_cpufreq_table(cpu_dev, &policy->freq_table);
-err_opps:
-	dev_pm_opp_remove_all_dynamic(cpu_dev);
+	dev_pm_opp_of_remove_table(cpu_dev);
 	return ret;
 }
 
@@ -301,7 +306,8 @@ static int msr1_exit(struct cpufreq_policy *policy)
 
 	if (cpu_dev) {
 		dev_pm_opp_free_cpufreq_table(cpu_dev, &policy->freq_table);
-		dev_pm_opp_remove_all_dynamic(cpu_dev);
+		/* OF-added tables are removed as a table, not point by point. */
+		dev_pm_opp_of_remove_table(cpu_dev);
 	}
 	kfree(policy->driver_data);
 	policy->driver_data = NULL;

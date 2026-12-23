@@ -43,10 +43,19 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
   and there are **zero** thermal cooling devices; the 13 DTB thermal zones are present, the four
   `cpu-*-thermal` with `trip0` = 60 °C. Mali/GPU/Vulkan/OpenCL availability depends on boot mode +
   blacklist state — never treat it as a static fact.
-- **CPU DVFS is absent and the mechanism is known.** `CONFIG_ARM_SCMI_CPUFREQ=y` is built in and yields
-  no cpufreq policies because the SCMI perf-domain-id lookup fails for CPU devices; the live DT carries
-  no `operating-points-v2`, `power-domains` or `cix,scmi-perf-id` node anywhere. This is driver and DTB
-  work owned here, not a vendor gap ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
+- **CPU DVFS is absent and the mechanism is known.** `CONFIG_ARM_SCMI_CPUFREQ=y`, `CONFIG_CPUFREQ_DT=y`
+  and `CONFIG_PM_OPP=y` are all built in, yet `ls /sys/devices/system/cpu/cpufreq/` is empty. Two
+  independent reasons, both measured: (1) stock scmi-cpufreq resolves the SCMI PERF domain **only**
+  through `dev->fwnode` (`scmi_dev_domain_id()`, arm_scmi/perf.c:804-823, wired at :1002) and on this
+  6.6.10 build cpu devices have `fwnode == NULL` while `of_node` is valid, so it returns -EINVAL for
+  all 12 cpus and never reaches the OPP layer; (2) the vendor base tree ships **no** `operating-points-v2`
+  table and the flashed PM config publishes no OPP sector either (`opp_valid = 255`), so there is no
+  ladder to build a policy from. Our board tree adds the measured tables; `drivers/msr1-scmi-cpufreq`
+  resolves the domain through the `of_node` phandle instead. (`cix,scmi-perf-id` does not exist as a
+  node or compatible anywhere - the mechanism is `protocol@13` with `#clock-cells`/`#power-domain-cells`.)
+  Read live state with `ls /sys/devices/system/cpu/cpufreq/`, `cat .../cpu0/cpufreq/scaling_driver` and
+  `cat /sys/kernel/msr1_perf/dom*/freq_hz`. This is driver and DTB work owned here, not a vendor gap
+  ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
 - **V100 / GV100:** on the bus and **driver-blocked, not seating-blocked** — `lspci -d 10de:` shows it with
   32 GiB BAR1 and `nvidia` bound, but RM refuses init, so `nvidia-smi` finds no device. Replacement driver
   (`nvidia_rs.ko`) is its own workstream: [`docs/v100/`](docs/v100), `FACTS.md` §8.

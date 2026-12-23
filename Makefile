@@ -29,11 +29,20 @@
 #   make push                   copy this tree to the board (needs ssh+tar on the caller)
 #   make clean
 #
-# Variants: identity (core/domain/capacity/idle/cooling only) | cache (+ cache topology)
-#           opp-capped (+ operating points <= CAP). CAP ?= 1900.
+# Variants: identity (core/domain/capacity/idle/cooling only, no OPP, no cache)
+#           cache    (+ cache topology, still no OPP)
+#           full     (+ the measured OPP ladders, uncapped - the promotion candidate)
 
-VARIANTS     := identity cache opp-capped
-CAP          ?= 1900
+# There is no CAP in this pipeline any more. `opp-capped` still exists as a derive/gate variant for
+# a deliberate temporary reduction (make build/opp-capped.gate CAP=1800), but it now refuses to run
+# without an explicit number, because its old default of 1900 was invented: the per-domain hardware
+# tops are lit 1800 / gm1 2200 / gm0 2300 / gb0 2500 / gb1 2600, and the only sourced reduction is
+# the vendor's 1800 MHz *sustained* operating point, which is not a ceiling. `identity` and `cache`
+# strip OPP tables completely, so `full` is the only variant that can ever produce a cpufreq policy
+# - a capped variant used to be the only OPP-bearing tree, which is how a made-up number ended up
+# defining the board's CPU speed.
+VARIANTS     := identity cache full
+CAP          ?= 0
 BOARD        ?= r1
 BOARD_DIR    ?= /root/msr1
 PY           ?= python3

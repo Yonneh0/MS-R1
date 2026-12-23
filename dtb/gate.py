@@ -174,20 +174,36 @@ def main():
         verdict(not wrong, "opp-domain-assignment",
                 "measured map %s%s" % (sorted(expect.items()), " ; got %s" % wrong if wrong else ""))
         over = []
+        unparsed = []
+        seen_max = {}
         for ph, users in refs.items():
             name = tables.get(ph, ("?",))[0]
             body = dtutil.node_body(src, r"^\s*%s\s*\{" % re.escape(name))
             hz = []
-            for m in re.finditer(r"opp-hz = <([^>]+)>", body):
+            # dtc re-prints a 64-bit value here as two raw cells ("<0x00 0x2faf0800>", measured on
+            # the board's dtc), but it also accepts and can emit "/bits/ 64 <800000000>" - which is
+            # how our own derived source spells it. Match both. With only the raw form, a dtc change
+            # would leave hz empty, the guard below would skip, and every over-cap table would pass
+            # silently: a check that parsed nothing must never report success.
+            for m in re.finditer(r"opp-hz\s*=\s*(?:/bits/\s*\d+\s*)?<([^>]+)>", body):
                 v = 0
                 for cell in m.group(1).split():
                     v = (v << 32) | int(cell, 0)
                 hz.append(v)
+            if not hz:
+                unparsed.append(name)
+                continue
+            seen_max[name] = max(hz) // 1000000
             for cpu, dm in users:
-                if dm in ceiling and hz and max(hz) > ceiling[dm] * 1000000:
+                if dm in ceiling and max(hz) > ceiling[dm] * 1000000:
                     over.append("%s(dom%d max %d > %d)" % (name, dm, max(hz) // 1000000, ceiling[dm]))
+        verdict(not unparsed, "opp-hz-parsed",
+                "%d tables, max MHz %s%s"
+                % (len(seen_max), sorted(seen_max.items()),
+                   " ; NO opp-hz parsed from: %s" % sorted(unparsed) if unparsed else ""))
         verdict(not over, "opp-ceiling",
-                "no table exceeds its domain's measured top %s" % (sorted(set(over)) or ""))
+                "no table exceeds its domain's measured top%s"
+                % (" ; %s" % sorted(set(over)) if over else ""))
     elif a.variant in ("identity", "cache"):
         verdict(not has_opp, "opp-absent", "variant %s must not carry operating points" % a.variant)
 

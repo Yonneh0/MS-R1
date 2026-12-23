@@ -11,17 +11,23 @@
 #
 # What it does, every SAMPLE_S seconds:
 #   * reads the CPU/PCB/DDR sensors through hwmon (labelled, so it survives zone renumbering)
-#   * tracks rate-of-rise, not just absolute value, because the sensors quantise at 1 C and lag
-#   * stage 1 (>= WARN_C): log, force fan to `performance`
-#   * stage 2 (>= CRIT_C or rate >= RATE_CPS): call `msr1-perfctl.sh revert` (restores the
-#     recorded baseline snapshot), then re-check
-#   * stage 3 (still >= CRIT_C 10 s after a revert): park the CPU domains at PARK_MHZ and stay
+#   * rate-of-rise (RATE_CPS) is an EARLY WARNING IN THE LOG ONLY: the stage machine keys on
+#     absolute temperature. It is deliberately not wired to revert/park, because with 1 C
+#     quantisation and a 2 s sample a true 0.30 C/s rise produces samples of 0.50 C/s, so acting on
+#     it would revert on measurement noise. Do not describe it as protection.
+#   * stage 1 (>= WARN_C): log, force fan to `performance`, revert to the recorded baseline
+#   * stage 2 (still >= CRIT_C 10 s after that revert): park the CPU domains at PARK_MHZ and stay
 #     there - the board protects itself and waits for an operator; it does not reboot
+#   * on cooling the stage resets to 0 but the frequencies are LEFT where they were put: parked
+#     domains stay parked until an operator runs `msr1-perfctl.sh revert`. Deliberate while this
+#     board has no power/rail telemetry and no in-kernel CPU cooling.
 #   * pets the sky1 hardware watchdog every loop. If this script is killed, hangs, or the
 #     machine wedges, the watchdog resets it: an unmonitored elevated clock is never left
 #     running unattended.
 #
-# It refuses to run at all unless the sensors are credible: `--check` proves each monitored
+# It degrades rather than quitting when the sensors are not credible (see check_sensors: a failed
+# credibility check logs, records /var/lib/msr1/sensor-state, and the unit keeps running, because
+# every action here is downward and the hardware watchdog must be armed either way). `--check` proves
 # sensor actually moves under a short load, and a stale sensor would silently disable the
 # protection this script exists to provide.
 #
@@ -35,7 +41,11 @@ WARN_C=${WARN_C:-70}
 CRIT_C=${CRIT_C:-80}
 PARK_C=${PARK_C:-88}
 RATE_CPS=${RATE_CPS:-0.35}
-PARK_MHZ=${PARK_MHZ:-1200}
+# 800 MHz is the lowest point of every CPU domain ladder (dom02 is only {800,1800}; the others start
+# at 800 too), so one uniform park target is valid everywhere. 1200 - the old default - is OFF-LADDER
+# for dom02: the firmware either rejected it (silently, until park() started reporting) or the domain
+# ran outside its published points, and 1200 is above dom02's own protective floor in any case.
+PARK_MHZ=${PARK_MHZ:-800}
 SAMPLE_S=${SAMPLE_S:-2}
 PCB_CRIT=${PCB_CRIT:-60}
 DDR_CRIT=${DDR_CRIT:-85}
@@ -86,14 +96,20 @@ park() {
 	for d in 02 03 04 05 06; do
 		[ -d "/sys/kernel/msr1_perf/dom$d" ] || continue
 		hz=$((PARK_MHZ * 1000000))
-		[ "$DRY" = 1 ] || echo "$hz" > "/sys/kernel/msr1_perf/dom$d/freq_hz" 2>/dev/null
+		[ "$DRY" = 1 ] && continue
+		# Capture the write result: a rejected frequency used to vanish into /dev/null, so a park
+		# that silently never happened looked exactly like a protected board.
+		err=$( { echo "$hz" > "/sys/kernel/msr1_perf/dom$d/freq_hz"; } 2>&1 )
+		[ -n "$err" ] && log "PARK dom$d refused for ${hz}Hz: $err"
 	done
 	log "PARKED CPU domains at ${PARK_MHZ} MHz (dry=$DRY)"
 }
 
 revert() {
 	log "reverting to baseline via $PERFCTL"
-	[ "$DRY" = 1 ] || "$PERFCTL" revert 2>&1 | tee -a "$LOG"
+	# Close fd 9 in the child: bash sets no close-on-exec, so every forked process inherits the open
+	# /dev/watchdog0 and can outlive this script (see the service file).
+	[ "$DRY" = 1 ] || ( exec 9>&- 2>/dev/null; "$PERFCTL" revert 2>&1 | tee -a "$LOG" )
 }
 
 # ---------------------------------------------------------------- watchdog
@@ -187,9 +203,16 @@ fan_perf
 
 declare -A prev prev_t
 stage=0
-BADSEEN=$(dmesg 2>/dev/null | grep -ciE "$BADSIG" || true)
-BADSEEN=${BADSEEN:-0}
-log "dmesg bad-signature baseline: $BADSEEN pre-existing matches (only new ones act)"
+# Watermark on the newest pre-existing bad line's kernel timestamp, not a match count: the ring
+# buffer wraps, so a count can go DOWN between samples and a genuinely new SError/PM-crash line is
+# then missed (and re-basing to the lower count kept suppressing every later interval). Kernel
+# timestamps are monotonic since boot, so "newer than the watermark" is wrap-proof; a reboot
+# restarts this unit and samples from scratch.
+BADTS=$(dmesg 2>/dev/null | grep -iE "$BADSIG" | awk '
+	match($0, /^\[[ ]*[0-9]+\.[0-9]+\]/) { t = substr($0, RSTART+1, RLENGTH-2) + 0; if (t > m) m = t }
+	END { printf "%.6f", m + 0 }')
+BADTS=${BADTS:-0}
+log "dmesg bad-signature watermark: $(dmesg 2>/dev/null | grep -ciE "$BADSIG") pre-existing matches, newest at ${BADTS}s (only newer ones act)"
 while :; do
 	wd_pet
 	now=$(date +%s.%N)
@@ -220,12 +243,14 @@ while :; do
 	done <<< "$(read_all)"
 
 	# --- firmware/core failure watch: a bad V/F point shows up here, not in a die temperature
-	badn=$(dmesg 2>/dev/null | grep -ciE "$BADSIG" || true)
-	badn=${badn:-$BADSEEN}
-	if [ "$badn" -gt "$BADSEEN" ]; then
-		dmesg | grep -iE "$BADSIG" | tail -n $((badn - BADSEEN)) | while IFS= read -r line; do
-			log "BADDMESG: $line"
-		done
+	newbad=$(dmesg 2>/dev/null | grep -iE "$BADSIG" | awk -v l="$BADTS" '
+		match($0, /^\[[ ]*[0-9]+\.[0-9]+\]/) {
+			t = substr($0, RSTART+1, RLENGTH-2) + 0
+			if (t > l) printf "%.6f\t%s\n", t, substr($0, RSTART+RLENGTH)
+		}' | sort -n)
+	if [ -n "$newbad" ]; then
+		printf '%s\n' "$newbad" | while IFS=$'\t' read -r bts bline; do log "BADDMESG: $bline"; done
+		BADTS=$(printf '%s\n' "$newbad" | awk 'END { print $1 }')
 		if [ "$stage" -ge 1 ]; then
 			log "repeat bad dmesg while already reverted -> PARK at ${PARK_MHZ} MHz"
 			park; stage=2
@@ -234,22 +259,25 @@ while :; do
 			fan_perf; revert; stage=1; revert_at=$now
 		fi
 	fi
-	BADSEEN=$badn
 
 	if awk -v m="$maxv" -v c="$CRIT_C" 'BEGIN{exit !(m>=c)}'; then
 		if [ "$stage" -lt 1 ]; then
 			stage=1; log "STAGE1 hot: max=${maxv}C ($maxl) >= crit ${CRIT_C}C -> revert"
 			fan_perf; revert
 			revert_at=$now
-		elif awk -v n="$now" -v r="${revert_at:-0}" 'BEGIN{exit !(n-r>10)}'; then
+		elif [ "$stage" -lt 2 ] && awk -v n="$now" -v r="${revert_at:-0}" 'BEGIN{exit !(n-r>10)}'; then
 			stage=2; log "STAGE2 still ${maxv}C ($maxl) 10 s after revert -> park at ${PARK_MHZ} MHz"
 			park
 		fi
 	elif awk -v m="$maxv" -v w="$WARN_C" 'BEGIN{exit !(m>=w)}'; then
 		[ "$stage" = 0 ] && { stage=-1; log "WARN warm: max=${maxv}C ($maxl) >= warn ${WARN_C}C -> fan performance"; fan_perf; }
 	else
-		[ "$stage" != 0 ] && { log "clear: max=${maxv}C ($maxl), stage $stage -> 0"; stage=0; }
+		# Frequencies are NOT restored here (see the header): say so, so a stage reset is never
+		# mistaken for the board being back at speed.
+		[ "$stage" != 0 ] && { log "clear: max=${maxv}C ($maxl), stage $stage -> 0; frequencies LEFT as-is - restore with: $PERFCTL revert"; stage=0; }
 	fi
 
-	sleep "$SAMPLE_S"
+	# sleep in a subshell that drops the inherited watchdog fd, so a stray sleep can never hold
+	# /dev/watchdog0 open past this process - which is what blocked the timeout being set again.
+	( exec 9>&- 2>/dev/null; sleep "$SAMPLE_S" )
 done

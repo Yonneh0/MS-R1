@@ -29,6 +29,8 @@
 #   make factory-blob           decompile the shipped production DTB (the only baseline with proof
 #                               that it boots) and verify its /memreserve/ survived the round trip
 #   make pstore                 print the previous boot's console/panic text from ramoops
+#   make pcie-link              LnkCap vs LnkSta for every root port (what a lane swap changed)
+#   make pcie-strap             the DT lane strap per root port (what the tree ASKS the PHY for)
 #   make factory-live           decompile the fdt the running board was given (new baseline)
 #   make factory-gate-log       rebuild the dtc warning baseline from the factory tree
 #   make master-regen           refuses unless FORCE=1 (see the warning it prints)
@@ -85,7 +87,7 @@ BOOT_ARGS    ?=
 # line present `make` reports "Nothing to be done for 'all'" even with no build/ directory at
 # all; delete the line and every variant builds. The alias rules below therefore stay unlisted -
 # their names are never created as files, so they still run every time they are invoked.
-.PHONY: all check status clean push help probe disarm revert factory-live factory-gate-log master-regen factory-blob pstore
+.PHONY: all check status clean push help probe disarm revert factory-live factory-gate-log master-regen factory-blob pstore pcie-link pcie-strap
 
 # The top-level goal depends on the real artifacts, never on the aliases, so a naming problem in
 # an alias can never make `make` believe the work is finished.
@@ -138,6 +140,22 @@ delta-%: $(BUILD)/%.dtb
 pstore:
 	@mount -t pstore pstore /sys/fs/pstore 2>/dev/null || true
 	@if ls /sys/fs/pstore/* >/dev/null 2>&1; then for f in /sys/fs/pstore/*; do echo "--- $$f ($$(wc -c < $$f) B)"; cat "$$f"; done; else echo "EMPTY: no record. A COLD reset or a failure before ramoops registers both leave nothing; only a warm reboot (panic=N, or reboot) preserves it."; fi
+
+# The two halves of a width question side by side: what the tree asks the PHY for, and what the
+# link actually negotiated. A physical lane move changes the second and must not change the first;
+# if both move, something other than the card position is being latched.
+pcie-strap:
+	@for n in /proc/device-tree/soc@0/pcie@*; do \
+	  printf '  %-22s num-lanes=%-4s status=%s\n' "$$(basename $$n)" \
+	    "$$(od -An -tu1 $$n/num-lanes 2>/dev/null | tr -d ' \n')" \
+	    "$$(tr -d '\0' < $$n/status 2>/dev/null)"; done
+
+pcie-link:
+	@for d in $$(ls /sys/bus/pci/devices/ 2>/dev/null | cut -d: -f1 | sort -u); do \
+	  f=/sys/bus/pci/devices/$$d:00.0; [ -e $$f ] || continue; \
+	  echo "--- domain $$d  vendor=$$(cat $$f/vendor) device=$$(cat $$f/device) class=$$(cat $$f/class)"; \
+	  lspci -vvv -s $$d:00.0 2>/dev/null | grep -E 'LnkCap:|LnkSta:' | sed 's/^/       /'; \
+	done
 promote-%:
 	$(PY) $(DEPLOY) promote --variant $*
 

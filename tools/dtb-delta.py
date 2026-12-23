@@ -37,10 +37,39 @@ def to_dts(dtb, dtc):
     return run([dtc, "-I", "dtb", "-O", "dts", dtb])
 
 
+def _statements(text):
+    """Split `a = <1>; b = "x"; y;` into statements, respecting <> and quotes.
+
+    Needed because a hand-written tree may put a leaf node on one line (`foo { bar = <1>; };`).
+    Splitting on ';' alone would break a string containing a semicolon.
+    """
+    out, cur, depth, quote = [], "", 0, None
+    for ch in text:
+        if quote:
+            cur += ch
+            if ch == quote:
+                quote = None
+            continue
+        if ch in '"':
+            quote = ch
+        elif ch == "<":
+            depth += 1
+        elif ch == ">":
+            depth = max(0, depth - 1)
+        if ch == ";" and depth == 0:
+            if cur.strip():
+                out.append(cur.strip())
+            cur = ""
+            continue
+        cur += ch
+    if cur.strip():
+        out.append(cur.strip())
+    return out
+
+
 def parse(text):
     """Return {path: {prop: raw_value_string}} and {phandle_int: path} from a dtc dts dump."""
     props, ph2path, stack = {}, {}, []
-    pending = None
     for raw in text.split("\n"):
         line = raw.strip()
         if not line or line.startswith("//") or line.startswith("/dts-v1") or \
@@ -49,24 +78,37 @@ def parse(text):
         if line == "};" or line.startswith("};"):
             if stack:
                 stack.pop()
-            pending = None
             continue
+        # A hand-written tree may label a node line (`pd1: rts5453@31 {`). dtc output never does,
+        # but this parser is pointed at the master as well, and a skipped node-open corrupts every
+        # path recorded beneath it.
+        head, brace, tail = line.partition("{")
+        if brace and "=" not in head:
+            lbl = re.match(r"^[A-Za-z0-9_-]+:\s*(.*)$", head)
+            if lbl:
+                line = lbl.group(1) + "{" + tail
         m = re.match(r"^([A-Za-z0-9_.@,+,-]*)\s*\{(.*)$", line)
         if m:
-            name, rest = m.group(1), m.group(2).strip().rstrip(";").strip()
-            if name == "":                      # root: "{ ... }" handled by name==""
-                stack.append("")
-            else:
-                stack.append(name)
+            name, rest = m.group(1), m.group(2).strip()
+            one_line = rest.endswith("};")      # `foo { bar = <1>; };` - push AND pop
+            if one_line:
+                rest = rest[:-2].strip()
+            rest = rest.rstrip(";").strip()
+            stack.append(name)
             path = "/" + "/".join([p for p in stack if p])
             props.setdefault(path, {})
-            if rest.startswith("phandle = <"):
-                try:
-                    ph2path[int(rest.split("<")[1].split(">")[0], 16)] = path
-                except ValueError:
-                    pass
+            for stmt in _statements(rest):
+                mm = re.match(r'^([#A-Za-z0-9_,.-]+)\s*=\s*(.+)$', stmt)
+                if mm:
+                    props[path][mm.group(1)] = mm.group(2)
+                    if mm.group(1) == "phandle":
+                        c = cell_list(mm.group(2))
+                        if c and len(c) == 1:
+                            ph2path[c[0]] = path
+            if one_line:
+                stack.pop()
             continue
-        m = re.match(r'^([#A-Za-z0-9_.-]+)\s*=\s*(.+?);$', line)
+        m = re.match(r'^([#A-Za-z0-9_,.-]+)\s*=\s*(.+?);$', line)
         if m:
             key, val = m.group(1), m.group(2)
             path = "/" + "/".join([p for p in stack if p])
@@ -80,9 +122,6 @@ def parse(text):
                 if cells and len(cells) == 1:
                     ph2path[cells[0]] = path
             continue
-        m = re.match(r"^phandle = <0x([0-9a-fA-F]+)>$", line)
-        if m:
-            ph2path[int(m.group(1), 16)] = "/" + "/".join([p for p in stack if p])
     return props, ph2path
 
 

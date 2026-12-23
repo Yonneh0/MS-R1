@@ -39,6 +39,9 @@ CFG = ESP + "/GRUB/GRUB.CFG"
 ONESHOT_CFG = ESP + "/GRUB/ONESHOT.CFG"
 STARTUP = ESP + "/startup.nsh"
 GRUB_EFI = r"EFI\BOOT\BOOTAA64.EFI"
+# The config that was live before a one-shot armed. GRUB loads GRUB.CFG, so a one-shot is a file
+# swap, and this is what makes it undoable from the UEFI Shell without an OS.
+PROD_KEEP = ESP + "/GRUB/GRUB.PROD"
 BUILD = "build"
 VARIANTS = ("identity", "cache", "opp-capped", "full")
 # Files a menu entry boots that are not ours. Never written, never removed.
@@ -323,12 +326,22 @@ def write_oneshot(cfg, entry_body):
 
 def write_startup(tag, cfg_arg):
     remember(STARTUP)
+    # Measured 2026-12-23: BOOTAA64.EFI is a GRUB core image with an EMBEDDED configuration, and
+    # such an image ignores command-line arguments. `BOOTAA64.EFI --configfile=...` therefore
+    # silently boots the standing default: BootNext did fire (BootCurrent=0003), startup.nsh did
+    # run, and the kernel cmdline was still entry 4's. cfg_arg is kept in the signature for the
+    # callers but is deliberately not passed - the one-shot must swap the file GRUB loads.
+    # GRUB.PROD is written before the swap so the UEFI Shell can always undo it by hand:
+    #     FS0:  copy \GRUB\GRUB.PROD \GRUB\GRUB.CFG
     text = ("@echo off\r\n"
             "echo MSR1 one-shot %s\r\n"
             "FS0:\r\n"
-            "%s --configfile=%s\r\n"
+            "if not exist \\GRUB\\GRUB.PROD copy \\GRUB\\GRUB.CFG \\GRUB\\GRUB.PROD\r\n"
+            "copy \\GRUB\\ONESHOT.CFG \\GRUB\\GRUB.CFG\r\n"
+            "%s\r\n"
+            "copy \\GRUB\\GRUB.PROD \\GRUB\\GRUB.CFG\r\n"
             "reset -cold\r\n"
-            "reset\r\n" % (tag, GRUB_EFI, cfg_arg))
+            "reset\r\n" % (tag, GRUB_EFI))
     with open(STARTUP, "w", newline="") as f:
         f.write(text)
         f.flush()
@@ -358,6 +371,15 @@ def arm_common(cfg, entry_body, tag, cfg_arg):
         sys.exit("BLOCKED: BootNext already armed (%s). Run: make disarm" % pending)
     write_oneshot(cfg, entry_body)
     want_startup = write_startup(tag, cfg_arg)
+    # Snapshot the live config first: without it a swapped GRUB.CFG is only recoverable by editing
+    # FAT from another machine.
+    remember(PROD_KEEP)
+    with open(PROD_KEEP, "w", newline="") as f:
+        f.write(cfg)
+        f.flush()
+        os.fsync(f.fileno())
+    if open(PROD_KEEP, newline="").read() != cfg:
+        fail("GRUB.PROD does not read back byte-identical")
 
     got = open(ONESHOT_CFG, encoding="utf-8", errors="surrogateescape").read()
     if got != oneshot_text(cfg, entry_body):
@@ -369,11 +391,15 @@ def arm_common(cfg, entry_body, tag, cfg_arg):
     num = shell_entry()
     if not num:
         fail("no active UEFI Shell boot entry to one-shot into")
-    ARMED_NEXT = num  # before the call: if efibootmgr writes BootNext and then exits non-zero,
-    run("efibootmgr -n %s" % num)  # fail() still has to disarm something this run did set
+    # shell_entry() yields 'Boot0003'; `efibootmgr -n` takes only the bare hex digits, and
+    # bootnext() parses back the bare form, so comparing either string form to num would abort
+    # on a successful write (measured: "Invalid BootNext valueBoot0003").
+    want = num[-4:]
+    ARMED_NEXT = want  # before the call: if efibootmgr writes BootNext and then exits non-zero,
+    run("efibootmgr -n %s" % want)  # fail() still has to disarm something this run did set
     got_next = bootnext()
-    if got_next != num:
-        fail("BootNext reads %r, expected %s" % (got_next, num))
+    if got_next != want:
+        fail("BootNext reads %r, expected %s" % (got_next, want))
 
     now_cfg = read_cfg()
     if len(entries(now_cfg)) != len(before):
@@ -382,7 +408,10 @@ def arm_common(cfg, entry_body, tag, cfg_arg):
         fail("GRUB.CFG default changed during arming")
     print("ARMED   BootNext=%s (UEFI Shell) consumed on use; GRUB.CFG untouched (default=%s)"
           % (got_next, default_before))
-    print("NEXT    reboot. If the payload tree dies: power-cycle once, it lands on entry 0.")
+    print("        GRUB.PROD=%d B (the config this swap replaces)" % os.path.getsize(PROD_KEEP))
+    print("NEXT    reboot once, then from Linux run: make disarm   # restores GRUB.PROD -> GRUB.CFG")
+    print("RECOVER if that boot never reaches Linux: UEFI Shell (Boot0003, or the SHELL menu entry),"
+          " then  FS0:  copy \\GRUB\\GRUB.PROD \\GRUB\\GRUB.CFG")
     return num
 
 
@@ -531,6 +560,13 @@ def cmd_promote(a):
 
 def cmd_disarm(a):
     with Esp():
+        # A one-shot boot leaves GRUB.CFG == ONESHOT.CFG. Restoring the snapshot is the revert, and
+        # it is the only way back that does not depend on the tree that just booted being sane.
+        if os.path.exists(PROD_KEEP):
+            keep = open(PROD_KEEP, newline="").read()
+            write_cfg(keep)
+            os.remove(PROD_KEEP)
+            print("RESTORED  %s -> %s (default=%s)" % (PROD_KEEP, CFG, read_default(read_cfg())))
         for p in (STARTUP, ONESHOT_CFG):
             if os.path.exists(p):
                 remember(p)
@@ -583,6 +619,14 @@ def cmd_status(a):
               % (v, row[0], row[1], row[2], row[3], row[4], row[5], artifact_id(v) or "-"))
 
     print("\nBOARD")
+    # Did the one-shot actually take? A tree from this pipeline embeds its own id, so an empty
+    # reading here means the running kernel is on somebody else's DTB - the exact state that made a
+    # failed S1 look like a healthy boot.
+    running = ""
+    if os.path.exists(PROMOTE_ID_FILE):
+        running = open(PROMOTE_ID_FILE, "rb").read().split(b"\0")[0].decode("ascii", "replace")
+    print("  running   : %s" % (running or
+          "(no msr1-dtb-id -> vendor tree; a staged tree of ours would identify itself)"))
     did = False
     if not os.path.ismount(ESP):
         run("mkdir -p %s" % ESP)

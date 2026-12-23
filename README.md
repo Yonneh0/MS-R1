@@ -41,22 +41,21 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
   and there are **zero** thermal cooling devices; the 13 DTB thermal zones are present, the four
   `cpu-*-thermal` with `trip0` = 60 °C. Mali/GPU/Vulkan/OpenCL availability depends on boot mode +
   blacklist state — never treat it as a static fact.
-- **No cpufreq policy registers, but frequency control works (msr1_perf).** `CONFIG_ARM_SCMI_CPUFREQ=y`, `CONFIG_CPUFREQ_DT=y`
-  and `CONFIG_PM_OPP=y` are all built in, yet `ls /sys/devices/system/cpu/cpufreq/` is empty. Two
-  independent reasons, both measured: (1) stock scmi-cpufreq resolves the SCMI PERF domain **only**
-  through `dev->fwnode` (`scmi_dev_domain_id()`, arm_scmi/perf.c:804-823, wired at :1002) and on this
-  6.6.10 build cpu devices have `fwnode == NULL` while `of_node` is valid, so it returns -EINVAL for
-  all 12 cpus and never reaches the OPP layer; (2) the booted tree is missing the OPP **binding** —
-  the ladder itself exists: the vendor OPP table tops at `.level = 2600` (`opp_config_custom.h`), and
-  the live board runs at 2.4 GHz via `echo 2400000000 > /sys/kernel/msr1_perf/dom03/freq_hz`
-  (`clk_summary` reads `cpu_pll0 = 2400000000`); `opp_valid = 255` is `PM_OPP_TABLE_CONFIG = 0` in the
-  flashed PM config — a config switch, not an absent ladder
-  ([pmcf-brick-20261222.md](docs/platform/pmcf-brick-20261222.md)). Our board tree adds the measured
-  tables; `drivers/msr1-scmi-cpufreq`
-  resolves the domain through the `of_node` phandle instead. (`cix,scmi-perf-id` does not exist as a
-  node or compatible anywhere - the mechanism is `protocol@13` with `#clock-cells`/`#power-domain-cells`.)
-  Read live state with `ls /sys/devices/system/cpu/cpufreq/`, `cat .../cpu0/cpufreq/scaling_driver` and
-  `cat /sys/kernel/msr1_perf/dom*/freq_hz`. This is driver and DTB work owned here, not a vendor gap
+- **cpufreq is live: 5 policies bind and scale (`msr1-scmi-cpufreq`, built-in ladder).**
+  `ls /sys/devices/system/cpu/cpufreq/` → `policy0 policy1 policy5 policy7 policy9`;
+  `scaling_driver` = `msr1-scmi`, governor `schedutil`, and under load `cpu_pll0-4` measure
+  800 MHz idle → 1.8–2.2 GHz [MEASURED]. The driver carries its own PMU-verified ladder
+  (`etc/msr1/cpu-ladder.tsv`, CIX `opp_config_custom.h` truncated at the 790 mV rail) and a
+  corrected core→domain map, so it binds on the **stock production DTB** — no DTB change, no reboot.
+  Installed to `/lib/modules/.../extra` + `/etc/modules-load.d/msr1-cpufreq.conf`.
+  Why the in-tree routes stay dead: stock `scmi-cpufreq` resolves the domain only via `dev->fwnode`
+  (NULL on this 6.6.10 build, `of_node` valid) → -19; and the booted tree has no
+  `operating-points-v2`, with `dev_pm_opp_of_add_table()` returning **-517** because vendor
+  `protocol@13` falsely declares `#clock-cells`, so the OPP core's `clk_get()` defers forever
+  ([`ops/dvfs-validation-ladder.md`](ops/dvfs-validation-ladder.md)). The built-in ladder bypasses both.
+  The `full` DTB that would carry OPP tables + cache nodes **panics at boot** — a separate, open
+  issue; cpufreq no longer depends on it. Read live state with `ls /sys/devices/system/cpu/cpufreq/`,
+  `cat .../scaling_cur_freq`, and `cat /sys/kernel/msr1_perf/dom*/freq_hz`
   ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
 - **V100 / GV100:** on the bus and **driver-blocked, not seating-blocked** — `lspci -d 10de:` shows it with
   32 GiB BAR1 and `nvidia` bound, but RM refuses init, so `nvidia-smi` finds no device. Replacement driver

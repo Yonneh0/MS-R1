@@ -10,37 +10,38 @@ GNOME running. Related: [ec-supply-chain.md](ec-supply-chain.md) (the dead EC �
 - `power-profiles-daemon` exposes a *performance* profile only when it finds a platform backend
   (`/sys/firmware/acpi/platform_profile`, or a vendor driver). We boot with `acpi=off`, so
   `/sys/firmware/acpi/` does not exist — and on arm64 no such backend driver exists anyway.
-- Its governor-based profiles are also inert here, because **there is no cpufreq at all**:
-  `/sys/devices/system/cpu/cpufreq/` contains no `policy*`. So "balanced" changes nothing.
+- Its governor-based profiles ride on cpufreq, which **now binds** (§2): `/sys/devices/system/cpu/cpufreq/`
+  carries `policy0/1/5/7/9` under driver `msr1-scmi` + `schedutil`. Whether `powerprofilesctl` surfaces a
+  Performance entry is a platform-profile-backend question, not a missing-cpufreq one.
 
 So the missing UI element is not a GNOME regression and not a settings bug — it is the visible end of
 a missing kernel interface.
 
-## 2. CPU frequency control is dead, and why
+## 2. CPU frequency control — live via msr1-scmi-cpufreq (built-in ladder)
 
-```
-scmi_core: (scmi) Created SCMI device 'scmi_dev.9' for protocol 0x13 (cpufreq)
-scmi-cpufreq scmi_dev.9: scmi_cpufreq_probe: registering cpufreq failed, err: -19
-```
+`/sys/devices/system/cpu/cpufreq/` carries `policy0 policy1 policy5 policy7 policy9`, driver
+`msr1-scmi`, governor `schedutil`; under load `cpu_pll0-4` measure 800 MHz idle → 1.8–2.2 GHz
+[MEASURED]. The ladder and the core→domain map are built into the driver
+([`drivers/msr1-scmi-cpufreq/`](../../drivers/msr1-scmi-cpufreq/)) from
+[`etc/msr1/cpu-ladder.tsv`](../../etc/msr1/cpu-ladder.tsv) (CIX `opp_config_custom.h` truncated at the
+790 mV sustained rail) and the PMU-verified MIDR pairing, so it binds on the **stock production DTB** —
+no DTB change, no reboot. Installed to `/lib/modules/.../extra` +
+`/etc/modules-load.d/msr1-cpufreq.conf`.
 
-`-19` = ENODEV: the SCP/SCMI firmware advertises the performance protocol but yields no usable CPU
-perf domains, so the driver never registers a cpufreq driver. Two corroborating measurements:
+Why the in-tree routes stay dead, and why the built-in ladder is the workaround:
 
-- The live device tree contains **no `operating-points-v2` / `opp-*` table anywhere**, so there is no
-  OPP path either — SCMI was the only route to core clocks.
-- The CPU core clocks are **not in the common clock framework**: `clk_summary` exposes only
-  `cpu_pll0..4` (1.9/1.8/1.9/1.6/1.8 GHz), no per-core mux, so there is nothing to pin via CCF either.
+- stock `scmi-cpufreq` resolves the SCMI PERF domain only through `dev->fwnode`
+  (`scmi_dev_domain_id()`); on this 6.6.10 build cpu devices have `fwnode == NULL` while `of_node` is
+  valid, so it returns -EINVAL for all 12 cpus → `registering cpufreq failed, err: -19`.
+- the booted tree has **no `operating-points-v2`**, and `dev_pm_opp_of_add_table()` returns **-517**
+  (EPROBE_DEFER), not -ENODEV: vendor `protocol@13` falsely declares `#clock-cells`, so the OPP core's
+  `clk_get()` on the cpu `clocks` phandle defers forever
+  ([ops/dvfs-validation-ladder.md](../../ops/dvfs-validation-ladder.md)).
+- the `full` DTB that would carry OPP tables + cache nodes **panics at boot** (open issue); cpufreq no
+  longer depends on it.
 
-**Actual core clocks, measured under load** with `/usr/share/cix/bin/perf stat -e cycles,task-clock`
-(background spinners pinned, sampled while loaded):
-
-| | measured | note |
-|---|---|---|
-| `cpu0` — Cortex-A720 (big) | **1.900 GHz** | 3 807 240 647 cycles / 2003.84 ms — pinned, no ramp |
-| `cpu2` — Cortex-A520 (LITTLE) | **1.747 GHz** | 1 748 994 388 cycles / 1001.10 ms |
-| `cpu0` — idle | 0.056 GHz effective | PMU gated while parked; not a frequency |
-
-The firmware's own identity string agrees: `CIX P1 CP8180 CPU @ 1.9GHz`.
+The CPU core clocks are not per-core CCF muxes: `clk_summary` shows `cpu_pll0..4`, which the SCMI perf
+domains drive. Firmware identity string: `CIX P1 CP8180 CPU @ 1.9GHz`.
 
 ## 3. Idle states (measured, and what we do about them)
 
@@ -64,9 +65,8 @@ state files are switched off (one per CPU × 2 states).
   `.level = 2600` (`opp_config_custom.h`), and the live board runs at **2.4 GHz** via
   `echo 2400000000 > /sys/kernel/msr1_perf/dom03/freq_hz` (`clk_summary` reads `cpu_pll0 = 2400000000`).
   The earlier "1.9 GHz ceiling / firmware-locked / 2.6 GHz `[UNVERIFIED]`" posture is superseded:
-  frequency is not firmware-locked, the measured operating point is 2.4 GHz, and the only defect is
-  the missing OPP **binding** in the booted tree — no `scaling_available_frequencies` capture exists
-  because no cpufreq policy registers (see the README CPU note), not because the ladder is absent.
+  frequency is not firmware-locked and the ladder is not absent; cpufreq now binds via the built-in
+  ladder (§2), so `scaling_available_frequencies` is populated per policy.
 - The prior posture tooling (`/etc/msr1/power.conf`, `r1-performance.service`,
   `cix-fan-policy.service`) is **gone from the current image** — that, plus the missing cpufreq, is
   why performance mode looked "missing this round".
@@ -81,11 +81,11 @@ Devfreq **is** functional, and it was sitting on demand governors:
 | `14230000.vpu` | `simple_ondemand`, 150 MHz | `performance`, **1.2 GHz** (ceiling) |
 | `14260000.aipu` | `userspace`, 1.2 GHz | `min_freq` pinned to the 1.2 GHz ceiling |
 | deep idle (20 files) | enabled | disabled, WFI kept |
-| cpufreq | absent | detected and reported, not faked |
+| cpufreq | absent (0 policies) | **live**: 5 policies, `msr1-scmi` + `schedutil` (§2) |
 
 Deployed as **`r1-performance.service`** (repo: [`../../bench/r1-performance.sh`](../../bench/r1-performance.sh)
 + [`../../bench/r1-performance.service`](../../bench/r1-performance.service)); idempotent, re-runnable,
-and it activates the CPU branch only if a future kernel/firmware restores cpufreq.
+and it activates the CPU branch when cpufreq is present (it is, via §2).
 
 ```sh
 install -m 755 r1-performance.sh /usr/local/bin/
@@ -103,7 +103,10 @@ systemctl enable --now r1-performance.service
   this posture were 37–38 °C across all 13 zones, and 39 °C peak with it applied at idle, i.e. very
   cool headroom — but sustained-load thermals still want re-checking before long runs, since the
   firmware's fan policy is the only thing acting and we cannot read it.
-- **No CPU DVFS means no thermal governor for the CPU** — the only cooling device registered is
-  `devfreq-15000000.gpu`. So throttling, if it happens, happens inside the firmware, invisibly.
+- **CPU thermal throttling mechanism is now present.** Binding cpufreq (§2) registered 5 CPU cooling
+  devices (`cpufreq-cpu0/1/5/7/9`, one per policy) alongside `devfreq-15000000.gpu`, so the thermal
+  framework has a CPU path — not just firmware. Whether the `cpu-*-thermal` zones actively use them is
+  a cooling-map question; the devices themselves exist now. ([cooling.md](cooling.md)'s "zero cooling
+  devices" predates this and needs the same update.)
 - Settling the 2600 MHz question needs either the vendor's own device tree/BSP build or firmware that
   registers SCMI perf domains; neither is a settings change.

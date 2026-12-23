@@ -154,10 +154,10 @@ model MiniCPM5-1B-Q4_K_M (`/srv/models/MiniCPM5-1B/`).
 
 Conditions: DT-nicfix boot (GRUB entry 2, `SKY1-EVB-NICFIX.DTB`), clocks **pinned for this run** at
 ~1.9 GHz big / ~1.747 GHz LITTLE — a pinned-clock result, not a governed one. The platform is not
-firmware-locked: the vendor OPP ladder tops at `.level = 2600` and the board runs 2.4 GHz via
-`/sys/kernel/msr1_perf/dom03/freq_hz`; the only defect is the missing OPP binding in the booted tree,
-so no cpufreq policy registers (`scmi-cpufreq` probes −19; see
-[power-posture.md](../platform/power-posture.md)). `lad-arm.sh` defaults
+firmware-locked: the vendor OPP ladder tops at `.level = 2600`, and cpufreq now binds via
+[`drivers/msr1-scmi-cpufreq`](../../drivers/msr1-scmi-cpufreq/) (built-in ladder — the booted tree's
+missing OPP binding no longer blocks it; see [power-posture.md](../platform/power-posture.md)). This
+run predates that driver and had its clocks pinned manually. `lad-arm.sh` defaults
 (`-t 8 -c 4096 --temp 0 --no-warmup -n 128`). Pre `load1=2.05/12c mem=88.7% swapio=0`.
 
 **Read against the KNOWN-BAD BASELINE:** generation 56.9 t/s reproduces the baseline's 56.8 t/s (row 1)

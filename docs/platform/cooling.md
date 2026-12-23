@@ -92,11 +92,13 @@ $ for z in /sys/class/thermal/thermal_zone*; do printf '%s=%s ' "$(cat $z/type)"
 ```
 
 Registered cooling devices depend on boot conditions. The **GPU** device `devfreq-15000000.gpu` appears
-only on a boot with `mali_kbase` loaded (absent under `module_blacklist=mali_kbase`). The **CPU** devices
-are new: with cpufreq live ([power-posture.md](power-posture.md) §2), `msr1-scmi-cpufreq` registers
-`cpufreq-cpu0/1/5/7/9` (one per policy), so the CPU now has a governor-driven throttling path instead of
-throttling invisibly inside firmware. Whether the `cpu-*-thermal` zones actively drive those devices is a
-cooling-map question; load-thermals are still measured directly rather than inferred from a governor.
+only on a boot with `mali_kbase` loaded (absent under `module_blacklist=mali_kbase`). With cpufreq live
+([power-posture.md](power-posture.md) §2), `msr1-scmi-cpufreq` also registers `cpufreq-cpu0/1/5/7/9`
+(one per policy) — but they are **not bound** to the `cpu-*-thermal` zones (measured: zero
+`cooling_device*` links on all four), so they do not throttle the CPU yet. `msr1-guard.sh` remains the
+only active CPU throttle, and load-thermals are still measured directly rather than inferred from a
+governor. Binding the cpufreq cooling devices via the cooling-map is the step that would make CPU
+throttling kernel-driven.
 
 ## 3. Measurements: is the shipped curve adequate at machine level?
 

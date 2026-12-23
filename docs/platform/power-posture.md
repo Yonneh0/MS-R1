@@ -103,10 +103,12 @@ systemctl enable --now r1-performance.service
   this posture were 37–38 °C across all 13 zones, and 39 °C peak with it applied at idle, i.e. very
   cool headroom — but sustained-load thermals still want re-checking before long runs, since the
   firmware's fan policy is the only thing acting and we cannot read it.
-- **CPU thermal throttling mechanism is now present.** Binding cpufreq (§2) registered 5 CPU cooling
-  devices (`cpufreq-cpu0/1/5/7/9`, one per policy) alongside `devfreq-15000000.gpu`, so the thermal
-  framework has a CPU path — not just firmware. Whether the `cpu-*-thermal` zones actively use them is
-  a cooling-map question; the devices themselves exist now. ([cooling.md](cooling.md)'s "zero cooling
-  devices" predates this and needs the same update.)
+- **CPU cooling devices are registered but not bound — no kernel CPU throttling yet.** Binding cpufreq
+  (§2) registered 5 CPU cooling devices (`cpufreq-cpu0/1/5/7/9`, one per policy) alongside
+  `devfreq-15000000.gpu`. But the `cpu-*-thermal` zones show **zero** bound cooling devices (measured:
+  `ls <zone>/cooling_device*` is empty), so they do not throttle the CPU; `msr1-guard.sh` (thresholds in
+  [`etc/msr1/thermal.conf`](../../etc/msr1/thermal.conf)) stays the only active CPU throttle for the
+  60/85 °C passive trips. Wiring the cpufreq cooling devices into the CPU zones' cooling-map is the
+  remaining step to make CPU thermal throttling kernel-driven.
 - Settling the 2600 MHz question needs either the vendor's own device tree/BSP build or firmware that
   registers SCMI perf domains; neither is a settings change.

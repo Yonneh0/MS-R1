@@ -185,11 +185,20 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   experiments: `docs/pcie/bifurcation-impl.md` §2A. The 2×250 W rail question remains for any second
   card. No "M.2 drops when the V100 is present" behaviour was ever measured; the boot failures that
   claim was built from were our own 2026-12-19 bifurcation/lane-training misconfiguration (§8).
-- **Width: firmware says 8, silicon says 4.** Live DSDT `Device (PRC0)` = `Name (NUML, 0x08)`
+- **Width is platform data, and the boot mode decides what the controller gets.** Measure per mode;
+  do not mix them up. **ACPI/Q3 boot**: live DSDT `Device (PRC0)` = `Name (NUML, 0x08)`
   (`/root/acpi/DSDT-q3-live-20261220.dsl:5986`, `_INI` overwrites `NUML = Local1` at :6017 from the
-  setup width byte), yet the controller's own capability register reads `LnkCap: Speed 16GT/s,
-  **Width x4**`, `LnkSta: 8GT/s x4`. So the **PHY strap is x4 independent of the ACPI lane
-  description**. Width is strap-only, DLUC disabled (`I_CFG_5=0x1F000000`) → no runtime widening,
+  setup width byte) yet the controller reads `LnkCap: Speed 16GT/s, **Width x4**` - on that unit the
+  recomputation resolved NUML to 4 and that value reached silicon. **DT boot with our tree**
+  (2026-12-23, `acpi_tables=0` so PCIe is enumerated purely from the fdt, `sky1-pcie a010000.pcie`
+  probed): the fdt carries `num-lanes = <0x08>` at `/proc/device-tree/soc@0/pcie@0a010000/num-lanes`
+  (big-endian - `od -An -tu4` reads it as 134217728) and the same controller reads
+  `LnkCap: Speed 16GT/s, **Width x8**`. So the DT **does** drive the strap, and a claim that the strap
+  was independent of the lane description was one ACPI-boot measurement generalised into a falsehood.
+  Negotiated link is `LnkSta: 8GT/s x4` in both modes for two non-defect reasons: 8GT/s is the V100's
+  own ceiling (GV100 is a Gen3 device, so `max-link-speed = <0x04>` cannot lift it), and x4 is the
+  leg/splitter width (§0 of `docs/pcie/bifurcation-impl.md`), not a controller limit. What is left is
+  the 4+4 partition itself: one controller still equals one link. Width is strap-only, DLUC disabled (`I_CFG_5=0x1F000000`) → no runtime widening,
   and the setup "PCIe Bandwidth" value is **not** inert: EDK2 itself only publishes it, but the
   vendor kernel latches the strap from that same `_DSD "num-lanes"`
   (`sky1_pcie_parse_num_lanes` → `sky1_pcie_get_max_lane_count` → `sky1_pcie_set_strap_pin0`) — so

@@ -48,6 +48,44 @@ def drop_blocks(text, opener):
     return "".join(out)
 
 
+CHOSEN_DANGER = ("linux,uefi-", "kaslr-seed", "bootargs")
+
+
+def strip_uefi_handoff(text):
+    """Remove a previous boot's UEFI handoff, which must never be baked into a derived tree.
+
+    The master was captured from a running /sys/firmware/devicetree/base, so `chosen` froze the
+    handoff of the boot that produced that dump: `linux,uefi-mmap-start` is the physical address of
+    *that boot's* UEFI memory map, `linux,uefi-system-table` likewise, and `bootargs`/`kaslr-seed`
+    pin an old command line. The vendor production blob carries only `stdout-path` - firmware
+    injects fresh handoff per boot. Hand these to a new boot and the kernel reads a memory map that
+    no longer exists. Measured 2026-12-23: a one-shot boot of `full` came up, sat about 30 s and
+    panicked; the following boot found /sys/fs/pstore empty.
+
+    Variants only ever remove properties, so the post-check here covers every emitted tree.
+    """
+    m = re.search(r"(?m)^[ \t]*chosen \{.*?^[ \t]*\};\n", text, re.S)
+    gone = []
+    if m:
+        kept = []
+        for line in m.group(0).split("\n"):
+            s = line.strip()
+            if "=" in s and any(s.startswith(k) for k in CHOSEN_DANGER):
+                gone.append(s.split("=")[0].strip())
+            else:
+                kept.append(line)
+        text = text[:m.start()] + "\n".join(kept) + text[m.end():]
+    left = sorted({k for k in CHOSEN_DANGER if re.search(r"(?m)^\s*%s" % re.escape(k), text)})
+    if left:
+        sys.exit("FAIL: derived tree still freezes boot handoff: %s" % left)
+    # dtc capture artifacts: useless and misleading in a shipped blob.
+    dropped = [a for a in ("__symbols__", "__local_fixups__", "__fixups__")
+               if re.search(r"(?m)^\s*%s \{" % a, text)]
+    for a in dropped:
+        text = drop_blocks(text, r"^\s*%s \{" % a)
+    return text, gone + ["%s node" % a for a in dropped]
+
+
 def strip_opp(text):
     text = re.sub(r"(?m)^\s*operating-points-v2 = <&opp_[a-z0-9]+>;\n", "", text)
     text = drop_blocks(text, r"^\s*opp_[a-z0-9]+: opp-[a-z0-9]+ \{")
@@ -88,7 +126,12 @@ def main():
     dtb_id = "msr1-%s-%s" % (a.variant, digest)
 
     text = master
+    # Applied to every variant, before any variant logic: freezing a boot's UEFI handoff into a
+    # shipped blob is not a variant choice, it is a capture artifact that breaks the next boot.
+    text, handoff = strip_uefi_handoff(text)
     notes = []
+    if handoff:
+        notes.append("chosen: dropped capture artifacts (%s)" % ", ".join(handoff))
     if a.variant == "identity":
         text = strip_cache(strip_opp(text))
         notes.append("operating points removed, cache topology removed")

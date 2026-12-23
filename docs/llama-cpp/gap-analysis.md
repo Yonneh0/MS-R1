@@ -11,7 +11,7 @@
 **pp512 37.2 · pp2048 33.7 · tg128 11.31 t/s** (measured 2026-12-19; DRAM rate at measurement unconfirmed — 5500 vs 6400 window, FACTS §4)
 (The earlier 2.04 tg was two benches fighting over big8 — see bench/README.md incident ledger.)
 
-## Reference point (unverified — no source on record; previously listed as unrecorded)
+## Reference point (unverified — no source on record)
 A claim of another MS-R1 at **32 t/s base / 40 MTP** — and that unit handicapped: overheating at
 6500 MT/s, with **8-bit KV**. Treat the numbers as unreferenced hearsay, not a benchmark. Our board at comparison time: 6400 achieved 2026-12-19 @ 49 °C peak, rolled back the same day (FACTS §4) — **and back at 6400 as of 2026-12-21, verified on two interfaces (DMI `Configured` ×4 + `ddrc*_dficlk` 800 MHz); the "now 5500 stock" wording here was stale** (FACTS §4). If the 3×-under-sibling framing matters, re-derive it against a sourced reference; the software-gap localization below stands on our own measurements regardless.
 

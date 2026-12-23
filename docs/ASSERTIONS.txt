@@ -1,0 +1,49 @@
+# docs/ASSERTIONS.txt — ground-truth assertions for this repo's hardware/docs.
+#
+# WHY: the lead repeatedly generalised a lookup-table row (a V100-family SKU, a
+# DevCap capability, a `product` string) into a property of *this* platform, then
+# wrote the inference up as fact. These assertions make the corrected ground truth
+# a checkable property: tools/docs-lint.py (check 5, ASSERTIONS) scans every
+# in-scope, non-vendored .md for the @bad regexes below. A match is a violation and
+# fails the run (exit 1), so a regression into prose is caught by a command rather
+# than by anyone's memory.
+#
+# FORMAT (parsed by tools/docs-lint.py):
+#   # comment line            — ignored
+#   @assert <id> :: <fact> :: read-by: <command>
+#   @bad    <id> :: <regex>   — one or more per id; a line matching any is a violation
+# Fields are separated by " :: " (regexes contain "|" but never "::").
+# Each @assert names the command that reads/verifies the fact, per the standing rule.
+#
+# Regexes are written to catch the *wrong* phrasing without firing on the corrected
+# statements already in the tree (e.g. "10de:1df0 … 32 GB (operator inspection)" and
+# "device ids do not carry memory size" must stay clean). They are first-draft guards;
+# tighten them as new false negatives appear.
+
+@assert capacity-32gb :: Framebuffer capacity is 32 GB — the operator's physical inspection of the card. lspci prints no size; the 32 GiB BAR1 is an aperture, not memory; the software read is `nvidia-smi -q -d MEMORY`, unavailable while RM refuses host init. No capacity claim may be justified by a device id or a PCI ID table. :: read-by: lspci -vvv -s c1:00.0 ; nvidia-smi -q -d MEMORY
+@bad capacity-32gb :: (?i)1df0[^.\n]{0,80}\b16\s?GB
+@bad capacity-32gb :: (?i)PCI ID[^.\n]{0,60}\b(16|32|64)\s?GB
+@bad capacity-32gb :: (?i)\b(framebuffer|VRAM|capacity)\b[^.\n]{0,40}\b(unverified|unknown|not\s+verified|contested|16\s+or\s+32)\b
+
+@assert gpu-gen3-max :: The GPU is Gen3-max: endpoint LnkCap2 reads Supported Link Speeds 2.5-8GT/s. Gen4 was never reachable with this card whatever the root port offers (16 GT/s x8). No claim that this GPU link runs or could run Gen4 / 16 GT/s. :: read-by: lspci -vvv -s c1:00.0 (LnkCap2)
+@bad gpu-gen3-max :: (?i)\b(GPU|V100|GV100|Tesla|endpoint|this card|the card|link)\b\s+(is|are|runs?|running|negotiates?|negotiated|trains?|trained|supports?|can|could|will)\s+(now\s+)?(running\s+|at\s+)?(Gen\s?4|16\s?GT/s)\b
+
+@assert link-x4-splitter :: The negotiated GPU link is 8 GT/s x4 because the card sits on one half of a 2-port OCuLink splitter fed from the board's x8. x4 is the splitter half-width, not a fault, not a strap error, not a cable problem. :: read-by: lspci -vvv -s c1:00.0 (LnkSta) ; make pcie-strap
+@bad link-x4-splitter :: (?i)\b(x4|×4)\b\s+(is|are|indicates?|signals?|means?|suggests?|points?)\s+(a|an|the)?\s*(hardware\s+|genuine\s+|real\s+)?(fault|bug|error|strap\s+error|cable\s+(problem|issue|fault)|misconfig\w*|defect|failure)
+
+@assert maxpayload-128 :: Effective MaxPayload is 128 B (DevCtl), not the 256 B the DevCap capability mentions; MaxReadReq is 512 B. Any bandwidth arithmetic sourced to DevCap 256 B describes a capability that is not in use. The assignment is host/firmware-side; setpci is a manual override, not a config we own. :: read-by: lspci -vvv -s c1:00.0 (DevCap / DevCtl)
+@bad maxpayload-128 :: (?i)\b(bandwidth|throughput|ceiling|effective\s+payload|payload\s+in\s+use)\b[^.\n]{0,50}\b256\s?(B|bytes)\b
+@bad maxpayload-128 :: (?i)\b256\s?(B|bytes)\b[^.\n]{0,50}\b(bandwidth|throughput|ceiling|effective\s+payload)\b
+
+@assert usb-root-hubs :: USB root hubs are 3x 10 Gbps + 7x 480 Mbps, read from /sys/bus/usb/devices/*/speed — never from `product` strings. The old "4x SuperSpeed + 8x USB2" came from product strings and is wrong. :: read-by: cat /sys/bus/usb/devices/*/speed
+@bad usb-root-hubs :: (?i)\b(board|platform|host|R1|MS-R1|sky1|CP8180|there\s+(is|are))\b[^.\n]{0,40}\b(4|four)\s*[x×]\s*(SuperSpeed|Super\s?Speed|USB\s?3)\b
+@bad usb-root-hubs :: (?i)\b(board|platform|host|R1|MS-R1|sky1|CP8180|there\s+(is|are))\b[^.\n]{0,40}\b8\s*[x×]\s*(USB\s?2|USB2)\b
+
+@assert no-usb4-thunderbolt :: No USB4 and no Thunderbolt anywhere on this platform (no CONFIG_USB4, no /sys/bus/thunderbolt). :: read-by: ls /sys/bus/thunderbolt/devices ; zgrep CONFIG_USB4 /proc/config.gz
+@bad no-usb4-thunderbolt :: (?i)\b(has|have|supports?|features?|includes?|comes\s+with)\s+(?!no\b|not\b|never\b|none\b)(a\s+|an\s+)?(USB\s?4|Thunderbolt|TB[34])(?!\s+driver)
+
+@assert zero-cpufreq-policies :: 0 cpufreq policies at runtime — SCMI cpufreq does not bind, so no /sys/devices/system/cpu/cpufreq/policy* exists. :: read-by: ls /sys/devices/system/cpu/cpufreq/
+@bad zero-cpufreq-policies :: (?i)\b(cpufreq|scaling_governor|freq[^.\n]{0,12}domain)\b[^.\n]{0,40}\b(is|are)\s+(active|running|enabled|available|present|bound|registered|working)\b
+
+@assert no-pmcf-flash :: Nothing is flashed from the PMCF candidate images. pmcf-dvfs-flat790.bin is hand-built and must NOT be flashed; the PM config sector identity is a read-back question. :: read-by: (procedural — never flash a PMCF candidate)
+@bad no-pmcf-flash :: (?i)\b(PMCF|pmcf-dvfs)[^.\n]{0,50}\b(was|were|has|have|is|been|being)\s+(then\s+)?(flashed|flashing|written|installed|burned|programmed)\b

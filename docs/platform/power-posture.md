@@ -60,12 +60,13 @@ state files are switched off (one per CPU × 2 states).
 - `docs/b60/MSR1-BRIEF.md:12` (brief since removed from this repo, 2026-12-22) attributed CPU frequency control to **`cppc_cpufreq`**. On this image
   the path is **`scmi-cpufreq`** (SCMI protocol `0x13`), and it fails with ENODEV. The CPPC story
   belongs to the vendor BSP/ACPI build, not to this one.
-- The same line lists A720 domains at **2600/2500/2300/2200 MHz**. There is **no artifact in this repo
-  backing those numbers** (no `scaling_available_frequencies` capture, no OPP dump), so they are a
-  spec/community figure, not a measurement. What is measured is 1.900 GHz pinned, and that matches
-  the firmware string and the brief's own "highest_perf == nominal — firmware-locked" note.
-  Until a boot exists where SCMI perf registers, **treat 1.9 GHz as the ceiling and 2.6 GHz as
-  `[UNVERIFIED]`** — any claim of a 27% shortfall would be guessing.
+- The same line lists A720 domains at **2600/2500/2300/2200 MHz**. The vendor OPP ladder tops at
+  `.level = 2600` (`opp_config_custom.h`), and the live board runs at **2.4 GHz** via
+  `echo 2400000000 > /sys/kernel/msr1_perf/dom03/freq_hz` (`clk_summary` reads `cpu_pll0 = 2400000000`).
+  The earlier "1.9 GHz ceiling / firmware-locked / 2.6 GHz `[UNVERIFIED]`" posture is superseded:
+  frequency is not firmware-locked, the measured operating point is 2.4 GHz, and the only defect is
+  the missing OPP **binding** in the booted tree — no `scaling_available_frequencies` capture exists
+  because no cpufreq policy registers (see the README CPU note), not because the ladder is absent.
 - The prior posture tooling (`/etc/msr1/power.conf`, `r1-performance.service`,
   `cix-fan-policy.service`) is **gone from the current image** — that, plus the missing cpufreq, is
   why performance mode looked "missing this round".

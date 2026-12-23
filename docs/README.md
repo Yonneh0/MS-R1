@@ -38,10 +38,9 @@ section as a substitute for a probe.
 - **iperf3 / network damage.** Any iperf3-disable or custom firewall left by a prior session is
   to be undone back to the factory posture above (no filter, iperf3 available). Confirm with a
   probe, not from memory.
-- **Fans: no OS control on this boot.** There is no `/sys/cix_fan` and no `cix-fan-policy` unit;
+- **Fans: no OS control.** There is no `/sys/cix_fan` and no `cix-fan-policy` unit;
   fan mode is owned by PM firmware (`cix,pm-fan-mode` / ACPI `CIXHA024`), not the EC. Do not write
-  fan scripts; the earlier "fan sysfs present / mode=normal" note was wrong for this boot and is
-  retracted. Verify: `ls /sys/class/thermal/`, `ls /sys/class/hwmon/`.
+  fan scripts. Verify: `ls /sys/class/thermal/`, `ls /sys/class/hwmon/`.
 - **Audio.** The MS-R1 jack is HDA (ALC256-class) per the Minisforum block diagram and DSDT
   `Device(HDA)` CIXH6020 @ `0x070C0000`; the I2S RT5682 path in the vendor DTB is EVB hardware
   (bus 2 ACKs nothing). A prior audio-DTB rebuild panicked because the rebuild pipeline dropped

@@ -149,7 +149,7 @@ firmware-only question: the rear Type-C and the HDMI socket both carry a GNOME d
   generic "GBE" label and the **2.5 Gbps we actually negotiate** on the fleet segment
   (`docs/lan.md:51`) are the switch/cable, not the socket rating. Any statement of "2.5 GbE" for these
   ports is wrong; "10 Gbps capable, negotiating 2.5 Gbps here" is right.
-- **USB-A count**, previously `[UNSETTLED]`: **7** (§1).
+- **USB-A count**: **7** (§1).
 - **HDMI — settled by measurement, the older "EFI-GOP path" story is dead.** The HDMI socket is fed by
   `linlon_dp` DPTX `dp3`/`141b0000` on combo PHY `usbc2_dp_phy`@`9110000`, exposed as card3 **DP-3**, and
   it is driven by Linux, not by firmware: `connected`, `enabled`, EDID 256 B, 35 modes, `2560x1440`,

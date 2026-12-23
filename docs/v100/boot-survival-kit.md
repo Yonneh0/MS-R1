@@ -24,11 +24,10 @@ board).**
 - [ ] Boot with **no card** (proven-good baseline). Record: `cat /proc/cmdline`, `lspci -tv`,
       `dmesg | grep -iE 'pcie|aer|smmu'`, GRUB config state, ESP listing (`/boot/efi` contents).
 - [ ] Confirm current cmdline already carries `pcie_aspm=off` (dossier: yes) — keep it.
-- [ ] Check UEFI for **Above-4G decoding / MMIO high size** settings. The card is **32 GB**
-      (operator-inspected; BAR1 = 32 GiB). PRC0's stock _CRS declares only a 16 GiB 64-bit window
-      (0x18_0000_0000–0x1B_FFFF_FFFF), which a 32 GiB BAR1 will not fit — the 2026Q3 firmware /
-      patch 0010 "PCIe 64-bit Window" = 64 G provides the room (measured, FACTS §8). Verify what
-      EDK2 actually allocates before blaming Linux.
+- [ ] Check UEFI for **Above-4G decoding / MMIO high size** settings. PRC0's _CRS declares a
+      16 GiB 64-bit window (0x18_0000_0000–0x1B_FFFF_FFFF) for big BARs; V100 BAR1 = full VRAM
+      (16 GB or 32 GB). A 32 GB BAR1 will NOT fit a 16 GiB aperture — prefer the **16 GB V100**,
+      or verify what EDK2 actually allocates before blaming Linux.
 - [ ] V100 power/cooling: 250 W TDP, **passive** card — needs directed airflow + correct aux
       power connector before first spin. OCuLink cabling: confirm the cable/connector the owner
       used is rated for the link and that PERST#/refclk wiring is sane (a bad cable alone can

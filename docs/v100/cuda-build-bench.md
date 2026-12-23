@@ -195,19 +195,19 @@ as % of that ceiling — never against other machines' x16 numbers. FACTS budget
 effective; target band ~3.8. (Driver context: R580 remains the ceiling for sm_70 — no newer
 driver exists; the open-module SEC2 reference is Lane A's ACR business, not ours.)
 
-**Current state — read-only dump, 2026-12-20 (both ends, `lspci`/`setpci` config-space reads):**
+**Current state — read-only config-space dump (both ends, `lspci`/`setpci`). DevCap/DevCtl/MRRS refreshed from the operator's 2026-12-22 `lspci -vvv -s c1:00.0`; 2026-12-20 values kept where they differ:**
 
 | item | endpoint `c1:00.0` (GV100) | root port `c0:00.0` | meaning |
 |---|---|---|---|
-| DevCap MaxPayload | **256 B** | 512 B | path ceiling = 256 B (min of path) |
-| DevCtl MPS | **enc 1 = 256 B** (DevCtl 0x293f bits 7:5) | enc 1 = 256 B (0x393f) | **already at the legal max — the "128 B default waste" hypothesis does NOT apply to this card; 512 B is illegal (DevCap-bounded)** |
-| DevCtl MRRS | **enc 4 = 2048 B** (bits 11:9) | enc 4 = 2048 B | already generous |
+| DevCap MaxPayload | **256 B** | 512 B | the capability this endpoint advertises; the value actually in use is 128 B (DevCtl, next row) |
+| DevCtl MPS | **128 B (enc 0)** — operator `lspci -vvv`, 2026-12-22 (the 2026-12-20 dump read enc 1 = 256 B, DevCtl 0x293f bits 7:5) | enc 1 = 256 B (0x393f, 2026-12-20) | **128 B is the value in use**, so the earlier "already at 256 B / 128 B waste does not apply" reading is superseded; 512 B is illegal (DevCap-bounded). Assignment is host/firmware-side; `setpci` is a manual override, not a config we own |
+| DevCtl MRRS | **512 B (enc 2)** — operator `lspci -vvv`, 2026-12-22 (the 2026-12-20 dump read enc 4 = 2048 B, bits 11:9) | enc 4 = 2048 B (2026-12-20) | read-request size in use is 512 B |
 | DevCtl RO (bit 4) | **set** | **set** | relaxed ordering already enabled in config space — the driver-param arms (0/1/2) test against this known state |
 | ASPM | LnkCap "ASPM not supported" (endpoint); LnkCtl ASPM Disabled | LnkCap L0s/L1; cmdline `pcie_aspm=off` | **verified off, not assumed** |
 | LnkSta | 8 GT/s × 4 "(downgraded)" (x16 cap — splitter, expected) | 8 GT/s × 4 | stable baseline |
 
 MPS/MRRS field masks cross-validated against the lspci decode of the live values before any
-write logic was trusted (enc 1 ↔ 256 B ↔ DevCap max; enc 4 ↔ 2048 B).
+write logic was trusted (current: enc 0 ↔ 128 B, enc 2 ↔ 512 B; the 2026-12-20 dump read enc 1 ↔ 256 B, enc 4 ↔ 2048 B).
 
 **Harness (built, compiled, held for all-clear):**
 - `/root/b60/pcie_sweep` (sm_70): per-direction DMA sweep, sizes 1→512 MiB doubling (the size
@@ -591,7 +591,7 @@ Also captured: `Clocks Event Reasons` (`nvidia-smi -q -d PERFORMANCE`) captured 
 (the smi CSV loop brackets every arm), not just at idle — on a passive 250 W-capped dock,
 `SwPowerCap`/`HwSlowdown`/thermal is the difference between "far from limit" and "limit is thermal".
 
-**Anchor — FINAL (lead correction 2, supersedes correction 1; card identity settled):**
+**Anchor — card identity and rated memory clock (settled):**
 our card `10de:1df0` = **Tesla V100S PCIe 32 GB**. Its **rated memory clock is 1107 MHz**
 (→ 1107×2×512 = **~1134 GB/s rated**). The 877.5 MHz figure circulating in `nvdriver` data is
 that driver's **family-wide safety default** (aimed at low-power SXM2 modules) — on THIS card it

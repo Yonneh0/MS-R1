@@ -107,8 +107,11 @@ nothing else running, `bq precheck` first is still mandatory discipline.
 - Vendor ssh PATH lacks /usr/sbin but efibootmgr lives at /usr/bin/efibootmgr; a login shell (`sh -lc`) is needed. CR gotcha: sed 's/\r\$//' fails on CRLF from pwsh here - use `tr -d '\r'`.
 - After any deadman cycle: verify nsh GONE + BootOrder sane + BootNext absent, and state it from measured output only.
 
-## Board contention rule — lead-authored operational policy, NOT an order from anyone
-**Correction 2026-12-20:** this section previously read "BENCH BAN (active, 2026-12-19, order asserted four times)". That attribution is **unsupported**: every instance of the ban in this repo traces to our own 2026-12-19 commits cross-citing one another (`c63848a` and the docs it annotated), and no record of such an order exists anywhere. The claim was ours, laundered into doctrine, and it constrained work for a day while I asked to "release" a rule nobody had set. Removed, and retained here as a lesson in attribution.
+## Board contention rule — our policy, not an order from anyone
+No bench ban exists, here or anywhere. Do not go looking for whoever imposed one, and do not restate
+one as if it came from outside: the rules below are policy we set, for measurement validity rather
+than permission. A rule authored by us and recorded without its authorship reads like an external
+edict, and that costs time.
 
 What actually applies is ours and is about measurement validity, not permission:
 - **One heavy workload at a time.** Never run I/O- or CPU-saturating work while another lane owns the board — it contaminates their numbers and their timing.

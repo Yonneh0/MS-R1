@@ -152,10 +152,12 @@ model MiniCPM5-1B-Q4_K_M (`/srv/models/MiniCPM5-1B/`).
 | Prompt processing | **214.2 t/s** |
 | Generation | **56.9 t/s** |
 
-Conditions: DT-nicfix boot (GRUB entry 2, `SKY1-EVB-NICFIX.DTB`), **firmware-pinned clocks — there is no
-CPU DVFS on this platform** (no OPP ladder; `scmi-cpufreq` probes −19; see
-[power-posture.md](../platform/power-posture.md)), so this is the machine-level ceiling at the pinned
-~1.9 GHz big / ~1.747 GHz LITTLE, not a governed result. `lad-arm.sh` defaults
+Conditions: DT-nicfix boot (GRUB entry 2, `SKY1-EVB-NICFIX.DTB`), clocks **pinned for this run** at
+~1.9 GHz big / ~1.747 GHz LITTLE — a pinned-clock result, not a governed one. The platform is not
+firmware-locked: the vendor OPP ladder tops at `.level = 2600` and the board runs 2.4 GHz via
+`/sys/kernel/msr1_perf/dom03/freq_hz`; the only defect is the missing OPP binding in the booted tree,
+so no cpufreq policy registers (`scmi-cpufreq` probes −19; see
+[power-posture.md](../platform/power-posture.md)). `lad-arm.sh` defaults
 (`-t 8 -c 4096 --temp 0 --no-warmup -n 128`). Pre `load1=2.05/12c mem=88.7% swapio=0`.
 
 **Read against the KNOWN-BAD BASELINE:** generation 56.9 t/s reproduces the baseline's 56.8 t/s (row 1)

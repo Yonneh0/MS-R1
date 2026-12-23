@@ -1,11 +1,12 @@
-# msr1-pm-fan — CIX Sky1 PM fan-mode driver package (reference + build notes)
+# msr1-pm-fan — CIX Sky1 PM fan-mode reference + build recipe (no source here)
 
-Status: **documentation + build-recipe package; compile-verified on R1.** The
-driver itself lives in-tree at `drivers/soc/cix/cix_sysctl/`
-(`cix_sysctl_drv.c`, 355 lines) in the CIX 6.6 tree (`/root/src/linux-cix-6.6`,
-mirrored by `reference/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c`).
-This package documents it for the MS-R1 (CIX Sky1) so the fan can be driven from
-a DT boot **without** patching the kernel. No firmware was modified.
+**This directory holds only this README — no driver source.** The driver lives in-tree at
+`drivers/soc/cix/cix_sysctl/` (`cix_sysctl_drv.c`, 355 lines) in the CIX 6.6 tree
+(`/root/src/linux-cix-6.6`, mirrored by
+`reference/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c`). Nothing here builds or
+loads on its own: §3 and §9 are a recipe for compiling that out-of-tree source against the
+running kernel's headers, recorded so the fan can be driven from a DT boot **without** patching
+the kernel. No firmware was modified.
 
 > **Compile-verified on R1 (2026-12-22):** the driver builds cleanly as an
 > out-of-tree module against the running kernel's headers

@@ -148,7 +148,7 @@ to the file and menu item, with the reboot/flash cost stated.
    EC — i.e. **the correct MS-R1 tree**, not an OS workaround. Tracked in
    [kernel-upgrade-6.18.md](kernel-upgrade-6.18.md).
 
-Removed with this correction: `cix-fan-policy.service`, `/sys/cix_fan/mode` writes, and the
+`cix-fan-policy.service`, `/sys/cix_fan/mode` writes, and the
 `/run/msr1-fan-demand` handshake (a 5 s poller whose "fan kick" never survived a pass of itself — the
-bug is recorded in [mali-kbase.md](mali-kbase.md) §fan). None of them work on a DT boot, and none of them are needed: the
+bug is recorded in [mali-kbase.md](mali-kbase.md) §fan) do not work on a DT boot and are not needed: the
 curve they imitated lives in PM firmware.

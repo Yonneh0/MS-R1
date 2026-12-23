@@ -106,9 +106,8 @@ read before the next build.**
 7. **Housekeeping:** `MILESTONES.md` exit criteria now cite AGENTS §1.5 (was §1.4); hwmon live poll
    reads from the RUSD buffer in 615 mode, offline only, "not yet run on hardware".
 
-**Action taken:** this file created and the baseline pinned to `e4159100` (it was not previously
-recorded anywhere); the baseline line itself does not move this week, because our branch is still on
-it — the 59 commits are unreconciled upstream work, not our build state. No change to
-`../docs/hardware/R1.md` — that file no longer carries an nvdriver swap-plan claim (the driver-plan
-content was moved to `docs/v100/driver-plan.md` during the 2026-12-20/21 docs rewrite), so there was
-no claim to rewrite in place. Nothing on the board was touched; no build or reflash was implied.
+The baseline is pinned to `e4159100`; the baseline line does not move this week, because our branch
+is still on it — the 59 commits are unreconciled upstream work, not our build state.
+`../docs/hardware/R1.md` carries no nvdriver swap-plan claim (the driver-plan content lives in
+`docs/v100/driver-plan.md`), so there was no claim to rewrite in place. Nothing on the board was
+touched; no build or reflash was implied.

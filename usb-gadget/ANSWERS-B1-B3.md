@@ -67,3 +67,30 @@ device personality is **`9080000` (dr_mode=otg, role-switch present)**.
 3. C3 stands as recommended: keep Type-C in host mode, demo device personality on the OTG
    controller; Type-C device mode waits on PD work. Note `port0` is already `power=sink`, so the
    power-role premise needs re-reading per port before any claim about source-source collision.
+
+## RESULT (2026-12-23, measured): device mode + configfs MSC work today, no kernel change
+
+```
+before:  role=none   udc=[]
+echo device > /sys/class/usb_role/9080000.usb-controller-role-switch/role
+after:   role=device udc=[9080000.usb-controller]
+  cdnsp-sky1 9070310.usb: sky1_usb_clk_enable_all
+  cdns-usbssp 9080000.usb-controller: Rev: 00000205/0000202a, eps: 000f000f
+  cdns-usbssp 9080000.usb-controller: usb role switch work queue end
+```
+
+A configfs gadget (`idVendor 0x1d6b`, one `mass_storage` LUN backed by a 64 MiB file) then bound:
+`UDC=9080000.usb-controller`, and the kernel logged `Mass Storage Function, version: 2009-09-11` /
+`LUN: removable file: (no medium)`. Torn down and unbound afterwards; `state` and `current_speed`
+read empty because nothing was attached at the other end of the socket.
+
+So the gating claim in the staged plan is now measured, not assumed: **the only real software gap
+for a device personality is HID** (`# CONFIG_USB_CONFIGFS_F_HID is not set` → out-of-tree `f_hid`).
+MSC needs nothing. What remains for a live attach is physical/electrical (which socket, VBUS
+direction), not driver or DT work.
+
+One operational detail: the role file's shipped value is **`none`**, not `host`. Writing `host`
+works, but it pins the role rather than returning to the factory state - restore with
+`echo none > <...>/role`. Recorded because the difference is invisible unless someone looks for it.
+Touchscreen enumeration (`27c0:0859` / Terminus `1a40:0801`) was unaffected throughout: it is not
+on this controller.

@@ -1,5 +1,13 @@
 # DVFS validation ladder — one variable per step
 
+> **Status: cpufreq is solved without any DTB change.** The driver now carries a built-in,
+> PMU-verified ladder + corrected core→domain map and binds on the stock production tree
+> (`policy0/1/5/7/9`, driver `msr1-scmi` + `schedutil`; hardware-verified 800 MHz idle → 2.2 GHz
+> under load, see [`../docs/platform/power-posture.md`](../docs/platform/power-posture.md) §2). The
+> `-517` / false-clock-provider diagnosis below is **confirmed correct**. S1/S2/S3 are therefore no
+> longer needed for cpufreq — they remain only as the route to OPP-in-DT + cache nodes, and **S1's
+> `full` tree panics at boot** (open issue). Do not boot `full` expecting cpufreq; it is not required.
+
 The CPU-frequency defect has at least three independent suspects: the device tree (new builder,
 never booted), the out-of-tree cpufreq driver (rewritten this session), and the perf-domain binding
 (`clocks = <0x0e N>` pointing at SCMI PERF, which is not a clock provider). Booting a new DTB and

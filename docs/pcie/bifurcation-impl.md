@@ -23,7 +23,7 @@ single-x4 V100 regardless of what is decided here.
 | ACPI lane description | `Device (PRC0) { Name (NUML, 0x08) … }` | `/root/acpi/DSDT-q3-live-20261220.dsl:5986` |
 | NUML is **recomputed at boot** | `NUML = Local1` | same file `:6017` (`_INI`) |
 | property the OS reads | `_DSD` `"num-lanes"` (and `"max-link-speed"`) | same file `:6217-6224` |
-| physical rig | OCuLink connector → **2-port splitter → 2× x4**. **Which half is populated is not observable from software**: `LnkSta` carries width only, `cix-pcie-phy` prints only the *strap* lane count (`num_lanes`), and neither is a lane offset — a populated far half and a re-seated near half read identically. Settle it by inspection | `make pcie-link; make pcie-strap` |
+| physical rig | OCuLink → **2-port splitter → 2× x4**, ports the operator labels **0 (inside)** and **1 (outside)**. **Both halves carry a working 4-lane link**: with the V100 on port 0 the port reads `LnkSta: Speed 8GT/s, Width x4` with AER `CESta`/`UESta` entirely clear and the GPU on `nvidia` at the same BDF — identical to port 1, so the inherited "port B dead" claim is **retracted**. The two halves are still indistinguishable *by read* (`LnkSta` gives width only, `cix-pcie-phy` prints `num_lanes`, a count and not an offset), so the operator's physical label is the identifier | `make pcie-link; make pcie-strap` |
 
 **Firmware describes 8 lanes; the controller presents 4.** So the `_INI` recomputation resolved
 `NUML` to 4, i.e. the resolved setup/GPNV value on this unit is X4 — and the value reaches silicon:
@@ -100,10 +100,12 @@ CDNSP are large", i.e. not clean-roomable), while `closed-firmware.md:132` puts 
 inside the SE firmware** (Cortex-M, `se_fw.elf`). So the partition programming is not in open code.
 Treat B as research, not a deliverable; A is the path with a defined cost.
 
-**C. Set Port0 = X8 and observe — cheap, one reboot, low prior.** If the connector really carries
-8 lanes, the existing V100 doubles to ~7.9 GB/s raw. The splitter strongly suggests it does not, so
-expect either no change or a link that fails to train. Useful mostly as **proof of the control
-chain** (see D, which proves the same thing without touching firmware).
+**C. Drive all 8 lanes from one card — prior raised, and raised by measurement rather than by a
+strap change.** The port is *already* strapped to 8 (`num-lanes = <8>` → `LnkCap: Width x8`), and
+each splitter half was found to train its own 4-lane link, so the connector does present all 8
+lanes, as two groups. What is unresolved is a **direct 8-lane connection with no 2×4 splitter in
+between**: if that trains at x8, the existing V100 doubles to ~7.9 GB/s raw. D already proved the
+control chain, so this is now a cable/connector question, not a firmware one.
 
 **D. Kernel-side `num-lanes` override — the decisive, zero-flash experiment.** Force PRC0's
 `num-lanes` to 8 (driver quirk / property override / a local patch to

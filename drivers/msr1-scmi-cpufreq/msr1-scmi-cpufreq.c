@@ -71,6 +71,62 @@ MODULE_PARM_DESC(writetest, "probe SET_PERF_LEVEL writability with a no-op write
 
 static bool writability_tested;
 
+/*
+ * Built-in core->perf-domain map and frequency ladder.
+ *
+ * The booted production tree carries no operating-points-v2 tables, and its cpu
+ * `clocks` phandles use the vendor's incorrect core/domain pairing (it places the
+ * A720 cpu0 in the LITTLE domain). These tables carry the two facts established
+ * independently of any DTB, so cpufreq can bind on the stock tree:
+ *
+ *  - Domain map [MEASURED]: MIDR puts cpu1-4 on Cortex-A520 (part 0xd80) and cpu0
+ *    + cpu5-11 on Cortex-A720 (part 0xd81). The pairing below never mixes the two
+ *    micro-architectures in one domain: lit=cpu1-4, mid0=cpu5,6, mid1=cpu7,8,
+ *    big0=cpu9,10, big1=cpu0,11. Matches /sys/kernel/msr1_perf dom names.
+ *  - Ladder [SOURCE]: CIX opp_config_custom.h truncated at the 790 mV sustained
+ *    rail (etc/msr1/cpu-ladder.tsv). Higher points need a vcore the PM firmware
+ *    cannot raise (PM_PMIC_CONFIG=0) and are unreachable anyway: the DSU domain is
+ *    firmware-capped at 1200 MHz and CIX's validator requires freq/2 <= dsu, i.e.
+ *    <= 2400 MHz for any CPU domain.
+ *
+ * When a tree WITH operating-points-v2 is booted, dev_pm_opp_of_add_table() in
+ * msr1_init() succeeds and these tables are not consulted.
+ */
+static const int msr1_cpu_domain[12] = {
+	[0] = 4, [1] = 2, [2] = 2, [3] = 2, [4] = 2, [5] = 5,
+	[6] = 5, [7] = 6, [8] = 6, [9] = 3, [10] = 3, [11] = 4,
+};
+
+struct msr1_ladder {
+	u32	  domain;
+	const u32 *khz;	/* ascending, kHz */
+	u16	  count;
+};
+
+static const u32 msr1_lit_khz[]  = { 800000, 1800000 };
+static const u32 msr1_big0_khz[] = { 800000, 1200000, 1500000, 1800000, 2200000 };
+static const u32 msr1_big1_khz[] = { 800000, 1200000, 1500000, 1800000, 2200000 };
+static const u32 msr1_mid0_khz[] = { 800000, 1200000, 1500000, 1800000, 2100000 };
+static const u32 msr1_mid1_khz[] = { 800000, 1200000, 1500000, 1800000 };
+
+static const struct msr1_ladder msr1_ladders[] = {
+	{ 2, msr1_lit_khz,  ARRAY_SIZE(msr1_lit_khz) },
+	{ 3, msr1_big0_khz, ARRAY_SIZE(msr1_big0_khz) },
+	{ 4, msr1_big1_khz, ARRAY_SIZE(msr1_big1_khz) },
+	{ 5, msr1_mid0_khz, ARRAY_SIZE(msr1_mid0_khz) },
+	{ 6, msr1_mid1_khz, ARRAY_SIZE(msr1_mid1_khz) },
+};
+
+static const struct msr1_ladder *msr1_ladder_for(int domain)
+{
+	unsigned int i;
+
+	for (i = 0; i < ARRAY_SIZE(msr1_ladders); i++)
+		if ((int)msr1_ladders[i].domain == domain)
+			return &msr1_ladders[i];
+	return NULL;
+}
+
 struct msr1_policy {
 	u32 domain;
 	/*
@@ -79,36 +135,19 @@ struct msr1_policy {
 	 * msr1_init from the cpu device).
 	 */
 	struct device *dev;
+	bool builtin;	/* freq_table came from msr1_ladders, not the OPP layer */
 };
 
 /*
- * Perf domain of a cpu, read the way the vendor DT publishes it:
- * cix,scmi_dvfs is protocol@13 (#clock-cells = <1>), and cpu nodes say clocks = <&scmi_dvfs N>.
+ * Perf domain of a cpu. The booted tree's `clocks` phandles are the vendor's
+ * (incorrect) pairing, so the PMU-verified table above is the source of truth,
+ * not the device tree.
  */
 static int msr1_domain_of(int cpu)
 {
-	struct device_node *np = of_cpu_device_node_get(cpu);
-	struct of_phandle_args args;
-	int ret, id = -ENODEV;
-
-	if (!np)
+	if (cpu < 0 || cpu >= (int)ARRAY_SIZE(msr1_cpu_domain))
 		return -ENODEV;
-
-	ret = of_parse_phandle_with_args(np, "clocks", "#clock-cells", 0, &args);
-	if (ret) {
-		id = ret;
-		goto out;
-	}
-
-	if (of_device_is_compatible(args.np, "arm,scmi-perf-domain") ||
-	    of_property_read_bool(args.np, "#power-domain-cells"))
-		id = args.args[0];
-	else
-		id = -ENODEV;
-	of_node_put(args.np);
-out:
-	of_node_put(np);
-	return id;
+	return msr1_cpu_domain[cpu];
 }
 
 static void msr1_related_cpus(u32 domain, struct cpumask *mask)
@@ -199,6 +238,7 @@ static int msr1_init(struct cpufreq_policy *policy)
 {
 	struct device *cpu_dev = get_cpu_device(policy->cpu);
 	struct msr1_policy *mp;
+	bool builtin = false;
 	cpumask_var_t related;
 	int latency, domain;
 	unsigned int i, count, min_khz = ~0u, max_khz = 0;
@@ -224,28 +264,55 @@ static int msr1_init(struct cpufreq_policy *policy)
 	cpumask_copy(policy->cpus, related);
 	free_cpumask_var(related);
 
-	/* The ladder is the DT table this cpu references (operating-points-v2). */
+	/*
+	 * Ladder source: a device-tree operating-points-v2 table when the booted tree
+	 * carries one; otherwise the built-in PMU-verified ladder. The production tree
+	 * has no OPP tables, so the built-in path is what binds here.
+	 */
 	ret = dev_pm_opp_of_add_table(cpu_dev);
-	if (ret) {
-		if (ret == -ENODEV)
-			dev_info(cpu_dev, "domain %d: no OPP table in the device tree\n", domain);
-		else
-			dev_err(cpu_dev, "domain %d: failed to read OPP table: %d\n", domain, ret);
-		return ret;
-	}
+	if (ret == 0) {
+		count = dev_pm_opp_get_opp_count(cpu_dev);
+		if (!count) {
+			dev_pm_opp_of_remove_table(cpu_dev);
+			dev_err(cpu_dev, "domain %d: OPP table is empty\n", domain);
+			return -ENODATA;
+		}
+		ret = dev_pm_opp_init_cpufreq_table(cpu_dev, &policy->freq_table);
+		if (ret) {
+			dev_pm_opp_of_remove_table(cpu_dev);
+			dev_err(cpu_dev, "domain %d: failed to build freq table: %d\n",
+				domain, ret);
+			return ret;
+		}
+	} else {
+		/*
+		 * No usable DT OPP table. On the production tree this is -ENODEV (no
+		 * operating-points-v2 anywhere); on a tree that carries the tables but
+		 * the vendor's protocol@13 false clock provider, dev_pm_opp_of_add_table()
+		 * returns -EPROBE_DEFER forever. Either way the built-in ladder is the
+		 * fallback: the same vendor data, PMU-verified, and it does not depend on
+		 * the DT clock binding that defers.
+		 */
+		const struct msr1_ladder *lad = msr1_ladder_for(domain);
+		struct cpufreq_frequency_table *tbl;
 
-	count = dev_pm_opp_get_opp_count(cpu_dev);
-	if (!count) {
-		dev_err(cpu_dev, "domain %d: OPP table is empty\n", domain);
-		dev_pm_opp_of_remove_table(cpu_dev);
-		return -ENODATA;
-	}
-
-	ret = dev_pm_opp_init_cpufreq_table(cpu_dev, &policy->freq_table);
-	if (ret) {
-		dev_err(cpu_dev, "domain %d: failed to build freq table: %d\n", domain, ret);
-		dev_pm_opp_of_remove_table(cpu_dev);
-		return ret;
+		if (!lad) {
+			dev_err(cpu_dev, "domain %d: no built-in ladder (OPP ret %d)\n",
+				domain, ret);
+			return -ENODATA;
+		}
+		tbl = kcalloc(lad->count + 1, sizeof(*tbl), GFP_KERNEL);
+		if (!tbl)
+			return -ENOMEM;
+		for (i = 0; i < lad->count; i++)
+			tbl[i].frequency = lad->khz[i];
+		tbl[lad->count].frequency = CPUFREQ_TABLE_END;
+		policy->freq_table = tbl;
+		policy->freq_table_sorted = CPUFREQ_TABLE_SORTED_ASCENDING;
+		builtin = true;
+		count = lad->count;
+		dev_info(cpu_dev, "domain %d: DT OPP unavailable (%d), built-in ladder\n",
+			domain, ret);
 	}
 
 	/*
@@ -265,9 +332,8 @@ static int msr1_init(struct cpufreq_policy *policy)
 	}
 	if (min_khz > max_khz) {
 		dev_err(cpu_dev, "domain %d: freq table has no usable entry\n", domain);
-		dev_pm_opp_free_cpufreq_table(cpu_dev, &policy->freq_table);
-		dev_pm_opp_of_remove_table(cpu_dev);
-		return -ENODATA;
+		ret = -ENODATA;
+		goto err_table;
 	}
 
 	mp = kzalloc(sizeof(*mp), GFP_KERNEL);
@@ -277,6 +343,7 @@ static int msr1_init(struct cpufreq_policy *policy)
 	}
 	mp->domain = domain;
 	mp->dev = cpu_dev;
+	mp->builtin = builtin;
 	policy->driver_data = mp;
 
 	policy->dvfs_possible_from_any_cpu = true;
@@ -290,27 +357,34 @@ static int msr1_init(struct cpufreq_policy *policy)
 
 	msr1_probe_writability(cpu_dev, domain);
 
-	dev_info(cpu_dev, "domain %d: %u OPPs from device tree, %u-%u kHz, latency %u ns\n",
-		 domain, count, min_khz, max_khz,
-		 (unsigned int)policy->cpuinfo.transition_latency);
+	dev_info(cpu_dev, "domain %d: %u freq points (%s), %u-%u kHz, latency %u ns\n",
+		 domain, count, builtin ? "built-in ladder" : "device tree",
+		 min_khz, max_khz, (unsigned int)policy->cpuinfo.transition_latency);
 	return 0;
 
 err_table:
-	dev_pm_opp_free_cpufreq_table(cpu_dev, &policy->freq_table);
-	dev_pm_opp_of_remove_table(cpu_dev);
+	if (builtin)
+		kfree(policy->freq_table);
+	else {
+		dev_pm_opp_free_cpufreq_table(cpu_dev, &policy->freq_table);
+		dev_pm_opp_of_remove_table(cpu_dev);
+	}
 	return ret;
 }
 
 static int msr1_exit(struct cpufreq_policy *policy)
 {
 	struct device *cpu_dev = get_cpu_device(policy->cpu);
+	struct msr1_policy *mp = policy->driver_data;
 
-	if (cpu_dev) {
+	if (mp && mp->builtin)
+		kfree(policy->freq_table);
+	else if (cpu_dev) {
 		dev_pm_opp_free_cpufreq_table(cpu_dev, &policy->freq_table);
 		/* OF-added tables are removed as a table, not point by point. */
 		dev_pm_opp_of_remove_table(cpu_dev);
 	}
-	kfree(policy->driver_data);
+	kfree(mp);
 	policy->driver_data = NULL;
 	return 0;
 }

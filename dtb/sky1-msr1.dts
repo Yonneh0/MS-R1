@@ -1,5 +1,15 @@
 /dts-v1/;
 
+/* Reserve map, measured from the production blob:
+ *   dtc -I dtb -O dts /mnt/esp/SKY1-EVB-PROBE.DTB  ->  /memreserve/ 0x0000000080000000 0x0000000006000000;
+ * A dump of /sys/firmware/devicetree/base cannot carry a reserve map, so it was absent from this
+ * master and from every tree derived from it. memory@80000000 starts at the same address the map
+ * protects, so without it the kernel treats the first 96 MiB as free while firmware still owns it.
+ * Measured symptom on a derived tree (2026-12-23): boots, runs about 30 s, then panics - delayed
+ * corruption, not an early failure. If the reference blob changes, re-read it; do not edit this
+ * number from memory. */
+/memreserve/	0x0000000080000000 0x0000000006000000;
+
 / {
 	interrupt-parent = <0x01>;
 	#address-cells = <0x02>;

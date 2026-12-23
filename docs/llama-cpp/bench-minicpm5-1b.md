@@ -119,18 +119,37 @@ big8 tg128 61.6, pp512 big8 176.1; 2 B big8 KleidiOFF tg128 26.1. Kept as histor
 
 ---
 
-## POST-FIX (pending — the DVFS matrix)
+## POST-FIX — governed-DVFS numbers (2026-12-23)
 
-**Empty on purpose.** This is where the post-fix numbers go once the machine is healthy: working CPU
-DVFS in place, rootfs repaired, clocks controlled. Until then there is nothing to compare the
-KNOWN-BAD BASELINE above against. The comparison *is* the point of this document — do not fill this
-section with pre-fix numbers.
+CPU DVFS now works on this machine: [`drivers/msr1-scmi-cpufreq`](../../drivers/msr1-scmi-cpufreq/)
+binds all five policies under `schedutil` on the stock production tree (no DTB change, no firmware
+reflash), and the cores scale from 800 MHz up to their domain ceiling under load — confirmed by
+per-second sampling during the runs below. These are the first **governed** (not firmware-pinned)
+MiniCPM5-1B numbers for this machine.
 
-Open work that gates a trustworthy POST-FIX matrix (gaps, not numbers):
+Harness: `llama-bench`, build 13150 / `ea4b00caf`, `-ngl 0 -p 512 -n 128 -r 3 -t 8 -fa 1 -ctk q8_0
+-ctv q8_0`; model MiniCPM5-1B-Q4_K_M, sha256 `81b64d05…` (re-verified). Not `bq`-wrapped, so per
+[`bench/README.md`](../../bench/README.md) these are exploratory, not yet citable rows.
 
-1. **Working CPU DVFS does not exist yet on this machine.** Every pre-fix number above is therefore
-   uncontrolled with respect to clocks. A post-fix matrix is meaningless until cpufreq/governor/OPP
-   are actually working (see [`FACTS.md`](../../FACTS.md) and `docs/platform/power-posture.md`).
+| run | pin | DVFS | pp512 t/s | tg128 t/s |
+|---|---|---|---:|---:|
+| all-big, governed | 0,5-11 | schedutil | **203.38 ± 0.80** | **57.40 ± 0.02** |
+| standing canary, governed | 0,1,6-11 | schedutil | 175.80 ± 2.14 | 44.40 ± 0.25 |
+
+**Reading.** The all-big governed run is the healthy-machine figure: tg128 57.40 t/s reproduces the
+KNOWN-BAD BASELINE's ~57 t/s decode and the pinned 8-thread sweep's 58.35 — decode was never
+clock-starved, so the DVFS fix leaves it unchanged; pp512 203.38 t/s is governed-clock prompt
+processing. The standing-canary pin `0,1,6-11` includes **cpu1, an A520 little core**, which costs
+~14% pp512 / ~23% tg128 versus the all-big pin — the canary number is therefore *not* an all-big-core
+number and the two rows are not interchangeable. Compare like-for-like against the llama-bench
+thread-sweep below, **not** against baseline row 1 (a llama-cli prompt/generation run).
+
+Open work that still gates a *complete* POST-FIX matrix (gaps, not numbers):
+
+1. **Working CPU DVFS — closed 2026-12-23.** cpufreq binds all five policies under `schedutil` via
+   the built-in-ladder driver (no OPP-table reflash, no DTB change); the governed numbers above are
+   the first controlled-clock results (see [`FACTS.md`](../../FACTS.md) and
+   `docs/platform/power-posture.md`).
 2. **Thread / arch sweep.** Only `-t 8` (and the 7–8-thread note) is characterised. No `-t 4/6/12`
    matrix, no per-cluster (A720 vs A520) split beyond the single-core datapoint.
 3. **`bq`-wrapped rows for the Strata null.** Row 4 is a real A/B but was not run under `bq`; re-run
@@ -166,9 +185,11 @@ pre-nicfix (stock-DTB) boot returned 115.6 / 22.8 — roughly half — and is **
 boot chain was in an unknown state, not on the verified nicfix configuration. This run is the citable
 machine-level number.
 
-**The "POST-FIX DVFS matrix" above is moot as scoped:** DVFS cannot be restored without reflashing the PM
-firmware's OPP table (out of scope / not warranted — see power-posture.md and cooling.md §4). The honest
-machine-level figure is this firmware-pinned one. Remaining genuine gaps: thread/arch sweep, SVE-VL
+**Update 2026-12-23 — the "POST-FIX DVFS matrix" is no longer moot.** DVFS was restored **without**
+reflashing the PM firmware's OPP table: [`drivers/msr1-scmi-cpufreq`](../../drivers/msr1-scmi-cpufreq/)
+carries a built-in, PMU-verified ladder + the corrected core→domain map and binds on the stock
+production tree. The governed post-fix numbers are in the section above; this firmware-pinned run
+stands as the pinned-clock reference. Remaining genuine gaps: thread/arch sweep, SVE-VL
 `system_info`, 12-thread row + soak (items 2–6 above).
 
 ## What we have never measured

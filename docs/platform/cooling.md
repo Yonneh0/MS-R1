@@ -91,15 +91,18 @@ vpu gpu0 gpu1 cpu-m0 cpu-b0 cpu-m1 cpu-b1 trc brc ddr0 ddr1 ci700 npu   (°C = t
 $ for z in /sys/class/thermal/thermal_zone*; do printf '%s=%s ' "$(cat $z/type)" "$(cat $z/temp)"; done
 ```
 
-Registered cooling devices: **`devfreq-15000000.gpu` only — and only on a boot with `mali_kbase` loaded.** The **current** boot runs `module_blacklist=mali_kbase`, so that cooling device never binds and there are **zero** `/sys/class/thermal/cooling_device*` (two boot conditions, two answers — label them as such). With no cpufreq
-([power-posture.md](power-posture.md) §2: `scmi-cpufreq … registering cpufreq failed, err: -19`) there is
-no CPU cooling device, so if the CPU ever has to throttle it happens inside firmware, invisibly to Linux.
-That is the real reason load-thermals have to be measured directly rather than inferred from a governor.
+Registered cooling devices depend on boot conditions. The **GPU** device `devfreq-15000000.gpu` appears
+only on a boot with `mali_kbase` loaded (absent under `module_blacklist=mali_kbase`). The **CPU** devices
+are new: with cpufreq live ([power-posture.md](power-posture.md) §2), `msr1-scmi-cpufreq` registers
+`cpufreq-cpu0/1/5/7/9` (one per policy), so the CPU now has a governor-driven throttling path instead of
+throttling invisibly inside firmware. Whether the `cpu-*-thermal` zones actively drive those devices is a
+cooling-map question; load-thermals are still measured directly rather than inferred from a governor.
 
 ## 3. Measurements: is the shipped curve adequate at machine level?
 
-The CPU is pinned at **1.900 GHz** on this boot (no DVFS), so the thermal load is fixed by the clock
-ceiling, not by a governor. Sustained all-core inference load (llama-bench on MiniCPM5-1B,
+These readings were captured while the CPU was pinned at **1.900 GHz** (before cpufreq bound), so the
+thermal load was fixed by the clock ceiling; with DVFS live the profile now follows the governor and
+would need re-measuring. Sustained all-core inference load (llama-bench on MiniCPM5-1B,
 see [../llama-cpp/bench-minicpm5-1b.md](../llama-cpp/bench-minicpm5-1b.md)), zones read during the run:
 
 | Condition | loadavg(1m) | cpu-b0 | cpu-b1 | cpu-m0 | cpu-m1 | ddr0 | verdict |

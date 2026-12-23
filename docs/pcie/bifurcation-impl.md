@@ -23,7 +23,7 @@ single-x4 V100 regardless of what is decided here.
 | ACPI lane description | `Device (PRC0) { Name (NUML, 0x08) … }` | `/root/acpi/DSDT-q3-live-20261220.dsl:5986` |
 | NUML is **recomputed at boot** | `NUML = Local1` | same file `:6017` (`_INI`) |
 | property the OS reads | `_DSD` `"num-lanes"` (and `"max-link-speed"`) | same file `:6217-6224` |
-| physical rig | OCuLink connector → **2-port splitter → 2× x4**; V100 in port A; port B dead | |
+| physical rig | OCuLink connector → **2-port splitter → 2× x4**. **Which half is populated is not observable from software**: `LnkSta` carries width only, `cix-pcie-phy` prints only the *strap* lane count (`num_lanes`), and neither is a lane offset — a populated far half and a re-seated near half read identically. Settle it by inspection | `make pcie-link; make pcie-strap` |
 
 **Firmware describes 8 lanes; the controller presents 4.** So the `_INI` recomputation resolved
 `NUML` to 4, i.e. the resolved setup/GPNV value on this unit is X4 — and the value reaches silicon:
@@ -67,8 +67,12 @@ actually hard is stated in §1.
      i.e. a controller↔PHY-lane-group mapping that may or may not exist in silicon; and
   2. a **PHY register sequence for that partition**, which is vendor register knowledge.
 * The x211 macro proves multi-controller-on-one-PHY is an architectural reality on Sky1 (PRC2/3/4
-  share one 4-lane macro), so the *pattern* exists. Whether `PX8P` can be partitioned is the open
-  question — nothing in the source we hold answers it.
+  share one 4-lane macro), so the *pattern* exists. The probe path prints it directly, one line per
+  macro with its lane and controller counts: `dmesg | grep cix-pcie-phy` yields
+  `a020000.pcie_phy: nsubnodes = 1, num_lanes = 8` (the PRC0 slot), `a080000…num_lanes = 4`, and
+  `a0f0000.pcie_phy: nsubnodes = 3, num_lanes = 4` — three controllers on one 4-lane macro. Whether
+  `PX8P` can be partitioned is the open question: nothing in the source we hold answers it, and no
+  runtime read does either, because `num_lanes` is a count, not a lane offset.
 
 ---
 

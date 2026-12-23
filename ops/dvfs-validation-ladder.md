@@ -62,3 +62,20 @@ test it - hence S2 rather than a cheaper probe.
   `perf stat -e cycles,task-clock` or `scaling_cur_freq`, never from the request file.
 * Guard service must be active and its watchdog armed before any load test (`systemctl is-active
   msr1-guard`, `cat /sys/class/watchdog/watchdog0/state`).
+
+## Progress log (measured, not a diary - each line is a re-checkable state)
+
+* **DT side fixed and gated.** `make check-full` → `GATE: PASS full id=msr1-full-6d77d206`, and the
+  gate prints the ladder the artifact actually carries:
+  `max MHz [('opp-gb0', 2500), ('opp-gb1', 2600), ('opp-gm0', 2300), ('opp-gm1', 2200), ('opp-lit', 1800)]`
+  with distinct points up to `opp-2600000000`. The `opp-capped` variant produced
+  `1900/1900/1900/1800/1800` for the same five tables, which is the whole defect in one line: the
+  deleted 2400/2500/2600 points were the CPU speed the board never got to use.
+* **The invented cap cannot come back.** `derive.py --variant opp-capped` with no `--cap` now exits 1:
+  `FAIL: --variant opp-capped needs an explicit --cap MHz ... 1900 is unsourced.`
+* **Module side.** Builds clean against the shipped headers; on the production tree it resolves all
+  12 domain ids correctly and then fails at the OPP layer with -517 (the `#clock-cells` false
+  provider). That is S2's target, and S3's diagnosis is therefore already bounded.
+* Re-check any of it: `cd /root/msr1 && make check-full`, and for the live half
+  `systemctl is-active msr1-guard; cat /sys/class/watchdog/watchdog0/state;
+  ls -d /sys/devices/system/cpu/cpufreq/policy* | wc -l`.

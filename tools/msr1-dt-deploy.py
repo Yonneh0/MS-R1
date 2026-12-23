@@ -264,10 +264,18 @@ def artifact_id(variant):
 
 
 # ---------------------------------------------------------------- build an entry body
+# Set from --panic by main(). None means the command line gets no panic= at all, and that is the
+# default on purpose. panic=N does two damaging things at once here: it wipes a console that would
+# otherwise show the oops or lockup, and the reset it triggers is PSCI SYSTEM_RESET with no DRAM
+# preserved, so pstore/ramoops captures nothing either. The persisted sysctls still panic once
+# userspace is running - readable early, automatic late - which is the ordering we want.
+_PANIC = None
+
+
 def build_entry(template_body, title, dtb_file, marker, extra=""):
     """Derive a boot stanza from the NORMAL entry so it inherits whatever this board's
-    bootloader actually needs (root, initrd, console args). Only the device tree, the panic
-    guard and the proof marker change."""
+    bootloader actually needs (root, initrd, console args). Only the device tree and the proof
+    marker change; a panic timeout appears only when --panic asked for it."""
     body = template_body
     if dtb_file is None:
         pass  # probe: keep the entry's own device tree, so the payload is production
@@ -283,10 +291,14 @@ def build_entry(template_body, title, dtb_file, marker, extra=""):
              "tree" % dtb_file)
 
     def add_args(m):
-        args = " panic=20 %s %s" % (marker, extra)
+        parts = [p for p in (("panic=%s" % _PANIC) if _PANIC else "", marker, extra) if p]
+        args = " " + " ".join(parts)
         line = m.group(0)
         if line.rstrip().endswith("\\"):
-            return line.rstrip()[:-1].rstrip() + args + " \\\n"
+            # Do NOT append a newline: re.sub leaves the file's own newline in place, so adding one
+            # here inserts a blank line inside a line continuation, and GRUB treats that as the end
+            # of the command - silently orphaning every argument on the following line.
+            return line.rstrip()[:-1].rstrip() + args + " \\"
         return line.rstrip() + args
 
     body = re.sub(r"(?m)^\s*linux.*$", add_args, body, count=1)
@@ -719,16 +731,23 @@ def main():
         p.add_argument("--variant", required=True, choices=VARIANTS)
         p.add_argument("--cfg-arg", default="(hd0,gpt1)/GRUB/ONESHOT.CFG",
                        help="GRUB device path of the one-shot config")
+        p.add_argument("--panic", default=None, metavar="N",
+                       help="add panic=N to the kernel command line; by default NO panic= is "
+                            "written, so a hang stays readable on the console")
         if name == "boot-check":
             p.add_argument("--fdt-diff", action="store_true",
                            help="also semantic-diff the running fdt against the artifact")
     s = sub.add_parser("probe", help="arm one-shot with a production payload")
     s.add_argument("--tag", default=None)
     s.add_argument("--cfg-arg", default="(hd0,gpt1)/GRUB/ONESHOT.CFG")
+    s.add_argument("--panic", default=None, metavar="N",
+                   help="add panic=N to the kernel command line (off by default: keep the console)")
     s = sub.add_parser("disarm", help="remove startup.nsh/ONESHOT.CFG and BootNext")
     s = sub.add_parser("revert", help="default=0, drop test entries, disarm")
     sub.add_parser("status", help="print all state")
     a = ap.parse_args()
+    global _PANIC
+    _PANIC = getattr(a, "panic", None)
     {"stage": cmd_stage, "probe": cmd_probe, "arm": cmd_arm, "boot-check": cmd_boot_check,
      "promote": cmd_promote, "disarm": cmd_disarm, "revert": cmd_revert,
      "status": cmd_status}[a.cmd](a)

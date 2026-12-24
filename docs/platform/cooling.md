@@ -130,7 +130,7 @@ no mount or shim covers `/sys/cix_fan` (`/proc/mounts` shows only the plain sysf
 unverified, not as evidence of a persisted `mute` — and note that a persisted mute is in any case
 structurally unlikely: `InitEcDefaultSetting()` re-asserts the setup-menu mode at every boot.
 
-## 4. What “fixed” means here, and the two real knobs
+## 4. What “fixed” means here, and the real knobs
 
 **Fixed =** (a) no OS component pretends to own the fan, (b) the shipped PM curve is verified adequate
 under the workload the box actually runs, and (c) the way to change cooling behaviour is documented down
@@ -145,15 +145,17 @@ to the file and menu item, with the reboot/flash cost stated.
    then flash that region. This changes the curve itself rather than picking one of three. Cost: a firmware
    flash with the usual verified-fallback rules ([../platform/recovery-runbook.md](recovery-runbook.md));
    it is not warranted by §3, so it is **not** done.
-3. *(not installed)* **DT-side kernel control** — for `/sys/cix_fan` under a DT boot the vendor driver needs
-   an `of_match` (e.g. `cix,sky1-fan-mode`) plus a PM-mailbox client instead of the ACPI `CIXHA024` match,
-   and the MS-R1 device tree needs that node plus the real EC address (the EVB `6-0076` is wrong for this
-   board). That is a patch to [`cixtech/cix_opensource__linux`](https://github.com/cixtech/cix_opensource__linux)
-   + a board DTS, and it is the same root fix as restoring DVFS (missing `operating-points-v2`) and the
-   EC — i.e. **the correct MS-R1 tree**, not an OS workaround. Tracked in
-   [kernel-upgrade.md](kernel-upgrade.md).
+3. **Kernel-side mode control, deployed (DT boot)** — the driver in
+   [`drivers/msr1-pm-fan/`](../../drivers/msr1-pm-fan/) (`cix_sysctl_drv`, direct AP↔PM mailbox at
+   `0x06590000`, message `0x802`; no rpm readback and no duty control exist in the mailbox) binds the
+   `cix,pm-fan-mode` node and exposes **`/sys/cix_scmi_fan/mode`** = `mute | normal | performance`.
+   **`msr1-fanctl.service`** owns that file: it reads the max of the four `cpu-*-thermal` zones every
+   5 s and steps `normal → performance` at 46 °C, back at 41 °C with a 90 s minimum dwell (thresholds:
+   `/etc/msr1/fanctl.conf`; transitions in `journalctl -u msr1-fanctl`). `mute` is never written
+   automatically. Measured context (full 12-core CPU load, no GPU/NPU): cpu zones plateau at **42 °C**,
+   so a CPU-only load deliberately stays under the step — the ramp answers genuinely hot silicon.
+   If a more eager curve is wanted, lower `ON`/`OFF` there; the modes' acoustic character is the
+   remaining unknown (no rpm telemetry), to be filled by an attended listen.
 
-`cix-fan-policy.service`, `/sys/cix_fan/mode` writes, and the
-`/run/msr1-fan-demand` handshake (a 5 s poller whose "fan kick" never survived a pass of itself — the
-bug is recorded in [mali-kbase.md](mali-kbase.md) §fan) do not work on a DT boot and are not needed: the
-curve they imitated lives in PM firmware.
+`cix-fan-policy.service` and the `/sys/cix_fan/mode` path (ACPI-only `CIXHA024` device) are not part
+of the DT boot; the working DT path is item 3.

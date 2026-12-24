@@ -162,13 +162,22 @@ Rules that do not change:
 DT-path cmdline: `BOOT_IMAGE=/Image console=tty0 console=ttyAMA2,115200 efi=noruntime
 earlycon=pl011,0x040d0000 arm-smmu-v3.disable_bypass=0 acpi=off splash loglevel=4
 root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
-* **The ESP GRUB config is operator-maintained; the repo copy drifts.** The flashed
-  `GRUB/GRUB.CFG` (snapshotted `evidence/GRUB.CFG.espsnap-20261224`, md5 8c63c38d…) differs from
-  `tools/boot/GRUB.CFG`: entry 6 "ACPI" (no `devicetree`, `acpi=force`) is the operator's recovery
-  boot — the proven ACPI boot of this board — while `$baseargs` carries `acpi=off`, so entries
-  0–5,7 are all DT boots. Recovery from a bad GRUB level: boot entry 6, then read the ESP
-  (`mount -o ro /dev/nvme0n1p1 /mnt/esp`). Never reflash the repo copy over the ESP without
-  reading the ESP first.
+* **Menu layout (live on the ESP; canonical source `tools/boot/GRUB.CFG`).**
+  0 NORMAL (`/Image` + `SKY1-MSR1-PROD.DTB`, gui) · 1 CONSOLE (PROD, multi-user tty) ·
+  2 SAFE (`/Image.safe` + `SKY1-MSR1-SAFE.DTB`, `rescue.target`, console only, no network) ·
+  3 RECOVERY (safe files, multi-user tty) · 4 ACPI (no `devicetree`, `acpi=force
+  module_blacklist=mali_kbase`, multi-user) · 5 TEST (`SKY1-MSR1-TEST.DTB`, panic=20).
+  Default 0. Every DT entry is `efi=runtime`; only the ACPI entry stays noruntime.
+* **NORMAL is the frozen known-good (operator rule 2026-12-24).** No tool or agent writes
+  `SKY1-MSR1-PROD.DTB`, `SKY1-MSR1-SAFE.DTB`, `GRUB.CFG`, `/Image.safe`, or the vendor
+  `SKY1-MSR1.DTB`. Iterating a DTB means: stage to TEST, select it with `set default=5` (manual
+  edit; back to 0 when done), boot-check, report. Promoting a proven blob to PROD/SAFE is a
+  manual operator action. Read the live boot blob: `md5sum /mnt/esp/SKY1-MSR1-PROD.DTB`
+  (currently `73cd00b8…` = `msr1-c5-pptt12`).
+* **Read the ESP before writing the ESP.** The ESP is not in fstab; it mounts only inside an
+  explicit maintenance window (fsck.vfat -n gate → rw → temp+rename+md5 → clean umount → fsck
+  again). Recovery from a bad GRUB level: boot entry 2 or 3 at the console (safe files), or read
+  `GRUB/GRUB.CFG.bak-*` from Linux.
 * **Firmware does not touch the GRUB-passed DTB** (complete EDK2 audit): `DtbUpdateDxeSi` is the
   only firmware driver that opens an ESP `SKY1-*.DTB` read-write and rewrites it at ReadyToBoot,
   and it is `#INF`-commented-out only in MGP1WSB.fdf — shipped in no firmware volume for this
@@ -177,10 +186,10 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
 * **Panic text reaches only the operator's console.** pstore/ramoops has never produced a dump on
   this board. Before boot-testing an unverified tree, state exactly which console output is
   needed if it dies.
-* **Cache-slot writes** go through `/root/msr1/tools/msr1-dt-deploy.py` (verbs
-  stage/probe/arm/boot-check/promote/disarm; gate marker `<dtb-id> ok`). A manual fallback is
-  permitted only in full: fsck gate, copy-to-temp + same-FS rename, md5 verify of the slot,
-  clean umount — and never against a `PROTECTED` file.
+* **Slot tooling** `/root/msr1/tools/msr1-dt-deploy.py` (verbs `status`, `stage --variant V`,
+  `boot-check --variant V`; gate marker `<dtb-id> ok` in `build/`): `stage` is the only write
+  path and it targets `SKY1-MSR1-TEST.DTB` and nothing else. The v1 one-shot chain (BootNext →
+  startup.nsh → ONESHOT.CFG, GRUB.CFG swap, promote verb) is removed, not deprecated.
 
 ## 6. Open items
 

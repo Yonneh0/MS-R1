@@ -1,0 +1,13 @@
+[Unit]
+Description=MS-R1 CPU-temperature fan ramp (cix PM fan modes)
+Documentation=man:msr1-fanctl
+ConditionPathExists=/sys/cix_scmi_fan/mode
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/local/bin/msr1-fanctl.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

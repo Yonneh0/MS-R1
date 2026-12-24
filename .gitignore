@@ -47,3 +47,7 @@ temp/
 # (build/<variant>.{dts,dtb,gate,staged,booted,promoted}). A marker's existence is that stage's
 # status, so it is generated state, never source: make status recomputes it.
 build/
+
+
+# WIP DOC
+wip.md

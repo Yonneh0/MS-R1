@@ -5,7 +5,7 @@ WHY: the standing rule for docs in this tree is "no diaries, no changelog narrat
 no dated 'we previously thought X', and every factual claim carries an evidence tag".
 That is a checkable property, so it lives here rather than in anyone's attention.
 
-Four checks over every .md in the repo:
+Five checks over every .md in the repo:
 
   1. LINKS      every relative markdown link/image target resolves (file:line + target).
   2. NARRATION  heading (and, for the distinctive phrases, any) line that reads as a
@@ -16,7 +16,10 @@ Four checks over every .md in the repo:
                 bullet/paragraph/table-row is backed by an explicit [EVIDENCE] tag or
                 an evidence/** path (fully tagged), by a source cite only (cite-only),
                 or by neither (unsupported). --strict counts cite-only as unsupported.
-  4. --fix      ONLY the provably safe mechanical repair: rewriting a broken link whose
+  4. ASSERTIONS ground-truth guard: docs/ASSERTIONS.txt lists canonical hardware facts
+                plus regexes for phrasings that contradict them; a matching line is a
+                violation and fails the run.
+  5. --fix      ONLY the provably safe mechanical repair: rewriting a broken link whose
                 basename has exactly one match in the repo to that match. Everything
                 else (ambiguous links, narration, missing tags) is refused, never guessed.
 
@@ -31,8 +34,9 @@ A file whose first non-blank line is an HTML comment containing `vendored:` is s
 entirely — vendored extracts kept inside our own docs (e.g. docs/v100/_ref/) are
 upstream's prose, not ours to style or repair.
 
-Exit status: 1 if any broken link remains (a hard defect), else 0. Narration and
-support findings are advisory candidates and do not fail the run.
+Exit status: 1 if any broken link remains OR any ground-truth assertion is violated
+(both hard defects), else 0. Narration and support findings are advisory candidates
+and do not fail the run.
 
 Pure standard library. No third-party dependencies.
 """
@@ -284,6 +288,70 @@ def segment_blocks(lines: list[str]):
 
 
 # ----------------------------------------------------------------------------------
+# check 5 — ground-truth assertions (docs/ASSERTIONS.txt)
+# ----------------------------------------------------------------------------------
+
+# docs/ASSERTIONS.txt holds canonical hardware facts plus regexes for phrasings that
+# contradict them. "@assert <id> :: <fact> :: read-by: <cmd>" declares a fact; one or
+# more "@bad <id> :: <regex>" lines give the contradicting phrasings. A markdown line
+# matching any @bad regex is a violation. "#" comments and blank lines are ignored.
+def parse_assertions(path: str):
+    if not os.path.exists(path):
+        return []
+    by_id: dict[str, dict] = {}
+    order: list[str] = []
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for raw in fh:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("@assert"):
+                parts = [p.strip() for p in line[len("@assert"):].split("::")]
+                aid = parts[0] if parts else ""
+                if aid not in by_id:
+                    by_id[aid] = {"fact": "", "readby": "", "bads": []}
+                    order.append(aid)
+                by_id[aid]["fact"] = parts[1] if len(parts) > 1 else ""
+                by_id[aid]["readby"] = parts[2] if len(parts) > 2 else ""
+            elif line.startswith("@bad"):
+                parts = [p.strip() for p in line[len("@bad"):].split("::", 1)]
+                aid = parts[0] if parts else ""
+                pat = parts[1] if len(parts) > 1 else ""
+                if aid not in by_id:
+                    by_id[aid] = {"fact": "", "readby": "", "bads": []}
+                    order.append(aid)
+                if pat:
+                    try:
+                        by_id[aid]["bads"].append((pat, re.compile(pat)))
+                    except re.error as exc:
+                        print(f"WARNING  ASSERTIONS.txt: bad regex for {aid}: {pat!r} ({exc})")
+    return [(aid, by_id[aid]) for aid in order]
+
+
+def check_assertions(md_files, root, assertions):
+    """(rel, lineno, assertion_id, pattern, line) for every markdown line that matches
+    an @bad regex. Vendored files are skipped, same as every other check."""
+    out = []
+    if not assertions:
+        return out
+    for md in md_files:
+        rel = os.path.relpath(md, root).replace(os.sep, "/")
+        try:
+            lines = open(md, encoding="utf-8", errors="replace").read().splitlines()
+        except OSError:
+            continue
+        if is_vendored(lines):
+            continue
+        for lineno, line in enumerate(lines, 1):
+            for aid, spec in assertions:
+                for pat, rx in spec["bads"]:
+                    if rx.search(line):
+                        out.append((rel, lineno, aid, pat, line.strip()))
+                        break
+    return out
+
+
+# ----------------------------------------------------------------------------------
 # driver
 # ----------------------------------------------------------------------------------
 
@@ -306,6 +374,8 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true",
                     help="require a real [EVIDENCE] tag or evidence/** path; a bare "
                          "source cite no longer counts as support")
+    ap.add_argument("--no-assertions", action="store_true",
+                    help="skip the ground-truth assertion check (docs/ASSERTIONS.txt)")
     args = ap.parse_args()
     root = os.path.abspath(args.root)
 
@@ -378,6 +448,11 @@ def main() -> int:
                 off = next(o for o in range(start, end + 1) if is_factual(lines[o]))
                 findings.append((rel, off + 1, _snip(lines[off]), "unsupported"))
 
+    # -- ground-truth assertions ---------------------------------------------
+    assertions = [] if args.no_assertions else parse_assertions(
+        os.path.join(root, "docs", "ASSERTIONS.txt"))
+    violations = check_assertions(md_files, root, assertions)
+
     # -- report ---------------------------------------------------------------
     skip_note = f" (skipped {skipped_vendored} vendored)" if skipped_vendored else ""
     print(f"scanned {scanned} markdown files under {root}{skip_note}\n")
@@ -397,6 +472,13 @@ def main() -> int:
               f"cite-only={n_cite}  unsupported={n_unsup} ==")
         for rel, lineno, snippet, bucket in findings:
             print(f"  {bucket.upper():11s}  {rel}:{lineno}  {snippet}")
+
+    if not args.no_assertions:
+        print(f"\n== ASSERTIONS: {len(violations)} violation(s) ==")
+        for rel, lineno, aid, pat, text in violations:
+            t = text if len(text) <= 92 else text[:89] + "..."
+            print(f"  VIOLATION[{aid}]  {rel}:{lineno}  {t}")
+            print(f"              regex: {pat}")
 
     # -- fix ------------------------------------------------------------------
     fixed = refused = 0
@@ -439,8 +521,9 @@ def main() -> int:
         print(f"  fixed={fixed} refused={refused}")
 
     print(f"\nSUMMARY  broken_links={len(broken)}  narration={len(narration)}  "
-          f"fully_tagged={n_fully}  cite_only={n_cite}  unsupported={n_unsup}")
-    return 1 if broken else 0
+          f"fully_tagged={n_fully}  cite_only={n_cite}  unsupported={n_unsup}  "
+          f"assertion_violations={len(violations)}")
+    return 1 if (broken or violations) else 0
 
 
 if __name__ == "__main__":

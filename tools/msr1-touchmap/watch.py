@@ -16,7 +16,7 @@ import subprocess
 import sys
 import time
 
-APPLY_CMD = ["/usr/local/sbin/msr1-touchmap-apply"]
+APPLY_CMD = ["sudo", "-n", "/usr/msr1/touchmap/apply"]
 DEBOUNCE_S = 2.0
 
 IFACE = "org.gnome.Mutter.DisplayConfig"
@@ -42,7 +42,7 @@ def apply_once(reason: str) -> int:
 def watch() -> int:
     from gi.repository import Gio, GLib  # noqa: PLC0415 - session bus only
 
-    bus = Gio.bus_get_sync(Gio.Bus.SESSION, None)
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
     pending = {"last": 0.0, "id": None}
     loop = GLib.MainLoop()
 

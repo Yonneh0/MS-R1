@@ -41,20 +41,21 @@ Both live in `msr1-scmi-cpufreq.c` and mirror
   `big1=cpu0,11 (dom4)`. This is the *corrected* pairing; the vendor DT's `clocks`
   phandles use a different (incorrect) one.
 - **Ladder**: CIX's published `opp_config_custom.h`
-  (`reference/cix_proprietary__cix_firmware/.../opp_config_custom.h`) truncated at the
-  **790 mV sustained rail**. Higher points need a vcore the PM firmware cannot raise
-  (`PM_PMIC_CONFIG=0`) and are unreachable anyway — the DSU domain is firmware-capped at
-  1200 MHz and CIX's validator requires `freq/2 <= dsu`, i.e. ≤ 2400 MHz for any CPU
-  domain. Per-domain ceilings: lit 1800, mid0 2100, mid1 1800, big0 2200, big1 2200 MHz.
+  (`reference/cix_proprietary__cix_firmware/.../opp_config_custom.h`), **full vendor ladder**. The
+  earlier "truncated at the 790 mV sustained rail" claim was wrong: measured 2026-12-23, the PM
+  firmware accepts the whole ladder over SCMI (a freq_set to 2500/2600 MHz lands `cpu_pll0`/`cpu_pll1`
+  at those rates and holds under load). Per-domain ceilings are the vendor tops: lit 1800, mid1 2200,
+  mid0 2300, big0 2500, big1 2600 MHz. The DSU domain is firmware-capped at 1200 MHz, but that does
+  not bound the CPU domains (big0/big1 run at 2500/2600 with the DSU at 1200).
 
 Domain ids (`enum dvfs_element_idx`, confirmed by the probe's `info_get` names):
 `2 lit0_perf`, `3 big0_perf`, `4 big1_perf`, `5 mid0_perf`, `6 mid1_perf`, `7 dsu0_perf`.
 
 ## Safety
 
-* Every ladder point is at or below the vendor **790 mV sustained** point, so DVFS can
-  never request a voltage the PM cannot deliver. Raising a ceiling is a deliberate,
-  separate change (and needs a vcore the firmware currently won't raise).
+* The ladder now reaches the vendor tops. Measured 2026-12-23: the PM firmware accepts the full
+  ladder over SCMI, so the old "790 mV sustained rail" ceiling was wrong (`PM_PMIC_CONFIG=0` does
+  not block the higher points). Voltages are still applied by the PM firmware, never by the host.
 * On first `init` the driver writes back the level each domain is **already at**
   (`writetest=1`, default) to discover whether this firmware accepts `SET_PERF_LEVEL`
   at all — `DOMAIN_LIMITS` is answered with `-EACCES`, so this is the decisive test.
@@ -63,6 +64,6 @@ Domain ids (`enum dvfs_element_idx`, confirmed by the probe's `info_get` names):
 ## Status
 
 `[MEASURED]` working on the production tree: 5 policies bind (`policy0/1/5/7/9`,
-driver `msr1-scmi`, governor `schedutil`); under load `cpu_pll0-4` measure 800 MHz idle
-→ 1.8–2.2 GHz. Five `cpufreq-cpuN` cooling devices register with it. See
-[`../../docs/platform/power-posture.md`](../../docs/platform/power-posture.md) §2.
+driver `msr1-scmi`, governor `performance`); `cpu_pll0-4` hold at the vendor tops (lit 1800 /
+mid1 2200 / mid0 2300 / big0 2500 / big1 2600 MHz). Five `cpufreq-cpuN` cooling devices register
+with it. See [`../../docs/platform/power-posture.md`](../../docs/platform/power-posture.md) §2.

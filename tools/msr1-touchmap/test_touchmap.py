@@ -78,11 +78,14 @@ class Rule(unittest.TestCase):
 
     def test_rule_carries_ids_and_matrix(self):
         body = render_rule(0x27C0, 0x0859, "0.5 0 0.5 0 0.5 0")
-        self.assertIn('ID_VENDOR_ID}=="27c0"', body)
-        self.assertIn('ID_PRODUCT_ID}=="0859"', body)
+        self.assertIn('ID_USB_VENDOR_ID}=="27c0"', body)
+        self.assertIn('ID_USB_MODEL_ID}=="0859"', body)
+        # Only the hid-multitouch interface (:1.0 -> num 00) may get a touch calibration;
+        # the sibling pointer interface must not.
+        self.assertIn('ID_USB_INTERFACE_NUM}=="00"', body)
         self.assertIn('ENV{LIBINPUT_CALIBRATION_MATRIX}="0.5 0 0.5 0 0.5 0"', body)
         # The trap that cost time: matching on ATTRS{idVendor}+ATTRS{idProduct}+bInterfaceNumber
-        # does not match this device; only the ID_USB_* / ID_* env keys do.
+        # does not match this device; only the ID_USB_* env keys do.
         self.assertNotIn("ATTRS{idVendor}", body)
 
 

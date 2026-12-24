@@ -83,11 +83,13 @@ static bool writability_tested;
  *    + cpu5-11 on Cortex-A720 (part 0xd81). The pairing below never mixes the two
  *    micro-architectures in one domain: lit=cpu1-4, mid0=cpu5,6, mid1=cpu7,8,
  *    big0=cpu9,10, big1=cpu0,11. Matches /sys/kernel/msr1_perf dom names.
- *  - Ladder [SOURCE]: CIX opp_config_custom.h truncated at the 790 mV sustained
- *    rail (etc/msr1/cpu-ladder.tsv). Higher points need a vcore the PM firmware
- *    cannot raise (PM_PMIC_CONFIG=0) and are unreachable anyway: the DSU domain is
- *    firmware-capped at 1200 MHz and CIX's validator requires freq/2 <= dsu, i.e.
- *    <= 2400 MHz for any CPU domain.
+ *  - Ladder [SOURCE]: CIX opp_config_custom.h, full vendor ladder (etc/msr1/
+ *    cpu-ladder.tsv). Measured 2026-12-23: the PM firmware accepts the whole ladder
+ *    over SCMI - a freq_set of 2500/2600 MHz on big0/big1 lands cpu_pll0/cpu_pll1 at
+ *    those rates and holds under load - so the domain ceilings are the vendor tops:
+ *    lit 1800, mid1 2200, mid0 2300, big0 2500, big1 2600 MHz. The earlier "790 mV
+ *    sustained rail, PM_PMIC_CONFIG=0 cannot raise vcore" ceiling was wrong. The DSU
+ *    domain stays firmware-capped at 1200 MHz; that does not bound these CPU domains.
  *
  * When a tree WITH operating-points-v2 is booted, dev_pm_opp_of_add_table() in
  * msr1_init() succeeds and these tables are not consulted.
@@ -104,10 +106,10 @@ struct msr1_ladder {
 };
 
 static const u32 msr1_lit_khz[]  = { 800000, 1800000 };
-static const u32 msr1_big0_khz[] = { 800000, 1200000, 1500000, 1800000, 2200000 };
-static const u32 msr1_big1_khz[] = { 800000, 1200000, 1500000, 1800000, 2200000 };
-static const u32 msr1_mid0_khz[] = { 800000, 1200000, 1500000, 1800000, 2100000 };
-static const u32 msr1_mid1_khz[] = { 800000, 1200000, 1500000, 1800000 };
+static const u32 msr1_big0_khz[] = { 800000, 1200000, 1500000, 1800000, 2200000, 2400000, 2500000 };
+static const u32 msr1_big1_khz[] = { 800000, 1200000, 1500000, 1800000, 2200000, 2500000, 2600000 };
+static const u32 msr1_mid0_khz[] = { 800000, 1200000, 1500000, 1800000, 2100000, 2200000, 2300000 };
+static const u32 msr1_mid1_khz[] = { 800000, 1200000, 1500000, 1800000, 2100000, 2200000 };
 
 static const struct msr1_ladder msr1_ladders[] = {
 	{ 2, msr1_lit_khz,  ARRAY_SIZE(msr1_lit_khz) },

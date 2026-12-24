@@ -222,10 +222,17 @@ def read_monitors_xml(path: str) -> list[Monitor]:
 
 
 def read_mutter() -> list[Monitor]:
-    """Layout from the running Mutter DisplayConfig API (Wayland and Xorg both expose it)."""
+    """Layout from the running Mutter DisplayConfig API (Wayland and Xorg both expose it).
+
+    GetCurrentState returns (serial, monitors, logical_monitors, props):
+      monitors[i]         = (monitorspec, modes, props);  monitorspec = (connector, vendor, product, serial)
+      logical_monitors[i] = (x, y, scale, transform, primary, [monitorspec], props)
+    The stage rectangle lives in logical_monitors; the mode size (width/height) lives in the
+    monitor's current mode. They are joined on the monitorspec.
+    """
     from gi.repository import Gio  # noqa: PLC0415 - display stack only needed on the live path
 
-    bus = Gio.bus_get_sync(Gio.Bus.SESSION, None)
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
     res = bus.call_sync(
         "org.gnome.Mutter.DisplayConfig",
         "/org/gnome/Mutter/DisplayConfig",
@@ -237,24 +244,36 @@ def read_mutter() -> list[Monitor]:
         2000,
         None,
     )
-    state = res.unpack()[0]
-    monitors_json = json.dumps(state[1])
-    monitors = []
-    for entry in json.loads(monitors_json):
-        rect = entry[0]  # [x, y, width, height]
-        props = entry[-1]
-        monitors.append(
-            Monitor(
-                name=entry[1],
-                x=int(rect[0]),
-                y=int(rect[1]),
-                width=int(rect[2]),
-                height=int(rect[3]),
-                scale=float(props.get("scale", 1.0)),
-                transform=int(props.get("transform", 0)),
+    _serial, monitors, logical_monitors, _props = res.unpack()
+
+    # Current mode size per monitorspec, so each logical monitor gets a width/height.
+    mode_size: dict[tuple, tuple[int, int]] = {}
+    for mon in monitors:
+        spec = tuple(mon[0])
+        for mode in mon[1]:
+            mprops = mode[-1] if mode and isinstance(mode[-1], dict) else {}
+            if mprops.get("is-current"):
+                mode_size[spec] = (int(mode[1]), int(mode[2]))
+                break
+
+    out: list[Monitor] = []
+    for lm in logical_monitors:
+        x, y, scale, transform, _primary, specs, _lprops = lm
+        for spec in specs:
+            spec = tuple(spec)
+            width, height = mode_size.get(spec, (0, 0))
+            out.append(
+                Monitor(
+                    name=spec[0],
+                    x=int(x),
+                    y=int(y),
+                    width=width,
+                    height=height,
+                    scale=float(scale),
+                    transform=int(transform),
+                )
             )
-        )
-    return monitors
+    return out
 
 
 # --------------------------------------------------------------------------- device side
@@ -298,8 +317,11 @@ def render_rule(vendor: int, product: int, matrix: str) -> str:
         "# Maps the panel's touch coordinates onto its own rectangle in the logical stage,\n"
         "# because the compositor assigns the device to the whole stage. Recomputed from the\n"
         "# live layout; the numbers here are an observation of one layout, not a constant.\n"
-        f'ACTION=="add", SUBSYSTEM=="input", ENV{{ID_VENDOR_ID}}=="{vendor:04x}", '
-        f'ENV{{ID_PRODUCT_ID}}=="{product:04x}", '
+        "# ID_USB_INTERFACE_NUM=00 selects the hid-multitouch interface; the sibling pointer\n"
+        "# interface (:1.2) must not receive a touch calibration.\n"
+        f'SUBSYSTEM=="input", ENV{{ID_USB_VENDOR_ID}}=="{vendor:04x}", '
+        f'ENV{{ID_USB_MODEL_ID}}=="{product:04x}", '
+        f'ENV{{ID_USB_INTERFACE_NUM}}=="00", '
         f'ENV{libinput_key()}="{matrix}"\n'
     )
 
@@ -349,7 +371,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--apply", action="store_true",
                     help="write the rule, reload udev, and re-probe the HID interface")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--render", action="store_true",
+                    help="print the rendered rule to stdout; write nothing (run as the session user)")
+    ap.add_argument("--install", action="store_true",
+                    help="read a rendered rule from stdin, install it, reload udev, re-probe the HID (needs root)")
     args = ap.parse_args(argv)
+
+    if args.install:
+        return install_rule(sys.stdin.read())
 
     if args.layout:
         monitors, source = read_monitors_xml(args.layout), args.layout

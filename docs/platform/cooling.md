@@ -105,7 +105,7 @@ throttling kernel-driven.
 These readings were captured while the CPU was pinned at **1.900 GHz** (before cpufreq bound), so the
 thermal load was fixed by the clock ceiling; with DVFS live the profile now follows the governor and
 would need re-measuring. Sustained all-core inference load (llama-bench on MiniCPM5-1B,
-see [../llama-cpp/bench-minicpm5-1b.md](../llama-cpp/bench-minicpm5-1b.md)), zones read during the run:
+see `C:\Projects\llama\docs\bench-minicpm5-1b.md`), zones read during the run:
 
 | Condition | loadavg(1m) | cpu-b0 | cpu-b1 | cpu-m0 | cpu-m1 | ddr0 | verdict |
 |---|---|---|---|---|---|---|---|
@@ -115,7 +115,7 @@ see [../llama-cpp/bench-minicpm5-1b.md](../llama-cpp/bench-minicpm5-1b.md)), zon
 2026-12-22 15:08 UTC, 8 threads pinned to 0,5-11, MiniCPM5-1B Q4_K_M llama-bench pp512/tg128: **127.80 +/- 0.13 / 58.35 +/- 0.04 t/s** (run `20261222T150803Z-minicpm5-1b-final-8t`); all thirteen thermal zones held 42-43 C at loadavg 3.24 — the shipped NORMAL curve is adequate with wide margin at this clock ceiling.
 
 Full 12-thread rows and the long-run soak are appended to
-[../llama-cpp/bench-minicpm5-1b.md](../llama-cpp/bench-minicpm5-1b.md); the thermal ceiling that matters
+`C:\Projects\llama\docs\bench-minicpm5-1b.md`; the thermal ceiling that matters
 here is the AML's own passive trip, 85 °C (`_PSV = 3582` dK in `Dsdt-Thermal.asl`, critical `_CRT = 3712`
 = 98 °C). At ≤ 43 °C with the fan in firmware-auto, the shipped NORMAL curve is **not** the constraint —
 the clock ceiling is.
@@ -151,7 +151,7 @@ to the file and menu item, with the reboot/flash cost stated.
    board). That is a patch to [`cixtech/cix_opensource__linux`](https://github.com/cixtech/cix_opensource__linux)
    + a board DTS, and it is the same root fix as restoring DVFS (missing `operating-points-v2`) and the
    EC — i.e. **the correct MS-R1 tree**, not an OS workaround. Tracked in
-   [kernel-upgrade-6.18.md](kernel-upgrade-6.18.md).
+   [kernel-upgrade.md](kernel-upgrade.md).
 
 `cix-fan-policy.service`, `/sys/cix_fan/mode` writes, and the
 `/run/msr1-fan-demand` handshake (a 5 s poller whose "fan kick" never survived a pass of itself — the

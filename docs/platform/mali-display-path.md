@@ -76,10 +76,10 @@ that framing is a false dichotomy:
   does not change it. `[INFERRED from §2]`
 - Panthor would not remove the need for linlon import support; it would still need a
   dma-buf producer on the other end. And panthor for this GPU requires a mainline-era kernel
-  (6.18 class; `docs/v100/q3-kernel-paths.md` §2) — a different world from the 6.6.10 vendor
+  (6.18 class; `docs/platform/kernel-upgrade.md`) — a different world from the 6.6.10 vendor
   kernel this board runs, with its own bring-up cost.
 - What panthor *would* change is compute-side standards (DRM/GEM semantics, the r63p0-series
-  features noted in `q3-kernel-paths.md`) — irrelevant to the display question.
+  features noted in `kernel-upgrade.md`) — irrelevant to the display question.
 
 So: **the vendor stack is the right stack to pursue for display**, and the open work is
 wiring + verification, not a driver swap.
@@ -142,7 +142,7 @@ open question is narrowed to P3 — whether a **mali-exported** dma-buf is accep
   `objdump -p libgbm*`, `nm -u linlon-dp.ko`).
 - `docs/platform/video-stack.md` — display audit (card map, Type-C link status, rmmod
   hazard, enable_fb knob).
-- `docs/v100/q3-kernel-paths.md` §2 — panthor/mainline kernel context.
+- `docs/platform/kernel-upgrade.md` — panthor/mainline kernel context.
 - `docs/platform/opencl-mali-on-the-r1.md` — the shadowing pattern the EGL wiring would
   follow.
 - Task-5 description (shared board) — full R0–R4 sequence this analysis feeds.

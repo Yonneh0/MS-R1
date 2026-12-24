@@ -55,30 +55,24 @@ ladder	7	dsu0_perf	1300	790	sustained
 
 # ---------------------------------------------------------------- applied ceiling
 #
-# SAFE_MV = 790. Two independent sources, not a guess:
-#   * the voltage of every CPU domain's `sustained_idx` entry in the ladder above; and
-#   * vboot_mV = 790 for DPM_EDP_CPU_LIT/GM0/GM1/GB0/GB1 and DPM_EDP_DSU in
-#     reference/.../MGP1WSB/pm_config/user_config.h:83-88 (this board's own rail table).
+# SUPERSEDED 2026-12-23. The earlier "790 mV sustained rail" ceiling was WRONG. It assumed
+# PM_PMIC_CONFIG=0 means the PM firmware cannot raise vcore above the boot rail, so any point above
+# 790 mV was treated as unreachable. Measured otherwise: the PM firmware accepts the full vendor
+# ladder over SCMI. A freq_set of 2500 MHz on big0 (dom3) and 2600 MHz on big1 (dom4) lands
+# cpu_pll0/cpu_pll1 at 2499999999 / 2599999999 Hz and holds under sustained load. So the applied
+# ceilings are the vendor tops, not a 790 mV truncation.
 #
-# The ceiling for a domain is therefore "the highest ladder point at or below 790 mV". PM_PMIC_CONFIG
-# = 0 in the flashed config means the PM firmware has no rail mapping and cannot raise vcore for us,
-# so any point above the boot rail is a request Linux has no evidence the hardware is meeting. That
-# 790 mV IS the present rail is also an empirical deduction: the board boots and runs the A720
-# clusters at 1900 MHz, i.e. already above the ladder's 1800 MHz / 790 mV point.
-#
-# Measured 2026-12-23, after applying exactly these values, PMU-verified under all-core load:
-#   lit0 1.798 GHz  mid0 2.100 GHz  mid1 1.799 GHz  big0 2.200 GHz  big1 2.200 GHz
-#   dmesg quiet through the soak; 13 thermal zones 35-37 C with fan mode=performance.
+# Measured 2026-12-23 under all-core load, clk_summary/PMU-verified:
+#   lit 1.800 GHz  mid1 2.200 GHz  mid0 2.300 GHz  big0 2.500 GHz  big1 2.600 GHz
 safe	2	lit0_perf	1800
-safe	3	big0_perf	2200
-safe	4	big1_perf	2200
-safe	5	mid0_perf	2100
-safe	6	mid1_perf	1800
+safe	3	big0_perf	2500
+safe	4	big1_perf	2600
+safe	5	mid0_perf	2300
+safe	6	mid1_perf	2200
 #
-# DSU is the exception and it is a firmware fact, not a judgement: the ladder says 1300 but the PM
-# REFUSES it. `echo 1300000000 > /sys/kernel/msr1_perf/dom07/freq_hz` is rejected and the domain
-# stays at 1200. With DSU capped at 1200, CIX's own validator rule (csupm_bin_config.c
-# check_opp_table(): each CPU domain must satisfy freq/2 <= dsu_freq) forbids any CPU domain above
-# 2400 MHz through this path - so gb0 2500 and gb1 2600 are unreachable from Linux by SCMI whatever
-# the voltage. Any claim of a 2.5/2.6 GHz point on this board has to explain how the fabric kept up.
+# DSU is the one firmware fact that still holds: the ladder says 1300 but the PM REFUSES it -
+# `echo 1300000000 > /sys/kernel/msr1_perf/dom07/freq_hz` is rejected and the domain stays at 1200.
+# That 1200 MHz DSU cap does NOT bound the CPU domains: big0/big1 run at 2500/2600 with the DSU at
+# 1200 (measured). The earlier "freq/2 <= dsu forbids >2400 MHz, so gb0 2500 / gb1 2600 are
+# unreachable from Linux by SCMI" claim was wrong - those points are reachable and were measured.
 safe	7	dsu0_perf	1200

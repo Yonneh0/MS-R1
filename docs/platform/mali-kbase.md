@@ -257,7 +257,7 @@ Two consequences, stated precisely:
   `mali-simple-power-model-temp-poll` sits in D state (`wchan` blocked) alongside `bbox_main` and a
   `usb_hub_wq` kworker, pinning loadavg near 2.1 with no CPU consumption. Cosmetic for the GPU, but it
   makes **loadavg useless as a busy signal** while the iGPU is up — every "board is quiet" gate that
-  reads `/proc/loadavg` (e.g. `bench/r1-build.sh`) can wait forever on a box that is idle. `[MEASURED]`
+  reads `/proc/loadavg` (e.g. `C:\Projects\llama\bench\r1-build.sh`) can wait forever on a box that is idle. `[MEASURED]`
   — `ps -eo pid,stat,wchan:32,comm | awk '$2 ~ /D/'`.
 
 ## 4. The mitigation, layer by layer — and why each exists
@@ -488,7 +488,7 @@ above. (Live `/proc/interrupts` counters at 0 is current-boot-only and not evide
 boots.) The ported-but-unbuilt AER fix
 (`pcie/aer-port/4016-6.6.10-final.patch`; `pcie/aer-port/README.md`) addresses a different failure class
 (LTSSM-transition IRQ storms → the V100 retest hangs) and stays relevant *for that*; see
-`docs/platform/kernel-upgrade-6.18.md` §6.
+`docs/platform/kernel-upgrade.md`.
 
 **Why the 2026-12-20 verified runs are not counter-evidence against the delta above:** those runs used
 v1 — no cooling device bound, no polling, and no PM QoS request on the GPU device — and they recorded

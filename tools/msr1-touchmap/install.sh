@@ -6,8 +6,8 @@
 #   sudo ./install.sh --print    show the matrix it would write, change nothing
 set -eu
 
-LIB=/usr/local/lib/msr1-touchmap
-SBIN=/usr/local/sbin/msr1-touchmap-apply
+LIB=/usr/msr1/touchmap
+SBIN=/usr/msr1/touchmap/apply
 CONF=/etc/msr1/touchmap.conf
 RULE=/etc/udev/rules.d/96-msr1-touchscreen.rules
 SVC=/etc/xdg/autostart/msr1-touchmap.desktop
@@ -28,7 +28,7 @@ install -m 0644 "$here/watch.py" "$LIB/watch.py"
 # One narrow privileged entry: recompute + write the rule + re-probe the device.
 cat > "$SBIN" <<'EOF'
 #!/bin/sh
-exec python3 /usr/local/lib/msr1-touchmap/touchmap.py --apply "$@"
+exec python3 /usr/msr1/touchmap/touchmap.py --apply "$@"
 EOF
 chmod 0755 "$SBIN"
 
@@ -60,7 +60,7 @@ cat > "$SVC" <<EOF
 Type=Application
 Name=MS-R1 touchscreen layout map
 Comment=Recompute touch calibration when the display layout changes
-Exec=/usr/bin/env sudo -n $SBIN
+Exec=/usr/bin/env python3 $LIB/watch.py
 Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF

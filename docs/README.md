@@ -9,7 +9,7 @@ is re-probed, never asserted.
 |---|---|
 | [`platform/`](platform) | MS-R1 platform RE: boot chain, firmware, PCIe, thermal/cooling, display/video, iGPU (`mali_kbase`), connectors, known issues, recovery runbook, forensics, power posture, audio. |
 | [`v100/`](v100) | Tesla V100 / GV100 dossier. Card **is** on the bus (`lspci -d 10de:`); blocked on proprietary-driver init, not on seating — see its README. |
-| [`llama-cpp/`](llama-cpp) | llama.cpp performance work on R1. **MiniCPM5-1B only** (Qwen4/35B is never benchmarked). Canonical record: `bench-minicpm5-1b.md`. |
+| — | llama.cpp engine work is **outside this repo**: `C:\Projects\llama\` (bench records, patch series, drivers). This repo keeps no engine material. |
 | [`pcie/`](pcie) | PCIe bifurcation / root-complex / lane-width analysis (the open V100 workstream). |
 | [`firmware/`](firmware) | Firmware-menu / setup-surface diffs and firmware-domain notes. Flash ledger: `../firmware/FLASH-HISTORY.md`. |
 | [`sources/`](sources) | Source-map / upstream-source references. |
@@ -24,14 +24,24 @@ The 2026-12-22 re-flash reset the boot chain and disk GUIDs; everything below is
 live before acting (`cat /proc/cmdline`, `sh bench/msr1-grub-read.sh`); do not trust this
 section as a substitute for a probe.
 
-- **Boot / GRUB.** `GRUB/GRUB.CFG` on the ESP is 41 lines, `set timeout=2`, `set default=2`,
-  with **three** entries, all loading `/Image` + the vendor initrd:
-  - `0` Cix Sky1 (Device Tree) — `devicetree /sky1-evb.dtb`, `acpi=off`, stock DTB.
-  - `1` Cix Sky1 (ACPI) — boot-loops on this unit; do not use.
-  - `2` **DT-nicfix (live default)** — `devicetree /sky1-evb-nicfix.dtb`; the stock DTB drops
-    the second RTL8127, nicfix removes `wlan-en-supply` from the Wi-Fi PCIe node to restore it.
-  Entry 2 must stay the default. There is **no** probe/ramoops entry and **no** custom audio
-  DTB installed after the re-flash; any audio DTB work is staged in-repo, not on the ESP.
+- **Boot / GRUB.** `GRUB/GRUB.CFG` on the ESP — **nine entries (indices 0–8), `set timeout=4`,
+  `set default=0`**. Every entry names its DTB; selection is by editing `set default` (permanent —
+  grubenv is inert in this build, there is no GRUB one-shot; the only self-consuming selection is
+  firmware BootNext, reachable from a boot of entry 4). Key entries:
+  - `0` **NORMAL (live default)** — `/Image` + `SKY1-EVB-PROBE.DTB`, `efi=noruntime`.
+  - `1` **SAFE (immutable)** — `/Image.safe` + `SKY1-MSR1.DTB`; excluded from every cleanup, ever.
+  - `2` VERBOSE · `3` RESCUE (SAFE files, headless multi-user) · `4` EFI-RUNTIME (entry 0 +
+    `efi=runtime` — the only boot with efivars/efibootmgr; clean Boot0003 there:
+    `efibootmgr -b 0003 -A`, and keep `\startup.nsh` absent).
+  - `5` ALT-ROOT [UNVERIFIED] · `6` ACPI [UNVERIFIED] · `7` SHELL · `8` DT-TEST
+    (`SKY1-MSR1-FIX.DTB`, `panic=20`, idle).
+  - **ESP edit procedure (live reality):** the `msr1-esp-{rw,ro,stage,check}` tools and
+    `/var/lib/msr1-esp/manifest.sha256` do **not** exist on this board, and `grub-script-check`
+    is not installed. The ESP (`nvme0n1p1`) is not auto-mounted: mount rw, timestamped backup in
+    `GRUB/`, structural verify + read back, `sync`, remount ro.
+  - `SKY1-MSR1-SURGICAL.DTB` sits on the ESP referenced by **no** entry — the cpufreq campaign's
+    test entry (which had been left as `default`) was deleted on 2026-12-24; the DTB is a
+    human-delete candidate.
 - **Inbound filter: none, by design.** `iptables-legacy -S` / `ip6tables-legacy -S` are policy
   `ACCEPT` with zero rules; there is no `msr1-netwall`. Do **not** "restore" a firewall here.
   (`nf_tables` is not in this kernel; `nftables.service` is enabled-but-failed and stays so.)

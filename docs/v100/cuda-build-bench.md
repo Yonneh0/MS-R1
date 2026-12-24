@@ -7,7 +7,7 @@
 Scope: compile llama.cpp with the CUDA backend tuned for this exact target (aarch64 / CIX CP8180 "sky1" /
 Tesla PG500-216, sm_70), prove the binary is real CUDA, prepare the bench ladder, and — once Lane A's
 driver lands — measure MiniCPM5-1B on `cuda:0` vs the CPU baseline and drive it toward the hardware limit.
-Companion docs: `volta-capability.md` (capability inventory), `docs/llama-cpp/gap-analysis.md` (CPU ledger),
+Companion docs: `volta-capability.md` (capability inventory), `C:\Projects\llama\docs\gap-analysis.md` (CPU ledger),
 `FACTS.md` §5/§8.
 
 ---
@@ -161,7 +161,7 @@ Script: `/root/b60/bench-cuda-v100.sh` (on board). Features:
 - `--cpu` mode runs the identical matrix on the build-b1 CPU binary (`-ngl 0`) for continuity
   with the established ladder (m1-plain 59.2 t/s reference point, gap-analysis §canary).
 - Telemetry — **continuous, source-abstracted sampler** (`/root/b60/gpu-sampler.sh` on the board;
-  repo-side implementation `bench/gpu-sampler.sh` — board deploy waits on board access; 1 Hz):
+  repo-side implementation `C:\Projects\llama\bench\gpu-sampler.sh` — board deploy waits on board access; 1 Hz):
   `epoch,clocks_sm,clocks_mem,temp_c,power_w,util_pct,mem_used,reasons` for the whole session
   (incl. pre-ladder captures), with `clocks_event_reasons.active` when the driver build exposes
   it (fallback: without). Source is pluggable: NVML when a driver is up, or driverless BAR0
@@ -378,7 +378,7 @@ full-offload device for it on 32 GB.**
 | 35B, attn-heavy (-ngl 41 + all routed experts→CPU) | attention/dense/shared on GPU (~2–3 GiB), experts in place on CPU | **flat ~18–27 t/s at any context** | ties CPU-only on throughput; **wins on context capacity** (only config with no HBM cliff) | experts never cross PCIe (§4.6 P2-C rule); GPU side is tiny; 32K KV = 2.75 GB fits with room |
 | 35B Q4_K_M (32.77 GiB) | — | — | **dead on arrival for any ngl>0** (weights alone exceed HBM); CPU-only possible but pointless here | out of scope; noted for completeness |
 
-> **Dependency note:** the CPU-side t/s figures in the table above rest on the ~44 GB/s CPU-bandwidth assumption, which is **unverified** — this machine's memory-controller achievable bandwidth was never measured (see `FACTS.md` §4 and `docs/llama-cpp/bench-minicpm5-1b.md` §"What we have never measured"). Treat these projections as **modelling, not measurement**.
+> **Dependency note:** the CPU-side t/s figures in the table above rest on the ~44 GB/s CPU-bandwidth assumption, which is **unverified** — this machine's memory-controller achievable bandwidth was never measured (see `FACTS.md` §4 and `C:\Projects\llama\docs\bench-minicpm5-1b.md` §"What we have never measured"). Treat these projections as **modelling, not measurement**.
 
 **The one regime where x4 bites** (§4.6 P3, restated as a design rule): 35B-class × long
 context × host-side KV — 82 KiB/token (256-dim K/V) makes attention PCIe-bound at any practical

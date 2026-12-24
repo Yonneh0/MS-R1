@@ -47,7 +47,7 @@ what a diagnostic suggests and are not lifted by a "safe" or "reversible" tool f
 - **OCuLink is treated as non-hotplug.** Cable seating and removal only with the board powered down
   and its supply off; never re-seat "to try again" with power present.
 - **Thermal oversight on any sustained load** — BAR0 `0x020460` is a working driverless temperature
-  path (`bench/gpu-sampler.sh`); stop well before vendor limits, not at them.
+  path (`C:\Projects\llama\bench\gpu-sampler.sh`); stop well before vendor limits, not at them.
 - **Any step whose failure mode is "the card stops responding" needs a written recovery story before it
   runs**, and "we retry" is not a recovery story.
 

@@ -29,7 +29,7 @@ All llama.cpp facts below re-verified 2026-12-19 against current `ggml-org/llama
     mmap/CPU-offload tricks are host-side → unaffected.
 
 ## 2. Hybrid configs for Qwen4-35B-A3B GGUF (weights ~32 GB staged: UD-IQ4_XS, 2 shards,
-## 32.04 GB / 29.84 GiB per docs/llama-cpp/gap-analysis.md + GGUF parse)
+## 32.04 GB / 29.84 GiB per C:\Projects\llama\docs\gap-analysis.md + GGUF parse)
 
 Flags verified present in current `common/arg.cpp`: `-dev/--device`, `-ot/--override-tensor`,
 `-ncmoe/--n-cpu-moe`, `-sm/--split-mode {none,layer,row,tensor}`, `-ctk/-ctv`, `-fa/--flash-attn`,
@@ -52,7 +52,7 @@ weights (§4.7) — F16 KV for long contexts needs a smaller quant or partial of
 **Bottom line**: for this MoE the honest GPU win is *partial offload* (ngl ramp, ~2–3×, §4.7),
 not full offload — IQ4_XS weights leave ~0 KV headroom on 32 GB. 16 GB card → only marginal via
 aggressive quant. All numbers above are estimates except the CPU anchors: tg128 11.31 /
-pp512 37.23 / pp2048 33.69 t/s (measured 2026-12-19, docs/llama-cpp/gap-analysis.md).
+pp512 37.23 / pp2048 33.69 t/s (measured 2026-12-19, C:\Projects\llama\docs\gap-analysis.md).
 
 ## 3. Other uses (headless ARM server + V100)
 

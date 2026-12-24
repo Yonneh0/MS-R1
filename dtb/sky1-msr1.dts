@@ -305,11 +305,14 @@
 			reg = <0x00 0x00>;
 			device_type = "cpu";
 			enable-method = "psci";
-			/* Cache geometry from CIX sky1.dtsi (the shipping blob carries none at all, so
-			 * sysfs had no sizes and claimed one L2 shared by all 12 cores). A720: 64 KB
-			 * L1, 256 sets, private 512 KB L2. A520 (cpu1-4): 32 KB L1, 128 sets, no L2 -
-			 * in this DSU the LITTLE cores join the L3 directly, so they get no
-			 * next-level-cache, exactly as in the vendor tree. */
+			/* Cache geometry MEASURED on this CP8180 (2026-12-24, pointer-chase on cpu5 +
+			 * clpeak --cpu): A720 64 KB L1 (1.8 ns), private 1 MB L2 (stays 9.8 ns through
+			 * 1 MB, jumps to 30.5 ns at 2 MB), shared 2 MB DSU L3 (30 ns plateau, clpeak
+			 * 2.4 MB). The earlier 512 KB L2 / 12 MB L3 numbers were quoted from CIX's
+			 * sky1.dtsi, which describes a different CP SKU - do not re-copy from that file.
+			 * The shipping blob carries no cache topology at all (cacheinfo "Unable to
+			 * detect"). A520 (cpu1-4): 32 KB L1, 128 sets, no L2 - in this DSU the LITTLE
+			 * cores join the L3 directly, so they get no next-level-cache. */
 			i-cache-size = <65536>;
 			i-cache-line-size = <64>;
 			i-cache-sets = <256>;
@@ -541,13 +544,16 @@
 			phandle = <0x0d>;
 		};
 
-		/* Private L2 per A720 core, and the shared 12 MB DSU L3 - values from CIX's
-		 * sky1.dtsi ("Hunter private L2: 8-ways, 1024 sets, 512KB, line 64"; L3
-		 * 12582912 B / 16384 sets). One node per core is what makes shared_cpu_list
-		 * per-core instead of the all-12 mask the kernel invents without this. */
+		/* Private L2 per A720 core, and the shared DSU L3 - MEASURED on this CP8180
+		 * 2026-12-24 (latency ladder: L1 1.8 ns @64K | L2 9.8 ns @1M -> 30.5 ns @2M |
+		 * L3 30 ns plateau, DRAM 127 ns @32M; clpeak --cpu: L2 1 MB, L3 2.4 MB).
+		 * 1 MB = 16-ways x 1024 sets x 64B (the sky1.dtsi "512KB/8-way" line belongs to
+		 * a different SKU - that mismatch was the cache bug). One node per core is what
+		 * makes shared_cpu_list per-core instead of the all-12 mask the kernel invents
+		 * without this. */
 		l2_cache_0: l2-cache-0 {
 			compatible = "cache";
-			cache-size = <524288>;
+			cache-size = <1048576>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -557,7 +563,7 @@
 
 		l2_cache_5: l2-cache-5 {
 			compatible = "cache";
-			cache-size = <524288>;
+			cache-size = <1048576>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -567,7 +573,7 @@
 
 		l2_cache_6: l2-cache-6 {
 			compatible = "cache";
-			cache-size = <524288>;
+			cache-size = <1048576>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -577,7 +583,7 @@
 
 		l2_cache_7: l2-cache-7 {
 			compatible = "cache";
-			cache-size = <524288>;
+			cache-size = <1048576>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -587,7 +593,7 @@
 
 		l2_cache_8: l2-cache-8 {
 			compatible = "cache";
-			cache-size = <524288>;
+			cache-size = <1048576>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -597,7 +603,7 @@
 
 		l2_cache_9: l2-cache-9 {
 			compatible = "cache";
-			cache-size = <524288>;
+			cache-size = <1048576>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -607,7 +613,7 @@
 
 		l2_cache_10: l2-cache-10 {
 			compatible = "cache";
-			cache-size = <524288>;
+			cache-size = <1048576>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -617,7 +623,7 @@
 
 		l2_cache_11: l2-cache-11 {
 			compatible = "cache";
-			cache-size = <524288>;
+			cache-size = <1048576>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -627,9 +633,9 @@
 
 		l3_cache: l3-cache {
 			compatible = "cache";
-			cache-size = <12582912>;
+			cache-size = <2097152>;
 			cache-line-size = <64>;
-			cache-sets = <16384>;
+			cache-sets = <2048>;
 			cache-level = <3>;
 			cache-unified;
 		};

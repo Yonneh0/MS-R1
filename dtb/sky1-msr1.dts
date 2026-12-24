@@ -305,14 +305,14 @@
 			reg = <0x00 0x00>;
 			device_type = "cpu";
 			enable-method = "psci";
-			/* Cache geometry MEASURED on this CP8180 (2026-12-24, pointer-chase on cpu5 +
-			 * clpeak --cpu): A720 64 KB L1 (1.8 ns), private 1 MB L2 (stays 9.8 ns through
-			 * 1 MB, jumps to 30.5 ns at 2 MB), shared 2 MB DSU L3 (30 ns plateau, clpeak
-			 * 2.4 MB). The earlier 512 KB L2 / 12 MB L3 numbers were quoted from CIX's
-			 * sky1.dtsi, which describes a different CP SKU - do not re-copy from that file.
-			 * The shipping blob carries no cache topology at all (cacheinfo "Unable to
-			 * detect"). A520 (cpu1-4): 32 KB L1, 128 sets, no L2 - in this DSU the LITTLE
-			 * cores join the L3 directly, so they get no next-level-cache. */
+			/* Cache geometry on this CP8180. L1: A720 64 KB / 256 sets, A520 32 KB / 128
+			 * sets - confirmed by latency ladder (1.8 ns @64K). L2: the ladder and
+			 * clpeak --cpu both put the private L2 at 1 MB per A720 (9.8 ns @1 MB ->
+			 * 30.5 ns @2 MB), NOT the 512 KB of the sky1.dtsi quote. L3: 12 MB shared
+			 * (loads at 8-16 MB still hit ~37-40 ns, DRAM at 32 MB; the "2 MB" reading of
+			 * the first inflection was wrong - it is the L2 boundary). The shipping blob
+			 * carries no cache topology at all (cacheinfo "Unable to detect"). A520
+			 * (cpu1-4): no L2 - in this DSU the LITTLE cores join the L3 directly. */
 			i-cache-size = <65536>;
 			i-cache-line-size = <64>;
 			i-cache-sets = <256>;
@@ -544,13 +544,11 @@
 			phandle = <0x0d>;
 		};
 
-		/* Private L2 per A720 core, and the shared DSU L3 - MEASURED on this CP8180
-		 * 2026-12-24 (latency ladder: L1 1.8 ns @64K | L2 9.8 ns @1M -> 30.5 ns @2M |
-		 * L3 30 ns plateau, DRAM 127 ns @32M; clpeak --cpu: L2 1 MB, L3 2.4 MB).
-		 * 1 MB = 16-ways x 1024 sets x 64B (the sky1.dtsi "512KB/8-way" line belongs to
-		 * a different SKU - that mismatch was the cache bug). One node per core is what
-		 * makes shared_cpu_list per-core instead of the all-12 mask the kernel invents
-		 * without this. */
+		/* Private L2 per A720 core, and the shared 12 MB DSU L3. L2 1 MB = 16-way x
+		 * 1024 sets x 64B (ladder + clpeak; the sky1.dtsi "512KB/8-way" line describes a
+		 * different CP SKU). L3 12 MB = 12582912 B / 16384 sets stands (measured: hits at
+		 * 8-16 MB, DRAM only at 32 MB). One node per core is what makes shared_cpu_list
+		 * per-core instead of the all-12 mask the kernel invents without this. */
 		l2_cache_0: l2-cache-0 {
 			compatible = "cache";
 			cache-size = <1048576>;
@@ -633,9 +631,9 @@
 
 		l3_cache: l3-cache {
 			compatible = "cache";
-			cache-size = <2097152>;
+			cache-size = <12582912>;
 			cache-line-size = <64>;
-			cache-sets = <2048>;
+			cache-sets = <16384>;
 			cache-level = <3>;
 			cache-unified;
 		};

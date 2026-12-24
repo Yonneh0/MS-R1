@@ -42,7 +42,12 @@
 @assert no-usb4-thunderbolt :: No USB4 and no Thunderbolt anywhere on this platform (no CONFIG_USB4, no /sys/bus/thunderbolt). :: read-by: ls /sys/bus/thunderbolt/devices ; zgrep CONFIG_USB4 /proc/config.gz
 @bad no-usb4-thunderbolt :: (?i)\b(has|have|supports?|features?|includes?|comes\s+with)\s+(?!no\b|not\b|never\b|none\b)(a\s+|an\s+)?(USB\s?4|Thunderbolt|TB[34])(?!\s+driver)
 
-@assert cpufreq-policies-bind :: 5 cpufreq policies bind at runtime — policy0/1/5/7/9 via drivers/msr1-scmi-cpufreq (built-in ladder + schedutil) on the stock production tree. The stock arm-scmi cpufreq driver still does NOT bind (dev->fwnode is NULL on this 6.6.10 kernel), which is why the built-in-ladder driver exists. :: read-by: ls /sys/devices/system/cpu/cpufreq/
+@assert cpufreq-policies-bind :: 5 cpufreq policies bind at runtime — policy0/1/5/7/9 via drivers/msr1-scmi-cpufreq (built-in ladder) on the stock production tree. The stock arm-scmi cpufreq driver still does NOT bind (dev->fwnode is NULL on this 6.6.10 kernel), which is why the built-in-ladder driver exists. :: read-by: ls /sys/devices/system/cpu/cpufreq/
 
 @assert no-pmcf-flash :: Nothing is flashed from the PMCF candidate images. pmcf-dvfs-flat790.bin is hand-built and must NOT be flashed; the PM config sector identity is a read-back question. :: read-by: (procedural — never flash a PMCF candidate)
 @bad no-pmcf-flash :: (?i)\b(PMCF|pmcf-dvfs)[^.\n]{0,50}\b(was|were|has|have|is|been|being)\s+(then\s+)?(flashed|flashing|written|installed|burned|programmed)\b
+
+@assert cache-l3-all12 :: The 12 MiB L3 is shared by all 12 cores on both boot paths (PPTT + sysfs cacheinfo share=[0-11]). :: read-by: cat /sys/devices/system/cpu/cpu*/cache/index3/shared_cpu_list
+@bad cache-l3-all12 :: (?i)L3[^.\n]{0,40}\bnot above\b|(?i)little[^.\n]{0,30}\bno (?:shared )?L3\b
+@assert freq-not-1p9-capped :: SMBIOS "CPU @ 1.9GHz" is a nominal string; fused ladder tops are 2600/2500/2300/2200/1800 kHz*1000 with 800000 floor. :: read-by: cat /sys/devices/system/cpu/cpufreq/policy*/scaling_max_freq
+@bad freq-not-1p9-capped :: (?i)\b1\.9 ?GHz\b[^.\n]{0,30}\b(cap|ceiling|lock|maximum)\b|(?i)\b(firmware[- ]locked|no cpufreq|no CPU DVFS)\b

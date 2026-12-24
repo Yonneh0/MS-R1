@@ -3,7 +3,7 @@
 Single authoritative note on CPU DVFS and the PM firmware config for CIX Sky1 (MS-R1 = board
 **MGP1WSB**). The incident record for the 2026-12-22 PMCF brick is
 [pmcf-brick-20261222.md](pmcf-brick-20261222.md) — **read it first**; this note is the general
-reference, it is the incident log. Impersonal voice; anything unproven is marked as such. No
+reference, not the incident log. Impersonal voice; anything unproven is marked as such. No
 benchmark numbers appear here by design.
 
 ## 1. What owns DVFS
@@ -17,8 +17,9 @@ benchmark numbers appear here by design.
   limits/level/frequency"). With the shipped config, `limits_get` measures **`-13 (EACCES)`** on the
   domains — the limits interface is denied, so no DVFS ladder is exposed
   (`drivers/msr1-scmi-cpufreq/README.md`: "`DOMAIN_LIMITS` is already answered with `-EACCES`").
-- Net: **there is no CPU DVFS on this firmware today** — not because the hardware lacks it, but
-  because the PM config ships without an OPP table (§2).
+- Net: **the firmware ships no OPP table, so it exposes no DVFS of its own** — not because the
+  hardware lacks it. CPU frequency control works via the `msr1-scmi-cpufreq` driver's built-in ladder
+  instead (see [power-posture.md](power-posture.md) §2); the firmware PM config itself is unchanged.
 
 ## 2. Why there is no ladder today
 
@@ -89,6 +90,6 @@ Per-board copies differ, so the **MS-R1/MGP1WSB** copy is the one to build: `pm_
 - Does the PM firmware **validate `version` / `length`** at parse time, or silently mis-read a
   mismatched struct? Unproven.
 - Does SCMI `level_set` **work once OPP is enabled**? Never tested (limits are `-EACCES` today, §1).
-- What is the **kernel driver contract**? `drivers/msr1-scmi-cpufreq/` currently carries a
-  `pmcf-opps.h` derived from the bad v3.0 blob; it is to be **regenerated from the CIX
-  `opp_config_custom.h` table** (§2), not from the blob.
+- What is the **kernel driver contract**? The driver answers frequency from its built-in CIX
+  `opp_config_custom.h` ladder (§2). `pmcf-opps.h` is a generation artifact from the v3.0 candidate
+  and is not the ladder source.

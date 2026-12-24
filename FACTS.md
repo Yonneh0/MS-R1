@@ -86,7 +86,7 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   state, failure locus, closed explanations, reproduction, platform traps) ·
   `docs/v100/cuda-build-bench.md` (CUDA build + measurements) · `docs/v100/driver-plan.md` (strategy) ·
   `docs/platform/` (one file per subsystem: firmware doctrine, Mali/kbase, OpenCL, known issues) ·
-  `docs/llama-cpp/` (engine findings + implementation record) · `docs/pcie/`.
+  `C:\Projects\llama\docs\` (engine findings + implementation record) · `docs/pcie/`.
 
 ---
 
@@ -107,8 +107,21 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
    known-good module for driver work. **The V100 is never a probe device:** first-touch PCIe, riser and
    link-training probes go to a low-value spare card, because first touch is exactly when the
    unexpected happens.
-- CPU: 8×Cortex-A720 (Linux CPU 0,1,6–11; domains 2.6/2.5/2.3/2.2 GHz) + 4×A520
-  (CPU 2–5, ≤1.8 GHz). SVE2 + SVE-i8mm + SVE-BF16 + I8MM on **all** cores.
+- CPU: 8×Cortex-A720 (MIDR part 0xd81) + 4×Cortex-A520 (0xd80), ARMv9.0. **Logical numbering
+  differs by boot path** — ACPI boot: big {0,1,6–11}, little {2–5}; DT boot: big {0,5–11},
+  little {1–4} (BSP = MPIDR 0xb00 → logical0). State the boot path with any pin set or capacity
+  claim. SVE2 + SVE-i8mm + SVE-BF16 + I8MM on **all** cores.
+- CPU cache (firmware PPTT == both kernels' cacheinfo, authoritative): per core L1i+L1d
+  (big 64 KiB each, little 32 KiB each, line 64); **private L2 per core** — big 512 KiB, little
+  domain declared with size hidden (FEAT_CSSC); **one 12 MiB L3 shared over all 12 cores**
+  (`shared_cpu_list=[0-11]`). 12 L2 domains + 1 L3; the vendor DT's 8-node wiring
+  (`sky1.dtsi`) under-declares little L2 and the L3 chain. Production DT blob reproduces PPTT
+  (`msr1-c5-pptt12`, `dtb/msr1-c5.dts`). Live read:
+  `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,shared_cpu_list}`.
+- CPU frequency: 5 fused SCMI perf domains — {0,11} top 2600, {9,10} 2500, {5,6} 2300, {7,8}
+  2200 MHz, little quad 1800 MHz; common floor 800 MHz. `msr1-scmi` driver with built-in ladder
+  (`docs/platform/power-posture.md` §2). The SMBIOS `CIX P1 CP8180 CPU @ 1.9GHz` string is
+  nominal BIOS naming, not a cap.
 - Memory: 62 GiB LPDDR5, **no ECC**, no swap configured.
 - GPU: **ARM Mali-G720 (Immortalis-G720) r0p0**, 10 CUs, ACPI `Device (GPU)` / `_HID
   "CIXH5000"` — vendor `mali_kbase` (CIX DDK r53p0, CSF firmware). The vendor module binds
@@ -352,22 +365,23 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   12 MB → streams all weights from DRAM each token. 40.4 GB/s ÷ 0.683 GB/token ≈ **~59 t/s**
   bandwidth-derived figure; measured tg128 **56 t/s** (7–8 threads). **Conditions: broken rootfs, no
   CPU DVFS (clocks uncontrolled)** — a *before* number for comparison, **not** a healthy-machine
-  ceiling and **not** a target; decode is bandwidth-bound under these conditions (the 21.4 TOPS
-  SVE-SMMLA is idle). Decode recovery on CPU = fewer bytes/token (Q2_K/Q3_K) or smaller model; the
-  order-of-magnitude jump is the NPU. Evidence: `evidence/gpu/clpeak-20261222.txt` (captures recorded on R1:
-  CPU device `SVE2 VL=128b`, DRAM read 43.5/copy 42.9/triad 40.4; SMMLA 21.4 TOPS MT; L1 687/L2 397/
-  **Vulkan/OpenCL status (CORRECTED 2026-12-22, measured — I had this wrong twice):** the vendor
-  **Vulkan 53.0.0 stack is present**, but **GPU/Vulkan/OpenCL availability is boot-conditional** — on the current boot `mali_kbase` is cmdline-blacklisted (no device enumerates); on a boot without the blacklist it is FUNCTIONAL (this corrects my earlier "gone" claim). `libmali.so.0.53.0` (pkg
-  `cix-gpu-umd`, at `/opt/cixgpu-pro/lib/aarch64-linux-gnu/`) is on the ldconfig path (via
-  `/etc/ld.so.conf.d/00-cixgpu-pro.conf`), `/etc/vulkan/icd.d/mali.json` → `library_path: libmali.so`
+  ceiling and **not** a target. Measured decode sat within ~5% of that figure, so under *these*
+  conditions decode has little headroom for scheduling or prefetch ideas; the 21.4 TOPS SVE-SMMLA sits
+  idle because the step is waiting on DRAM, not on compute. Decode recovery on CPU = fewer bytes/token
+  (Q2_K/Q3_K) or a smaller model. Accelerators do not raise the decode ceiling: the NPU's own memory
+  port is ~23–24 GB/s (bullet above), below the CPU fabric, so accelerator value here is prefill.
+  Evidence: `evidence/gpu/clpeak-20261222.txt` — CPU device `SVE2 VL=128b`, DRAM read 43.5 / copy 42.9 /
+  triad 40.4 GB/s; SVE SMMLA int8 21.4 TOPS (MT); cache read MT L1 687 / L2 397 / L3 241 GB/s.
+- **Vulkan / OpenCL state [MEASURED 2026-12-22]:** the vendor **Vulkan 53.0.0** stack is present, and
+  **GPU availability is boot-conditional** — on the current boot `mali_kbase` is cmdline-blacklisted (no
+  device enumerates); on a boot without the blacklist it is FUNCTIONAL. `libmali.so.0.53.0` (pkg
+  `cix-gpu-umd`, `/opt/cixgpu-pro/lib/aarch64-linux-gnu/`) is on the ldconfig path (via
+  `/etc/ld.so.conf.d/00-cixgpu-pro.conf`), `/etc/vulkan/icd.d/mali.json` → `library_path: libmali.so`,
   `api_version 1.3.296`; `mali_kbase` loaded, `/dev/mali0` + renderD128 present; a direct
   `vkCreateInstance` enumerates **1 device = Mali-G720-Immortalis, driverVersion 222298112 = 53.0.0**.
-  The reason a clpeak run showed no Vulkan is the **clpeak build/invocation** (the in-session capture
-  was an OpenCL-only clpeak with no Vulkan backend and no CPU device), **not** a driver absence and
-  **not** my kernel/CIX/Sky1 patches. My earlier "fine, don't look" and this session's "Vulkan is gone"
-  were both unverified assertions — the measured state is above. OpenCL loads via `libmali` too (no
-  `/etc/OpenCL/vendors/*.icd`; a system `libOpenCL` + `libmali` path serves it). Full pre-wipe feature
-  set (int8_dp 8.04 TOPS etc.) is a richer clpeak, so "missing" there = tool, not driver.
+  A clpeak run that shows no Vulkan reflects that clpeak build (an OpenCL-only capture), not driver
+  absence. OpenCL loads via `libmali` too (no `/etc/OpenCL/vendors/*.icd`; system `libOpenCL` +
+  `libmali`). A "missing" feature set relative to a pre-wipe capture means the tool, not the driver.
 - **Memory-fabric clock is NOT runtime-tunable on this kernel [MEASURED 2026-12-22].** `ci700_gclk0`
   = `ci700_pll` = **1.5 GHz**; `ddrc0_dficlk` 800 MHz (=6400); `ddrc0_aclk` 1066 MHz. Writing
   `/sys/kernel/debug/clk/ci700_gclk0/clk_rate` → **fails** (gate has no configurable rate; `ci700_pll`
@@ -411,13 +425,13 @@ contention); canary ladder first; ≤2-min arms.
   decode **63.9 → 18.8 @196K collapse** — open axis. `-sm tensor` = 3× CPU penalty; t32 rejected.
 - Upstream/Strata: Strata is NOT a llama.cpp fork (independent engine, x86-only); port verdicts
   R1+R7 worth-try (conditional), R2 conditional, R4/R5/R8 no-port. Patch stacks:
-  `patches/msr1/` (**0001–0007** Belokopytov base only — the 0008–0014 set built on `79513e8fb`
+  `C:\Projects\llama\patches\msr1\` (**0001–0007** Belokopytov base only — the 0008–0014 set built on `79513e8fb`
   was removed from the tree: the provenance survives in git history, the files do not),
-  `patches/platform/`
+  `C:\Projects\llama\patches\platform\`
   (KleidiAI/runtime-switch), full final series incl. T6a + buffer-reset in
-  `patches/llama-fork/series/` (0001–0013). **All fork branches + tags live and verified on
+  `C:\Projects\llama\patches\llama-fork\series\` (0001–0013). **All fork branches + tags live and verified on
   `https://github.com/Yonneh0/llamap.cpp`** (b60-cap/b60-eff/b60-eff-t6a/master etc.).
-- Docs: `docs/llama-cpp/` — **bench-minicpm5-1b (the MiniCPM5-1B record — KNOWN-BAD BASELINE, pre-DVFS; MiniCPM5-1B is the only
+- Docs: `C:\Projects\llama\docs\` — **bench-minicpm5-1b (the MiniCPM5-1B record — KNOWN-BAD BASELINE, pre-DVFS; MiniCPM5-1B is the only
   supported benchmark target)**, gap-analysis (the historical Qwen4-35B ledger), strata-portability,
   upstream-delta, spec-decode-reference. Qwen4/35B benchmarking is withdrawn (see
   `docs/POST-REFLASH-LEDGER.md`); the 35B numbers above are kept as anchored fact, not as a plan.
@@ -695,7 +709,7 @@ contention); canary ladder first; ≤2-min arms.
   was a low-power SXM2 module and ours is the PCIe V100S. Their HBM "unlock" (1107 MHz) is our
   stock; their *defaults* (877.5 MHz HBM, 1290 MHz GPC) are a **derate on both axes** relative to
   this card (max SM **1380 MHz** per `../docs/hardware/UM780.md` — the fleet-docs repo, local-only;
-  contributed by us as `patches/llama-fork/series/0003-docs-UM780-backport-proof-record-environment-method-.patch`
+  contributed by us as `C:\Projects\llama\patches\llama-fork/series/0003-docs-UM780-backport-proof-record-environment-method-.patch`
   (it lived at `patches/msr1/0010-…` until the series consolidation; that path no longer exists);
   same card model, and our card has never run a
   driver and has never reported a clock). So "bench at driver defaults" is not a fair stock
@@ -735,7 +749,7 @@ contention); canary ladder first; ≤2-min arms.
 - The campaign's detailed record — the `docs/b60/` tree and the B60 patch artifacts under
   `patches/` — was **removed from this repo on 2026-12-22** as R9 contamination. It is **not
   lost**: recover it from git history (the commit that removed it). The 13-patch llama.cpp series
-  itself (`patches/llama-fork/series/`, 0001–0013) and the fork branches stay — they are
+  itself (`C:\Projects\llama\patches\llama-fork\series\`, 0001–0013) and the fork branches stay — they are
   engine work, not R9 material.
 
 ## 10. Known issues catalog (pointers)
@@ -764,7 +778,7 @@ a platform count that tracks whether `mali_kbase` is loaded — read it with
 - Raw benchmark transcripts kept: `evidence/bench/`. pstore captures: `evidence/pstore/`.
   USB-DP forensics: `evidence/usbdp/`. Video probes: `evidence/video-audit/`.
 - Repo layout migration + casualties (one unrecoverable untracked doc: `ABI-GUARD-6610.md`,
-  never committed — subject reconstructed in driver-plan/q3-kernel-paths).
+  never committed — subject reconstructed in driver-plan/kernel-upgrade).
 - ~47 GB of re-downloadable corpora and build trees deleted after proving every commit tip
   lives on the fork/tags and every fact these docs cite is preserved here or in `docs/`.
 - **V100 thermal throttle — UNVERIFIED ASSUMPTION, not a planning threshold.** The figures

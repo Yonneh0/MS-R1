@@ -162,6 +162,25 @@ Rules that do not change:
 DT-path cmdline: `BOOT_IMAGE=/Image console=tty0 console=ttyAMA2,115200 efi=noruntime
 earlycon=pl011,0x040d0000 arm-smmu-v3.disable_bypass=0 acpi=off splash loglevel=4
 root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
+* **The ESP GRUB config is operator-maintained; the repo copy drifts.** The flashed
+  `GRUB/GRUB.CFG` (snapshotted `evidence/GRUB.CFG.espsnap-20261224`, md5 8c63c38d…) differs from
+  `tools/boot/GRUB.CFG`: entry 6 "ACPI" (no `devicetree`, `acpi=force`) is the operator's recovery
+  boot — the proven ACPI boot of this board — while `$baseargs` carries `acpi=off`, so entries
+  0–5,7 are all DT boots. Recovery from a bad GRUB level: boot entry 6, then read the ESP
+  (`mount -o ro /dev/nvme0n1p1 /mnt/esp`). Never reflash the repo copy over the ESP without
+  reading the ESP first.
+* **Firmware does not touch the GRUB-passed DTB** (complete EDK2 audit): `DtbUpdateDxeSi` is the
+  only firmware driver that opens an ESP `SKY1-*.DTB` read-write and rewrites it at ReadyToBoot,
+  and it is `#INF`-commented-out only in MGP1WSB.fdf — shipped in no firmware volume for this
+  board. `msr1-dtb-id` stamps survive into `/proc/device-tree` on every boot.
+  The `PcdSiliconDtbUpdate*` PCDs record intended lineage (EVB); nothing executes them.
+* **Panic text reaches only the operator's console.** pstore/ramoops has never produced a dump on
+  this board. Before boot-testing an unverified tree, state exactly which console output is
+  needed if it dies.
+* **Cache-slot writes** go through `/root/msr1/tools/msr1-dt-deploy.py` (verbs
+  stage/probe/arm/boot-check/promote/disarm; gate marker `<dtb-id> ok`). A manual fallback is
+  permitted only in full: fsck gate, copy-to-temp + same-FS rename, md5 verify of the slot,
+  clean umount — and never against a `PROTECTED` file.
 
 ## 6. Open items
 

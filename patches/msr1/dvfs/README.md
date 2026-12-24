@@ -128,9 +128,11 @@ Non-CPU domains (probe): 7 `dsu0_perf`, 8 `npu_dfs`, 9 `vpu_dfs`,
 probe's `dom N name=…` listing). **Use these PM names** (`lit0_perf`,
 `big0_perf`, `big1_perf`, `mid0_perf`, `mid1_perf`, `dsu0_perf`, `npu_dfs`,
 `vpu_dfs`, `ci700_dfs`, `mmhub_dfs`, `gpu_core`, `gpu_top`) — note `gb*` =
-`big*`, `gm*` = `mid*`. Probe max freqs: lit 1.8 GHz, mid0 1.8 GHz, mid1
-1.6 GHz, big0/big1 1.9 GHz, dsu 1.2 GHz, npu/vpu 1.2 GHz, ci700 1.5 GHz,
-mmhub 750 MHz.
+`big*`, `gm*` = `mid*`. The freqs below are the PM firmware's boot-state request values at probe
+time (same source as `msr1_perf dom*/freq_hz`), **not cpufreq ceilings** — the fused ladder tops
+are lit 1800 / mid1 2200 / mid0 2300 / big0 2500 / big1 2600 MHz (`scaling_max_freq` under
+`performance`; `docs/platform/power-posture.md` §4). Probe boot-state: lit 1.8 GHz, mid0 1.8 GHz,
+mid1 1.6 GHz, big0/big1 1.9 GHz, dsu 1.2 GHz, npu/vpu 1.2 GHz, ci700 1.5 GHz, mmhub 750 MHz.
 
 ## 6. Source-tree / version situation (Task 0)
 

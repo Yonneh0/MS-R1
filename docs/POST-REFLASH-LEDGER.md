@@ -26,7 +26,7 @@ DT-nicfix (`acpi=off efi=noruntime console=ttyAMA2 root=PARTUUID=9b09cd6c-…`).
 long unbounded runs on it produced hours of wall time with no captured output. Machine-level work on
 R1 is **MiniCPM5-1B only**, run bounded (`timeout`), detached (`systemd-run`), output to a file, one
 matrix per session. The record (KNOWN-BAD BASELINE) and the rule live in
-[llama-cpp/bench-minicpm5-1b.md](llama-cpp/bench-minicpm5-1b.md); the policy statement is in
+`C:\Projects\llama\docs\bench-minicpm5-1b.md`; the policy statement is in
 [../bench/README.md](../bench/README.md) §STANDING POLICY.
 
 ## Where current state lives (read these, not this file)
@@ -34,6 +34,6 @@ matrix per session. The record (KNOWN-BAD BASELINE) and the rule live in
 - **README.md** status line + **FACTS.md** — consolidated board state, firmware, memory, Mali, V100.
 - **firmware/FLASH-HISTORY.md** — the flash ledger (E0…E17) and the PMCF-version identity method.
 - **platform/cooling.md** — fan is PM-firmware owned; 13 named DT zones; no `/sys/cix_fan`.
-- **platform/power-posture.md** — no cpufreq; why `scmi-cpufreq` fails; what `r1-performance.service` does and does not do.
+- **platform/power-posture.md** — what is controllable: cpufreq via `msr1-scmi` built-in ladder, idle states, devfreq ceilings, `r1-performance.service`.
 - **platform/mali-kbase.md** + **platform/opencl-mali-on-the-r1.md** — boot-mode-qualified `mali_kbase` rule; the DT-boot working configuration.
-- **llama-cpp/bench-minicpm5-1b.md** — the only supported benchmark target and its record.
+- `C:\Projects\llama\docs\bench-minicpm5-1b.md` — the only supported benchmark target and its record.

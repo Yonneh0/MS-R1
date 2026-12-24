@@ -16,6 +16,12 @@ unresolvable ones marked UNRESOLVED (raw number worthless).
 Counts: master=743 factory=694 common=694 only-master=49 only-factory=0 | dropped=0 added=102 changed=20
 || INTENDED-changed=10 UNINTENDED-LOSS=0 VALUE-CHANGE=10 OTHER-drop=0 | added: intended=92 other=10
 
+PRODUCTION LINE: `dtb/msr1-c5.dts` (vendor byte base + additive PPTT cache nodes, booted,
+boot-verified) supersedes this line. The `sky1-msr1.dts`/derive.py trees (`full`, `opp-capped`)
+are the unbooted OPP-in-DT experiment. The VALUE-CHANGE cells below (`capacity-dmips-mhz` /
+`cpu-idle-states` permutations across cpu nodes) are exactly the panic class that a vendor byte
+base with additions-only excludes by construction.
+
 VERDICT: the master is a structural SUPERSET of the factory capture - it drops ZERO properties and ZERO nodes
 (only-factory=0, dropped=0). All 49 master-only nodes are added opp tables (40) / cache nodes (9); of the 102
 added props, 92 are intended (opp refs + cache topology) and 10 are benign graph-binding adds. The 20 changed
@@ -178,4 +184,3 @@ These are byte-identical between the two files, so the parse() comma gap hides N
 - /chosen: byte-identical master vs factory; the UEFI handoff (linux,uefi-*, kaslr-seed,
   bootargs) is NOT stripped in source. Stripping is a deploy-time concern of tools/msr1-dt-deploy.py, not a
   source-DTS difference, so it is not counted as a regression.
-

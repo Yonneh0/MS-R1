@@ -41,22 +41,28 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
   and there are **zero** thermal cooling devices; the 13 DTB thermal zones are present, the four
   `cpu-*-thermal` with `trip0` = 60 °C. Mali/GPU/Vulkan/OpenCL availability depends on boot mode +
   blacklist state — never treat it as a static fact.
-- **cpufreq is live: 5 policies bind and scale (`msr1-scmi-cpufreq`, built-in ladder).**
+- **cpufreq is live: 5 policies bind; the ladder reaches the vendor tops (`msr1-scmi-cpufreq`, built-in ladder).**
   `ls /sys/devices/system/cpu/cpufreq/` → `policy0 policy1 policy5 policy7 policy9`;
-  `scaling_driver` = `msr1-scmi`, governor `schedutil`, and under load `cpu_pll0-4` measure
-  800 MHz idle → 1.8–2.2 GHz [MEASURED]. The driver carries its own PMU-verified ladder
-  (`etc/msr1/cpu-ladder.tsv`, CIX `opp_config_custom.h` truncated at the 790 mV rail) and a
-  corrected core→domain map, so it binds on the **stock production DTB** — no DTB change, no reboot.
+  `scaling_driver` = `msr1-scmi`, governor `performance`, and `cpu_pll0-4` hold at the domain tops —
+  lit 1800 / mid1 2200 / mid0 2300 / big0 2500 / big1 2600 MHz [MEASURED]. The driver carries its own
+  PMU-verified ladder (`tools/etc/msr1/cpu-ladder.tsv`, the full CIX `opp_config_custom.h` ladder — not
+  truncated at a 790 mV rail) and a corrected core→domain map, so it binds on the **stock production
+  DTB** — no DTB change, no reboot.
   Installed to `/lib/modules/.../extra` + `/etc/modules-load.d/msr1-cpufreq.conf`.
   Why the in-tree routes stay dead: stock `scmi-cpufreq` resolves the domain only via `dev->fwnode`
   (NULL on this 6.6.10 build, `of_node` valid) → -19; and the booted tree has no
   `operating-points-v2`, with `dev_pm_opp_of_add_table()` returning **-517** because vendor
   `protocol@13` falsely declares `#clock-cells`, so the OPP core's `clk_get()` defers forever
   ([`ops/dvfs-validation-ladder.md`](ops/dvfs-validation-ladder.md)). The built-in ladder bypasses both.
-  The `full` DTB that would carry OPP tables + cache nodes **panics at boot** — a separate, open
-  issue; cpufreq no longer depends on it. Read live state with `ls /sys/devices/system/cpu/cpufreq/`,
+  The `full` DTB (OPP-in-DT) has never booted — a separate, open experiment; cpufreq does not
+  depend on it. Read live state with `ls /sys/devices/system/cpu/cpufreq/`,
   `cat .../scaling_cur_freq`, and `cat /sys/kernel/msr1_perf/dom*/freq_hz`
   ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
+- **CPU cache topology (firmware truth, identical under both boot paths):** per core L1i+L1d
+  (big 64 KiB, little 32 KiB) + **private L2 per core** (big 512 KiB; little domain size hidden by
+  FEAT_CSSC); **one 12 MiB L3 shared by all 12 cores** (`share=[0-11]`). Production DT blob
+  reproduces the PPTT exactly: `msr1-c5-pptt12` ([`dtb/msr1-c5.dts`](dtb/msr1-c5.dts)).
+  Live read: `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,shared_cpu_list}`.
 - **V100 / GV100:** on the bus and **driver-blocked, not seating-blocked** — `lspci -d 10de:` shows it with
   32 GiB BAR1 and `nvidia` bound, but RM refuses init, so `nvidia-smi` finds no device. Replacement driver
   (`nvidia_rs.ko`) is its own workstream: [`docs/v100/`](docs/v100), `FACTS.md` §8.
@@ -71,11 +77,11 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
 | Which upstream sources this repo is built against, and how far behind | [`sources.md`](sources.md) |
 | Platform RE — boot, firmware, PCIe, thermal, display, iGPU, sockets | [`docs/platform/`](docs/platform) · [`firmware/`](firmware) · [`docs/pcie/`](docs/pcie) |
 | Tesla V100 / GV100 RE (**blocked pending PCIe bifurcation**) | [`docs/v100/`](docs/v100) · [`nvdriver-msr1/`](nvdriver-msr1) |
-| llama.cpp performance + patches (**MiniCPM5-1B only**) | [`docs/llama-cpp/`](docs/llama-cpp) · [`patches/`](patches) · [`bench/`](bench) |
+| llama.cpp engine work — bench records, fork patch series, model tooling | **outside this repo**: `C:\Projects\llama\` (`docs\` · `patches\` · `bench\`) |
 | Flashing / firmware events | [`firmware/FLASH-HISTORY.md`](firmware/FLASH-HISTORY.md) ★ |
 | Closed-driver analysis corpus (V100) | [`nvdriver-msr1/`](nvdriver-msr1) |
 | Kernel drivers and module notes authored here | [`drivers/`](drivers) (`msr1-scmi-probe`, `msr1-scmi-cpufreq`, `msr1-pm-fan`) |
-| llama.cpp / strata patch series, applied and pending | [`patches/`](patches) (`llama-fork`, `msr1`, `platform`, `strata`) |
+| Kernel patch series kept for this board (SCMI / CPU-perf fwnode) | [`patches/`](patches) (`msr1/dvfs`) — the llama.cpp series are at `C:\Projects\llama\patches\` |
 | Durable tooling — decoders, flash map, link check, PMCF diff | [`tools/`](tools) |
 | On-machine operations helper (bootguard) | [`ops/bootguard/`](ops/bootguard) |
 | PCIe AER/port driver port material + 6.6 reference copies | [`pcie/aer-port/`](pcie/aer-port) — analysis lives in [`docs/pcie/`](docs/pcie) |

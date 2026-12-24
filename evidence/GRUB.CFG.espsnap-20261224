@@ -1,0 +1,109 @@
+# Minisforum MS-R1 (CIX Sky1) GRUB configuration
+# Canonical copy: MS-R1 repo `boot/GRUB.CFG` -> installed at ESP \GRUB\GRUB.CFG.
+# Chain and its rules: docs/platform/boot-chain.md.  Flash one-shot: firmware/APPLY-ONE-SHOT-UEFI-SHELL.md
+#
+# Rules enforced by this layout (each traces to a measured failure, not to taste):
+#  * default is ALWAYS an entry this board has booted successfully. Promoting an unbooted entry to
+#    default is the loop that cost a recovery boot on 2026-12-22 (boot-chain.md sec.5).
+#  * grubenv / next_entry is inert in this build (no load_env block) -- there is no GRUB one-shot.
+#    The firmware's BootNext is the only self-consuming selection mechanism there is, and reaching it
+#    needs one boot of entry 4. Entries 5..7 are therefore selected by editing `set default` (permanent,
+#    recoverable from Linux) or by hand at the console -- never by a flag file the OS deletes.
+#  * Experimental entries carry panic=20 so an oops returns to the untouched default instead of
+#    stranding a headless board. Production/safe entries carry no panic=: a hang must stay readable.
+#  * NOTHING here, and no script in /root/msr1 or boot/, ever removes a menu entry, a backup, or an
+#    attic file. Entry 1 (SAFE) and its files are excluded from every cleanup operation: an automatic
+#    pruner must never be able to delete a working boot or the recovery boot. Deleting an entry is a
+#    human edit to this file, made while reading it.
+#  * Each entry names the DTB it uses. Which DTB an entry names is a functional property (the second
+#    RTL8127 needs the 4c6ee82 NIC fix in THAT file), so never judge an entry by its number.
+#
+# Boot0003 (firmware UEFI Shell) is currently LOAD_OPTION_ACTIVE (firmware/FLASH-HISTORY.md E18 residue
+# -- it could not be disabled again from a noruntime boot). Consequence: keep \startup.nsh ABSENT from
+# the ESP root, because a shell boot auto-runs it and that is an unplanned firmware write. Clear it on
+# the next entry-4 boot: efibootmgr -b 0003 -A
+
+set default=0
+set timeout=4
+fallback 0
+set rootpart='PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f'
+set baseargs='console=tty0 console=ttyAMA2,115200 efi=noruntime earlycon=pl011,0x040d0000 arm-smmu-v3.disable_bypass=0 acpi=off splash loglevel=4'
+set initrdname='/initrd.img-6.6.10-cix-build-generic'
+
+# This is the configuration the board is running now (read it back with `cat /proc/cmdline`).
+menuentry '0  NORMAL  cache series (staged blob SKY1-MSR1-CACHE.DTB)' {
+    devicetree /SKY1-MSR1-CACHE.DTB
+    linux /Image $baseargs efi=runtime root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}
+
+# THE RECOVERY ENTRY. Byte-identical copies of entry 0's kernel and DTB under names nothing in normal
+# operation writes, so overwriting /Image or a SKY1-*.DTB -- or deleting them -- cannot stop this board
+# booting. Same paths style entry 0 already loads from (ESP root), same initrd, same cmdline.
+# Content proof: (cd /mnt/esp && sha256sum -c SAFE.MANIFEST)  ==  sha256 of what entry 0 uses.
+# Rebuild it only from a boot you have verified: bash /root/msr1/make-safe-set.sh
+menuentry '1  SAFE  immutable copies: /Image.safe + /SKY1-MSR1.DTB' {
+    devicetree /SKY1-MSR1.DTB
+    linux /Image.safe $baseargs root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}
+
+# Entry 0 with everything on the console. Test entry -> panic=20 returns to the default on an oops.
+menuentry '2  VERBOSE  entry 0 + loglevel=8 initcall_debug ignore_loglevel [panic=20]' {
+    devicetree /SKY1-EVB-PROBE.DTB
+    linux /Image $baseargs loglevel=8 initcall_debug ignore_loglevel panic=20 root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}
+
+# Headless rescue: multi-user so NetworkManager + sshd come up (profile `r1-lan` is keyed to MAC
+# 38:05:25:34:15:0f, so 10.255.0.2 attaches whatever the interface is called) with lightdm masked.
+# Fixes a broken graphical session without losing SSH. Uses the SAFE files, so it survives DTB damage.
+menuentry '3  RESCUE  headless multi-user: net + ssh, lightdm masked (SAFE files)' {
+    devicetree /SKY1-MSR1.DTB
+    linux /Image.safe $baseargs loglevel=8 root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw systemd.unit=multi-user.target systemd.mask=lightdm.service
+    initrd $initrdname
+}
+
+# Required by firmware/APPLY-ONE-SHOT-UEFI-SHELL.md: efivars + efibootmgr + arming BootNext.
+# Entry 0 with efi=noruntime -> efi=runtime, nothing else. Permanent, so flashing never has to edit
+# this file: select it with `set default=4`, do the efivars work, set it back to 0. Leaving it as the
+# default is harmless -- it is a normal boot of the same kernel, just with runtime services.
+menuentry '4  EFI-RUNTIME  entry 0 with efi=runtime: efibootmgr + BootNext arming' {
+    devicetree /SKY1-MSR1-CACHE.DTB
+    linux /Image $baseargs efi=runtime root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}
+
+# UNVERIFIED -- never booted on this board. Same kernel bytes as entry 0 (zcat /boot/vmlinuz-* ==
+# /Image, sha 6ded920d...), but reached through GRUB's ext2 driver against an ext4 with
+# 64bit+metadata_csum(crc32c), which is the unproven part. Fails at file-open, so it cannot wedge
+# the machine -- it just cannot be trusted until booted once. Boot it under entry 2 discipline.
+menuentry '5  ALT-ROOT [UNVERIFIED]  kernel+initrd from the rootfs; no ESP files but GRUB' {
+    devicetree /SKY1-MSR1-CACHE.DTB
+    search --no-floppy --fs-uuid --set=root 82dfdb3d-1d46-4c8a-850b-6765c1362d38
+    linux /boot/vmlinuz-6.6.10-cix-build-generic $baseargs loglevel=8 panic=20 root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd /boot/initrd.img-6.6.10-cix-build-generic
+}
+
+# UNVERIFIED -- no record anywhere in this repo of an ACPI boot succeeding on this board; `acpi=off`
+# is how it has always run. It is the only path that needs no device tree at all, which is why it is
+# kept and labelled rather than deleted. Its console (ttyAMA0 vs ttyAMA2) is also unverified.
+# Everything it claims about the hardware comes from ACPI tables, not DT -- see FACTS.md.
+menuentry '6  ACPI [UNVERIFIED]  no device tree at all; acpi=force' {
+    linux /Image console=tty0 console=ttyAMA2,115200 efi=noruntime earlycon=pl011,0x040d0000 arm-smmu-v3.disable_bypass=0 acpi=force cma=640M splash loglevel=8 panic=20 root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}
+
+# Single-user shell on the console. No NetworkManager, so NO network -- that is rescue.target.
+# Use entry 3 if you want to work over SSH.
+menuentry '7  SHELL  rescue.target, console only, no network' {
+    devicetree /SKY1-MSR1-CACHE.DTB
+    linux /Image.safe $baseargs loglevel=8 systemd.unit=rescue.target root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}
+
+# One-shot test of the corrected board tree (core<->SCMI domain fix + OPP tables + cache topology).
+# Appended last on purpose: it is GRUB index 8, and the msr1-try flag selects it once; the keepalive
+# unit clears the flag in early sysinit, so any later boot returns to entry 0. Nothing else writes it.
+
+

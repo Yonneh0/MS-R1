@@ -111,3 +111,31 @@ is still on it — the 59 commits are unreconciled upstream work, not our build 
 `../docs/hardware/R1.md` carries no nvdriver swap-plan claim (the driver-plan content lives in
 `docs/v100/driver-plan.md`), so there was no claim to rewrite in place. Nothing on the board was
 touched; no build or reflash was implied.
+
+### 2026-12-25 — recheck against the local upstream clone
+
+The upstream history is local: `temp/nvdriver` (branch `master`, tip `98c50c99`, `origin
+https://github.com/nvdriver/nvdriver`); the rb2 work branch lives in `temp/nvdriver-rb-lead`
+(`rb2 = f88adfb9`, `golden-rb2 = c7a30a06` = rb2 + 1 diagnostic commit). `git rev-list --count
+e4159100..master` = **764** unreconciled upstream commits at this recheck — a count of the upstream
+tree, not of our build state, which is still on the baseline.
+
+Volume worth naming for the GV100 lane (subjects as upstream states them): `341e9d14` read the
+V/F curve of a GV100's own VBIOS; `60da0041` retry the GV100 voltage raise after a lost command;
+`9a4cba28` raise the rail before a clock above 1290 MHz; `0b73bf0a` confirm the startup voltage and
+its restore from the PWM registers; `e25cdaec`/`994d34fa`/`8d2d3377` HBM precharge and step rules;
+`6d68737e` record why the PMU's power policies are not started on GV100; `5a607bff` a GV100 that is
+alone gets no NVLink PLL or PHY start; `14566e5c` drop a PBDMA method that raised an error;
+`6b5e116c` `acr_unload`: keep two PMU flags when a launch fails part-way; `931b35bd` repeat a Falcon
+promotion with the VA it was sent with.
+
+The PMU **PreOS** pair is *not* a fix for a bring-up halt: `d2d43f8c` (start the ROM's PreOS image
+on a GV100 PMU) and `c6cf0f27` (stage it in `devinit_bringup`) both say in their own commit messages
+that nothing calls the new functions, and `d2d43f8c` scopes it to stock's PMU *PostUnload*
+(`_nv052515rm`) — the fan running with no driver attached `[SOURCE]`.
+
+New upstream documents that constrain GV100 work and were not previously read here:
+`docs/STOCK_DIVERGENCES.md` (the `SD-<n>` ledger), `docs/gv100-cold-devinit-admission.md`,
+`docs/gv100-fabric-clocks.md`, `docs/v100-notes.md`, `docs/FIELD-REPORT-v100-sxm2.md` and
+`docs/FIELD-REPORT-v100-sxm2-stock-baseline.md`. No tree on any host was modified by this recheck;
+no build or reflash was implied.

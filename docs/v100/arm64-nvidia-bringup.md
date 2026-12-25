@@ -148,6 +148,23 @@ clamp) sit in the ≥16 GiB alias zone that returns host-RAM content (`FACTS.md`
 hard-hang above). BAR1 writes are empirically cleared **only below ~16 GiB** (v8 at `0xFF779000`);
 any future resync run must clamp low first.
 
+**BAR2 fault localized by the param-only cross-check (`[MEASURED]` 2026-12-25,
+`/root/attempt-20261225T114539Z/`):** `insmod … bringup=4 bringup_bar1=1 vram_limit_mb=4096` — the
+existing KernelBus cross-check (no build needed). Its proof pages landed low as designed (`42310011`
+data page `0xFF770000`; BAR1 PCI size `42310002=0x8000` MiB ✓). `42310005` shows the BAR1 block
+0x1704 binding programs (`0x800fffa0`, status `42310006=0`). Then the verdict: **BAR1→BAR2 =
+`42310008=0x00000000`** (word written via the working BAR1 path into low VRAM; BAR2 read sees
+nothing) and **BAR2→BAR1 = `42310009=0xbad0ac51`** (error-completion bytes through the good path
+after a BAR2 write); option result `4231000f=4` (PROOF failed). Post-run BAR0 dwords (rs-bound):
+`0x1714 = 0x400fffa1` — the BAR2 window register IS programmed; `0x1704 = 0x000fffa0` (unbound per
+its teardown); BOOT_0 healthy. **⇒ the BAR2 aperture data path is dead in BOTH directions even with
+its block register programmed and its address in the proven-good <4 GiB VRAM zone. The fault is
+below register level (GPU-internal BAR2/memory-client path) — a window-base fix is off the table;
+variant C (route all ACR FB traffic through BAR1) is confirmed as the lever.** Caveat for replay:
+this run set `bringup=4`, so stage 8 never ran (no fresh `4143*` notes — the 0.0 s EIO is the
+level-limited bringup, not a new stage-8 signature); a stage-8 co-run needs `bringup=8` +
+`bringup_bar1=1` if wanted. Fourth revert was clean (explicit `nvidia/bind` again).
+
 **PMU dependency is real.** `acr_timeout_tolerate` (verdict level) and the ACR-skip path both
 return EIO, failing one stage later at PMU bring-up. There is no ACR-off module parameter.
 `[MEASURED]` `[SOURCE]`

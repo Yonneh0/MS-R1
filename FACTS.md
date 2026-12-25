@@ -788,7 +788,11 @@ contention); canary ladder first; ≤2-min arms.
   byte-for-byte. SEC2 executes host-kernel bytes past word 0 — stage 8 is an **upload-path failure**,
   placement-independent. Next lever: route all ACR memory traffic via the working BAR1 identity path
   under a low clamp (≤4 GiB, v8-proven), or root-cause the BAR2 window. Full receipts:
-  `docs/v100/arm64-nvidia-bringup.md`.
+  `docs/v100/arm64-nvidia-bringup.md`. The param-only `bringup_bar1=1` cross-check then localized
+  the fault **below register level**: BAR1→BAR2 read sees nothing and BAR2→BAR1 returns error bytes
+  even at `0xFF770000` with the window register programmed (`42310008=0`, `42310009=bad0ac51`,
+  post-run `0x1714=0x400fffa1`) — BAR1 works, BAR2 is dead both directions; the variant-C BAR1
+  route is the confirmed lever.
   Userspace streaming reads of the BAR1 aperture **hard-hung the board** once (log dies at the 16 GiB
   boundary, empty pstore, self-reset ~10 s later; clean recovery, no data lost): BAR0 dword reads and
   driver-side accesses only, from now on, permanently.

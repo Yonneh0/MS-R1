@@ -340,6 +340,7 @@ failed bring-up: the next person should not spend a day on any of them.
 | The 64-bit MMIO window or the root-port bridge windows do not reach the GPU BARs | Closed | The CIX root port `0001:c0:00.0` programs a prefetchable window of base `0x18_00000000` / limit `0x23_ffffffff` (config `0x24 = 18`, `0x28 = 23`, non-prefetch `61000000-61ffffff` for BAR0), and `/proc/iomem` shows `1800000000-27ffffffff : pcie@0a010000` with the bus claimed beneath it. Both 64-bit BARs sit inside it — BAR1 `0x1800000000` (32 GiB), BAR2 `0x2000000000` (32 MiB) — and `…/devices/*/resource` agrees. Nothing is short of a window `[MEASURED]` |
 | The PCIe SMMU translates or faults the GPU's DMA | Closed on the running configuration | The board boots `acpi=off`, so the platform is described by the device tree and the IORT that firmware patch `0014 enable PCIe SMMU` would emit is not in play. Only `smmu3.…0b1b0000` (**mmhub**) registers; the `smmu_pciehub` node at `0b010000` does not, and the GPU has **no** `iommu_group` link — the V100's DMA is untranslated. (The vendor DTSI's `iommu-map = <0xc000 &smmu_pciehub 0xc000 0x3fff>` describes a path this boot does not build.) Same verdict as the `iommu.passthrough=1` row above, from the opposite direction `[MEASURED]` |
 | The device tree mis-states PCIe coherency | Closed | `dma-coherent` appears **nowhere** in the live device tree (`find … -name dma-coherent` → 0) and nowhere in the vendor `sky1.dtsi`, so the kernel takes the conservative non-coherent path and performs cache maintenance for streaming mappings. There is no DT property here that could have made window traffic invisible `[MEASURED]` |
+| The board-object power-group upload is what arms the PMU's fatal evaluation (the operational reading of SD-189) | Closed | Tested with `v100_pmu_power_groups=0`, which gates **both** upload call sites (`pmu_bringup.rs:5467-5471` runtime, `:7379-7380` F′ probe) and was confirmed active at runtime (`/sys/module/nvidia_rs/parameters/v100_pmu_power_groups = N`). No upload ever started — the run's only `stage=` line is the halt log itself (`stage=6 a=0x17b3a b=0x8dec c=0x530`) — and the PMU still halted at the same place with the same zero events: `504d0063 = 0x200`, `64 = 0x11`, `65 = 0`, `66 = 0x17b3a`, `62 = 0`, `504d0024 = 0x10016` unchanged, `41430001 = ffff0004`, open `EIO` at 1.1 s. Two further facts argue against a policy-timer mechanism at all: the halt was observed **~200 µs** after the probe's `b2` gate (103.517469 → 103.517675), not the 9–20 ms the PMU's evaluation tick needs, and the only therm-leg status changed (`504d00b6`: `0xc0` unsuppressed → `0xd6` suppressed) while the halt did not. So the power-group upload is **not** the trigger; SD-189's missing-clock-groups mechanism may still describe where the PMU ends up, but it is not armed by anything we send in this window `[MEASURED]` |
 
 ### 3a. The failure signature: the PMU stops at its first instruction and posts no event `[MEASURED]`
 
@@ -535,11 +536,28 @@ again." On this board it does `[SOURCE][MEASURED]`. The encoder for the missing 
 (`pmu_clk_groups.rs`, `UNIT_CLK`, GPC domain, built from the captured VBIOS) and `runtime_pmu_pmgr_init`
 has **no caller**; what is missing is the send path `[SOURCE]`.
 
-**Experiment in flight.** Module parameter `v100_pmu_power_groups` (default on; commit `0d8daca6`)
-suppresses the power-group upload at *both* call sites while leaving the fan path untouched. Read-out
-if the halt disappears: arming the evaluation was the trigger, and the cure is sending the clock
-groups rather than suppressing. Read-out if the halt persists: the upload is not the sole trigger —
-which does **not** resurrect "already dead" (refuted in §1) and does not identify the other trigger.
+**Experiment run, and it excluded the upload.** Module parameter `v100_pmu_power_groups` (default on;
+commit `0d8daca6`) suppresses the power-group upload at *both* call sites while leaving the fan path
+untouched. With it cleared, the halt is unchanged — see the closed row in §3 — so the remaining
+hypotheses are about the PMU's own start environment, not about what we feed it after `INIT`. Two
+observations from the same pair of runs narrow it further: the halt is detected ~200 µs after `INIT`
+returns, which is far inside the ~9–20 ms tick the PMU's policy evaluation would need, and the
+therm-leg status (`504d00b6`) is the only thing that moved (`0xc0` → `0xd6`) between suppressed and
+unsuppressed `[MEASURED]`.
+
+**The falcon halt register file, first read on this board.** Because the built tree now includes
+`f88adfb9` (it never had been — R1 previously built `8ed70d54`), the F'''' probe ran and emitted the
+ICD register file at `504d0080`–`504d0096` plus CPUCTL at `504d0098`; verbatim, from
+`temp/staging/r1-up68-default.txt`: `80 00001854`, `81 00000528`, `82 0001d41d`, `83 001d1140`,
+`84 00009ec4`, `85 a5a5a5a5`, `86 00000528`, `87 00009e44`, `88 a5a5a5a5`, `89 00000000`,
+`8a 00001854`, `8b 00000528`, `8c 00000000`, `8d 00000001`, `8e 00000530`, `8f 00000001`,
+`90 00001b57`, `91 00001b95`, `92 00000000`, `93 00001bad`, `94 00009dd0`, `95 00017b3a`,
+`96 00ff6c81`, `98 00000050` `[MEASURED]`. `94`/`95` are `SP`/`PC` and agree with `504d0066`, so the
+ICD indexing convention matches `halted()` (`pmu_bringup.rs:1459-1468`, index `0x15` → `0x1508` for
+PC); two indexes read the driver-visible pattern `0xa5a5a5a5`. The cold-POST admission inputs also
+landed for the first time — `504d00d0 = 00000000` (scratch-0 bit 0 **clear**), `504d00d1 = 00000002`,
+`504d00d2 = 00000000` — confirming, now in-driver rather than from userspace, the values §3's
+cold-devinit row had to leave as unverified `[MEASURED]`.
 
 **Tree currency.** The tree R1 builds is no longer a fixed point: `rb2` was **68 commits behind**
 upstream (`e7edb319`, 2026-12-25 19:32 +0100) and has been merged to it (`3d26d1d1`), which brings

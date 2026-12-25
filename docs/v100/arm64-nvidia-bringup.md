@@ -138,8 +138,9 @@ page tables + instance block) through the working BAR1 identity path at a low cl
 (`vram_limit_mb=4096` → image ~`0xFF779000`, the v8-proven-safe zone), or root-cause the BAR2
 window itself.** Capture mechanics: this boot `rmmod nvidia` was held by a desktop fd — the
 reliable handoff is sysfs `echo BDF > drivers/nvidia/unbind` → `…/nvidia_rs/bind` (worked first
-try); clean revert after: `nvidia_rs/unbind` → auto-rebind → `rmmod nvidia_rs` → stock baseline
-restored, fourth clean revert.
+try); clean revert after: `nvidia_rs/unbind` → **explicit `echo BDF > drivers/nvidia/bind`** (after a
+manual `nvidia_rs/bind` the kernel does NOT auto-rebind — the device sits driver-less otherwise) →
+`rmmod nvidia_rs` → stock baseline restored, fourth clean revert.
 
 **Variant B (resync/forensics BAR1-write hunks) — deliberately NOT run:** their writes target the
 image FB address, and both candidate addresses (`0x7FDF79000` unclamped, `0x77DF79000` at the 30 GiB

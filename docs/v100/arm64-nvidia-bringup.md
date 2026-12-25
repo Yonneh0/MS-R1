@@ -255,6 +255,16 @@ repo ships no PMU-PC map — so the difference is somewhere in the 68 commits, n
 **Variant E2** (`74f4633f`, +17 lines): fire `runtime_pmu_therm_load` + the power-group upload
 immediately after INIT (before any bootstrap request, notes `504d00a0/00a1`) so the PMU's own
 ~9 ms internal evaluation finds its tables.
+**`[MEASURED]` E2 ran; the experiment did not test what it was built to test.** The run produced
+`504d00a0=0xd6`, `504d00a1=0` and a byte-identical halt (PC `0x00017b3a`). Note semantics
+(child audit, `temp/staging/rb2-buildfix.md`): `00a1` is `.is_some()` of the upload return, so
+`0` means the power-group upload **returned None** (either `pmu_vbios` was never captured —
+gated on `v100_pmu_power||pmu_stopped` in `init_locked` — or `Vbios::new` failed to parse: both
+paths look alike in these two notes, and the existing `nv_rs_pmu_power_log` stage code
+disambiguates); `00a0=0xd6` is a non-zero RPC status from `runtime_pmu_therm_load`, i.e. THERM
+also did not return NV_OK. Tables were therefore never demonstrably posted before the internal
+timer — the identical-halt result is **uninformative** about the tables-before-timer hypothesis,
+not a refutation of it.
 
 **The rebase killed the missing-commits theory.** `[MEASURED]` 2026-12-25 13:58Z, attempt
 `20261225T135820Z`: branch `rb2` = upstream `98c50c99` (all ~764 commits since the `e4159100`
@@ -275,6 +285,16 @@ also fails here (`RmInitAdapter 0x24:0x72:1589`), so the board/dock is hostile t
 other paths too. Levers left: E2 on hardware (tables before the internal timer — ko ready,
 run pending boot), the ARGS-bit hunt in `gv100_pmu_tables.rs`, and decoding the halt span from
 the in-use pack (`temp/staging/gv100.fw`, sha `681b0cee…`; carve: `temp/staging/pmu-carve.md`).
+The golden control (§7) converts this from inference to measurement: the **identical rb2 build**
+opens the **same card** in 5.2 s on healthy x86, releasing the ACR regions (`41430073=0`) with no
+PMU exception (`504d0030=0`). `acr_skip_load=1` independently refuses at the pre-PMU contract
+(open = 95, `ENOMEDIUM`) before the PMU stage, so skipping is not a path either. `[MEASURED]`
+Remaining levers, in priority order: the ordered golden↔R1 note divergence
+(`temp/staging/golden-analysis.md`) to find the earliest disagreement; platform-level R1 tests
+derived from it (one reboot each); the ARGS-bit hunt in `gv100_pmu_tables.rs`; and the
+halt-span decode from the in-use pack (`temp/staging/gv100.fw`, sha `681b0cee…`; carve:
+`temp/staging/pmu-carve.md` — ucode record tag `0x23` is encrypted at rest, so no static
+disassembly).
 
 **PMU dependency is real.** `acr_timeout_tolerate` (verdict level) and the ACR-skip path both
 return EIO, failing one stage later at PMU bring-up. There is no ACR-off module parameter.
@@ -429,6 +449,8 @@ Open items, in priority order:
 | Boot variables are not safe for one-shot experiments here | `BootOrder: 0000 UiApp, 0003 UEFI Shell, 0001 NVMe` with a shell entry ahead of NVMe makes `BootNext` a park-at-shell risk. Kernel command-line changes must go through a temporary `GRUB.CFG` entry with the known-good entry untouched | `[MEASURED]` |
 | `dmidecode` fields are unverified boilerplate on this platform | Type 16 claims single-bit ECC on ECC-less LPDDR5. No single SMBIOS field is proof — cross-check it: the 6400 MT/s rate was reconciled 2026-12-21 against `ddrc*_dficlk` 800 MHz (`FACTS.md` §4, which retracts the earlier "cannot be reconciled in-OS" claim) | `[MEASURED]` |
 | x86-shaped assumptions in a ported driver | Two found here: no ordering barriers anywhere in the Rust MMIO path (x86 TSO hides this), and unaligned access assumptions. Audit both when porting | `[SOURCE]` |
+| x86 kernel module loader rejects `R_X86_64_GOTPCREL` (reloc type 9) | The `x86_64-unknown-none` Rust build lowers bounded struct copies to `memcpy`/`memset` *through the GOT*; `insmod` then dies with `module: nvidia_rs: Unknown rela relocation: 9` — vermagic and signing taint are unrelated and misleading. arm64 hides this (`code-model=small` never emits GOT relocs). Fix: add the arm64 branch's aggregate-copy `-Cllvm-args` bounds to the x86 branch (uncommitted in `utils.mk`), or patch the objects: rewrite the 4 GOTPCREL `r_info` type bytes (9→11, PC32) in `rust-core.o` + `nv-rust.o_binary` and relink `kernel-open` only (scripts `gotrfix7.py`/`gotrfix10.py`, guest `/home/u1/`). Note `nv-rust.o_binary` uses *extended* section numbering (`e_shnum==0` at offset 0x3c — real count lives in section 0's `sh_size`) and per-function `.rela.text.<fn>` sections; symbol indices differ after LTO, so a hardcoded pattern from `rust-core.o` will not match | `[MEASURED]` |
+| Secure Boot / lockdown blocks unsigned test modules | `insmod` fails `Key was rejected by service` with `CONFIG_MODULE_SIG_FORCE` **unset** — it is lockdown `[integrity]`, not Kconfig. A headless host that cannot show BIOS video cannot toggle it; run the test inside a **guest VM with lockdown `[none]`** via VFIO passthrough instead — that path needs no physical access at all | `[MEASURED]` |
 
 **Do not read the PMU window in the failure path.** At the SEC2 ACR timeout the PMU never reaches a run
 state — its bring-up note is `STAGE_NOT_RUN` (`504d0001`, §2), i.e. the PMU falcon is not powered or
@@ -462,7 +484,51 @@ handoff, plus a BAR placement refusal), **#558** (ACR unload reports success but
 first open always fails), **#627** (GV100 bring-up failure traced to a timeout in cold-POST VBIOS
 Devinit on the PMU falcon).
 
-## 7. Bench-side consequences
+## 7. Golden control: the same driver, the same card, opens in 5.2 s elsewhere
+
+On 2026-12-25 the card that has never opened on R1 was driven by the *same* rb2 tree on a
+healthy x86_64 host and **opened**: `OPEN_OK in 5.209 s`, second open `5.057 s`, repeatable,
+full 193-note diagnostic stream. `[MEASURED]`
+
+Environment ( Secure Boot on the physical host cannot be toggled — no BIOS video path; the run
+therefore happens one layer down):
+
+| Layer | Configuration |
+|---|---|
+| Host | Minisforum UM780 XTX, x86_64, Ubuntu, kernel 7.3.0-23; card at `0000:05:00.0`, IOMMU group alone, bound `vfio-pci`; vendor 580 driver unloaded, inference service stopped |
+| Guest | QEMU 11 q35 + KVM, OVMF, Ubuntu 24.04 cloud image, kernel 6.8.0-155, **lockdown `[none]`** → unsigned `insmod` accepted; card visible at guest `0000:00:03.0`; ssh port-forward 2222 |
+| Tree | rb2 (`8ed70d54`) + two build-only local commits (drop the CIX `pci_dev_is_disconnected` shims, which mainline headers declare inline) + the x86 `-Cllvm-args` fix / object patch above; firmware pack `gv100.fw` sha `681b0cee…` at `/usr/lib/firmware/nvidia-rs/580.178.04/` |
+| Load | `insmod nvidia_rs.ko runtime_engines=1` → auto-binds, `/dev/nvidia-rs-0000:00:03.0` appears (open as root) |
+
+Terminal-note contrast against the R1 attempt (same tree, same card):
+
+| Note | Golden (x86 guest) | R1 (CIX board) | Meaning |
+|---|---|---|---|
+| `41430073` | `00000000` | `dead0007` | ACR regions released vs `REGIONS_STILL_SET` — the R1 terminal wall is simply never reached here |
+| `504d0030` | `00000000` | `11` + PC `0x00017b3a` | no PMU exception vs the PMU self-halt |
+| open result | `EOK` in ~5.2 s (twice) | `EIO` after halt→region-timeout | — |
+
+Post-open BAR0 snapshot (root, 1 MiB mmap): `PMC_ID 0x140000a1`, `PMU_EXCI 0x00900200`,
+`PMU_EXCI_SAVE_PC 0x00000000`, `PMU_PA_ERR 0x00000077`; unimplemented offsets answer
+`0xbad00200`/`0x0` as expected. `[MEASURED]`
+
+What this settles, and what it does not:
+
+* **Settled:** the halt is environmental. Driver code, firmware pack, ACR descriptor, and the
+  6-command pre-SEC2 stream of rb2 are sufficient on non-CIX hardware. Stock 580 on the same
+  physical x86 host also works, so the card itself is healthy. Earlier "vendor posts 241 FBQ
+  commands pre-SEC2, we post 6" finding is downgraded: those commands are *not* a precondition
+  for a successful bring-up (they may still matter for what the PMU does afterwards).
+* **Open:** the exact ordered divergence between the two streams — the last common note and the
+  first disagreement — is under analysis (`temp/staging/golden-analysis.md`, plus the golden
+  stream itself at `temp/staging/golden-open-x86.txt`, host copy
+  `um780:/home/yonneh/nv/golden-open-x86.txt`). Words that already differ *inside* the common
+  prefix are the earliest environmental fingerprints.
+* **Not settled by this:** the golden host runs the bring-up-only driver — no CUDA/OpenCL stack
+  is implemented there, so the objective (OpenCL + clpeak on R1) still requires fixing the R1
+  platform halt. R1 remains the target; the guest is the control.
+
+## 8. Bench-side consequences
 
 Documented in [cuda-build-bench.md](cuda-build-bench.md); summarised because they follow from the
 above. A GPU that cannot complete ACR cannot serve a session, so no NVML, no CUDA, and no

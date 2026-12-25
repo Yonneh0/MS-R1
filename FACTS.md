@@ -663,6 +663,13 @@ contention); canary ladder first; ≤2-min arms.
   the `.run`'s own abort on an optional GPU-Direct dependency (`Install of nvidia-fs failed, quitting` —
   MOFED absent — leaving a 108 KB `/usr/local/cuda-12.9` with no `nvcc`). A failed `.run` still leaves
   modules loaded and the card bound, so the test is `nvidia-smi` plus the `RmInitAdapter` line in `dmesg`.
+   Fresh re-test on the docked card (`[MEASURED]` 2026-12-25): full module unload + PCI unbind/rebind +
+   **`NVreg_EnableMSI=0` actually applied** — identical `Chipset not recognized (0x1f6c:0001)` →
+   `RmInitAdapter failed! (0x24:0x72:1589)`; MSI is not a cause. The platform shape behind the refusal:
+   the DT host bridges (`compatible = "cix,sky1-pcie-host"`, `pcie@0a0X0000`) carry **no `dma-coherent`
+   property**, RM logs `CPUID: unknown implementer/part 0x41/0xd81` (MS-R1 production layout: cpu0,5–11
+   are Cortex-A720, cpu1–4 A520, by MIDR), and `1f6c` is absent from RM's chipset table — three platform
+   axes stock RM has no answer for on CIX.
   `nvdriver` is a `#![no_std]` Rust driver that (a) builds `aarch64-unknown-none` with
   **explicit non-coherent DMA cache sync for ARM64 PCIe boards**, (b) has **Tesla V100 / GV100 as
   its primary validated silicon** — including 8× V100-SXM2-32GB (`10de:1db5`: same GV100 silicon and

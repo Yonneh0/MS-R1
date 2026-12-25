@@ -87,15 +87,27 @@ pinout already documented in connectors.md §3.
 | Host | DT children | Live | Assessment |
 |---|---|---|---|
 | `spi@04090000` | `spi@0_0`, `spi@0_1` both `rohm,dh2228fv` | both bound — **via spidev's compat table**, not an RF driver | accidental-but-stable userspace handles at `/dev/spidev0.0/0.1`. The DH2228FV identity is an EVB fiction. |
-| `spi@040a0000` | `spi@1_0` `rohm,dh2228fv` | same, `/dev/spidev1.0` | same. |
+| `spi@040a0000` | `spi@1_0` `rohm,dh2228fv` | same, `/dev/spidev1.0` | **this is the 40-pin header's SPI2** (note below) — `/dev/spidev1.0` is the header handle. |
 | `spi@08070000` (`sf_spi`, safe island) | `spi@2_0`/`spi@2_1` (`rohm,dh2228fv`, inert with the host) | disabled | correct: `sfi_spi_grp` pinctrl exists but no AP consumer; keep off. |
 | `xspi@04180000` | `jedec,spi-nor` | disabled | **by design**: the NOR is firmware-owned; firmware reflashes go through the EFI-shell FlashUpdate path (`firmware/FLASH-SPEC.md`), never through the AP. Keep off. |
 
-Header "SPI2" (datasheet pins 19/21/23/24/26 = MOSI/MISO/CLK/CS0/CS1): the two-CS host in the live
-tree is `spi@04090000`; whether the vendor datasheet's "SPI2" label means this FCH controller or
-the safe-island one is **[UNSETTLED]** — resolving it needs the schematic GPIO table. Practical
-test when the header is next used: drive `/dev/spidev0.0` low and measure pin 24; if it is not
-CS0, the header SPI is not AP-routed and the header is GPIO-only for our purposes.
+Header "SPI2" (datasheet pins 19/21/23/24/26 = MOSI/MISO/CLK/CS0/CS1): **settled — `spi@040a0000`**
+(DT alias `spi1`, pinctrl group `pinctrl_fch_spi1_grp`); not `spi@04090000` (its pads 0xA8-0xB8 @fn0
+are the HDA group) and not the safe-island `spi@08070000`. Chain, all pad-level: the CIX firmware
+pinmux (`ref/q3-research/edk2-cix-sky1/edk2-platforms/Platform/CIX/Sky1/{Edge,Merak}/Library/
+PinMuxTableLib/PinMuxTableLib.c:98-102`) muxes `IO_S0_GMAC1_TXD0..TXD3` + `TX_CLK` at `IO_FUNC02`
+under the comments `SPI2_MISO / CS0_L / CS1_L / MOSI / CLK` (pad numbers per
+`Silicon/CIX/Sky1/Include/IoConfig.h`: 0x1E8/0x1EC/0x1F0/0x1F4/0x1F8); `pinctrl_fch_spi1_grp` in the
+live tree is **exactly those five pads at function 2** (`dtb/msr1-c5.dts:4236-4238`, phandle `0x3b`)
+and is the `pinctrl-0` of `spi@040a0000` (`:1476`). That pinmux carries **both** header chip-selects
+on one controller, so the two CS pins need no second host — the single `spi@1_0` child is a
+board-device artifact. Naming trap (why sources conflict): EDK2 calls `04090000`/`040A0000`
+"SPI0/SPI1", the block diagram calls the XSPI boot flash "SPI0" and the optional dTPM "SPI1"; only
+the pinmux tables and the vendor GPIO datasheet use "SPI2" for `040A0000` — **trust pads, not
+names**. Independently corroborated on the I2C side: datasheet `I2C0`/`I2C2` = aliases i2c0/i2c2 =
+`0401/04030000` (`pinctrl_fch_i2c0/i2c2` pads 0x78/0x88). Zero-inference physical check when the
+header is next in use: jumper 19↔21 and loop back on `/dev/spidev1.0` (`spidev_test` echoes its own
+bytes); `/dev/spidev0.0` must not echo.
 
 ## c6 candidate list (priority order, all optional)
 

@@ -71,6 +71,12 @@ are kept because the same firmware builds both, but each is labelled by which so
 | PWM | 11 = PWM0, 13 = PWM1 (`pwmchip0`, FCH `CIXH2011` — this header, **not** the CPU fan, `R1.md:48`) |
 | Free GPIO | 7 = GPIO71, 18 = GPIO44, 22 = GPIO45, 29 = GPIO76, 31 = GPIO78, 32 = GPIO46, 33 = GPIO79, 37 = GPIO80 |
 
+Net → controller, from the CIX firmware pinmux pads (method + full evidence:
+[`dtb/C6-BUS-MAPPING.md`](../../dtb/C6-BUS-MAPPING.md) §SPI): **SPI2 = `spi@040a0000`**
+(pinctrl `fch_spi1_grp`; userspace `/dev/spidev1.0`), **I2C0/I2C2 = `i2c@04010000`/`i2c@04030000`**
+(adapters 0/2). The datasheet's bus numbers are the *vendor* labels — EDK2 and the block diagram
+number the same SPI hosts differently; trust the pads, not the names.
+
 UART3 (pins 8/10, 115200 8N1) is a usable Linux console without opening the case; **UART1 pads beside
 the BIOS-flash header are the pre-OS witness** (`R1.md:45`).
 

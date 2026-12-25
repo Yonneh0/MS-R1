@@ -190,6 +190,92 @@ was delivery; the next wall is the PMU stage, whose buffers likely still ride th
 path or a PMU-specific path — audit next.** Fifth revert clean (stock `nvidia` bound, `nvidia_rs`
 unloaded).
 
+**PMU wall fully explained — firmware alive, data plane dead (`[MEASURED]+[SOURCE]` 2026-12-25,
+attempt `20261225T120140Z`/`20261225T120817Z`, both attempts note-for-note identical):** the
+`504d02xx` block is the post-start READBACK table (`READBACK[]` = `0x10a100,0x10a008,0x10a018,
+0x10a01c,0x10a040,0x10a094,0x10a4c8,0x10a4cc,…,0x100,0x200`), so the dump decodes register-by-
+register. The two decisive entries: `504d0202` (PMU `FALCON_IRQMASK`) = `0x0000387d` and `504d0203`
+(`FALCON_IRQDEST`) = `0x00010072` — **byte-equal to upstream's healthy `after_load_10a018/10a01c`
+expectations in `tools/run_hardware_first_open.py`**, and NOT what the driver wrote at load
+(`0xf3`/`0xff81ff52`): the PMU firmware reprogrammed its own IRQ registers ⇒ **the PMU ucode is
+fetched and executing** (variant C's BAR1 delivery of the WPR blob landed; light-secure boot from
+boot-vector 0x5e00 works). But the data plane never starts: `504d0206` (MSGQ head `0x10a4c8`) = 0 —
+a healthy PMU bumps it when posting INIT; `504d0207` (tail) = 0; `504d0204` (MAILBOX0) = 0; `021c`
+(PMC `0x100`) bit24 (PMU) clear. Timing confirms: boot notes (`504d0020` LOAD_STATUS=0, `0021`
+LOAD_STATE=2 = boot() reached state 2, `0022` args 540 MHz) all at 3302.43, then exactly
+**4.000005 s** of silence to `504d0024 = 0x0000ffff` (65535 service passes, **zero** PMC-bit
+sightings) and `504d0025 = ffffffff` ("no INIT message came in time"); `504d0026` transport = 0.
+STEP_INIT (`1<<2`) never set; STEPS=0x63={FILLS,PMU_LOAD,SEC2_UNLOAD,GRAPHICS}. The `0072/0074/
+0075/0076` notes are all teardown aftermath (scrub-wait timeout at `SCRUB_CHECK_LINE`, reset seq
+0x1b, unbind 0x65), not the wall. Upstream comparison: our `wait_init` and `pmu_ls_start.rs` are
+**byte-identical** to upstream HEAD (which runs GV100 PMU at 100 % verified) ⇒ no missing upstream
+INIT fix; the only dead path between completed boot and silent PMU is the PMU address space —
+instance block + page levels + surface fill — which `pmu_bar2` writes through the same dead
+`bar2_io` primitives variant C never covered. `write_region_image` is NOT such a path (it rides
+`Bar2Services`, already routed by C).
+**Variant D built (board tree `1ad32663` = `3ad66149` +268/−29, `stage8-variantD.patch`):** routes
+all 15 pmu_bar2 boot-path FB writes (instance zero/init, surface zero + self-address words, every
+page level/directory/entry fill and copy — including the 7 `bar2_write32` supertrait sites) through
+the variant-C BAR1 window helpers via `PmuIo` (`bar1_fb` gate <16 GiB, note `0x4234_0002`), reusing
+the existing `acr_bar1_route` param; plus the message-queue read path (`fbq_read`/`surface_read`/
+`surface_write`/`surface_write_command` + the two power-record raw reads) so host-side MSGQ reads
+see the surface through BAR1 too. Source blobs of both touched files verified byte-identical
+between the editing tree and board tree before applying (`29ddaeed`).
+
+**PMU wall PASSED by variant D on the second bifurcated port (`[MEASURED]` 2026-12-25 13:01Z,
+attempt `20261225T130151Z`).** Cold reboot + V100 moved `0000:c1:00.0` → `0002:c1:00.0` (the first
+port silently dropped GPU→host posted writes — MSI *and* DMA-in — which had masked every earlier
+wall; on the new port interrupts arrive). Every variant-D prediction hit: `504d0024=0x00010016`
+(INIT seen; 22 passes), `504d0025=0` (INIT status OK), MSGQ head=tail=**6** (6 messages posted,
+all consumed), `CPUCTL=0x50`, IRQMASK `0x387d`/DEST `0x10072`, INSTANCE `0x400ff77e`. STEPS grew
+`0x63 → 0x7f` = {FILLS,PMU_LOAD,INIT,SEC2,FECS,SEC2_UNLOAD,GRAPHICS}. **New wall: the PMU
+self-halts ~13 ms after INIT.** Ordered notes: INIT OK 253.4240 → INIT_WORD block → SEC2(0037)/
+FECS(0032)/GPCCS(0033) bootstrap requests, all status 0, region request OK → **halt dump 253.4372**
+(`504d0063=0x200`, `0064=EXCI 0x11`, `0065=DBG 0`, `0066=PC 0x00017b3a`) → FECS/GRAPHICS proceed
+(ACR side unaffected) → teardown at 257.555 → STEPS err −5 at `level_status` (PMU gone),
+`504d0072=0x40000c` (unload provider NV_ERR_INVALID_STATE + fallback|reset), `504d0005=9`
+(SERVICE_HALT). No EVENT messages (`504d0062=0`) — expected, both trees log-and-drop them and the
+healthy trace's first events come later. Param cross-checks: `v100_pmu_volt=0 v100_pmu_power=0`
+→ byte-identical halt (runtime VOLT/power tasks not involved); `runtime_engines=0` refuses open
+outright (`-ENOMEDIUM`, unsupported) so the engines-off discriminator can only be built, not
+param'd. PCIe FLR (`echo 1 > …/reset` with drivers unbound) fully restores the PMU between attempts
+— no cold reboot needed; the harness `/root/run-e.sh` does FLR → insmod → bind → open → capture.
+
+**Halt decoding.** EXCI 0x11 = RESET|HALT: the PMU executed a HALT — an error exit, not a fault
+trap. PC 0x17b3a sits inside the documented PMU-image error-exit span 0x137b2..0x224ea
+(SD-189: the first evaluation after PMGR LOAD, looking for the GPC clock domain in clock groups
+that never get sent; "whether the error exit stops the PMU" — on this board it does). Our tree
+sends **no** PMGR LOAD (`runtime_pmu_pmgr_init` dead code, same as upstream), no clock groups, no
+PERF LOAD — our own code comments already document neighbouring halt PCs (leakage evaluator
+0x19b1a → halt 0x19b80 when a THERM channel is absent; caller 0x258bf). Healthy trace consumes
+243 LOW commands before SEC2 Load; this run posts 6. Audit vs upstream (68 missing commits,
+`C:\Projects\llama\pmu-halt-upstream-audit.md`): INIT→bootstrap FBQ traffic is *identical* to
+upstream's (region + 4 bootstraps), upstream's verified runs upload tables equally late, and the
+repo ships no PMU-PC map — so the difference is somewhere in the 68 commits, not in one RPC.
+**Variant E2** (`74f4633f`, +17 lines): fire `runtime_pmu_therm_load` + the power-group upload
+immediately after INIT (before any bootstrap request, notes `504d00a0/00a1`) so the PMU's own
+~9 ms internal evaluation finds its tables.
+
+**The rebase killed the missing-commits theory.** `[MEASURED]` 2026-12-25 13:58Z, attempt
+`20261225T135820Z`: branch `rb2` = upstream `98c50c99` (all ~764 commits since the `e4159100`
+fork) + only the 12 functional ports (barriers, falcon-timeout, ACR tolerance+verdict,
+acr_skip_load, CIX drm-exclude, E4 comments, sriov shim, `vram_limit_mb` clamp, variant C,
+variant D, SEC2 start-write diag + diag-note sink), built clean on-board (`nvidia_rs.ko`
+21,203,064 B), run `acr_bar1_route=1 vram_limit_mb=4096 runtime_engines=1 v100_hbm_ndiv=82
+v100_p0_gpc_ndiv=184`: `OPEN=5 (EIO) after 1.4 s` with the PMU note block **identical to the
+private tree**: INIT OK (`504d0024=0x00010016`, `0025=0`), MSGQ 6/6, halt dump `504d0063=0x200`,
+`0064=0x11` (executed HALT), **`0066=PC 0x00017b3a` — same PC**, STEPS `0x7f`, and the same
+terminal teardown on both trees: `41430073=1` (region reads SET after cleanup) → `414300ff=
+0xdead0007` = `REGIONS_STILL_SET` → EIO. The gate notes `42340001/42340002` are absent, i.e.
+the clamp held and BAR1 routing never had to fall back. The halt is therefore **not caused by
+our delta and not by missing upstream commits**; it is this environment (dock/devinit register
+state / absent INA3221) meeting PMU-internal evaluation logic, and the open-failure chain is
+halt → PMU never releases the ACR regions → `REGIONS_STILL_SET` alarm → EIO. Stock 575.57.08
+also fails here (`RmInitAdapter 0x24:0x72:1589`), so the board/dock is hostile to this card by
+other paths too. Levers left: E2 on hardware (tables before the internal timer — ko ready,
+run pending boot), the ARGS-bit hunt in `gv100_pmu_tables.rs`, and decoding the halt span from
+the in-use pack (`temp/staging/gv100.fw`, sha `681b0cee…`; carve: `temp/staging/pmu-carve.md`).
+
 **PMU dependency is real.** `acr_timeout_tolerate` (verdict level) and the ACR-skip path both
 return EIO, failing one stage later at PMU bring-up. There is no ACR-off module parameter.
 `[MEASURED]` `[SOURCE]`

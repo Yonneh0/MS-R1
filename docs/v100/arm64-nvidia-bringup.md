@@ -439,18 +439,21 @@ arm64 assigns no legacy I/O BAR; `NOTE_IMAGE_BUS` and `NOTE_FLUSH_*` differ only
 allocator returns different addresses.
 
 **Open work: platform validation of what this driver feeds the PMU.** Every input in this section is
-derived from one traced x86 board, and nothing has compared it against the aarch64 GPU bring-up this
-same tree already carries — `gv11b_platform.rs` + `gv11b_acr.rs`, which builds an LSF image with
-`compose_wpr_blob`, publishes `FB_MMU_WPR_INFO` as `(addr >> 8) | index` (note the shift: the x86
-`0x100cd4` family is self-indexed with data at `>> 4`), and reaches a running PMU without the x86
-ACR/SEC2 sequence `[SOURCE]`. Values handed to the GV100 PMU that are hardcoded from a *different*
-traced board instead of derived from this card: `second_surface: false` (comment at
-`pmu_bringup.rs:6104`), `buffer = GV100_PMU_42B && GV100_PMU_5C7`, `argument_cb0`,
-`lpwr_gating = GV100_AF8 && GV100_22C8`, `gcx`. And `acr_bar1_route=1`, required by every R1 run, is a
-route no validated board uses — it substitutes for the standard BAR2/PRAMIN surface access, whose
-setup is known to diverge on this host (§3b: `42320003` reads `0,abcdabcd` here against `0fffa302,0`
-there) `[MEASURED]`. Compare the ARGS block, boot descriptor, `hwcfg`, DMEM boundary and WPR encoding
-against the aarch64 path entry by entry before probing further.
+derived from one traced x86 board, compared against the aarch64 GPU bring-up this same tree already
+carries (`gv11b_platform.rs` + `gv11b_acr.rs`, LSF image via `compose_wpr_blob`) `[SOURCE]`. That
+comparison has now been run once, and the WPR path is **not** the difference: `FB_MMU_WPR_INFO`
+(`gv11b_acr.rs:26`) is the same `0x10_0cd4` as `acr_wpr_region::INDEXED_REGISTER`, both use the
+write-index-until-echo protocol (`gv11b_acr.rs:210` against `acr_load.rs:1465`), and both validate
+HWCFG-derived IMEM/DMEM sizes (`gv11b_acr.rs:877 check_hwcfg` against `acr_load.rs:552`). What remains
+unvalidated is what this path *hands* the PMU rather than how it reaches the registers. `acr_bar1_route=1`,
+required by every R1 run, is a route no other path uses: it substitutes for the BAR2/PRAMIN surface
+access, whose setup diverges on this host (§3b: `42320003` reads `0,abcdabcd` here against
+`0fffa302,0` there) `[MEASURED]`. And the 48-byte argument block written to DMEM end
+(`pmu_ls_start.rs:209-234`: `cpu_frequency_hz`, `surface_address`, `surface_params`, `flags`,
+`word_cb0`) is filled from traced-board constants — `second_surface: false`, `buffer`, `argument_cb0`,
+`lpwr_gating`, `gcx`, `boot_vector`, `os_version` (`pmu_ls_start.rs:185-195` is the reference shape) —
+rather than from this card. Those two, `acr_bar1_route` and the argument block, are the leads; probe no
+further until each is checked against a path that reaches a running PMU.
 
 ### 3b. The BAR2 block: what diverges, and what the notes cannot tell us `[MEASURED]`
 

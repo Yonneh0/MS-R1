@@ -1,9 +1,12 @@
 # Kernel upgrade — MS-R1 (CIX Sky1 / CP8180 "P1")
 
-> **Status (2026-12-23): researched, NOT executed.** The board stays on the vendor
-> `6.6.10-cix-build-generic` kernel — it is hardened and well-tested, and there is no plan to
-> move it. Everything below is the research record for a *possible* future migration; **nothing
-> here has been run on the board.** This file replaces `kernel-upgrade-6.18.md` and
+> **Status (2026-12-25): the 6.18 build is EXECUTED and clean; the first BOOT is BLOCKED.** The
+> board still runs the vendor `6.6.10-cix-build-generic` kernel and that has not changed — NORMAL
+> is untouched. What changed: `6.18.71` + CIX `patches-6.18` now **builds and installs on the
+> board** (§10), and every attempt to *start* it has died before any output — with the cause still
+> unresolved, and with **kexec proven unusable as a test vehicle here** (§10.4). §1–9 remain the
+> research record; §10 is what was actually run, with its measurements and its four vendor defects.
+> This file replaces `kernel-upgrade-6.18.md` and
 > `v100/q3-kernel-paths.md`; the deep source-level detail lives in the cited audits.
 
 ---
@@ -19,7 +22,7 @@
 | NIC | 2× Realtek **RTL8127** (`10ec:8127`) multi-gig → `r8127` (Realtek, 11.015.00-NAPI), *not* r8125/r8168 |
 | Wi-Fi | MediaTek MT7922 (`14c3:0616`) → `mt7921e` (in-tree) |
 | GPU | ARM **Mali-G720 (Immortalis-G720) r0p0**, 10 CUs. Vendor `mali_kbase` (CIX DDK r53p0) is the driver of record — see §6 |
-| cpufreq | `cppc_cpufreq`, 5 policies, firmware-fixed ceilings (2600/2500/2300/2200/1800 MHz) |
+| cpufreq | `msr1-scmi` (our out-of-tree SCMI driver), 5 policies - one per SCMI perf domain. Measured 2026-12-25: `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver` = `msr1-scmi`, cpufreq dirs on all 12 CPUs. The vendor `scmi-cpufreq` is built into the kernel and **fails its probe** (`scmi_cpufreq_probe: registering cpufreq failed, err: -19`, 0.416 s, preceded by 12 × `cpu cpuN: failed to get sharing cpumask`), which is why our module is what serves DVFS. `cppc_cpufreq` belongs to the ACPI/BSP build, not to this DT boot. |
 | Kernel of record | `6.6.10-cix-build-generic` (Debian 12 vendor). Public CIX tree = 6.6.89 |
 | Firmware | **factory** image as of 2026-12-22 (the 2026Q3 flash was rolled back); see `mali-kbase.md` §Firmware provenance |
 
@@ -72,7 +75,9 @@ Two packaging facts measured while building it (2026-12-21, on the R1):
    (`find … -name '*.rej'`, grep the log for `FAILED`); a clean `build_rc` is not evidence all 55
    patches landed.
 
-**Patches:** CIX `patches-6.18` = **105** patches (96 `0xxx` + 8 `1xxx` linlon-dp + 3 `2xxx`).
+**Patches:** CIX `patches-6.18` = **105** patches (94 numbered `<1000` + 8 `1xxx` linlon-dp + 3
+`2xxx`; the numbering is mixed-width — 61 four-digit `0xxx` plus 33 five-digit `00xxx`, measured
+on the checked-out dir 2026-12-25, superseding the earlier "96 `0xxx`").
 Carries the ACPI/Sky1 enablement: SCMI/mailbox/pinctrl/clock/reset, the linlon-dp/trilin display
 stack, PCIe (cadence sky1), the **AER-storm fix** (PR #103), thermal (IPA), and **panthor** (§6).
 Key ones: `0011` panthor-ACPI (CIXH5000 match + SCMI power-on + DVFS), `0042` thermal
@@ -147,3 +152,140 @@ NPU must stay off or the kernel crashes, Sky1-Linux issue #12). Enables `DRM_PAN
 - `docs/platform/upstream-cix-mali.md` — the five CIX defects (defect report).
 - `docs/v100/armbian-session-pack.md` — the Armbian image route.
 - `docs/sources/cix-source-map.md` — which CIX repo is which.
+
+---
+
+## 10. Executed 2026-12-25 — building and booting `6.18.71-msr1+` on the board
+
+All of §10 was run on the board by me, and everything stated as fact is a measurement taken there
+(build tree `/usr/src/linux-6.18.71`, a git repo: base `v6.18.71` + 103 CIX commits + our own
+fix commits). Where something is still inference it says **UNVERIFIED**.
+
+### 10.1 The series must be applied in plain glob order
+
+`git am /usr/src/cix-linux-main/patches-6.18/*.patch` — i.e. shell glob order, which is what the
+vendor README tells you to do — applies **103 of 105**. Sorting by version/name instead (the
+tempting "correct" order) applies only **94** and silently loses the Sky1 PCIe patches, because the
+`00xxx` and `0xxx` generations interleave. Rejects under glob order, both analysed, both benign:
+
+| Rejected patch | Why it fails | Cost of skipping |
+|---|---|---|
+| `00063-reset-backport-fwnode-based-reset-core-from-v7.1.patch` | v6.18.71 has no fwnode reset core to backport onto (pristine `struct reset_controller_dev` has no fwnode member) | Its only compile-consumer is `RESET_SKY1_AUDSS`, which we turned off — see 10.3 |
+| `0017-gpio-add-acpi-support-to-cadence-driver.patch` | `gpio-cadence.c` already exists in 6.18 with `cdns,gpio-r1p02` + `of_match_table`; the patch only adds the ACPI HID + a Sky1-PDC wake refinement | Loses ACPI GPIO and suspend-wake. Our DT path is intact |
+
+### 10.2 Config: derive it from *this board's* working kernel, not from CIX's defconfig
+
+CIX's `config/config-6.18.defconfig` is a **fragment** (3894 lines, 3863 enabled, only 30 "not set")
+— absence there does **not** mean off, so it cannot be diffed against a full config. What works:
+`/boot/config-6.6.10-cix-build-generic` (the kernel this board boots successfully) → `olddefconfig`
+→ then explicitly enable the **51 of the 76** Kconfig symbols the series adds that the running 6.6
+kernel had on (`/usr/src/syms-66-on.txt`). `LOCALVERSION="-msr1"`, `DEBUG_INFO_NONE=y` → `uname`
+would be `6.18.71-msr1+`. Result: `make -j12 Image dtbs modules` clean, `Image` 43 141 632 B,
+md5 `7d510f5a3de1c56110e79263b4d3642a`; `modules_install` → `/lib/modules/6.18.71-msr1+/` (97 M).
+Staged additively on the ESP as `IMAGE-618` + `INITRD-618.CPIO.GZ` (55 973 721 B, md5
+`11738ecb55f11b12ff41c6fd66aabcb1`) — nothing in `GRUB.CFG` references them, so a power cycle still
+boots NORMAL.
+
+Boot-critical symbols confirmed `=y` in the built config: `PCI_SKY1_HOST`, `PCIE_CADENCE_HOST`,
+`PCI_ECAM`, `PHY_CIX_PCIE`, `RESET_SKY1`, `PINCTRL_SKY1`, `MAILBOX`, `ARM_SCMI` + both transports +
+`ARM_SCMI_POWER_DOMAIN`, `SERIAL_AMBA_PL011`, `BLK_DEV_NVME`, `EXT4_FS`, `CPUFREQ_DT`,
+`ARM_SCMI_CPUFREQ`, `THERMAL_OF`, `PSTORE_RAM`, all `RD_*` initrd decompressors.
+
+### 10.3 Four real defects in `patches-6.18` (each committed in-tree with its error line)
+
+1. **Missing headers.** The series adds vendor `.c` files that include headers the series never
+   ships. Ten `include/linux/soc/cix/*.h` had to be byte-carried from the 6.6 BSP tree:
+   `cix_hibernate`, `dst_logger`, `cix_suspend`, `dsm_pub`, `dst_audio_timeout_error`, `dst_fdleak`,
+   `hw_boottime`, `mntn_dump`, `printk_ext` (+ `drivers/soc/cix/Makefile` needs
+   `subdir-ccflags-y += -I$(srctree)/include/linux/soc/cix`, because `kernel_dump.c` and
+   `se_crash_monitor/*` include the `mntn_*.h` set unqualified — in the BSP tree those sat on the
+   include path via `drivers/soc/cix/ap/platform/sky1`).
+2. **`cix_dst` (vendor diagnostics) is not portable as shipped.** It calls into a BSP platform layer
+   the series never carries (`drivers/soc/cix/ap/` absent; `plat_get_pt_regs` has no definition;
+   `kimage_vaddr` no longer exists in 6.18). Rather than hand-port a crash-dump framework, the whole
+   `PLAT_*` / `PM_EXCEPTION*` / `KERNELDUMP_RESERVED_DESC` family (26 symbols) is **off**.
+   Consequence: no vendor DFD / kernel-dump / reboot-reason writer on 6.18 — see the caveat in 10.4.
+3. **`CLK_SKY1_AUDSS` cannot link.** `clk-sky1-audss.c` needs
+   `devm_clk_hw_register_composite_pdata`, which *does* exist in 6.18
+   `drivers/clk/clk-composite.c` but has **no `EXPORT_SYMBOL`** (upstream only calls it from
+   built-in code), so modpost fails: `ERROR: modpost: "devm_clk_hw_register_composite_pdata"
+   [drivers/clk/cix/clk-sky1-audss.ko] undefined!`. Off. (Its DT compatible also mismatches our
+   DTB, so it could not bind even if it linked.)
+4. **No driver for `cix,sky1-wdt`.** Our live DT has `watchdog@16003000` `compatible =
+   "cix,sky1-wdt"` `status = okay`, and 6.6 runs it (`sky1-wdt 16003000.watchdog: registeration
+   successful`, `/sys/class/watchdog/watchdog0`: `state=active timeout=30`). `drivers/watchdog/` in
+   the patched 6.18 tree contains **no sky1/cix watchdog driver at all** — the series omits it.
+   Matters twice over: any 6.18 kernel inherits a 30-second armed fuse it cannot pet (the kernel
+   core's boot-enabled keepalive in 6.6 dies at the kexec jump), and 6.18 has no watchdog support for
+   the board's normal operation.
+
+Also a binding-generation mismatch, **not** boot-blocking: 6.18 `reset-sky1.c` matches
+`cix,sky1-system-control` / `cix,sky1-s5-system-control` (6.6 matched `cix,sky1-src` /
+`cix,sky1-src-fch`), while our DTB providers are `cix,sky1-srcsyscon` (`reset-controller@16000000`,
+phandle `0x51`) and `cix,sky1-src-fchsyscon` (`@04160000`, `0x1a`) → it will not bind. It does not
+block the NVMe root because `pci-sky1.c` requests **no resets at all** (grep of the applied file
+returns nothing), and the PCIe PHY does match (`cix,sky1-pcie-phy` on both sides). Needs
+reconciling in the DT work regardless.
+
+### 10.4 kexec is NOT a valid test vehicle on this board — measured, control included
+
+Four attempts to start `6.18.71-msr1+` via kexec (legacy `kexec -l --dtb=`, then `kexec -s` with no
+initrd, then `kexec -s` with a proper 6.18 initrd, then `+clk_ignore_unused`) each ended with the
+board back on 6.6 within ~2 min and **no new pstore record** — `ramoops` registers at ~0.02 s on
+6.6 and our `cix_ramoops@0x83d00000` (`compatible="ramoops"`) backend is live, so the death was
+earlier than ramoops. The decisive measurement is the **control**: `kexec -s -l` of
+`/boot/vmlinuz-6.6.10-cix-build-generic` + *its own* initrd — the exact kernel that was running
+healthy — with the same cmdline (fired 23:44:57 UTC) **also failed to come back** (no SSH, no ICMP
+after 4+ min), leaving the board needing a physical power cycle. Therefore:
+
+- **kexec handoff itself does not work on this board/firmware**, so none of the four 6.18 deaths was
+  a verdict on the 6.18 kernel. The only valid next test is a **GRUB boot** of `IMAGE-618`, which is
+  the path that has to work anyway.
+- The vendor reboot-reason word decodes (from `EXEC_TYPE_DEF` in
+  `/usr/src/linux-cix-6.6/drivers/soc/cix/ap/platform/sky1/mntn_public_interface.h`) as
+  `0x10 COLDBOOT` / `0x43 AP_AWDT` / `0x46 AP_PANIC`-family `0x61 AP_PANIC` / hw `0x4 WARM RESET`,
+  laid out as `reason | sub_reason<<8`. `0x143` = **AP auxiliary-watchdog** timeout, sub 1 — i.e.
+  the 30 s `sky1-wdt` fuse of 10.3(4), not a kernel event. Two corrections that follow: an earlier
+  note here called `0x461` "a clean 6.6 reboot"; `0x61` is `AP_PANIC`, so that boot ended in a
+  panic. And because our 6.18 config has the whole `dst`/reboot-reason driver off (10.3(2)), that
+  word **can never describe the 6.18 kernel** — 6.18 writes nothing, so the value only ever reflects
+  what 6.6 or firmware recorded.
+- `earlycon=pl011,0x040d0000` is the correct mechanism for pre-ramoops output on arm64
+  (`OF_EARLYCON_DECLARE(pl011, "arm,pl011", …)` is present in 6.18 `amba-pl011.c`; `CONFIG_DEBUG_LL`
+  is ARM32-only), so there is **no software path** to see output before ramoops — only a physical
+  tap on `uart@040d0000` / `ttyAMA2`. Until someone reads that, "no console output" stays an
+  inference from empty pstore + reset code, not a measurement.
+
+### 10.5 Strategic delta: our DT boot is validated by nobody
+
+Every verifiable in-the-wild 6.18 Sky1 line boots via **ACPI**: CIX's own `cix-linux-main` README
+requires `Device Manager -> O/S Hardware Description Selection = ACPI` and lists `clk_ignore_unused`
+as a *necessary* boot parameter, and its defconfig enables `PCI_SKY1_HOST_CIX` (the ACPI-only scan
+handler), not `PCI_SKY1_HOST`. `Sky1-Linux/linux-sky1` (the community 6.18.11/6.18.14 line) targets
+Radxa Orion O6/O6N and its changelog is a catalogue of early-boot DT/config hangs on this SoC. Our
+posture — **DT + `acpi=off` + the vendor 6.6 DTB + a 6.6-derived config** — is the configuration
+this board needs (it is how NORMAL works today) and no upstream source validates it on 6.18. Full
+citations: `temp/audit/sky1-618-bringup-deltas.md`; the DT-vs-ACPI binding table is
+`temp/audit/dt-boot-618-gap.md`.
+
+One cpufreq finding from reading the applied tree (**UNVERIFIED until a boot happens**): 6.18
+`scmi-cpufreq.c` resolves the perf domain from `of_node` `clocks` **first** (the 6.6 failure was
+`fwnode == NULL`), and `perf.c` no longer exports `device_domain_id`. Decoding our DTB's `clocks`
+through the real logical↔node map yields `{0,11}=dom4 {1,2,3,4}=dom2 {5,6}=dom5 {7,8}=dom6
+{9,10}=dom3` — **identical to the live `msr1-scmi` policies**, so stock 6.18 `scmi-cpufreq` should
+both probe and group correctly. If a boot confirms it, retire `drivers/msr1-scmi-cpufreq` and fix
+its `README.md:41`, which calls the vendor DT `clocks` pairing incorrect — that claim is refuted by
+this measurement.
+
+### 10.6 What has to happen next (in order)
+
+1. **A GRUB boot of `IMAGE-618` + `INITRD-618.CPIO.GZ` + the PROD DTB**, because kexec is dead as a
+   method (10.4). This needs a manual `set default` flip (and revert) by the operator, or their
+   authorization to add a guarded one-shot block — the file header states `load_env`/grubenv is
+   **inert in this build**, so that is a boot-chain semantics change, not a tool-write. Serial on
+   `ttyAMA2` for that one boot converts the whole 10.4 silence into a log.
+2. Carry `sky1-wdt` to 6.18 (the 6.6 driver is small; as a built-in or initrd module) so the board
+   has a watchdog *and* so the 30 s fuse is understood rather than tripped.
+3. Verify in order on a successful boot: `sky1-pcie` → `nvme0n1` → root mount → NICs (RTL8127 was
+   flagged missing on 6.18.10 by Sky1-Linux #12) → `scaling_driver` (10.5) → GPU stays parked (§6).
+4. Rebuild our own `drivers/msr1-*` against `/usr/src/linux-6.18.71`, then DT `c8`.

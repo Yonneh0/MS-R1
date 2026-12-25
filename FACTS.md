@@ -98,8 +98,11 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
    V100S 32 GB is **USD 1200-class** (`UNVERIFIED CLAIM - market estimate, no source in repo, no measurement`).
  - **Maintenance status:** Minisforum has **discontinued** the MS-R1 and support is effectively dead on
    their side (`docs/platform/community-intel.md`: CIX declines MGP1WSB BIOS support, Minisforum's
-   open tree is a stale beta, production possibly ceased - MS-R1-Docs#23). CIX itself keeps publishing
-   fixes (`cixtech/cix-linux-main` `patches-6.18`, **105** patches: 96 `0xxx` + 8 `1xxx` linlon-dp + 3 `2xxx`) that the product firmware/OS never took.
+    open tree is a stale beta, production possibly ceased - MS-R1-Docs#23). CIX itself keeps publishing
+    fixes (`cixtech/cix-linux-main` `patches-6.18`, **105** patches = 94 numbered `<1000` + 8 `1xxx` linlon-dp
+    + 3 `2xxx`; measured `ls | wc -l` on the checked-out dir 2026-12-25 - the earlier "96 `0xxx`" count was
+    wrong by 2, and the numbering is mixed-width: 61 four-digit `0xxx` plus 33 five-digit `00xxx`) that the
+    product firmware/OS never took.
    **So this project is the board partner:** where a defect has a CIX fix, the job is to integrate the
    CIX fix on this machine - not to engineer a workaround around a vendor who is no longer shipping.
  - **Risk posture that follows:** nothing runs against either machine without a verified rollback — SPI
@@ -728,6 +731,14 @@ contention); canary ladder first; ≤2-min arms.
   the whole §2 analysis rests on; keep the currently-booting kernel as an explicit GRUB fallback
   and never remove it; no `apt upgrade`/purges; and keep `nvdriver`'s DKMS **unregistered** so a
   future kernel update cannot auto-load a GPU driver on this board.
+  - **Two measured constraints on *how* a new kernel can even be tested** (2026-12-25, full record
+    `docs/platform/kernel-upgrade.md` §10): **kexec is not a usable test vehicle on this board** —
+    four `6.18.71-msr1+` starts died silently, and the control (kexec of the *running, known-good*
+    6.6 kernel with its own initrd) failed identically and needed a physical power cycle, so a GRUB
+    boot is the only valid first-boot method; and `patches-6.18` **ships no `cix,sky1-wdt` driver**,
+    while 6.6 leaves `/sys/class/watchdog/watchdog0` `state=active timeout=30` (kernel-held, not
+    magic-closable from userspace) — so any kernel lacking that driver inherits a 30-second fuse,
+    which is exactly the `AP_AWDT` (`0x43`) the firmware recorded after two of the attempts.
 - Link trains at **Gen3 8 GT/s × 4**. The board's x8 OCuLink feeds a **2-port splitter** that presents
   each half as x4; **both halves were measured carrying a working 4-lane link** (AER `CESta`/`UESta`
   clear), so x4 is the splitter half-width — not a dock/cable/latch/slot unknown (an earlier note

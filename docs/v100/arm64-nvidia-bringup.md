@@ -289,12 +289,14 @@ The golden control (§7) converts this from inference to measurement: the **iden
 opens the **same card** in 5.2 s on healthy x86, releasing the ACR regions (`41430073=0`) with no
 PMU exception (`504d0030=0`). `acr_skip_load=1` independently refuses at the pre-PMU contract
 (open = 95, `ENOMEDIUM`) before the PMU stage, so skipping is not a path either. `[MEASURED]`
-Remaining levers, in priority order: the ordered golden↔R1 note divergence
-(`temp/staging/golden-analysis.md`) to find the earliest disagreement; platform-level R1 tests
-derived from it (one reboot each); the ARGS-bit hunt in `gv100_pmu_tables.rs`; and the
-halt-span decode from the in-use pack (`temp/staging/gv100.fw`, sha `681b0cee…`; carve:
-`temp/staging/pmu-carve.md` — ucode record tag `0x23` is encrypted at rest, so no static
-disassembly).
+Remaining levers, in priority order: the BAR2 self-map read-back round-trip (§3a — the only
+early note that still diverges after the artifacts are removed, and the one that cannot be settled
+from existing notes); the ARGS-bit hunt in `gv100_pmu_tables.rs`; and the halt-span decode from the
+in-use pack (`temp/staging/gv100.fw`, sha `681b0cee…`; carve: `temp/staging/pmu-carve.md` — ucode
+record tag `0x23` is encrypted at rest, so no static disassembly). The platform-level R1 tests that
+were ranked first (ASPM, MPS/MRRS, Relaxed Ordering, cross-BAR barriers) have all since been run
+and are closed in §3; the "earliest divergence in the ordered note stream" framing that motivated
+them collapsed into `vram_limit_mb` artifacts (§7, §3a).
 
 **PMU dependency is real.** `acr_timeout_tolerate` (verdict level) and the ACR-skip path both
 return EIO, failing one stage later at PMU bring-up. There is no ACR-off module parameter.
@@ -326,6 +328,53 @@ failed bring-up: the next person should not spend a day on any of them.
 | The loaded image differs from the vendor's (size or content) | Closed | 512 B payload (metadata word 3 = `0x200`; the 18,176 B record is a container, not the IMEM image); read-back words 0–7 byte-identical to the source words and to the stock stream; 128 IMEMD writes on both sides `[MEASURED]` `[TRACED]` |
 | Firmware pack content (this board runs a container no known-good run ever used) | Closed as a cause | The historically-validated container was regenerated — `tools/extract_gv100_firmware.py` at `4526e6a8`, input verified against `source_sha256 5269a23f…`, output byte-equal to `ff0f4eaa…` (81 records, 408,304 B) — and run as the single variable against the same `.ko`. **Byte-identical failure**: `41430030=0x65`, `41430023=0`, `1a2a…1a2f=0` (`1a2b=008e003f`), same terminal `41430034/41430001`, and no record-lookup error on the 4-record-smaller container. A container with a passing history on another host fails identically here `[MEASURED]` |
 | The start write never reaches the block, or the failure note samples a different offset than the write targets | Closed | The write point itself is instrumented (nvrs-diag `1A30..1A39`, `.ko` md5 `4979ab65…`): pre-write `CPUCTL` read `0x10` (halted; `CPUCTL_ALIAS_EN` clear, so the direct `0x87100` path), `0x2` written to `0x87100`, immediate read-back `0x0` — the same three-beat signature the stock trace shows at `b3-bar0.txt` lines 141315–141317 (`R 087100 0x10` / `W 087100 0x2` / `R 087100 0x0`), where `0x0` is the falcon's normal value **while running**. The note and the write target the same offset (`0x87100`; the alias window `0x87130` reads `0` and was never selected). The HALTED bit demonstrably transitions `0x10 → 0x0` across the write, and neighbouring writes in the same window read back intact (`0x87040` MAILBOX0 = `0xfe`, `0x87048` ITFEN = `5`). The start write lands `[MEASURED]` |
+| PCIe ASPM (L0s / L1 / L1-substates) on the dock path | Closed **before spending a reboot** | `lspci -vvv`: `LnkCtl: ASPM Disabled`, `L1SubCtl1` all negative, `LnkCap: … ASPM not supported`. The proposed `pcie_aspm=off` test had nothing left to disable `[MEASURED]` |
+| MPS / MRRS sizing (proposed `pci=pcie_bus_safe`) | Closed | `DevCtl: MaxPayload 128 bytes` is already the safest value; dropping MRRS 512 B → 128 B by `setpci` (read back `090f`) leaves the halt **byte-identical** `[MEASURED]` |
+| PCIe Relaxed Ordering reorders the posted writes that carry the PMU image | Closed | cleared DevCtl bit 4 on the endpoint **and** on the CIX root port (`EP=090f`, `RP=390f`, verified by read-back, `MPS=128B MRRS=128B RO=0`): halt unchanged — PC `0x00017b3a`, `504d0063=0x200`, `0064=0x11`, 386 notes, same stage trace `2→4(0x80000056)→6(0x17b3a)→7` `[MEASURED]` |
+| CPU cross-BAR ordering (rb2's own hardening knob) | Closed | `acr_mmio_barriers=1` — present in the tree (`kernel-open/nvidia/gpu_owner.c:201`) and **never run before this date** — gives identical 386 notes and identical halt `[MEASURED]` |
+| PMU self-halt is self-inflicted by commanding clocks above the open-loop cap | Closed | run with neither `v100_hbm_ndiv` nor `v100_p0_gpc_ndiv`: byte-identical halt and gate codes `[MEASURED]` |
+
+### 3a. The BAR2 block: what diverges, and what the notes cannot tell us `[MEASURED]`
+
+Full `4232 0001..0006` block, golden vs R1 (captures: `temp/staging/golden-open-x86.txt`,
+`golden-clamped.txt`, `r1-halt-gatecodes.txt`, `fprobe-barriers.txt`). `0003` is
+`NOTE_BAR2_SELF_MAP`, emitted **twice** by `bar2_diag_verify` (`adapter_start.rs:1068-1081`) as
+`bar2_read32(plan.page_levels_va())` and `+4`; `0004` is the same directory read through PRAMIN.
+
+| note | golden unclamped | golden clamped 4096 | R1 |
+|---|---|---|---|
+| `0001` ×3 (stage) | `00010000 / 00020000 / 00030000` | identical | identical |
+| `0002` (block) | `c0`**`7fff`**`a1` | `c0`**`0fff`**`a1` | `c00fffa1` |
+| `0003` ×2 (self-map) | `7fffa302`, `00000000` | `0fffa302`, `00000000` | **`00000000`, `abcdabcd`** |
+| `0004` ×2 (PRAMIN) | `7fffa302`, `00000000` | `0fffa302`, `00000000` | `0fffa302`, `00000000` |
+| `0005` (verify) | `50000056` | `50000056` | `50000056` |
+| `0006` (teardown) | `00000000` | `00000000` | `00000000` |
+
+* `0002` — and the *magnitude* of `0003`/`0004` — are `vram_limit_mb` artifacts (`0x7fff → 0x0fff`),
+  the same family as placement `42320021` (§7). Clamping golden makes the whole block match R1
+  **except** `0003`.
+* `0005` is `0x50000056`, i.e. `NV_ERR_NOT_SUPPORTED` with bit 30 set, **on both hosts**: the
+  aperture self-test at `src/nvidia/src/mmu/bar2_setup.rs:834-863` does not execute on either.
+  It is therefore uninformative in both directions — the inference "verify passes on both, so
+  aperture reads are fine" is wrong, as is the opposite.
+* `0xabcdabcd` is **not** PCIe poison. It is the driver's own `const PATTERN: u32 = 0xabcd_abcd`
+  (`bar2_setup.rs:51`), written by that bring-up test (`:834-863`). An audit report had labelled it
+  poison; corrected here.
+* What survives all of that is narrow: on golden the BAR2 read of the levels VA returns the same
+  `(low, high)` pair as the PRAMIN read of `plan.page_directory()`; on R1 it returns
+  `(0, sentinel)` while PRAMIN returns the correct `0fffa302`. "The page-table self-mapping is not
+  populated on this platform" and "the aperture read returns stale data" are **not separable from
+  these notes**, because the note that would separate them is the `NOT_SUPPORTED` above. The
+  deciding experiment is a direct round-trip — write known words with `bar2_write32`, read them
+  back with `bar2_read32`, note a mismatch bitmask (`504d00c0..c4`); proposed as
+  `temp/staging/bar2-readback.patch`.
+* Not the EIO: `0006=0` teardown is identical on both hosts and the open-failure chain stays
+  halt → `REGIONS_STILL_SET` → EIO.
+* Execution trap, found the same way: **the dock slot's PCI domain is not stable across boots**
+  (`0000:c1:00.0` on some boots, `0001:c1:00.0` on others; the CIX root port is always
+  `0001:c0:00.0`). A script that hardcodes the BDF silently tests nothing — one `setpci` call
+  selected no devices and its write was a no-op until `run-fprobe5.sh` switched to
+  `lspci -Dd 10de:1df0` auto-discovery. `[MEASURED]`
 
 ## 4. What is still open
 

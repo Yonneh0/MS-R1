@@ -333,11 +333,10 @@ failed bring-up: the next person should not spend a day on any of them.
 | PCIe Relaxed Ordering reorders the posted writes that carry the PMU image | Closed | cleared DevCtl bit 4 on the endpoint **and** on the CIX root port (`EP=090f`, `RP=390f`, verified by read-back, `MPS=128B MRRS=128B RO=0`): halt unchanged — PC `0x00017b3a`, `504d0063=0x200`, `0064=0x11`, 386 notes, same stage trace `2→4(0x80000056)→6(0x17b3a)→7` `[MEASURED]` |
 | CPU cross-BAR ordering (rb2's own hardening knob) | Closed | `acr_mmio_barriers=1` — present in the tree (`kernel-open/nvidia/gpu_owner.c:201`) and **never run before this date** — gives identical 386 notes and identical halt `[MEASURED]` |
 | PMU self-halt is self-inflicted by commanding clocks above the open-loop cap | Closed | run with neither `v100_hbm_ndiv` nor `v100_p0_gpc_ndiv`: byte-identical halt and gate codes `[MEASURED]` |
-| The card is un-POSTed on aarch64 (UEFI cannot run the x86 OptionROM), so rb2 must run VBIOS devinit | Closed | the card is genuinely POSTed on R1: `0x2240c = 0x2` (bit 1 devinit-complete) and `0x100ce0` (CSTATUS / local-memory-range) = **`0x20a`** — the *same* trained 32 GiB value golden's `4449_0003 NOTE_FB_RANGE` reports — both read from userspace with the vendor driver holding the card, and again from inside rb2 (`504d00d0=0`, `504d00d1=2`, `504d00d2=0`). `cold_post_needed` (`devinit_bringup.rs:113`) requires bit 1 **clear**, so the gate's refusal is correct. Decisive: **golden-clamped succeeded with no `4449` block at all**, so devinit is not required for a successful open `[MEASURED]` |
+| The card is un-POSTed on aarch64 (UEFI cannot run the x86 OptionROM), so rb2 must run VBIOS devinit | **Not closed as a cause; closed only as "the card has no framebuffer range"** | What is solid: `0x100ce0` (CSTATUS / local-memory-range) = **`0x20a`** — the same trained 32 GiB value golden's `4449_0003 NOTE_FB_RANGE` reports — read from userspace with the vendor driver holding the card `[MEASURED]`. What is weaker than it was written to be: the `0x2240c = 0x2` reading in that same sentence is **userspace-only** in the evidence held here. rb2 does emit the admission inputs (`adapter_start.rs:1468-1472` → `504d_00d0` scratch0, `504d_00d1` `0x2240c`, `504d_00d2` verdict), but the capture under `temp/staging/` contains **no `504d00d*` line at all**, so the "again from inside rb2" clause was unsupported; the in-driver reading is outstanding, not measured `[MEASURED: absent from the held capture]`. Two further facts change what the gate means: upstream's own note (`docs/gv100-cold-devinit-admission.md:14-19, 40-43, 83-87`) says stock's *skip* is gated **first** on scratch-0 (`BAR0 0x1580`) bit 0 being **set**, that the selector-2 call at `0x2240c` happens **later**, and that bit 1's meaning as "devinit already ran this power cycle" is **not proven** `[SOURCE]`; and our gate is *stricter than stock by design* — `devinit_bringup.rs:102-124` says so in its own comment and `:2094` unit-tests the exact combination `(scratch0 = Ok(0), post = Ok(2)) → refuse`. On the readings that sentence claimed, **stock would launch cold devinit and rb2 refuses it** `[SOURCE]`. And "devinit is not required for a successful open" is narrower than it read: golden's **first** open *did* run it (`golden-open-x86.txt` carries a five-line `4449` block: `44490001 = 1, 2`, `44490002 = 2`, `44490003 = 0x20a`); only its later runs (`golden-clamped`, `golden-fprime`, both successful) lack the block — consistent with a card that was already posted by that first run, which is the state R1 has never been in. So cold devinit remains **open as a candidate**: the aarch64 host cannot run the x86 OptionROM, rb2 has a GV100 path for it (`devinit_bringup.rs:432`, `GV100_DEVINIT_PROM_BYTES`), and it has never once run on this board `[MEASURED]` |
 | The vendor driver leaves PMU/ACR residue that rb2 then trips over | Closed | with the vendor driver holding the card and rb2 never loaded: `PMU_CPUCTL (0x10a100) = 0x10` (halted, not running vendor firmware), `PMU_MAILBOX0 (0x10a040) = 0`, `PMC_ENABLE (0x200) = 0x1fecdff1` — identical to the `4d43_0004` note both hosts emit. A bus reset is available (`reset_method = bus`; the endpoint is `FLReset-`) but the residue that would justify it is not there `[MEASURED]` |
 | The PMU ARGS are poisoned by erroring BAR0 reads (`gpu_90c` / `gpu_916` / `gpu_6d59`) | Closed before spending a build | those fields are **not** register reads: `byte(at) = image.get(at) != 0` over the **VBIOS image** (`pmu_bringup.rs:542`), so they are board-intrinsic and identical on both hosts. (BAR0 `0x90c` does read `0xBAD00200` from userspace, which is a different object and a red herring.) Also note the ARGS reach the PMU through the falcon DMEM port `DMEMC`/`DMEMD` (`pmu_ls_start.rs:420-436`, BAR0), not through the aperture `[MEASURED]` `[SOURCE]` |
-| The golden control ran a different tree, so every golden↔R1 note comparison is confounded | Closed — the comparison is valid | `rb2-golden.bundle` (`temp/staging/`, `refs/heads/rb2` = `c7a30a06`) is **HEAD (`8ed70d54`) plus exactly one commit**, and that commit is only my own F′ gate probe (`504d00b0-00b5`), an x86 `utils.mk` llvm-args attempt, and two identical `pci_dev_is_disconnected` shim stub deletions. No PMU logic differs `[MEASURED]` |
-
+| The golden control ran a different tree, so every golden↔R1 note comparison is confounded | **Reopened, then settled per-datum — the earlier "exactly one commit" wording was wrong** | The two trees **diverge in both directions**, they do not contain one another. Golden's guest was built from `rb2-golden.bundle` = `c7a30a06` ("golden-guest diag: F′ gate probe `504d00b0-00b5` + therm leg `00b6`; x86 llvm-args attempt; **CIX shim drops**"), which carries **one commit R1's tree did not have**; R1's tree (`8ed70d54` → `f88adfb9` → `0d8daca6`) carried **two golden did not have**: the F′–F⁗ probes (BAR1 region CRC readback, cold-POST gate inputs `504d00d0-2`, falcon halt register file via ICD `504d0080-96` + CPUCTL `0098`) and the `v100_pmu_power_groups` parameter. Net source difference at that point: `gpu_owner.c` +13, `gpu_owner.h` +1, `pci_adapter.c` +6, `sriov_reveal.c` +6, `adapter_start.rs` +15, `pmu_bringup.rs` +94, `utils.mk` +4, plus the regenerated `reports/kernel-module-codegen-validation.json` `[MEASURED]`. So "no PMU logic differs" is only true *by inspection of those deltas* (parameters, note emissions, and the `pci_dev_is_disconnected` shim guards that exist for the CIX kernel and were dropped for the x86 guest), not by tree containment `[SOURCE]`. The comparison is nonetheless **valid where it was used**: the F′ probe — the code that performs the upload we now blame — is present and running on **both** sides (golden emits `504d00b0-00b6`, R1 emits `504d00b0-00b3`+`00b6`), and §3a's ordering result rests on that shared path. What is *not* valid is treating the golden captures as a control for the current tree: after the upstream merge below they are 68 upstream commits older than what R1 builds, so they are historical data about an older tree, and a fresh golden run would need the card, which the operator controls `[MEASURED]` |
 | The 64-bit MMIO window or the root-port bridge windows do not reach the GPU BARs | Closed | The CIX root port `0001:c0:00.0` programs a prefetchable window of base `0x18_00000000` / limit `0x23_ffffffff` (config `0x24 = 18`, `0x28 = 23`, non-prefetch `61000000-61ffffff` for BAR0), and `/proc/iomem` shows `1800000000-27ffffffff : pcie@0a010000` with the bus claimed beneath it. Both 64-bit BARs sit inside it — BAR1 `0x1800000000` (32 GiB), BAR2 `0x2000000000` (32 MiB) — and `…/devices/*/resource` agrees. Nothing is short of a window `[MEASURED]` |
 | The PCIe SMMU translates or faults the GPU's DMA | Closed on the running configuration | The board boots `acpi=off`, so the platform is described by the device tree and the IORT that firmware patch `0014 enable PCIe SMMU` would emit is not in play. Only `smmu3.…0b1b0000` (**mmhub**) registers; the `smmu_pciehub` node at `0b010000` does not, and the GPU has **no** `iommu_group` link — the V100's DMA is untranslated. (The vendor DTSI's `iommu-map = <0xc000 &smmu_pciehub 0xc000 0x3fff>` describes a path this boot does not build.) Same verdict as the `iommu.passthrough=1` row above, from the opposite direction `[MEASURED]` |
 | The device tree mis-states PCIe coherency | Closed | `dma-coherent` appears **nowhere** in the live device tree (`find … -name dma-coherent` → 0) and nowhere in the vendor `sky1.dtsi`, so the kernel takes the conservative non-coherent path and performs cache maintenance for streaming mappings. There is no DT property here that could have made window traffic invisible `[MEASURED]` |
@@ -503,25 +502,66 @@ Full `4232 0001..0006` block, golden vs R1 (captures: `temp/staging/golden-open-
 
 ## 4. What is still open
 
-**Current position (two leads, both in code, neither needing a probe run).** The PMU takes an
-exception at a fixed `PC = 0x17b3a` within the same millisecond as `start_cpu` and posts no event;
-everything else in this document is either downstream of that or a closed explanation. The two things
-this driver does that no other bring-up path in the tree do are the candidates:
+**Current position.** The PMU starts, leaves halt, and takes an exception at a fixed `PC = 0x17b3a`
+with `EXCI = 0x11`, posting **zero** events (`504d0062 = 0`); golden posts `504d0060 = 0f011403` with
+`504d0062 = 1`. Everything else in this document is downstream of that or a closed explanation. Three
+things are now known about *where* it dies, and they are newer than most of this document:
 
-1. **`acr_bar1_route=1`** — required on every R1 run, and it substitutes for the BAR2/PRAMIN surface
-   path, which is measurably wrong here: at identical addresses (§3b, `42320003`) golden reads
-   `[0fffa302, 0]` and R1 reads `[0, abcdabcd]`, where `0xabcdabcd` is the driver's own `PATTERN`
-   (`bar2_setup.rs:51`, used at `:834-863`). Open question: is the BAR2/PRAMIN window displaced
-   relative to the read-back path on this host, or was the page-level entry never written — and does
-   anything the PMU needs (code image, ARGS) reach FB through BAR2 at all?
-2. **The 48-byte PMU argument block** at DMEM end (`pmu_ls_start.rs:209-234`) is filled from traced
-   x86-board constants (`second_surface`, `buffer`, `argument_cb0`, `lpwr_gating`, `gcx`,
-   `boot_vector`, `os_version`, `pmu_ls_start.rs:185-195`) instead of from this card.
+1. **The halt happens *inside* the first board-object group upload, at the first group.** In
+   `r1-halt-gatecodes.txt` the halt dump (`504d0063 = 0x200`, `64 = 0x11`, `66 = 0x17b3a`) sits in
+   file order between the F′ probe's `504d00b2` (tables validated) and `504d00b3` (upload returned),
+   ~1.04 ms after the upload's `stage=2`, with the loop logging **status `0x80000056`** for the first
+   `BOARDOBJ_GRP_CMD`. Golden runs the **identical** upload — same mask `0x83ff`, same count `0x7` —
+   gets status `0x0` for every group, sets `b3 = 1`, and posts its event *afterwards*. So the upload
+   content is not inherently fatal, and "the PMU was already dead before the upload" is **refuted**:
+   it was alive at `stage=2` `[MEASURED]`. Causation is not established by that ordering `[INFERRED]`.
+2. **Which upload it was matters, and it was not the runtime one.** The lethal call is the F′ probe's
+   own `runtime_pmu_power_upload_groups` (`pmu_bringup.rs:7192`, called unconditionally from `:3181`
+   under `#[cfg(not(nv_rs_edu_guest))]`), **not** the Level-9 runtime call at `:5427`, which never ran
+   on R1 because the PMU died first. The probe is gated by nothing at runtime — it reads
+   `v100_pmu_power` only to *report* `b0` `[SOURCE]`.
+3. **`504d0024` is a poll counter, not a table-shape signal** — `passes | pending<<16` from the INIT
+   interrupt-poll loop (`pmu_bringup.rs:6252-6256`): R1 `0x10016` = 22 passes / 1 pending, golden
+   `0x10015` = 21 / 1. One extra poll iteration. Any "different VBIOS table content, different SKU"
+   reading of it is **refuted** `[SOURCE]`.
 
-Ruled out as causes, all `[MEASURED]`, do not re-test: platform/link/POST state, devinit, vendor PMU
-residue, ASPM/MPS/MRRS/Relaxed Ordering, MMIO barriers, clock overrides, PCI geometry and windows,
-AER, the golden-tree difference, and the ACR `4143xxxx` failure family (which is downstream — the ACR
-unload runs after the PMU stage and only the PMU can tear region 1 down).
+The lead these point at is upstream's own **SD-189** (`docs/STOCK_DIVERGENCES.md:2670-2694`): stock
+sends clock groups (unit `0x0d`) plus PERF LOAD and PMGR LOAD, after which the PMU's ~9–20 ms timer
+evaluates power policies; "why not LOAD alone: its first evaluation looks for the GPC clock domain in
+the clock groups, **which nvdriver does not send, and ends in the PMU's error exit (`0x137b2` to
+`0x224ea`)**" — and our halt PC `0x17b3a` lies inside that span, ~13 ms after INIT. The same entry
+lists as *not known*: "whether the error exit stops the PMU. If it does, nvdriver does not start it
+again." On this board it does `[SOURCE][MEASURED]`. The encoder for the missing input already exists
+(`pmu_clk_groups.rs`, `UNIT_CLK`, GPC domain, built from the captured VBIOS) and `runtime_pmu_pmgr_init`
+has **no caller**; what is missing is the send path `[SOURCE]`.
+
+**Experiment in flight.** Module parameter `v100_pmu_power_groups` (default on; commit `0d8daca6`)
+suppresses the power-group upload at *both* call sites while leaving the fan path untouched. Read-out
+if the halt disappears: arming the evaluation was the trigger, and the cure is sending the clock
+groups rather than suppressing. Read-out if the halt persists: the upload is not the sole trigger —
+which does **not** resurrect "already dead" (refuted in §1) and does not identify the other trigger.
+
+**Tree currency.** The tree R1 builds is no longer a fixed point: `rb2` was **68 commits behind**
+upstream (`e7edb319`, 2026-12-25 19:32 +0100) and has been merged to it (`3d26d1d1`), which brings
+work in exactly this path — `fa9d3518` *gv100/pmu: send the P-state tables with stock's levels and
+flags* (#2925), `25a32395` *keep the GV100 input limits after a failed power read* (#2830),
+`a51dc53f` *lower the GV100 rail when a lower clock is asked for* (#2892), `c1bdb525` *do not start a
+transfer on an I2C port the CPU may not write* (#2936) `[MEASURED][SOURCE]`. See
+[`sources.md`](../../sources.md) for the full range. Note for anyone repeating this check: three
+different refs are called `master` in this workspace and two of them are stale — a "0 behind" answer
+is only as good as the newest ref in the comparison.
+
+**Two older leads, unchanged in substance:** the BAR2/PRAMIN surface path being an echo chamber on
+this host (hence `acr_bar1_route=1`; at identical addresses §3b `42320003` golden reads
+`[0fffa302, 0]`, R1 reads `[0, abcdabcd]` with `0xabcdabcd` the driver's own `PATTERN`,
+`bar2_setup.rs:51`), and the 48-byte PMU argument block filled from traced x86 constants
+(`pmu_ls_start.rs:209-234`) rather than from this card.
+
+Ruled out as causes, all `[MEASURED]`, do not re-test: link/thermal/timeout tuning, vendor PMU
+residue, ASPM/MPS/MRRS/Relaxed Ordering, MMIO barriers, clock overrides, PCI geometry and windows
+(the root-port prefetchable window covers both 64-bit BARs), PCIe SMMU translation, DT coherency,
+AER, and the ACR `4143xxxx` failure family (downstream — the ACR unload runs after the PMU stage and
+only the PMU can tear region 1 down). **Devinit is no longer on this list** — see §3.
 
 The rest of this section is the historical open list and is not current.
 

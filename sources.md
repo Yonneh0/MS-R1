@@ -106,36 +106,67 @@ read before the next build.**
 7. **Housekeeping:** `MILESTONES.md` exit criteria now cite AGENTS §1.5 (was §1.4); hwmon live poll
    reads from the RUSD buffer in 615 mode, offline only, "not yet run on hardware".
 
-The baseline is pinned to `e4159100`; the baseline line does not move this week, because our branch
-is still on it — the 59 commits are unreconciled upstream work, not our build state.
+The baseline is pinned to `e4159100`; that count (`59`, as of that check) is upstream work
+unreconciled against that baseline, not our build state — for how far the tree that actually runs is
+behind upstream, see the recheck below, which supersedes it.
 `../docs/hardware/R1.md` carries no nvdriver swap-plan claim (the driver-plan content lives in
 `docs/v100/driver-plan.md`), so there was no claim to rewrite in place. Nothing on the board was
 touched; no build or reflash was implied.
 
-### 2026-12-25 — recheck against the local upstream clone
+### 2026-12-25 — recheck against upstream (second pass; the first pass measured a stale ref)
 
-The upstream history is local: `temp/nvdriver` (branch `master`, tip `98c50c99`, `origin
-https://github.com/nvdriver/nvdriver`); the rb2 work branch lives in `temp/nvdriver-rb-lead`
-(`rb2 = f88adfb9`, `golden-rb2 = c7a30a06` = rb2 + 1 diagnostic commit). `git rev-list --count
-e4159100..master` = **764** unreconciled upstream commits at this recheck — a count of the upstream
-tree, not of our build state, which is still on the baseline.
+**The first pass of this recheck was wrong, and wrong in the dangerous direction: it concluded that
+our tree lagged upstream by nothing.** It compared against a ref that had never been fetched. Three
+refs in this repo carry the same name at different points: `temp/nvdriver`'s local branch `master`
+(`98c50c99`), `temp/nvdriver`'s remote-tracking `origin/master` (GitHub), and the `origin` of the
+worktree that holds the R1 tree, which is the *local mirror* `C:\Projects\nvdriver` and is itself
+stale. A comparison that says "0 behind" is only as good as the newest ref in it; this one was
+not `[MEASURED]`.
 
-Volume worth naming for the GV100 lane (subjects as upstream states them): `341e9d14` read the
-V/F curve of a GV100's own VBIOS; `60da0041` retry the GV100 voltage raise after a lost command;
-`9a4cba28` raise the rail before a clock above 1290 MHz; `0b73bf0a` confirm the startup voltage and
-its restore from the PWM registers; `e25cdaec`/`994d34fa`/`8d2d3377` HBM precharge and step rules;
-`6d68737e` record why the PMU's power policies are not started on GV100; `5a607bff` a GV100 that is
-alone gets no NVLink PLL or PHY start; `14566e5c` drop a PBDMA method that raised an error;
-`6b5e116c` `acr_unload`: keep two PMU flags when a launch fails part-way; `931b35bd` repeat a Falcon
-promotion with the VA it was sent with.
+After `git fetch --prune origin` in `temp/nvdriver` (`origin https://github.com/nvdriver/nvdriver`),
+upstream is `e7edb319` ("rmapi: do not report ECC counts that nobody read on Pascal", 2026-12-25
+19:32 +0100) and the R1 tree `rb2` **was 68 commits behind it** (`git rev-list --count
+rb2..refs/remotes/up/master` = 68, ahead 17) `[MEASURED]`. `rb2` has now been merged with `e7edb319`
+(merge commit `3d26d1d1`, `ort` strategy, no conflicts; the three files both sides had touched —
+`kernel-open/nvidia/gpu_owner.c`, `src/nvidia/kernel/adapter_start.rs`,
+`src/nvidia/kernel/pmu_bringup.rs` — auto-merged, with our `acr_bar1_route`, `vram_limit_mb`,
+`sriov_reveal` and probe code re-verified present after the merge) `[MEASURED]`. The `.ko` running
+on R1 from this pass is built from `3d26d1d1`, which contains the upstream tip
+(`merge-base --is-ancestor e7edb319 HEAD` = yes) `[MEASURED]`.
 
-The PMU **PreOS** pair is *not* a fix for a bring-up halt: `d2d43f8c` (start the ROM's PreOS image
-on a GV100 PMU) and `c6cf0f27` (stage it in `devinit_bringup`) both say in their own commit messages
-that nothing calls the new functions, and `d2d43f8c` scopes it to stock's PMU *PostUnload*
-(`_nv052515rm`) — the fan running with no driver attached `[SOURCE]`.
+GV100/PMU work in that 68-commit range — i.e. work we did **not** have while diagnosing the
+first-instruction PMU halt, and which touches the same code path that halts: `fa9d3518` *gv100/pmu:
+send the P-state tables with stock's levels and flags* (#2925) — this is the shape of the
+board-object tables we upload; `25a32395` *pmu_bringup: keep the GV100 input limits after a failed
+power read* (#2830); `a51dc53f` *gpu/pmu: lower the GV100 rail when a lower clock is asked for*
+(#2892); `a50e0e38` *gv100: report a clock request that the rail holds under a power limit* (#2876);
+`c1bdb525` *gpu/pmgr_i2c: do not start a transfer on an I2C port the CPU may not write* (#2936),
+which bears on the INA3221 search our upload gate depends on; `abf199e9` *evict unmapped video
+memory, on GV100 and on GPUs with GSP firmware* (#2759); `77d726c2` *`FB_FLUSH_GPU_CACHE` evicts
+system memory on Maxwell, Pascal and Volta* (#2893); `066d4b80` *`PCIE_GEN_INFO` follows stock's
+strap words on GM107..GV100* (#2879); and the Pascal cold-POST/PMU family (`9ccf121c`, `c6969206`,
+`8d6632c8`, `d2c09171`, `7fd3baf1`, `ae444d41`) whose admission logic is the same gate our GV100
+cold-devinit refusal shares `[SOURCE]`.
 
-New upstream documents that constrain GV100 work and were not previously read here:
-`docs/STOCK_DIVERGENCES.md` (the `SD-<n>` ledger), `docs/gv100-cold-devinit-admission.md`,
-`docs/gv100-fabric-clocks.md`, `docs/v100-notes.md`, `docs/FIELD-REPORT-v100-sxm2.md` and
-`docs/FIELD-REPORT-v100-sxm2-stock-baseline.md`. No tree on any host was modified by this recheck;
-no build or reflash was implied.
+Earlier findings from this recheck stand: `e4159100` is an ancestor of `rb2`; the GV100 encoder
+family `7b0c2e88`, `28dfd0d2`, `3eebd496`, `1e2e3850`, `ca3d44e3`, `c4310c3a` was already inside
+`rb2` before this merge; and the PMU **PreOS** pair — `d2d43f8c` (start the ROM's PreOS image on a
+GV100 PMU) and `c6cf0f27` (stage it in `devinit_bringup`) — is not a bring-up fix, because both say
+in their own commit messages that nothing calls the new functions and the only calling site
+(`acr_bringup.rs:2095-2125`, `hand_back_fan`) is stock's PMU *PostUnload* (`_nv052515rm`), reached
+only after a confirmed PMU stop `[SOURCE]`.
+
+The PMU **PreOS** pair — `d2d43f8c` (start the ROM's PreOS image on a GV100 PMU) and `c6cf0f27`
+(stage it in `devinit_bringup`) — is not a bring-up fix: both say in their own commit messages that
+nothing calls the new functions, and the calling site in `rb2` (`acr_bringup.rs:2095-2125`,
+`hand_back_fan`) is stock's PMU *PostUnload* (`_nv052515rm`), reached only after a confirmed PMU
+stop, to hand the fan back to the card `[SOURCE]`.
+
+The BAR1 routing this board depends on (`acr_bar1_route`, `bar1_fb`, `BAR1_ROUTE_LIMIT`) exists only
+in our commits — `git grep` over `master` returns nothing for it `[SOURCE]`.
+
+Documents in the upstream tree that constrain GV100 work: `docs/STOCK_DIVERGENCES.md` (the `SD-<n>`
+ledger; `SD-189` at §"the PMU's own power policies are not started on a GV100"),
+`docs/gv100-cold-devinit-admission.md`, `docs/gv100-fabric-clocks.md`, `docs/v100-notes.md`,
+`docs/FIELD-REPORT-v100-sxm2.md`, `docs/FIELD-REPORT-v100-sxm2-stock-baseline.md`. No tree on any
+host was modified by this recheck; no build or reflash was implied.

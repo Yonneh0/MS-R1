@@ -588,6 +588,25 @@ static void rts_request_irq_work_fn(struct work_struct *work)
 		return;
 	}
 
+	/* Multiple rts5453 instances on one I2C adapter SHARE a single interrupt
+	 * line by design -- do NOT add IRQF_SHARED here.
+	 *
+	 * The flow is deliberate: rts_request_irq_work_fn() above first waits for
+	 * every rts on the adapter to be bound (is_rts_irq_shared_deivces_all_bound),
+	 * then exactly ONE instance wins request_threaded_irq() below. The losers get
+	 * -EBUSY (handled just below) and stay on rts_list; the winner's ISR
+	 * rts5453h_irq_rts_handle() services its own event and then walks rts_list
+	 * handling every other rts on the same adapter. So the second (and further)
+	 * ports are serviced on every IRQ -- they are not polled-blind and not lossy.
+	 * Measured on MS-R1 (CIX CP8180): IRQ 111 fires (count climbing), both
+	 * controllers request identical flags (0x2008), the loser logs
+	 * "irq 111 already registerd" and is handled in the winner's ISR.
+	 *
+	 * Adding IRQF_SHARED would register a threaded handler PER instance on the
+	 * same line; each handler would re-run the fan-out over rts_list, so every PD
+	 * event is handled N times and the handlers race I2C to the same controllers.
+	 * That makes Type-C/PD worse, not better. See temp/staging/usbdp-audit.md.
+	 */
 	irq_set_status_flags(client->irq, IRQ_DISABLE_UNLAZY);
 	ret = request_threaded_irq(client->irq, NULL,
 				   rts5453h_irq_rts_handle,

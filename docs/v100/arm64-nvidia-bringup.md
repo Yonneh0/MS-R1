@@ -519,14 +519,24 @@ What this settles, and what it does not:
   physical x86 host also works, so the card itself is healthy. Earlier "vendor posts 241 FBQ
   commands pre-SEC2, we post 6" finding is downgraded: those commands are *not* a precondition
   for a successful bring-up (they may still matter for what the PMU does afterwards).
-* **Open:** the exact ordered divergence between the two streams — the last common note and the
-  first disagreement — is under analysis (`temp/staging/golden-analysis.md`, plus the golden
-  stream itself at `temp/staging/golden-open-x86.txt`, host copy
-  `um780:/home/yonneh/nv/golden-open-x86.txt`). Words that already differ *inside* the common
-  prefix are the earliest environmental fingerprints.
+* **Open:** what exactly the CIX board does differently inside the PMU path. The F′ gate-probe
+  (notes `504d00b0..00b6`, run on a module with `runtime_engines=1 v100_pmu_power=1`) now gives
+  the golden reference: **`00b0=1 00b1=1 00b2=1 00b3=1 00b6=0`** — param gate open, VBIOS
+  captured, tables parse, board-object groups post pre-SEC2, and THERM load returns NV_OK (`0`),
+  all while the open still succeeds (`41430073=0`). Posting those groups on healthy hardware
+  perturbs nothing, which independently kills the "vendor posts more commands pre-SEC2" theory.
+  The R1 E2 run instead reported the upload path returning `None` (`00a1=0`) and THERM `0xd6` —
+  so the sharpest real divergence is the THERM RPC and/or VBIOS capture, not command volume.
+  **Correction to an earlier read:** the "first note-value difference" (placement
+  `42320021` reserved-base golden `0x007fffa0` vs R1 `0x000fffa0`) is a `vram_limit_mb` artifact,
+  not an environmental fingerprint — re-running golden *with* `vram_limit_mb=4096` reproduced
+  `0x000fffa0` exactly. Apples-to-apples comparisons must pin that parameter.
 * **Not settled by this:** the golden host runs the bring-up-only driver — no CUDA/OpenCL stack
   is implemented there, so the objective (OpenCL + clpeak on R1) still requires fixing the R1
-  platform halt. R1 remains the target; the guest is the control.
+  platform halt. R1 remains the target; the guest is the control. The aarch64 F′-probe build is
+  staged at `r1:/root/src/nvdriver-rb` with `run-fprobe.sh`; the first post-swap open will emit
+  the `00b*` gate codes on R1 to name the failing gate (00b1 → VBIOS/PROM read; 00b2 → table
+  parse; 00b6≠0 → THERM RPC rejected before the halt).
 
 ## 8. Bench-side consequences
 

@@ -499,6 +499,28 @@ Full `4232 0001..0006` block, golden vs R1 (captures: `temp/staging/golden-open-
 
 ## 4. What is still open
 
+**Current position (two leads, both in code, neither needing a probe run).** The PMU takes an
+exception at a fixed `PC = 0x17b3a` within the same millisecond as `start_cpu` and posts no event;
+everything else in this document is either downstream of that or a closed explanation. The two things
+this driver does that no other bring-up path in the tree do are the candidates:
+
+1. **`acr_bar1_route=1`** — required on every R1 run, and it substitutes for the BAR2/PRAMIN surface
+   path, which is measurably wrong here: at identical addresses (§3b, `42320003`) golden reads
+   `[0fffa302, 0]` and R1 reads `[0, abcdabcd]`, where `0xabcdabcd` is the driver's own `PATTERN`
+   (`bar2_setup.rs:51`, used at `:834-863`). Open question: is the BAR2/PRAMIN window displaced
+   relative to the read-back path on this host, or was the page-level entry never written — and does
+   anything the PMU needs (code image, ARGS) reach FB through BAR2 at all?
+2. **The 48-byte PMU argument block** at DMEM end (`pmu_ls_start.rs:209-234`) is filled from traced
+   x86-board constants (`second_surface`, `buffer`, `argument_cb0`, `lpwr_gating`, `gcx`,
+   `boot_vector`, `os_version`, `pmu_ls_start.rs:185-195`) instead of from this card.
+
+Ruled out as causes, all `[MEASURED]`, do not re-test: platform/link/POST state, devinit, vendor PMU
+residue, ASPM/MPS/MRRS/Relaxed Ordering, MMIO barriers, clock overrides, PCI geometry and windows,
+AER, the golden-tree difference, and the ACR `4143xxxx` failure family (which is downstream — the ACR
+unload runs after the PMU stage and only the PMU can tear region 1 down).
+
+The rest of this section is the historical open list and is not current.
+
 **The falcon is told to start, leaves halt, and never runs.** The engine is powered, the reset is
 acknowledged, the scrub completes, and the start write demonstrably lands (§3). The probe run
 (nvrs-diag `1A40..1AA9`, `.ko` md5 `3db45981…`) adds two facts: the IMEM placement is *identical*

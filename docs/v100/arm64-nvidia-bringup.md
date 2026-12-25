@@ -338,7 +338,7 @@ failed bring-up: the next person should not spend a day on any of them.
 | The PMU ARGS are poisoned by erroring BAR0 reads (`gpu_90c` / `gpu_916` / `gpu_6d59`) | Closed before spending a build | those fields are **not** register reads: `byte(at) = image.get(at) != 0` over the **VBIOS image** (`pmu_bringup.rs:542`), so they are board-intrinsic and identical on both hosts. (BAR0 `0x90c` does read `0xBAD00200` from userspace, which is a different object and a red herring.) Also note the ARGS reach the PMU through the falcon DMEM port `DMEMC`/`DMEMD` (`pmu_ls_start.rs:420-436`, BAR0), not through the aperture `[MEASURED]` `[SOURCE]` |
 | The golden control ran a different tree, so every golden↔R1 note comparison is confounded | Closed — the comparison is valid | `rb2-golden.bundle` (`temp/staging/`, `refs/heads/rb2` = `c7a30a06`) is **HEAD (`8ed70d54`) plus exactly one commit**, and that commit is only my own F′ gate probe (`504d00b0-00b5`), an x86 `utils.mk` llvm-args attempt, and two identical `pci_dev_is_disconnected` shim stub deletions. No PMU logic differs `[MEASURED]` |
 
-### 3a. The real divergence: the PMU posts no event and halts with `PRIV_ERR` `[MEASURED]`
+### 3a. The failure signature: the PMU stops at its first instruction and posts no event `[MEASURED]`
 
 For most of this investigation the note streams were treated as "identical except artifacts" and the
 clock/`v100_pmu_power` **stage trace** was never compared, because its lines are `pr_info` from
@@ -357,32 +357,29 @@ The same thing shows in the PMU event notes: a healthy PMU **posts an event** �
 with `504d0062 = 1` on *both* golden runs — while R1 posts **nothing** (`504d0062 = 0`) and instead
 takes the halt path (`504d0063 = 0x200`, `0064 = 0x11`, `0065 = 0`, `0066 = 0x17b3a`).
 
-Two corrections that came out of reading the emitter (`pmu_bringup.rs:1755-1767`):
+`halted()` (`pmu_bringup.rs:1755-1767`) reads `EXCI` (`0x10a0d0`), `MAILBOX0` (`0x10a094`) and the
+program counter through the falcon ICD port (`0x10a200 = (index << 8) | 8`, data at `0x10a20c`). That
+port answers the whole register file, and rb2's own `pmu_log_halt_icd` fixes the map:
+`pc = icd(0x15)`, `sp = icd(0x14)`, `r14 = icd(0x0e)`. R1's halt context, with the driver's
+`stage=6` line as an independent cross-check of `sp` and `r14`:
 
-1. **`EXCI = 0x11` is not "RESET|HALT".** In the falcon `EXCI` layout bit 0 is `HALT` and bit 4 is
-   **`PRIV_ERR`** (a privilege/permission violation), so the PMU faulted on a privileged access — not
-   a clean halt. `RESET` is bit 1, which is clear.
-2. **The `NOT_SUPPORTED` at stage 4 is downstream of the halt, not its cause.** The halt dump lands
-   *between* `stage=2` and `stage=4` in the same millisecond window, so by the time the
-   `v100_pmu_power` groups are sent the PMU is already stopped; every RPC then answers
-   `NOT_SUPPORTED`. This is why `v100_pmu_power=1` on every run never mattered — and why the earlier
-   "earliest divergence in the note stream" framing kept collapsing into artifacts.
+`EXCI = 0x11` · `PC = 0x17b3a` · `SP = 0x9dd0` · `r14 = 0x530` · status word `0x00ff6c81` ·
+`CPUCTL = 0x50` (`bit4` halted + `bit5`), where the healthy PMU reads `0x60` with `bit4` clear.
+
+`EXCI` bit definitions do not exist anywhere in the tree, so the fault class is deliberately not named
+here. Two GPRs read `0xa5a5a5a5`, which is this codebase's sentinel convention rather than PMU data.
+The `NOT_SUPPORTED` at `stage=4` is downstream of the halt: the halt lands between `stage=2` and
+`stage=4` in the same millisecond, so every `v100_pmu_power` group answers `0x56`; passing
+`v100_pmu_power=0` changes nothing observable.
 
 `504d0024` (`NOTE_INIT_PASSES = passes | pending << 16`) also differs in a way earlier notes
 flattened to "INIT OK": golden `0x0001_0014` / `0x0001_0015` (passes 20, 21) vs R1 `0x0001_0016`
 (passes 22), all with `pending = 1`.
 
-The probe now in flight (F⁗) therefore dumps the **falcon register file** through the ICD port
-that `halted()` already uses — `r0..r12, sp, lr, pc, cpsr` as `504d0080+index`, `CPUCTL` as
-`504d0098` — because `PRIV_ERR` needs the CPU **mode** (CPSR) and the **caller** (LR), and PC alone
-inside `0x137b2..0x224ea` identifies neither.
+### 3a′. The ACR level fails **downstream** of that halt: only the PMU can tear WPR region 1 down `[MEASURED]`
 
-### 3a′. Upstream of the PMU: the ACR level itself fails and leaves WPR region 1 armed `[MEASURED]`
-
-§3a is not the earliest divergence. Diffing the **whole** `4143xxxx` ACR family — which earlier
-notes summarized as only "`41430073=1 → 414300ff=dead0007`", wrongly treated as baseline, because
-**golden emits `41430073=0` and has no `414300ff` at any point** — shows the ACR level diverges on
-both hosts' most important notes:
+Diffing the whole `4143xxxx` ACR family: R1 reads `41430073=1` with `414300ff=dead0007`, where golden
+reads `41430073=0` and never emits `414300ff`.
 
 | note | name | golden (both runs) | R1 |
 |---|---|---|---|
@@ -427,14 +424,33 @@ Two structural facts make this the right place to hunt:
    does not have it) says the falcon is already in a state golden never shows **before** rb2 starts
    it — the halt at `PC = 0x17b3a` is downstream.
 
-Consequences for the plan: the `v100_pmu_power` stage trace, the missing event `0f011403`, the
-`NOT_SUPPORTED` RPCs and the `EIO` are all **symptoms of a failed ACR level**; the open question is
-now "why does the ACR firmware's WPR teardown never run on this host", with `NOTE_LEAKED` bit 2 plus
-`NOTE_CLEANUP` missing bit 2 (the DMA context) as the strongest remaining clue — the unload path
-depends on GPU→host DMA, and R1 runs `arm-smmu-v3.disable_bypass=0` where golden's x86 guest does
-not. Benign differences for the record: `NOTE_PCI_ENTRY/MASTER/END` differ only in I/O-space-enable
-(`0x403/0x407 → 0x402/0x406`) because arm64 assigns no legacy I/O BAR, and `NOTE_IMAGE_BUS` /
-`NOTE_FLUSH_*` differ only because the host DMA allocator returns different addresses.
+The teardown order settles causality: the ACR unload runs **after** the PMU stage on both hosts
+(R1: halt at `L979`, unload at `L1047`; golden-clamped: PMU completes and posts its event at `L962`,
+unload at `L963`). Golden's PMU runs *inside* the armed region — that is what ACR exists for — and the
+clear is performed by the PMU-resident ACR unload image (`acr_unload.rs:1047`, reached through
+`unlock`, gated by `region_set`). On R1 the falcon is dead ~1 ms before the unload runs, so the image
+cannot clear anything. `STAGE_FAILED`, `REGIONS_STILL_SET`, `NOTE_LEAKED=5`, `NOTE_CLEANUP=3` and the
+untouched region words are therefore **consequences** of the halt, not steps in a causal chain, and
+the host's `NOTE_UNLOAD_STATUS=0` and the region check disagree by design (`_nv016925rm` reads the
+region, not the falcon status). No host code writes region bounds or access nibbles at all: every
+`0x100cd4` write in rb2 is an index select verified by read-back. Benign differences:
+`NOTE_PCI_ENTRY/MASTER/END` differ only in I/O-space-enable (`0x403/0x407 → 0x402/0x406`) because
+arm64 assigns no legacy I/O BAR; `NOTE_IMAGE_BUS` and `NOTE_FLUSH_*` differ only because the host DMA
+allocator returns different addresses.
+
+**Open work: platform validation of what this driver feeds the PMU.** Every input in this section is
+derived from one traced x86 board, and nothing has compared it against the aarch64 GPU bring-up this
+same tree already carries — `gv11b_platform.rs` + `gv11b_acr.rs`, which builds an LSF image with
+`compose_wpr_blob`, publishes `FB_MMU_WPR_INFO` as `(addr >> 8) | index` (note the shift: the x86
+`0x100cd4` family is self-indexed with data at `>> 4`), and reaches a running PMU without the x86
+ACR/SEC2 sequence `[SOURCE]`. Values handed to the GV100 PMU that are hardcoded from a *different*
+traced board instead of derived from this card: `second_surface: false` (comment at
+`pmu_bringup.rs:6104`), `buffer = GV100_PMU_42B && GV100_PMU_5C7`, `argument_cb0`,
+`lpwr_gating = GV100_AF8 && GV100_22C8`, `gcx`. And `acr_bar1_route=1`, required by every R1 run, is a
+route no validated board uses — it substitutes for the standard BAR2/PRAMIN surface access, whose
+setup is known to diverge on this host (§3b: `42320003` reads `0,abcdabcd` here against `0fffa302,0`
+there) `[MEASURED]`. Compare the ARGS block, boot descriptor, `hwcfg`, DMEM boundary and WPR encoding
+against the aarch64 path entry by entry before probing further.
 
 ### 3b. The BAR2 block: what diverges, and what the notes cannot tell us `[MEASURED]`
 
@@ -593,7 +609,7 @@ Open items, in priority order:
 |---|---|---|
 | Any register offset that is not 4-byte aligned | Kernel oops reading device memory on arm64 (`readl` alignment fault). The faulting VA decodes as `bar0 + block_base + offset`, which identifies the offending entry | `[MEASURED]` |
 | Reading a powered-down engine's register window | Bus hang: NMI backtrace, no clean oops, full reboot. Production code guards such reads behind a `PMC_ENABLE` power check; harnesses that do not will crash the host | `[MEASURED]` `[SOURCE]` |
-| **Reading GPU BARs from userspace (`devmem`) to answer a driver question** | This row was violated on 2026-12-25 and it cost a host: `CONFIG_STRICT_DEVMEM=y` but `IO_STRICT_DEVMEM` is unset, so `/dev/mem` reads *appear* to work — `0x2240c`, `0x1580`, `0x100ce0`, `0x200`, `0x10a100`, `0x10a040` all returned clean values — then a batch touching `0x916`, `0x6d59`, `0x905` never completed and R1 self-rebooted (unrecoverable completion → SError). There is no safe userspace offset set here. **Read the register inside the driver instead**, where it runs under the driver's own power state, ordering and timeout, and note it** — `halted()` and the `F'''`/`F''''` probes are exactly that, and their values matched the surviving userspace reads wherever both existed | `[MEASURED]` |
+| Reading GPU BARs from userspace (`devmem`) to answer a driver question | `CONFIG_STRICT_DEVMEM=y` with `IO_STRICT_DEVMEM` unset, so `/dev/mem` reads *appear* safe and return clean values for many offsets (`0x2240c`, `0x1580`, `0x100ce0`, `0x200`, `0x10a100`, `0x10a040`) — then an offset in an unpowered partition (`0x916`, `0x6d59`, `0x905`) never completes and the host self-reboots through an SError. There is no safe userspace offset set on this card. **Read the register inside the driver**, where it runs under the driver's own power state, ordering and timeout, and note it | `[MEASURED]` |
 | No read-back verification on the SEC2 reset path | A pulse that lands on a non-responsive block is indistinguishable from a successful reset. The copy-engine path (`gv100_ce_scrub.rs`) does verify read-back with a 20 µs settle; SEC2's path does not | `[SOURCE]` |
 | A failed stage-8 open leaks a module reference | `rmmod` fails with refcount 1 and no holders. Recovery is `echo <BDF> > /sys/bus/pci/drivers/nvidia_rs/unbind` — the BDF, not the minor | `[MEASURED]` |
 | The upstream run harness assumes a proprietary driver is bound | `tools/run_hardware_first_open.py` fails its first step on a board with no stock `nvidia.ko`. The bring-up itself is reachable directly: `insmod nvidia_rs.ko pci_target=<BDF> hardware_inventory=1 bringup=<N> runtime_engines=0`, then open `/dev/nvidia-rs-<BDF>` `O_RDWR` — that open is what runs the staged bring-up | `[MEASURED]` |

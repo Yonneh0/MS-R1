@@ -75,9 +75,10 @@ vs PERST behaviour **under load**. UART remains the only evidence channel for an
 (c) whether the closed retail trainer honors PcieRpEnable[0] identically to Q3 source;
 (d) link-training is ANSWERED by measurement (2026-12-25): the card trains and stays up at
     Gen3 **x4** — the dock's 2-port splitter presents each half as x4 (`LnkSta 8GT/s x4`,
-    `FACTS.md` §8); the strap-failure family stays closed unless a new dock appears. (e) V100
-aux-power path used by the owner. Narrowed by the vendor I/O tables (`docs/platform/connectors.md`): the board
-exposes a **"U.2 power" 12 V** connector beside the internal x8 socket and is fed by a **19 V
+    `FACTS.md` §8); the strap-failure family stays closed unless a new dock appears.
+(e) V100 aux-power path used by the owner. Narrowed by the vendor I/O tables
+    (`docs/platform/connectors.md`): the board exposes a **"U.2 power" 12 V** connector beside
+    the internal x8 socket and is fed by a **19 V
 5.5×2.5 mm** barrel, so the open question is specifically which plug the dock expects and how many
 amps - not whether a 12 V source exists.
 

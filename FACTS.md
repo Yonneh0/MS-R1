@@ -666,9 +666,11 @@ contention); canary ladder first; ≤2-min arms.
    Fresh re-test on the docked card (`[MEASURED]` 2026-12-25): full module unload + PCI unbind/rebind +
    **`NVreg_EnableMSI=0` actually applied** — identical `Chipset not recognized (0x1f6c:0001)` →
    `RmInitAdapter failed! (0x24:0x72:1589)`; MSI is not a cause. The platform shape behind the refusal:
-   the DT host bridges (`compatible = "cix,sky1-pcie-host"`, `pcie@0a0X0000`) carry **no `dma-coherent`
-   property**, RM logs `CPUID: unknown implementer/part 0x41/0xd81` (MS-R1 production layout: cpu0,5–11
-   are Cortex-A720, cpu1–4 A520, by MIDR), and `1f6c` is absent from RM's chipset table — three platform
+   the DT host bridges (`compatible = "cix,sky1-pcie-host"`, nodes `pcie@0a010000`/`pcie@0a070000`/
+   `pcie@0a0c0000`/`pcie@0a0d0000`) carry **no `dma-coherent`
+   property**, RM logs `CPUID: unknown implementer/part 0x41/0xd81` — `0xd81` is the Cortex-A720 part;
+   MS-R1 production layout measured per-core via `midr_el1`: cpu0,5–11 = `0x410fd811` (A720 r1p0),
+   cpu1–4 = `0x410fd801` (A520) — and `1f6c` is absent from RM's chipset table — three platform
    axes stock RM has no answer for on CIX.
   `nvdriver` is a `#![no_std]` Rust driver that (a) builds `aarch64-unknown-none` with
   **explicit non-coherent DMA cache sync for ARM64 PCIe boards**, (b) has **Tesla V100 / GV100 as

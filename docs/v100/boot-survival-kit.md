@@ -24,12 +24,13 @@ them, and touch nothing on the ESP outside a board window.**
 - [ ] Boot with **no card** (proven-good baseline). Record: `cat /proc/cmdline`, `lspci -tv`,
       `dmesg | grep -iE 'pcie|aer|smmu'`, GRUB config state, ESP listing (`/boot/efi` contents).
 - [ ] Confirm current cmdline already carries `pcie_aspm=off` (dossier: yes) — keep it.
-- [ ] Check UEFI for **Above-4G decoding / MMIO high size** settings. PRC0's _CRS declares a
-      16 GiB 64-bit window (0x18_0000_0000–0x1B_FFFF_FFFF) for big BARs. SUPERSEDED by the live
-      install: the docked card is the **32 GB** `10de:1df0` and firmware actually allocates BAR1
-      **32 GiB at 0x18_0000_0000** (measured 2026-12-25, `lspci -s c1:00.0 -vvv` Region 1).
-      The old "prefer the 16 GB card" line was pre-install planning against the 16 GiB stock
-      window; do not re-open it against this card (`FACTS.md` §8).
+- [ ] Check UEFI for **Above-4G decoding / MMIO high size** settings. PRC0's _CRS originally
+      declared a 16 GiB 64-bit window (0x18_0000_0000–0x1B_FFFF_FFFF); the Q3 re-flash widened
+      the measured window to 64 GiB (0x18_0000_0000–0x27_FFFF_FFFF, `firmware/FLASH-HISTORY.md`
+      E14) — which is why the 32 GiB BAR1 fits at all. The docked card is the **32 GB**
+      `10de:1df0` and firmware allocates BAR1 **32 GiB at 0x18_0000_0000** (measured 2026-12-25,
+      `lspci -s c1:00.0 -vvv` Region 1). The old "prefer the 16 GB card" line was pre-install
+      planning; do not re-open it against this card (`FACTS.md` §8).
 - [ ] V100 power/cooling: 250 W TDP, **passive** card — needs directed airflow + correct aux
       power connector before first spin. OCuLink cabling: confirm the cable/connector the owner
       used is rated for the link and that PERST#/refclk wiring is sane (a bad cable alone can

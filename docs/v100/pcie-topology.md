@@ -47,8 +47,9 @@ misconfiguration, not a pre-existing firmware condition (`FACTS.md` §8).
 ### Per-link Gen capability & LTSSM
 
 - All five RCs are **Gen4-capable** (`max-link-speed=4` in DSDT _DSD and in every EVB DTB; CIX
-  driver table `link_speed=4`). V100 is Gen3 → link will train **Gen3 x8 ≈ 7.9 GB/s raw**
-  (~7.0–7.4 effective). NVMe slot currently trains Gen4 x4 (16 GT/s) per live probe.
+  driver table `link_speed=4`). The Gen3 x8 prediction for the V100 is **superseded by measurement**:
+  the OCuLink dock's 2-port splitter presents each half as x4 — measured LnkSta **8 GT/s (Gen3) x4**
+  (`FACTS.md` §2, `firmware/FLASH-HISTORY.md` E14). NVMe slot currently trains Gen4 x4 (16 GT/s) per live probe.
 - No LTSSM registers/properties exist in the ACPI/DT dumps. Nearest equivalents (from the dossier
   driver analysis): sky1 PHY straps program width/rate at probe (`strap_lane_count_in`,
   `strap_pcie_rate_max`, EQ-iteration timeout 2); **DLUC disabled** (`I_CFG_5=0x1F000000`) so
@@ -63,7 +64,7 @@ misconfiguration, not a pre-existing firmware condition (`FACTS.md` §8).
 | PRC0 present and enabled-by-default | **High** | `PcdPcieRootPort0Enable=TRUE` (x8) in retail + HeyMeco trees; `_STA` gated on RP0 link-status, not a SKU byte |
 | Connector physically present & wired to PRC0 | **Medium-High** | README feature list + owner action + DSDT slot resources; no board schematic on hand |
 | No pre-existing "pre-OS hang with card present" | **High** | The SKU-gate premise is wrong and no such condition existed; the bring-up boot failures were our own bifurcation / lane-training misconfiguration (`FACTS.md` §8) |
-| Gen3 x8 expected link once exposed | **High** | V100 spec + RC caps; standard PCIe negotiation |
+| Link exposed at Gen3 x4 — the dock splitter halves the width | **Measured** | live LnkSta 8 GT/s x4 (`FACTS.md` §2, FLASH-HISTORY E14) |
 
 Open items: direct read of the 0xFFFE0000 region (needs a non-strict-devmem path); board schematic
 for connector pinout. A UART capture is the right witness if a card-present boot failure is ever

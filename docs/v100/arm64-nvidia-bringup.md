@@ -8,7 +8,7 @@ given instead of pasted output.
 Related: [driver-adapt.md](driver-adapt.md) (board artifact index) ·
 [upstream-issue-stuck-refcount.md](upstream-issue-stuck-refcount.md) ·
 [upstream-issue-arm64-memcpy-gate.md](upstream-issue-arm64-memcpy-gate.md) ·
-[pcie-topology.md](pcie-topology.md) · [volta-capability.md](volta-capability.md) · [`sources.md`](../../sources.md) — nvdriver freshness baseline; read before building (the tree sits on `e4159100`, 59 upstream commits unreconciled)
+[pcie-topology.md](pcie-topology.md) · [volta-capability.md](volta-capability.md) · [`sources.md`](../../sources.md) — nvdriver freshness baseline; read before building (upstream baseline `e4159100`, 59 commits unreconciled as of 2026-12-21; working tree 35 commits past it — board builds from E4 `b89b460b`, see `ops/nvdriver-msr1/README.md`)
 
 ## 1. Configuration under test
 

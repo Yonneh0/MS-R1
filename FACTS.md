@@ -18,9 +18,10 @@ driver conclusion is unchanged: RM has no platform table for the CIX root comple
 init the adapter (now reproduced on the 575.57.08 branch too — §8). Memory is back on **6400 MT/s**
 (the recovery re-flash had reset memconfig to stock 5500; re-applied the same day, §4, `FLASH-HISTORY.md`
 E18), not 5500. Mali/GPU availability is
-**boot-conditional**: on the current boot `mali_kbase` is cmdline-blacklisted (`module_blacklist=mali_kbase`,
-added after the ACPI GRUB entry boot-looped), so `/dev/mali0` and the GPU `devfreq` cooling device are
-absent (§6). Both RTL8127 NICs
+**boot-conditional**: on DT (NORMAL) boots `mali_kbase` loads — `/dev/mali0` and the GPU `devfreq`
+cooling device are present (§6); the `module_blacklist=mali_kbase` flag rides only on the ACPI entry
+(added after that entry boot-looped), so on an ACPI boot `/dev/mali0` and the cooling device are
+absent. Both RTL8127 NICs
 enumerate (§1); wired `10.255.0.2` at 2.5 GbE, Wi-Fi `192.168.1.124` static. No host firewall
 (factory posture: `-P INPUT ACCEPT`, zero rules, both families). The PRC0 complex is only present
 while the dock link trains — absent link ⇒ no `c*` devices at all.
@@ -459,7 +460,7 @@ contention); canary ladder first; ≤2-min arms.
   enforced from Linux** — the only cooling device is `devfreq-15000000.gpu` and the surviving control
   is the firmware's own passive trip. The 2026-12-21 `mali-thermal-gate.sh` deployment and its
   `/run/msr1-fan-demand` fan handshake are **retired** (no `/sys/cix_fan` on a DT boot; the monitor
-  unit is not deployed) — see `docs/platform/cooling.md`.
+  unit is not deployed).
   Sustained Mali load behaviour stays uncharacterised; bandwidth-scale numbers are in
   `docs/platform/opencl-mali-on-the-r1.md`.
 - **Demonstrated safe paths (historical, Q3-ACPI era):** (a) explicit by-path load of the factory

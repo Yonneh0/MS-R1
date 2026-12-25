@@ -3,8 +3,8 @@
 Purpose: the board must NOT hard-hang again. Last attempt hung **before OS** (suspect: PCIe
 enumeration / AER storm territory — cix-linux-main issue #103; V100 attempt left zero OS residue).
 This kit is a checklist for the next window. **It is documentation only — nothing here has been
-executed. Do not run `msr1-esp-rw` / `msr1-esp-ro` / any ESP tooling now (benchmark owns the
-board).**
+executed. The `msr1-esp-*` helper tools do not exist on this board (FACTS.md §2) — do not recreate
+them, and touch nothing on the ESP outside a board window.**
 
 ## 0. Ground truth we build on (from local dumps + dossier)
 
@@ -99,7 +99,8 @@ experiment.
 
 ## 6. Do-not list
 
-- Do NOT run `msr1-esp-rw`/`msr1-esp-ro`/`msr1-esp-stage`/`msr1-esp-check` outside a board window.
+- The `msr1-esp-*` helper tools do not exist on this board (FACTS.md §2) — do not recreate them;
+  no ESP writes outside a board window.
 - Do NOT replace ESP files (add alongside only).
 - Do NOT `pcie_aspm=force`.
 - Do NOT assume the 32 GB V100's BAR1 fits the 16 GiB aperture — check first.

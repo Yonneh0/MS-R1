@@ -781,8 +781,14 @@ contention); canary ladder first; ≤2-min arms.
   E4 emits the placement notes (`42320010` FB word = `0x20a` = 32 GiB; `41430024` HS-image pages):
   unclamped the SEC2 image lands at `0x7FDF79000` (inside the `0x7F0CD0000+` alias window); with
   `vram_limit_mb=30720` it lands at `0x77DF79000` — the clamp demonstrably fired — and the failure is
-  byte-identical anyway. Next discriminator is the HEAD read-back suite (`1AF0–1B17`,
-  `hs_bar1_resync` `1C10–1C12`), not placement. Full receipts: `docs/v100/arm64-nvidia-bringup.md`.
+  byte-identical anyway. The HEAD read-back suite then ran on the board tree (variant A,
+  `ae866ef9`) and returned the verdict: **the BAR2-window path does not round-trip** — the controlled
+  16-byte pattern fails at head and tail (`1B13=1B17=0`, only window word 0 sticks), read-back is a
+  stable aarch64-code page (`f2a01020 f2c00080 d5380501`), reproducing the 2026-12-20 capture
+  byte-for-byte. SEC2 executes host-kernel bytes past word 0 — stage 8 is an **upload-path failure**,
+  placement-independent. Next lever: route all ACR memory traffic via the working BAR1 identity path
+  under a low clamp (≤4 GiB, v8-proven), or root-cause the BAR2 window. Full receipts:
+  `docs/v100/arm64-nvidia-bringup.md`.
   Userspace streaming reads of the BAR1 aperture **hard-hung the board** once (log dies at the 16 GiB
   boundary, empty pstore, self-reset ~10 s later; clean recovery, no data lost): BAR0 dword reads and
   driver-side accesses only, from now on, permanently.

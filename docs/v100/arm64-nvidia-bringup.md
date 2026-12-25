@@ -113,13 +113,39 @@ the same BAR0 read path is proven stable. Operator ear-witness: distinct coil wh
 tests — rails loaded, engines/power states doing something (consistent with an HBM/scrub state worth
 probing from the driver side, not from userspace).
 
-**Next lever (not yet run):** the board tree (E4-line) has **zero pre-jump validation** of the FB
-image; the upstream HEAD carries a BAR2/PRAMIN read-back suite (notes `1AF0–1AF6`, stability
-`1B00/1B01`, src-vs-readback dumps `1B02–1B09`, 16-byte pattern round-trip `1B10–1B17`) plus a
-post-upload BAR1 identity check + whole-image rewrite (`hs_bar1_resync`, `1C10–1C12`) designed
-exactly for a self-consistent-alias failure. Cherry-picking that suite onto the E4 board tree and
-re-running one capture attempt is the decisive stage-8 discriminator: upload path broken vs
-content-specific corruption vs fetch-path divergence.
+**Read-back suite run on the board tree — verdict H1 (`[MEASURED]` 2026-12-25,
+`/root/attempt-20261225T113240Z/readback-notes.txt`):** the HEAD read-back suite (acr_load.rs hunks
+only — variant A; BAR1-write hunks deliberately withheld, see crash-safety note below) was
+backported verbatim onto `0aad1483` (`ae866ef9`, applies `git apply --include=…acr_load.rs` clean;
+`.ko` md5 `193f290f…` — gate's memcpy/memmove/memset hit is the known arm64 false positive, kernel
+imports verified via `nm -u`) and one capture run. Result **reproduces the 2026-12-20
+`evidence/acr-image-readback-20261220.txt` byte-for-byte where the path is deterministic**:
+`1AF0=0x4700` (18 176 B image), `1AF1=0x173015` (source sum — confirms the re-staged fw pack is the
+same build as Dec-20), read-back `1AF2=0x167ef8` ≠ src, `1AF3=0x3F4A` (16 202/18 176 mismatch),
+`1AF4=0`, `1AF5=0xffffffff` (no copy errors), `1AF6=0`; stability `1B00/1B01` identical to pass 1
+(stable, not racing); src words `1B02–05 = 004000d0 0004fe00 107ea4bd 02f80000` vs read-back
+`1B06–09 = 00000000 f2a01020 f2c00080 d5380501` (aarch64 code, PACIASP) — identical words to
+Dec-20; and the discriminator: controlled 16-byte pattern round-trip **fails at both head and tail**
+(`1B13=0`, `1B17=0`; magic word 0 returned `1B10/1B14=7f74695e`, word 1 returns `f2a01020`
+regardless of what was written). **H1: the BAR2-window path does not round-trip — writes stick at
+the first dword of the mapped window, everything past it is dropped; reads return a stable
+host-aliased page.** SEC2 fetches the magic at word 0 then executes host-kernel bytes at word+4 —
+consistent with every `41430030=0x65` seen to date. Placement-independent (`1AF8=0x7FDF79000`
+unclamped, matching history). Historical v8 already proved BAR1 rewrite lands the image in VRAM yet
+SEC2 still halts (`FACTS.md` §8) — because the GMMU page tables / instance block / descriptor
+structures ride the same broken window path. **Next lever: route all ACR memory traffic (image +
+page tables + instance block) through the working BAR1 identity path at a low clamp
+(`vram_limit_mb=4096` → image ~`0xFF779000`, the v8-proven-safe zone), or root-cause the BAR2
+window itself.** Capture mechanics: this boot `rmmod nvidia` was held by a desktop fd — the
+reliable handoff is sysfs `echo BDF > drivers/nvidia/unbind` → `…/nvidia_rs/bind` (worked first
+try); clean revert after: `nvidia_rs/unbind` → auto-rebind → `rmmod nvidia_rs` → stock baseline
+restored, fourth clean revert.
+
+**Variant B (resync/forensics BAR1-write hunks) — deliberately NOT run:** their writes target the
+image FB address, and both candidate addresses (`0x7FDF79000` unclamped, `0x77DF79000` at the 30 GiB
+clamp) sit in the ≥16 GiB alias zone that returns host-RAM content (`FACTS.md` §8, and the userspace
+hard-hang above). BAR1 writes are empirically cleared **only below ~16 GiB** (v8 at `0xFF779000`);
+any future resync run must clamp low first.
 
 **PMU dependency is real.** `acr_timeout_tolerate` (verdict level) and the ACR-skip path both
 return EIO, failing one stage later at PMU bring-up. There is no ACR-off module parameter.

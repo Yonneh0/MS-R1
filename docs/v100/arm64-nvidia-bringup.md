@@ -575,6 +575,24 @@ this host (hence `acr_bar1_route=1`; at identical addresses §3b `42320003` gold
 `bar2_setup.rs:51`), and the 48-byte PMU argument block filled from traced x86 constants
 (`pmu_ls_start.rs:209-234`) rather than from this card.
 
+**Probe installed, criterion fixed before the run.** The single remaining structural difference
+between this board and the golden control is *how the PMU image reaches framebuffer memory*: the
+control ran on x86 with a working BAR2/PRAMIN window, R1 runs aarch64 where that window is an echo
+chamber (§FACTS) and the image is therefore routed through BAR1 by `acr_bar1_route=1`. A
+non-faithful substitution would make the falcon fetch a corrupt image and take an exception at its
+first instruction with nothing posted — which is the symptom. The existing CRC probe
+(`504d00c0-00c2`) sits in `pmu_fbq::surface_write`, which this board never reaches (the queue goes
+through `surface_write_command`, the image through the descriptor path), so it has never fired: the
+integrity question was unmeasured. Commit `41225086` adds the readback to the descriptor path
+(`acr_load_bar2.rs` `copy_to`, BAR1 branch) emitting `4234_0002` source CRC32, `4234_0003` readback
+CRC32 (`0xdead_beef` if the read itself fails) and `4234_0004` `mismatch | len << 1`; it only reads
+and cannot change what lands. **Pre-registered read-out:** a `4234_0004` with bit 0 set (or a
+`0xdead_beef` readback) on any region-sized upload makes the substitution the leading cause and the
+write path the thing to fix; verdict bit 0 clear everywhere excludes it for what is sampled. Coverage
+limits are part of the criterion, not an afterthought: each probe CRCs the first 8 KiB of regions
+≥256 B, and only `copy_to` — not `store_words` (word-by-word) and not `write_slot` — so a clean
+verdict excludes the sampled prefixes of that one path `[INFERRED]`.
+
 Ruled out as causes, all `[MEASURED]`, do not re-test: link/thermal/timeout tuning, vendor PMU
 residue, ASPM/MPS/MRRS/Relaxed Ordering, MMIO barriers, clock overrides, PCI geometry and windows
 (the root-port prefetchable window covers both 64-bit BARs), PCIe SMMU translation, DT coherency,

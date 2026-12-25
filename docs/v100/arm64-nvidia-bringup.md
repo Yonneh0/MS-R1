@@ -79,11 +79,47 @@ tree `0aad1483` (= E4 + `e8e0eeb5` + cherry-picked `39dbc0f9` FRAMEBUFFER_RANGE 
 >2 GiB clear of it). First open → **EIO after 4.3 s with every note byte-identical to both prior
 records** (`0x65 / 0x0 / 0x7 / 0x1fec9ff1 / ffff0004 / ffff0003`, halted value `0x10`). Honest
 boundary: this build emits no placement log (that instrumentation lives only in the diag v2–v22b
-series), so the negative proves the clamp *parameter path* changes nothing observable; proving the
-word itself moved requires a diag build that prints the raw/clamped `FRAMEBUFFER_RANGE`. Conclusion:
-FB-placement aliasing is not the sole stage-8 cause within the reach of this knob; second clean
-revert, no reboot. The `docs/audit/2026-12-20-load-path-audit.md` cited by `39dbc0f9`'s message is
-**not present anywhere in the branch** — receipt gap upstream.
+series), so the negative proved only the *parameter path* changed nothing observable. That boundary
+is now closed by note arithmetic from the captures themselves (below): **the word moved, the HS-image
+address moved with it, the failure was byte-identical → FB-placement aliasing is NOT the stage-8
+cause.** The `docs/audit/2026-12-20-load-path-audit.md` cited by `39dbc0f9`'s message is **not
+present anywhere in the branch** — receipt gap upstream.
+
+**Placement, settled by the driver's own notes (`[MEASURED]` 2026-12-25, same two captures):** E4
+emits the full first-open placement set (notes `42320010` slot-0 FB word, `42320021/22` reserved
+base/size pages, `42320029` internal-heap base pages, `41430024` HS-image address pages). Both runs
+read raw word `0x20a` (32 GiB, bit-30 clear). No-clamp run: heap base `0x7fe…`, HS image
+**`0x007fdf79` pages = 0x7FDF79000 — inside the 0x7F0CD0000+ alias window**. Clamped run: reserved
+base `0x77FFA0000` (size 0x60000000), heap base `0x779DE0000`, HS image **`0x0077df79` pages =
+0x77DF79000 — 2.4 GiB clear of the window, below the 30 GiB ceiling as designed** (clamp math per
+`39dbc0f9`: 0x20a→usable 30 GiB; observed layout matches to the page). Failure notes byte-identical
+between the two. The SEC2 boot source demonstrably sits outside the aliased region and the ACR load
+still times out at 4.3 s: the placement hypothesis (39dbc0f9's "platform fix candidate") is
+**disproven on hardware**.
+
+**BAR1 aperture behavior + a board-crash incident (`[MEASURED]` 2026-12-25, operator-witnessed):**
+userspace spot-reads of `resource1` (stock-bound, idle) show offsets <16 GiB reading all-zero, while
+≥16 GiB return repeating 32-byte burst artifacts (one sampled window byte-patterns as aarch64 code;
+4 KiB content at 0x400000000 sha-matches 0x7C0000000 — offset-dependent aliasing or completer
+artifacts, not live FB content). A full-aperture content scan hunting the loaded ACR image **hard-hung
+the board mid-scan at the 16 GiB boundary** (~5 min into reads, GPU in post-ACR-failure runtime
+state): no kernel panic text, pstore/ramoops empty — a bus-level hang; the board reset itself ~10 s
+later (watchdog; reboot 11:06:43Z observed at the desk) and recovered to the stock baseline cleanly.
+**Operational rule: no streaming userspace reads of the FB aperture — ever; register-dword reads of
+BAR0 are fine (the nvrs-mmio poll path ran 3.7 M+ reads).** Post-reboot BAR0 spot-reads under the
+*stock* binding are themselves unstable (`0xbad00200` completions at PTIMER 0x940, self-inconsistent
+samples at 0x100CD0) — ambiguous while stock holds the GPU, noted not leaned-on; under `nvidia_rs`
+the same BAR0 read path is proven stable. Operator ear-witness: distinct coil whine during driver
+tests — rails loaded, engines/power states doing something (consistent with an HBM/scrub state worth
+probing from the driver side, not from userspace).
+
+**Next lever (not yet run):** the board tree (E4-line) has **zero pre-jump validation** of the FB
+image; the upstream HEAD carries a BAR2/PRAMIN read-back suite (notes `1AF0–1AF6`, stability
+`1B00/1B01`, src-vs-readback dumps `1B02–1B09`, 16-byte pattern round-trip `1B10–1B17`) plus a
+post-upload BAR1 identity check + whole-image rewrite (`hs_bar1_resync`, `1C10–1C12`) designed
+exactly for a self-consistent-alias failure. Cherry-picking that suite onto the E4 board tree and
+re-running one capture attempt is the decisive stage-8 discriminator: upload path broken vs
+content-specific corruption vs fetch-path divergence.
 
 **PMU dependency is real.** `acr_timeout_tolerate` (verdict level) and the ACR-skip path both
 return EIO, failing one stage later at PMU bring-up. There is no ACR-off module parameter.

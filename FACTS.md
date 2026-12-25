@@ -777,6 +777,15 @@ contention); canary ladder first; ≤2-min arms.
 - **BAR1 is 32 G @ `0x18_0000_0000`, assigned by firmware.** `[MEASURED]` at cold boot with no
   driver bound; `enable_resizable_bar=0` does not reduce it. The #160 parameters are free, and the
   second-GPU window arithmetic does not depend on them.
+- **Stage-8: placement aliasing disproven; FB-aperture reads are lethal (`[MEASURED]` 2026-12-25).**
+  E4 emits the placement notes (`42320010` FB word = `0x20a` = 32 GiB; `41430024` HS-image pages):
+  unclamped the SEC2 image lands at `0x7FDF79000` (inside the `0x7F0CD0000+` alias window); with
+  `vram_limit_mb=30720` it lands at `0x77DF79000` — the clamp demonstrably fired — and the failure is
+  byte-identical anyway. Next discriminator is the HEAD read-back suite (`1AF0–1B17`,
+  `hs_bar1_resync` `1C10–1C12`), not placement. Full receipts: `docs/v100/arm64-nvidia-bringup.md`.
+  Userspace streaming reads of the BAR1 aperture **hard-hung the board** once (log dies at the 16 GiB
+  boundary, empty pstore, self-reset ~10 s later; clean recovery, no data lost): BAR0 dword reads and
+  driver-side accesses only, from now on, permanently.
 
 ## 9. Fleet history — the R9 / Intel Arc Pro B60 campaign (removed 2026-12-22)
 

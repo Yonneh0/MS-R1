@@ -2,72 +2,162 @@
 """Re-apply the touch calibration whenever the display layout changes.
 
 The matrix is a function of the layout, so something has to notice the layout changing. Mutter
-emits MonitorChanged on the session bus when a monitor is connected, disconnected, moved or
-rotated; this subscribes, debounces, and runs the privileged apply step.
+emits MonitorChanged on the session bus when a monitor is connected, disconnected, moved,
+rescaled or rotated; this subscribes, debounces (trailing), and applies.
 
-Run as a user service (it needs the session bus). The write to /etc/udev/rules.d and the HID
-rebind need root, so they go through one narrow sudoers command installed by install.sh.
+Two measured facts shape the design:
+  * mutter reads the libinput calibration once, when it opens the device, so every changed
+    matrix must be followed by an HID re-probe - touchmap.py --install does that; writing the
+    rule alone changes nothing live.
+  * a hotplug fires a burst of signals and mutter may still be re-applying the saved layout
+    when they stop. After every apply the layout signature is re-read; if it moved again, the
+    apply is repeated (bounded), so a matrix is never left computed against a transient stage.
+
+Privilege split: the layout is rendered HERE, as the session user where the Mutter bus lives,
+and piped through one narrow sudoers verb (--install) that only validates the rule, writes it,
+reloads udev and re-probes the HID interface. Root never needs the session bus or DISPLAY.
+
+Logging goes to syslog (`journalctl -t msr1-touchmap`); an autostart process's stdout reaches
+nobody, and this tool's failures must leave a trail.
 """
 
 from __future__ import annotations
 
+import json
+import logging
 import os
 import subprocess
 import sys
-import time
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+RENDER = [sys.executable, os.path.join(HERE, "touchmap.py"), "--render"]
 APPLY_CMD = ["sudo", "-n", "/usr/msr1/touchmap/apply"]
 DEBOUNCE_S = 2.0
+VERIFY_S = 8.0
+MAX_VERIFY = 3
 
 IFACE = "org.gnome.Mutter.DisplayConfig"
 PATH = "/org/gnome/Mutter/DisplayConfig"
 
+log = logging.getLogger("msr1-touchmap")
 
-def apply_once(reason: str) -> int:
-    argv = list(APPLY_CMD)
-    mon = os.environ.get("MSR1_TOUCH_MONITOR")
-    if mon:
-        argv += ["--monitor", mon]
-    print(f"[{time.strftime('%H:%M:%S')}] {reason}: applying", flush=True)
+
+def setup_logging() -> None:
+    log.setLevel(logging.INFO)
     try:
-        out = subprocess.run(argv, capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        print(f"apply failed: {exc}", flush=True)
-        return 1
-    for line in (out.stdout + out.stderr).splitlines():
-        print("   ", line, flush=True)
-    return out.returncode
+        from logging.handlers import SysLogHandler
+        handler: logging.Handler = SysLogHandler(address="/dev/log")
+    except OSError:
+        handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(name)s: %(message)s"))
+    log.addHandler(handler)
+
+
+def run(argv: list[str], stdin_text: str | None = None, timeout: int = 30,
+        echo: bool = True) -> subprocess.CompletedProcess | None:
+    try:
+        p = subprocess.run(argv, input=stdin_text, capture_output=True, text=True,
+                           timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning("run %s failed: %s", " ".join(argv), exc)
+        return None
+    # stdout is payload (a rendered rule) unless it is the privileged step, or something failed.
+    if echo or p.returncode != 0:
+        for line in p.stdout.splitlines():
+            log.info(line)
+    for line in p.stderr.splitlines():
+        log.info(line)
+    if p.returncode != 0:
+        log.warning("%s rc=%d", " ".join(argv), p.returncode)
+    return p
+
+
+def layout_signature() -> str | None:
+    """Cheap identity of the current layout, read as the session user."""
+    try:
+        import touchmap
+        mons = touchmap.normalize(touchmap.read_mutter())
+        return json.dumps(sorted((m.name, m.x, m.y, m.logical[0], m.logical[1], m.transform)
+                                 for m in mons))
+    except Exception as exc:  # noqa: BLE001 - the session bus may simply not be up yet
+        log.info("layout unreadable: %s", exc)
+        return None
 
 
 def watch() -> int:
     from gi.repository import Gio, GLib  # noqa: PLC0415 - session bus only
 
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    pending = {"last": 0.0, "id": None}
-    loop = GLib.MainLoop()
+    state = {"debounce": None, "verify": None, "applied": None, "tries": 0}
 
-    def flush(_data=None):
-        pending["id"] = None
-        apply_once("layout changed")
+    def schedule(delay_s: float, fn) -> None:
+        state["verify" if fn is verify else "debounce"] = GLib.timeout_add(
+            int(delay_s * 1000), fn)
+
+    def do_apply(reason: str) -> bool:
+        target_sig = layout_signature()
+        if target_sig is None:
+            schedule(VERIFY_S, verify)  # bus not ready; re-check later
+            return False
+        render = run(RENDER, timeout=20, echo=False)
+        if render is None or render.returncode != 0:
+            log.warning("%s: render failed; will retry via verify", reason)
+            schedule(VERIFY_S, verify)
+            return False
+        inst = run(APPLY_CMD, stdin_text=render.stdout, timeout=60)
+        if inst is not None and inst.returncode == 0:
+            state["applied"] = target_sig
+        schedule(VERIFY_S, verify)
         return False
 
-    def on_change(conn, sender, obj, iface, signal, params, _data):
-        # Mutter fires several signals in quick succession for one physical change.
-        pending["last"] = time.monotonic()
-        if pending["id"] is None:
-            pending["id"] = GLib.timeout_add(int(DEBOUNCE_S * 1000), flush)
+    def flush() -> bool:
+        state["debounce"] = None
+        state["tries"] = 0
+        log.info("layout changed event settled; applying")
+        return do_apply("event")
+
+    def verify() -> bool:
+        state["verify"] = None
+        sig = layout_signature()
+        if sig is None:
+            return False
+        if state["applied"] == sig:
+            return False
+        if state["tries"] >= MAX_VERIFY:
+            log.warning("layout moved again after %d verify passes; waiting for the next event",
+                        MAX_VERIFY)
+            return False
+        state["tries"] += 1
+        log.info("layout still settling; re-apply pass %d/%d", state["tries"], MAX_VERIFY)
+        return do_apply("re-apply")
+
+    def on_change(conn, sender, obj, iface, signal, params, _data) -> None:
+        # Mutter fires several signals in quick succession for one physical change:
+        # re-arm the trailing debounce on each so we act once, after the layout settles.
+        if state["debounce"] is not None:
+            GLib.source_remove(state["debounce"])
+            state["debounce"] = None
+        state["debounce"] = GLib.timeout_add(int(DEBOUNCE_S * 1000), flush)
 
     bus.signal_subscribe(None, IFACE, "MonitorChanged", PATH, None,
                          Gio.DBusSignalFlags.NONE, on_change, None)
     # Start from the current truth rather than whatever the last boot recorded.
-    if apply_once("session start") != 0:
-        print("initial apply failed; still watching for changes", flush=True)
+    do_apply("session start")
     try:
-        loop.run()
+        GLib.MainLoop().run()
     except KeyboardInterrupt:
         pass
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(watch() if "--once" not in sys.argv else apply_once("oneshot"))
+    setup_logging()
+    if "--once" in sys.argv:
+        r = run(RENDER, timeout=20)
+        if r is not None and r.returncode == 0:
+            r = run(APPLY_CMD, stdin_text=r.stdout, timeout=60)
+        sys.exit(getattr(r, "returncode", 1) or 0)
+    sys.exit(watch())

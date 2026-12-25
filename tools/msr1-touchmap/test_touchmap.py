@@ -14,10 +14,14 @@ from touchmap import (
     TRANSFORMS,
     calibration_matrix,
     fmt_matrix,
+    hid_instance_names,
     mat_mul,
+    normalize,
+    pick_target,
     render_rule,
     rotate_matrix,
     stage_bounds,
+    validate_rule,
 )
 
 
@@ -133,6 +137,82 @@ class Format(unittest.TestCase):
 
     def test_digits(self):
         self.assertEqual(fmt_matrix((1 / 3, 0, 0, 0, 1, 0), digits=4), "0.3333 0 0 0 1 0")
+
+
+class Selection(unittest.TestCase):
+    """Target resolution. Connector names drift between boots on this board (card probe
+    order); the EDID vendor string does not, so it must be able to win, and an empty
+    selector must mean refuse - never 'whichever output mutter listed first'."""
+
+    MONS = [Monitor("DP-1", 0, 0, 1920, 1080, pnp="XYK"),
+            Monitor("DP-3", 1920, 0, 2560, 1440, pnp="HPD")]
+
+    def test_empty_selectors_match_nothing(self):
+        self.assertIsNone(pick_target(self.MONS, "", ""))
+        self.assertIsNone(pick_target(self.MONS, None, None))
+
+    def test_edid_identity_survives_connector_rename(self):
+        got = pick_target(self.MONS, None, "xyk")
+        self.assertIsNotNone(got)
+        self.assertEqual(got.name, "DP-1")
+
+    def test_explicit_name_beats_edid(self):
+        self.assertEqual(pick_target(self.MONS, "DP-3", "XYK").name, "DP-3")
+
+    def test_missing_name_refuses_rather_than_falling_back(self):
+        self.assertIsNone(pick_target(self.MONS, "DP-9", "XYK"))
+
+
+class HidNames(unittest.TestCase):
+    def test_case_and_shape(self):
+        """Measured trap: sysfs instance names carry upper-case hex
+        (0003:27C0:0859.0004); the shipped lower-case pattern under drivers/ matched no
+        path at all, so the HID re-probe that mutter needs was dead code."""
+        entries = ["bind", "unbind", "new_id", "0003:27C0:0859.0004",
+                   "0003:27C0:0859.0006", "0003:04F3:310C.0002"]
+        self.assertEqual(hid_instance_names(entries, 0x27C0, 0x0859),
+                         ["0003:27C0:0859.0004", "0003:27C0:0859.0006"])
+
+
+class NormalizeStage(unittest.TestCase):
+    def test_negative_origin_shifts_everything(self):
+        mons = normalize([Monitor("A", -2560, 0, 2560, 1440),
+                          Monitor("B", 0, 0, 1920, 1080)])
+        self.assertEqual(stage_bounds(mons), (4480, 1440))
+        self.assertEqual((mons[0].x, mons[1].x), (0, 2560))
+
+    def test_already_normalized_layout_unchanged(self):
+        mons = normalize([Monitor("A", 0, 0, 2560, 1440)])
+        self.assertEqual((mons[0].x, mons[0].y), (0, 0))
+
+
+class InstallValidation(unittest.TestCase):
+    def test_accepts_rendered_rule(self):
+        body = render_rule(0x27C0, 0x0859, "0.428571 0 0.571429 0 0.75 0")
+        ok, matrix, why = validate_rule(body, 0x27C0, 0x0859)
+        self.assertTrue(ok, why)
+        self.assertEqual(matrix, "0.428571 0 0.571429 0 0.75 0")
+
+    def test_refuses_continuation(self):
+        self.assertFalse(validate_rule('SUBSYSTEM=="input"\\\n', 0x27C0, 0x0859)[0])
+
+    def test_refuses_wrong_device(self):
+        bad = render_rule(0x1234, 0x5678, "1 0 0 0 1 0")
+        self.assertFalse(validate_rule(bad, 0x27C0, 0x0859)[0])
+
+    def test_refuses_garbage(self):
+        self.assertFalse(validate_rule("SUBSYSTEM==\"input\"\nSUBSYSTEM==\"input\"\n",
+                                       0x27C0, 0x0859)[0])
+
+
+class RotatedSize(unittest.TestCase):
+    def test_logical_swaps_for_90(self):
+        """A 90-rotated panel's logical rect swaps width and height; the matrix scales
+        into that swapped rect (the shipped version kept the unrotated size)."""
+        m = Monitor("DP-1", 0, 0, 1920, 1080, transform=1)
+        self.assertEqual(m.logical, (1080, 1920))
+        got = calibration_matrix(m, 1080, 1920)
+        self.assertEqual(fmt_matrix(got), "0 -1 1 1 0 0")
 
 
 if __name__ == "__main__":

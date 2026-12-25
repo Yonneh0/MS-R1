@@ -32,34 +32,59 @@ the stage (middle of the HP) and its bottom edge at `1080/1440 = 0.75` of the st
 bottom quarter of the stage is unreachable from the panel. `~/.config/monitors.xml` is the source of
 those numbers.
 
-### Fix installed
+### Fix installed (generator + watcher, board `/usr/msr1/touchmap/`)
 
-`/etc/udev/rules.d/96-msr1-touchscreen.rules` (repo copy:
-[`etc/udev/rules.d/96-msr1-touchscreen.rules`](../../tools/etc/udev/rules.d/96-msr1-touchscreen.rules))
-sets `LIBINPUT_CALIBRATION_MATRIX="0.428571 0 0.571429 0 0.75 0"` — that is
-`a = 1920/4480`, `c = 2560/4480` (the top‑left X offset), `e = 1080/1440`, `f = 0`. Applied and
-verified: `libinput` now prints `Calibration: 0.43 0.00 0.57 0.00 0.75 0.00` for `event4`, and the
-`pointer` interface stays `identity matrix`.
+The rule file `/etc/udev/rules.d/96-msr1-touchscreen.rules` is generated, never maintained. Its
+matrix is `a = w/W_stage, c = x0/W_stage, e = h/H_stage, f = y0/H_stage` for the panel's rectangle
+inside the stage — for the two-monitor layout of the table above that is
+`0.428571 0 0.571429 0 0.75 0`; with only the panel connected it is identity. The live value is
+read from the rule or `udevadm info -q property -n /dev/input/<touchnode>`.
 
-**Those four numbers are a function of the layout, so they are generated, not maintained.**
-[`tools/msr1-touchmap/`](../../tools/msr1-touchmap/) reads the live layout (Mutter
-`GetCurrentState`, else `xrandr`, else `monitors.xml`), places the panel's own rectangle inside the
-stage bounding box, composes in the output's rotation, and writes the rule — then re-probes the HID
-interface so the compositor re-reads the property without unplugging the panel (`mutter` opens
-libinput devices once; `udevadm trigger` alone does not reach it). `watch.py` subscribes to
-`org.gnome.Mutter.DisplayConfig MonitorChanged` and re-applies on connect/disconnect/move/rotate.
-Which connector the panel is on lives in `/etc/msr1/touchmap.conf`; with it unset the tool refuses
-to write a rule rather than map touch onto an arbitrary output.
+[`tools/msr1-touchmap/`](../../tools/msr1-touchmap/) (`touchmap.py` + `watch.py`, deployed to
+`/usr/msr1/touchmap/`):
 
-The regression case in `tools/msr1-touchmap/test_touchmap.py` asserts the generator reproduces the
-matrix above for this exact layout, so the tool cannot silently drift from the verified result.
-Runtime behaviour on the board is still to be confirmed; the geometry is unit-tested, the
-`MonitorChanged` path is not yet observed on this machine.
+* **Layout → matrix.** `touchmap.py` reads Mutter `GetCurrentState` (else `xrandr`, else
+  `monitors.xml`, else a `--state` JSON — the test hook), places the panel's rectangle in the
+  stage bounding box (negative origins normalised), composes in the output rotation (rotated
+  monitors swap the logical W/H), and renders the rule.
+* **Target identity is the EDID, not the connector.** `/etc/msr1/touchmap.conf` carries
+  `edid=XYK` (the panel's EDID vendor string; `GetCurrentState` exposes it as
+  `('DP-1','XYK','Display','demoset-1')`). Connector names on this board drift between boots
+  (five DRM cards, probe-order dependent — `monitors.xml` has seen this panel as both `DP-1`
+  and `DP-3`), so name matching is a fallback only. Unresolvable selector ⇒ the tool refuses to
+  write; it never maps touch onto an arbitrary output.
+* **The rule only lands after an HID re-probe.** mutter opens each libinput device once and
+  never re-reads the calibration property — `udevadm trigger` alone does not reach it. The
+  install step unbinds/rebinds every `0003:27C0:0859.*` HID instance, then reads the udev
+  property back from the recreated event node and fails (`rc=5`) if it still disagrees.
+* **Privilege split.** `watch.py` (user autostart, `/etc/xdg/autostart/msr1-touchmap.desktop`)
+  subscribes to `org.gnome.Mutter.DisplayConfig MonitorChanged`, debounces with a **trailing**
+  2 s timer, renders the rule as the session user (where the Mutter bus lives), and pipes it to
+  the single sudoers verb `/usr/msr1/touchmap/apply` → `--install` (validate rendered rule,
+  tmp+rename write, udev reload+trigger, HID re-probe, live read-back). Root never needs the
+  session bus or `DISPLAY`.
+* **Settling guard.** A hotplug fires a signal burst and mutter may still be re-applying the
+  saved layout when it stops; after every apply the watcher re-reads the layout signature and
+  re-applies (max 3 passes) if it moved again — so no matrix is left computed against a
+  transient stage.
 
-Three udev traps were measured here and are written into the rule's comments: rules are one-per-line
-(no backslash continuation), the `ATTRS{idVendor}`+`{idProduct}`+`{bInterfaceNumber}` combination does
-not match this device although each matches alone (the `ID_USB_*` ENV keys do), and hwdb is never
-consulted for this device so an `/etc/hwdb.d` entry silently does nothing.
+**Verified on the board** (27 unit tests, host + board): `--state` fake two-monitor layout ⇒
+matrix `0.428571 0 0 0 0.75 0` written, HID re-probed (`hid-multitouch/0003:27C0:0859.0004` +
+sibling interfaces), live udev read-back confirmed; restore to live layout ⇒ identity re-probed
+and confirmed; synthetic `MonitorChanged` (`busctl --user emit`) ⇒ debounce → apply → correct
+no-op on an unchanged layout. History is journalled: `journalctl -t msr1-touchmap`. The
+regression cases in `test_touchmap.py` pin the documented matrices, the EDID/name precedence,
+the refuses-on-empty behaviour, and the HID name matching.
+
+Measured traps, encoded in the tool and its comments: rules are one-per-line (no backslash
+continuation); `ATTRS{idVendor}`+`{idProduct}`+`{bInterfaceNumber}` does not match this device
+although each matches alone (the `ID_USB_*` ENV keys do); hwdb is never consulted for this
+device, so an `/etc/hwdb.d` entry silently does nothing; **sysfs HID instance names carry
+uppercase hex (`0003:27C0:0859.0004`) and live under `drivers/<driver>/`** — an earlier
+lowercase `drivers/*27c0:0859.*` pattern could match no path at all, leaving the re-probe dead
+and stale matrices loaded forever; **an empty selector must be refused explicitly** —
+`m.name.startswith("")` is True for every connector, so an unset config silently used to map
+touch onto whichever output mutter listed first.
 
 ## Still open
 
@@ -77,3 +102,8 @@ consulted for this device so an `/etc/hwdb.d` entry silently does nothing.
    which cannot come from four corners if Y were linear end to end — either the presses were not at
    the extremes or the sensor clamps near one Y edge. Needs a denser sweep (slow slide down one edge)
    to settle; the raw log format is in the evidence file.
+5. **One real cable hotplug still to observe at the desk.** Every link except mutter's own
+   emission of `MonitorChanged` is verified above (the synthetic signal replays the same
+   subscription). When the second monitor is next plugged: `journalctl -t msr1-touchmap` should
+   show the event, the new matrix, the re-probe line and `live read-back` — and touch should
+   stay inside the panel across connect/disconnect/move/rotate/rescale without a session restart.

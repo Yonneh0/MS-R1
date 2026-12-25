@@ -28,7 +28,11 @@ install -m 0644 "$here/watch.py" "$LIB/watch.py"
 # One narrow privileged entry: recompute + write the rule + re-probe the device.
 cat > "$SBIN" <<'EOF'
 #!/bin/sh
-exec python3 /usr/msr1/touchmap/touchmap.py --apply "$@"
+# Privileged half of msr1-touchmap. The watcher renders the rule as the session user and pipes
+# it here on stdin (--install validates + writes + reloads udev + re-probes the HID). Run from
+# a tty it recomputes from the live layout instead (--apply; needs a readable session layout).
+if [ -t 0 ]; then exec python3 /usr/msr1/touchmap/touchmap.py --apply "$@"; fi
+exec python3 /usr/msr1/touchmap/touchmap.py --install "$@"
 EOF
 chmod 0755 "$SBIN"
 
@@ -39,15 +43,20 @@ if [ ! -f /etc/sudoers.d/msr1-touchmap ]; then
 	visudo -cf /etc/sudoers.d/msr1-touchmap
 fi
 
-# Which connector the panel is on is a fact about the desk, not about the code. Do not guess it:
-# leaving it unset makes the tool refuse to write a rule rather than map touch onto a random
-# output. List the live names with:  python3 $LIB/touchmap.py --json --monitor __nope__
+# Which display the panel is on is a fact about the desk, not about the code. Do not guess it:
+# an unset selector makes the tool refuse to write a rule rather than map touch onto a random
+# output. Prefer edid= (the EDID vendor string): connector names DP-1/DP-2/DP-3 drift between
+# boots on this board (five DRM cards probe in varying order). List live values with:
+#   python3 $LIB/touchmap.py --json --monitor __nope__   (the error lists names and EDIDs)
 if [ ! -f "$CONF" ]; then
 	cat > "$CONF" <<EOF
-# Which output the touchscreen is built into. Required: the tool refuses to write a rule
-# until this names a connector that exists in the live layout.
-# Current names: run  python3 $LIB/touchmap.py --monitor __list__   (the error lists them)
+# Which display the touchscreen is built into. One selector wins:
+#   monitor=  connector-name prefix (drifts between boots on this board: DP-1 vs DP-3)
+#   edid=     EDID vendor string from the live layout - stable; this panel is XYK.
+# The tool refuses to write a rule until a selector resolves; it never maps to a random output.
+# List live values:  python3 /usr/msr1/touchmap/touchmap.py --json --monitor __nope__
 monitor=
+edid=
 EOF
 	echo "wrote $CONF with monitor= EMPTY on purpose - set it to the panel's connector."
 	ls /sys/class/drm/ | grep -E '^(DP|HDMI|eDP)' | sed 's/^/  available: /' || true

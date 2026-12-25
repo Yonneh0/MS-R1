@@ -500,7 +500,10 @@ contention); canary ladder first; ≤2-min arms.
   IHDR, no IDAT) that does not decode and was an EFI-VGA dump anyway — never cite it as display proof.
 - The Prechen's **touchscreen** was never a missing-driver case (`hid-multitouch` bound, raw coords
   accurate to 0.5 %); mutter 43 maps it onto the whole logical stage instead of its monitor. Fixed with
-  `LIBINPUT_CALIBRATION_MATRIX` in `/etc/udev/rules.d/96-msr1-touchscreen.rules`. `docs/platform/touchscreen.md`.
+  a **generated** `LIBINPUT_CALIBRATION_MATRIX` rule: `/usr/msr1/touchmap/` recomputes it from the live
+  layout on every MonitorChanged (target pinned by EDID vendor string `XYK`, connector names drift here)
+  and re-probes the HID interface, because mutter reads the property only at device open.
+  `docs/platform/touchscreen.md`.
 
 ## 8. The V100 chapter (summary — dossier lives in docs/v100/)
 

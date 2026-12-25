@@ -107,7 +107,7 @@ Inside **PCI Express X8(Port0)** (`PcieConfig.hfr:44-155`):
 | Item | Values | Default | Recommendation for V100 |
 |---|---|---|---|
 | **"PCIe Bandwidth"** (`PcieConfig.uni:40-49`; `hfr:57-65`) | X1 / X2 / X4 / X8 | **X8** (`MGP1WSB.dsc:381` LaneNum 0x03; `CixPkg.dec:163`) | Leave **X8**. Width is strap/firmware-only — the driver exposes no runtime width/bifurcation control, and the strap is a single lane count with no lane offset (`pcie-topology.md:64-66`); DLUC disabled so links train at the strapped width and never renegotiate (`pcie-topology.md:63-65`). |
-| **"PCIe Max Speed"** (`PcieConfig.uni:52-62`; `hfr:67-75`) | Gen1 / Gen2 / Gen3 / Gen4 | **Gen4** (`MGP1WSB.dsc:376` 0x03; `CixPkg.dec:175`) | Either is fine: V100 is Gen3-only, so the link negotiates down. Setting **Gen3** explicitly removes one negotiation variable (`pcie-topology.md:59-61`: RC is Gen4-capable, V100 Gen3 → "link will train Gen3 x8"). |
+| **"PCIe Max Speed"** (`PcieConfig.uni:52-62`; `hfr:67-75`) | Gen1 / Gen2 / Gen3 / Gen4 | **Gen4** (`MGP1WSB.dsc:376` 0x03; `CixPkg.dec:175`) | Either is fine: V100 is Gen3-only, so the link negotiates down. Setting **Gen3** explicitly removes one negotiation variable. Measured 2026-12-25 with the docked card: `LnkSta 8GT/s x4` — negotiates down to Gen3 as predicted; width x4 is the dock splitter, not the strap (`pcie-topology.md:50`). |
 | "Target Link Speed" | — | — | **Hidden** (`suppressif TRUE`, `hfr:76-86`) — not reachable; ignore. |
 | "Max Payload Support" (`hfr:111-118`) | 128/256/512 B | 512 B (`CixPkg.dec:193` 0x02) | Leave. DSDT already advertises max-payload 512 (`pcie-topology.md:28`; `Dsdt-CdnsPcie.asl:194`). |
 | "Maximum Read Request" | — | — | Hidden (`hfr:119-130`); ignore. |

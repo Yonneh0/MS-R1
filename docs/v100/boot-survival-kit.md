@@ -25,9 +25,11 @@ them, and touch nothing on the ESP outside a board window.**
       `dmesg | grep -iE 'pcie|aer|smmu'`, GRUB config state, ESP listing (`/boot/efi` contents).
 - [ ] Confirm current cmdline already carries `pcie_aspm=off` (dossier: yes) — keep it.
 - [ ] Check UEFI for **Above-4G decoding / MMIO high size** settings. PRC0's _CRS declares a
-      16 GiB 64-bit window (0x18_0000_0000–0x1B_FFFF_FFFF) for big BARs; V100 BAR1 = full VRAM
-      (16 GB or 32 GB). A 32 GB BAR1 will NOT fit a 16 GiB aperture — prefer the **16 GB V100**,
-      or verify what EDK2 actually allocates before blaming Linux.
+      16 GiB 64-bit window (0x18_0000_0000–0x1B_FFFF_FFFF) for big BARs. SUPERSEDED by the live
+      install: the docked card is the **32 GB** `10de:1df0` and firmware actually allocates BAR1
+      **32 GiB at 0x18_0000_0000** (measured 2026-12-25, `lspci -s c1:00.0 -vvv` Region 1).
+      The old "prefer the 16 GB card" line was pre-install planning against the 16 GiB stock
+      window; do not re-open it against this card (`FACTS.md` §8).
 - [ ] V100 power/cooling: 250 W TDP, **passive** card — needs directed airflow + correct aux
       power connector before first spin. OCuLink cabling: confirm the cable/connector the owner
       used is rated for the link and that PERST#/refclk wiring is sane (a bad cable alone can
@@ -91,11 +93,17 @@ experiment.
 
 ## 5. Post-boot verification (if OS is reached with card present)
 
-- [ ] `lspci -vvv` — expect a `10de:xxxx` Volta endpoint behind the x8 RC (buses C0-FF) IF
-      firmware exposed PRC0. If nothing appears: PRC0 still gated → firmware/SKU route (§4).
+- [ ] `lspci -vvv` — ANSWERED 2026-12-25: the endpoint is exposed: `0000:c1:00.0`
+      `10de:1df0` GV100GL [Tesla PG500-216] behind PRC0 (bus C1). PRC0 gating (§4) is closed.
 - [ ] `dmesg | grep -iE 'aer|pcieport|10de'` — watch for correction storms even on "successful" boots.
+- [ ] Current failure state (stock 575.57.08): modules load, device binds, but
+      `RmInitAdapter failed! (0x24:0x72:1589)` — the stock RM refuses this root complex; the
+      `nvidia_rs` path (`ops/nvdriver-msr1/`) is the way through, not a workaround of convenience.
 - [ ] Only then install the driver per DRIVER-PLAN.md (proprietary module; Volta ≠ open modules).
-- [ ] Record link state: expect **Gen3 x8** (V100 is Gen3; RC is Gen4-capable) ≈ 7.9 GB/s raw.
+- [ ] Record link state: measured **`LnkSta: Speed 8GT/s, Width x4 (downgraded)`** — the dock's
+      2-port splitter presents each half as x4; LnkCap is x8. Treat ≈ 3.9 GB/s raw / ~3.4 GB/s
+      effective as the link budget (V100 is Gen3; RC is Gen4-capable). MaxPayload negotiates
+      128 B / MaxReadReq 512 B (`lspci DevCtl`, 2026-12-25).
 
 ## 6. Do-not list
 

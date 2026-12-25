@@ -22,7 +22,7 @@ each recovered byte-for-byte at the size shown. Nothing here was reconstructed f
 **One line changed in each, deliberately:** their `sys.path.insert(0, …)` pointed at
 `staging/nvidia/_research/edk2-cix-sky1/scripts/extract`, a tree dissolved by the 2026-12-20
 migration. It now points at the live equivalent,
-`reference/q3-research/edk2-cix-sky1/scripts/extract/` (`uefi.py` et al.). No other edit; all seven
+`ref/q3-research/edk2-cix-sky1/scripts/extract/` (`uefi.py` et al.). No other edit; all seven
 `py_compile` clean.
 
 **Not recovered (and how to get them back):** the report families the scripts wrote —

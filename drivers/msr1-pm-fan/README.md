@@ -3,7 +3,7 @@
 **This directory holds only this README — no driver source.** The driver lives in-tree at
 `drivers/soc/cix/cix_sysctl/` (`cix_sysctl_drv.c`, 355 lines) in the CIX 6.6 tree
 (`/root/src/linux-cix-6.6`, mirrored by
-`reference/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c`). Nothing here builds or
+`ref/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c`). Nothing here builds or
 loads on its own: §3 and §9 are a recipe for compiling that out-of-tree source against the
 running kernel's headers, recorded so the fan can be driven from a DT boot **without** patching
 the kernel. No firmware was modified.
@@ -208,7 +208,7 @@ and `ls /sys/cix_scmi_fan/` `[UNVERIFIED]`. Staged at `/root/msr1/drivers/msr1-p
 S=/root/src/linux-cix-6.6/drivers/soc/cix/cix_sysctl
 D=/root/msr1/drivers/msr1-pm-fan
 mkdir -p $D
-cp $S/cix_sysctl_drv.c $S/cix_sysctl_drv.h $D/   # .c + .h (the .h was NOT in reference/vendor-kernel/)
+cp $S/cix_sysctl_drv.c $S/cix_sysctl_drv.h $D/   # .c + .h (the .h was NOT in ref/vendor-kernel/)
 printf 'obj-m += cix_sysctl_drv.o\n' > $D/Makefile   # minimal external-module Makefile
 
 # compile only — against the RUNNING kernel's build dir
@@ -261,14 +261,14 @@ VFS/IO/mutex/OF APIs, so there are no extra symbol dependencies.
 
 - Driver: `drivers/soc/cix/cix_sysctl/cix_sysctl_drv.c` (355 ln) +
   `cix_sysctl_drv.h` (39 ln) + `Kconfig` (21 ln) — CIX 6.6 tree; local mirror
-  `reference/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c` and
+  `ref/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c` and
   `…_Kconfig`. The `.h` is **not** mirrored locally; it lives only in the tree
   (`/root/src/linux-cix-6.6/.../cix_sysctl_drv.h`) and was copied to
   `/root/msr1/drivers/msr1-pm-fan/` on R1 for the build.
 - DT: `arch/arm64/boot/dts/cix/sky1.dtsi` (`cix_pm_fan` @3734, `thermal_zones`
   @4005) and `sky1-evb.dts` (`cix_fan`/`pwm-fan` @1925, `cros_ec_pwm` @1919,
   `cix_ec_fan` @1976, `pinctrl_fch_fan0/1/2` @652-668) — local mirror
-  `reference/vendor-kernel/arch_arm64_boot_dts_cix_sky1*.dts*`.
+  `ref/vendor-kernel/arch_arm64_boot_dts_cix_sky1*.dts*`.
 - ACPI counterpart (for reference): `drivers/soc/cix/acpi/cix-fan-mode.c`
-  (mirror `reference/vendor-kernel/drivers_soc_cix_acpi_cix-fan-mode.c`) — the
+  (mirror `ref/vendor-kernel/drivers_soc_cix_acpi_cix-fan-mode.c`) — the
   same wire format is used under ACPI (SFMD); this package covers the DT path.

@@ -36,7 +36,7 @@ host driver (`pci-sky1.c`) is not mirrored at all. Details + the practical route
 ### `phy-cix-pcie.c` (mirrored) — writes config, reads back **nothing** per-lane
 
 The driver is mirrored inside
-`reference/armbian-cix/cix-6.18-0024-phy-add-cix-phy-driver.patch` (and
+`ref/armbian-cix/cix-6.18-0024-phy-add-cix-phy-driver.patch` (and
 `cix-7.3-0024-…`), which **creates `drivers/phy/cix/phy-cix-pcie.c`** (patch header
 `diff --git a/drivers/phy/cix/phy-cix-pcie.c … new file mode`). Line numbers below are
 **patch-file lines**:
@@ -69,8 +69,8 @@ the same patch belong to the **USB/DP** phys `phy-cix-usbdp`/`usb3`, not PCIe.)
 
 ### `pci-sky1.c` (the `cix,sky1-pcie-host` driver) — **not mirrored**
 
-The host controller driver is **not present** in `reference/` or `ref/`. It is only
-*referenced* by `reference/cix-repo-inventory.tsv:1073` as
+The host controller driver is **not present** in `ref/` (searched pre-rename as `reference/` too). It is only
+*referenced* by `ref/cix-repo-inventory.tsv:1073` as
 `patches-6.18/00305-PCI-sky1-Add-PCIe-host-support-for-CIX-Sky1.patch`, inside the
 **un-mirrored** `cix-linux-main` blob (9322 patches). `ref/` has **no kernel tree**
 (no `drivers/pci|phy|usb`). The edk2 mirror has a UEFI `PcieInitDxe` (binary `.efi`,
@@ -79,7 +79,7 @@ state code **cannot be inspected** from what we hold.
 
 ### Firmware *does* read per-lane state — `PcieInitDxe.efi` (strings)
 
-`reference/q3-research/edk2-cix-sky1/edk2-non-osi/Silicon/CIX/Sky1/Drivers/PcieInitDxe/PcieInitDxe.efi`
+`ref/q3-research/edk2-cix-sky1/edk2-non-osi/Silicon/CIX/Sky1/Drivers/PcieInitDxe/PcieInitDxe.efi`
 contains these literal strings (probing it with `Select-String`):
 
 - `" Negotiated link speed is "` + `"2.5GT"` / `"8GT"` / `"16GT"`
@@ -148,18 +148,18 @@ devmem-able register offset.** Clean negative, with the search list below.
 
 ### Files read / searched for TASK C
 
-- `reference/armbian-cix/cix-6.18-0024-phy-add-cix-phy-driver.patch` (+ `cix-7.3-0024-…`)
+- `ref/armbian-cix/cix-6.18-0024-phy-add-cix-phy-driver.patch` (+ `cix-7.3-0024-…`)
   — creates `drivers/phy/cix/phy-cix-pcie.c` (analyzed above).
 - `dtb/sky1-msr1.dts` + `dtb/factory/sky1-evb.dts` — PCIe host/phy nodes, `num-lanes`.
-- `reference/cix-repo-inventory.tsv` — confirms `pci-sky1`/00305 host patch is in the
+- `ref/cix-repo-inventory.tsv` — confirms `pci-sky1`/00305 host patch is in the
   **un-mirrored** `cix-linux-main` blob.
-- `reference/q3-research/edk2-cix-sky1/edk2-non-osi/Silicon/CIX/Sky1/Drivers/PcieInitDxe/`
+- `ref/q3-research/edk2-cix-sky1/edk2-non-osi/Silicon/CIX/Sky1/Drivers/PcieInitDxe/`
   (`.efi` strings + `.inf` PCDs); `…/edk2-platforms/Platform/CIX/Sky1/Alcor/Alcor.dsc`;
   `…/Drivers/PlatformSetupVariableInitDxe/PlatformSetupVariableInitDxe.c`.
 - `ref/` — confirmed **no kernel tree** (no `drivers/pci|phy|usb`).
 - Negative: no `LnkCap2`/margin/LTSSM/lane-status symbol in any mirrored Linux source.
 
-**Mirror-completeness caveat:** `reference/vendor-kernel/` is a curated 18-file subset,
+**Mirror-completeness caveat:** `ref/vendor-kernel/` is a curated 18-file subset,
 so "not found there" is weak on its own; the strong negatives are (a) the resolved
 6.6.10 `.config`, (b) the absent `pci-sky1.c`/00305 patch (inventory-confirmed
 un-mirrored), and (c) `ref/` having no kernel tree at all.

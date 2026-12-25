@@ -14,10 +14,16 @@ _DSDT `_CRS`).** M.2 NVMe = PRC1 (x4, buses 90–BF, ECAM 0x29000000 live). Wi-F
 
 ### Evidence that PRC0 is the slot's RC (not just "the only x8")
 
-1. **Slot-class resources exist only for PRC0.** Its `_CRS` carries: ECAM 0x2C000000 (64 MiB),
-   bus range C0–FF, IO window 0x60100000–0x601FFFFF, 32-bit MEM window 0x60200000–0x6FFFFFFF,
-   and a **16 GiB 64-bit MEM window 0x18_0000_0000–0x1B_FFFF_FFFF** (above-4G decoding for a
-   big-BAR device — a GPU). No other RC has a comparable large-BAR window.
+1. **PRC0 is the only x8-capable RC, and its window is the one that grew.** All five RCs declare
+   the same resource classes (ECAM + IO + 32-bit MEM + a 16 GiB 64-bit window —
+   `Dsdt-CdnsPcie.asl:118-180/412-474/689-751/892-958/1104-1170`; patch 0010's own comment: "The
+   stock Sky1 layout gives every root bridge exactly 16 GB, 16 GB aligned"). PRC0's `_CRS` carries:
+   ECAM 0x2C000000 (64 MiB), bus range C0–FF, IO window 0x60100000–0x601FFFFF, 32-bit MEM window
+   0x60200000–0x6FFFFFFF, and the 64-bit MEM window **0x18_0000_0000–0x1B_FFFF_FFFF** (stock;
+   widened to 64 GiB post-Q3 — `firmware/FLASH-HISTORY.md` E14). What is unique to PRC0:
+   `num-lanes=8` + the 8-lane `PX8P` PHY subnode + `pinctrl_pcie_x8_rc` (the others are
+   x4/x2/x1/x1), the `0x18_0000_0000` window base — where the V100's BAR1 landed — and being the
+   only window patch 0010 enlarges (the other four keep stock, `0010:18`).
 2. **A dedicated ACPI host-bridge object mirrors it**: `Device(PCI0)` (PNP0A08, _BBN 0xC0,
    "PCIe 0 Device") with the same C0–FF + 16 GiB windows — the namespace's "slot host bridge".
 3. **Slot control plumbing**: PRC0 `_CRS` references PinGroup `pinctrl_pcie_x8_rc` (defined in
@@ -64,7 +70,7 @@ misconfiguration, not a pre-existing firmware condition (`FACTS.md` §8).
 | PRC0 present and enabled-by-default | **High** | `PcdPcieRootPort0Enable=TRUE` (x8) in retail + HeyMeco trees; `_STA` gated on RP0 link-status, not a SKU byte |
 | Connector physically present & wired to PRC0 | **Medium-High** | README feature list + owner action + DSDT slot resources; no board schematic on hand |
 | No pre-existing "pre-OS hang with card present" | **High** | The SKU-gate premise is wrong and no such condition existed; the bring-up boot failures were our own bifurcation / lane-training misconfiguration (`FACTS.md` §8) |
-| Link exposed at Gen3 x4 — the dock splitter halves the width | **Measured** | live LnkSta 8 GT/s x4 (`FACTS.md` §2, FLASH-HISTORY E14) |
+| Link exposed at Gen3 x4 — the dock splitter halves the width (DT-boot mode) | **Measured, mode-dependent** | live LnkSta 8 GT/s x4 (`FACTS.md` §2, FLASH-HISTORY E14). DT boot: port straps x8 (`LnkCap Width x8`) → x4 is the splitter leg. Q3/ACPI boot: NUML can resolve to 4 (`FACTS.md` §2, 2026-12-23) → there x4 is the strap itself. |
 
 Open items: direct read of the 0xFFFE0000 region (needs a non-strict-devmem path); board schematic
 for connector pinout. A UART capture is the right witness if a card-present boot failure is ever

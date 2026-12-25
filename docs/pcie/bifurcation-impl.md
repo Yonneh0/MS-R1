@@ -25,6 +25,11 @@ single-x4 V100 regardless of what is decided here.
 | property the OS reads | `_DSD` `"num-lanes"` (and `"max-link-speed"`) | same file `:6217-6224` |
 | physical rig | OCuLink → **2-port splitter → 2× x4**, ports the operator labels **0 (inside)** and **1 (outside)**. **Both halves carry a working 4-lane link**: with the V100 on port 0 the port reads `LnkSta: Speed 8GT/s, Width x4` with AER `CESta`/`UESta` entirely clear and the GPU on `nvidia` at the same BDF — identical to port 1, so the inherited "port B dead" claim is **retracted**. The two halves are still indistinguishable *by read* (`LnkSta` gives width only, `cix-pcie-phy` prints `num_lanes`, a count and not an offset), so the operator's physical label is the identifier | `make pcie-link; make pcie-strap` |
 
+*(2026-12-25 audit note: the `LnkCap Width x8` row above is the DT-boot / NUML=8 state. On a Q3/ACPI
+boot the NUML recomputation (`_INI`) can resolve to 4 and the controller then reads `LnkCap Width x4`
+— `FACTS.md` §2, 2026-12-23 measurement. The splitter explanation for the negotiated x4 holds in the
+x8 state; in the x4 state the strap itself is x4. Measure per mode; do not mix them up.)*
+
 **Firmware and the strap both describe 8 lanes** (`NUML = 0x08`; `PcdPcieRootPort0LaneNum = 0x03`
 → X8), and the root port presents **x8** (`LnkCap Width x8`). The negotiated link is **x4** because
 that is one half of the 2-port splitter, not a controller limit. The strap value reaches silicon:
@@ -130,7 +135,7 @@ class to a board with a fragile PCIe history. Keep as the commercial fallback.
 
 ## 3. Source we hold vs source we need
 
-**Held** — `reference/q3-research/edk2-cix-sky1` (HeyMeco clone, 455 files; board layer only):
+**Held** — `ref/q3-research/edk2-cix-sky1` (HeyMeco clone, 455 files; board layer only):
 `Platform/CIX/Sky1/MGP1WSB/` — `Drivers/SetupManagerDxe/PcieMenu/PcieConfig.hfr` + `.uni` (the
 setup form: where a new knob goes), `ACPI/AcpiPlatfomTables/CdnsPciePwr.asl`,
 `ACPI/LinuxAcpiConfig.h`, `MGP1WSB.dsc` (`PcdPcieRootPort{0..4}LaneNum`), and

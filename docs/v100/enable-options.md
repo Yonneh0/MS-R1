@@ -84,7 +84,7 @@ amps - not whether a 12 V source exists.
 
 ## Cheapest experiment (zero card, zero risk) — converts biggest unknowns
 1. Owner: retail setup screenshot (option 2) → converts (b).
-2. Us, read-only: SPI dump via existing capability → run repo `reference/q3-research/edk2-cix-sky1/scripts/extract/ifr.py` on the dump
+2. Us, read-only: SPI dump via existing capability → run repo `ref/q3-research/edk2-cix-sky1/scripts/extract/ifr.py` on the dump
    to enumerate shipped-image setup questions/defaults (is Port0 default TRUE in retail?) → (b)+(c).
 3. Only after 1–2: HeyMeco flash card-out, then card-in behind non-default GRUB entry per
    boot-survival-kit.md → converts (a)/(d) if and only if the card-in test runs.

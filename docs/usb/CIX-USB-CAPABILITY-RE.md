@@ -10,12 +10,12 @@ items** — everything below is `[SOURCE]` (a file in this repo, cited) or
 Primary sources:
 - `dtb/sky1-msr1.dts` (master) and `dtb/factory/sky1-evb.dts` (factory) — parsed with
   `tools/dtb-delta.py` + `tools/fdt-read.py`.
-- `reference/kernel-config-6.6.10-cix-build-generic` (8879-line resolved .config).
-- `reference/vendor-kernel/arch_arm64_configs_cix.config` (496-line vendor fragment).
-- `reference/armbian-cix/*.patch` (CIX USB/PHY/Type-C patches for 6.18 and 7.3).
+- `ref/kernel-config-6.6.10-cix-build-generic` (8879-line resolved .config).
+- `ref/vendor-kernel/arch_arm64_configs_cix.config` (496-line vendor fragment).
+- `ref/armbian-cix/*.patch` (CIX USB/PHY/Type-C patches for 6.18 and 7.3).
 - `ref/dtbs/all_dtbs_dump.txt` (decompiled text of all 26 vendor `ref/dtbs/*.DTB`).
 
-`reference/`, `ref/`, `docs/` are gitignored, so the `grep`/`glob` tools give false
+`ref/` (formerly `reference/`), `docs/` are gitignored, so the `grep`/`glob` tools give false
 negatives there; everything below was found with explicit-path `Select-String`/read.
 
 ---
@@ -71,8 +71,8 @@ Cross-check across all 26 vendor DTBs (`ref/dtbs/all_dtbs_dump.txt`): **156 ×
 
 The driver supports **both** directions, and role-switching is enabled:
 - `CONFIG_USB_CDNSP_GADGET=y`, `CONFIG_USB_CDNSP_HOST=y`, `CONFIG_USB_ROLE_SWITCH=y`
-  `[SOURCE reference/vendor-kernel/arch_arm64_configs_cix.config:203,204;
-  reference/kernel-config-6.6.10-cix-build-generic:6332,6333,6610]`.
+  `[SOURCE ref/vendor-kernel/arch_arm64_configs_cix.config:203,204;
+  ref/kernel-config-6.6.10-cix-build-generic:6332,6333,6610]`.
 - Per-controller direction is set by DT `dr_mode`: the **4 `otg`** controllers are
   host **and** device (role-switchable); the **6 `host`** controllers are host-only.
 
@@ -94,18 +94,18 @@ physical socket is a **board/schematic fact not present in the device tree** →
 
 ### B.1 Is there a USB4 / Thunderbolt driver? — **No.**
 
-- **Resolved kernel config** `reference/kernel-config-6.6.10-cix-build-generic`:
+- **Resolved kernel config** `ref/kernel-config-6.6.10-cix-build-generic`:
   `# CONFIG_USB4 is not set` (line **8156**); **no** `CONFIG_THUNDERBOLT*` / `TB_*`
   symbol anywhere. `[SOURCE]`
-- **Vendor fragment** `reference/vendor-kernel/arch_arm64_configs_cix.config`: no
+- **Vendor fragment** `ref/vendor-kernel/arch_arm64_configs_cix.config`: no
   `USB4`, no `THUNDERBOLT`. `[SOURCE]`
-- **Kernel mirror** `reference/vendor-kernel/` is a curated **18-file subset** (not a
+- **Kernel mirror** `ref/vendor-kernel/` is a curated **18-file subset** (not a
   full tree): it contains `drivers/usb/typec/rts5453.c`,
   `drivers/phy/cix/phy-cix-usbdp.c/.h` — **no** `drivers/usb/` tree, no thunderbolt,
   no usb4. `[SOURCE]` Mirror-completeness caveat: because this is a subset, absence
   *here* alone is weak — but the resolved 6.6.10 .config is authoritative for what is
   **built**, and it has no USB4/TB.
-- **Armbian patches** `reference/armbian-cix/cix-{6.18,7.3}-00{24,25}-*`: add the CIX
+- **Armbian patches** `ref/armbian-cix/cix-{6.18,7.3}-00{24,25}-*`: add the CIX
   **phy** (`phy-cix-{pcie,usb2,usb3,usbdp}`) and the **usb-cdns3 (cdnsp)** driver —
   i.e. USB3, not USB4. `[SOURCE]`
 - **Device trees**: **no** usb4/thunderbolt/tcpm/usb-c-connector/displayport-altmode

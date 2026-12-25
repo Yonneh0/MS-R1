@@ -20,8 +20,8 @@ Companion docs: `volta-capability.md` (capability inventory), `C:\Projects\llama
 | kernel | 6.6.10-cix-build-generic (vendor, SMP PREEMPT) | `uname -a` |
 | CPU | 8×A720 (cpu 0,1,6–11) + 4×A520 (cpu 2–5), 12 logical | FACTS §1 |
 | RAM | 62 GiB LPDDR5 @ 5500 (stock), no ECC, no swap | FACTS §1/§4 |
-| GPU | `0000:c1:00.0` GV100GL [Tesla PG500-216] [10de:1df0], CC 7.0, **32 GB HBM2** — operator inspection of the card; `lspci` prints no size and the 32 GiB BAR1 is an aperture, so the software read is `nvidia-smi -q -d MEMORY` once a driver binds | `lspci` (ID/name), operator, FACTS §8 |
-| link | Gen3 x4 negotiated — **expected/correct**: card sits on a 2-port OCuLink splitter fed from the board's x8. Not a fault; do not chase width. unrecorded 2026-12-20 (lead). | lead msg |
+| GPU | `<domain>:c1:00.0` GV100GL [Tesla PG500-216] [10de:1df0], CC 7.0, **32 GB HBM2** — probe the domain first (`lspci -d 10de: -D`; domains 0000–0004 occur across boots, FACTS §8). Operator inspection of the card; `lspci` prints no size and the 32 GiB BAR1 is an aperture, so the software read is `nvidia-smi -q -d MEMORY` once a driver binds | `lspci` (ID/name), operator, FACTS §8 |
+| link | Gen3 x4 negotiated — **expected/correct**: card sits on a 2-port OCuLink splitter fed from the board's x8 (DT-boot mode: port LnkCap x8; a Q3/ACPI boot can instead strap x4 via NUML — FACTS §2). Not a fault; do not chase width. unrecorded 2026-12-20 (lead). | lead msg |
 | toolkit | CUDA 12.9.2 (V12.9.86) at `/usr/local/cuda`, **non-standard layout**: flat `lib/` (no `lib64/`, no `targets/`) | measured |
 | host tools | cmake 3.25.1, make (no ninja), gcc 12.2.0, ccache present | measured |
 | driver | kernel module absent at bench time; userspace `libcuda.so.580.178.04` installed. Lane A building 580.159.03 module → **version skew** (see §3/health-check); fix in progress | measured + lead |

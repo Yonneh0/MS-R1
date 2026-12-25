@@ -94,7 +94,8 @@ experiment.
 
 ## 5. Post-boot verification (if OS is reached with card present)
 
-- [ ] `lspci -vvv` — ANSWERED 2026-12-25: the endpoint is exposed: `0000:c1:00.0`
+- [ ] `lspci -vvv` — ANSWERED 2026-12-25: the endpoint is exposed: `<domain>:c1:00.0` — probe the
+      domain first (`lspci -d 10de: -D`); domains 0000–0004 all occur across boots (`FACTS.md` §8).
       `10de:1df0` GV100GL [Tesla PG500-216] behind PRC0 (bus C1). PRC0 gating (§4) is closed.
 - [ ] `dmesg | grep -iE 'aer|pcieport|10de'` — watch for correction storms even on "successful" boots.
 - [ ] Current failure state (stock 575.57.08): modules load, device binds, but

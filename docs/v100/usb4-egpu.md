@@ -17,7 +17,7 @@ Bottom line: **the board has no USB4/Thunderbolt host controller** — absent fr
 - `ref/acpi/iort.dsl`: SMMU covers DPU0–4, AEU0–4, NPU0, ISPM, CBD0/CBD2 — **no USB device behind the SMMU**.
 - Board probe: 10 root hubs — **3 at `speed=10000` (SuperSpeedPlus, 10 Gbps)** and 7 at `speed=480`; **zero** PCI class-0x0c0330 devices, so every USB controller is an SoC platform device and none of them sits behind a PCIe link (there is no PCIe-generation ceiling to blame for USB throughput). **Read `/sys/bus/usb/devices/usb*/speed`; do not read `product`** — every hub here self-names plainly `xHCI Host Controller`, and an earlier probe of mine recorded "12 root hubs — 4× SuperSpeed + 8× USB2" from those strings, which under-reported the 10 Gbps ports. That claim is retracted: the ports are 10 Gbps as the vendor states.
 - No USB4, three independent ways: no `TBT`/`UCSI`/USB4 node in the DSDT, no USB4/TB host controller anywhere in the CIX EDK2 tree, and at runtime no `/sys/bus/thunderbolt` bus **and no `CONFIG_USB4`/`CONFIG_THUNDERBOLT` entry in the running kernel config** — so there is no driver that could bind a router even if one appeared. `drivers/thunderbolt/Kconfig` gates `menuconfig USB4` on `depends on PCI` (not on x86), so the driver would *build* on arm64; there is simply nothing to bind it.
-- EDK2 tree (`reference/q3-research/edk2-cix-sky1`; board MGP1WSB = MS-R1; also Radxa Orion O6/O6N, same CD8180 family): grep `usb4|thunderbolt|TBT` across all sources → pinmux name only. **No USB4/TB host controller in CIX firmware for MS-R1 or O6.**
+- EDK2 tree (`ref/q3-research/edk2-cix-sky1`; board MGP1WSB = MS-R1; also Radxa Orion O6/O6N, same CD8180 family): grep `usb4|thunderbolt|TBT` across all sources → pinmux name only. **No USB4/TB host controller in CIX firmware for MS-R1 or O6.**
 - Vendor: cixtech.com/geren lists CP8180/CD8180 as Arm CPU + desktop GPU + NPU; no USB4/TB claim. Die-level USB4 pins: UNKNOWN (irrelevant — no controller node, no board wiring, no driver path).
 
 ## Kernel / stack findings (why route 2 is not viable even if bandwidth were fine)
@@ -38,7 +38,7 @@ Success = PRC1 trains a non-NVMe endpoint and stays up headless. Failure = put t
 Whether PRC1 + its firmware will train/power a **non-NVMe endpoint** at all, and whether any second boot path exists for when the NVMe must move. No MS-R1/O6 community report of an M.2-riser eGPU was found this session (search engine degraded) — the experiment above is exactly what settles it.
 
 ## Sources
-- Local: `ref/acpi/dsdt.dsl` (L13823+ XHC, L14307 CUB0, L16049 pinctrl_usb4), `ref/acpi/iort.dsl`, `reference/q3-research/edk2-cix-sky1` (boards/ms-r1.yaml; Radxa O6/O6N Iomux.asl); board probe 2026-12-19.
+- Local: `ref/acpi/dsdt.dsl` (L13823+ XHC, L14307 CUB0, L16049 pinctrl_usb4), `ref/acpi/iort.dsl`, `ref/q3-research/edk2-cix-sky1` (boards/ms-r1.yaml; Radxa O6/O6N Iomux.asl); board probe 2026-12-19.
 - Web: en.wikipedia.org/wiki/USB4 (tunnel types + controller table); raw.githubusercontent.com/torvalds/linux/v6.6/drivers/thunderbolt/Kconfig + dir listing (usb4.c/nhi.c/usb4_port.c; no drivers/usb/usb4); cixtech.com/geren.
 - UNKNOWN / fetch failed: TB-AIC-without-BIOS community threads; JHL8150; ASM4242-on-ARM field reports; adt-link.com (DNS fail this session).
 

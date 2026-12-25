@@ -277,7 +277,7 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   (probe-level, commit a94d18e). For the V100: Q3(+blacklist) is the GPU-capable config;
   0429's 16 GiB window can't host 32 GiB BAR1.
 - Images on disk (gitignored): `firmware/r1-spi-backup.bin` (md5 8f5ac387…, the factory SPI),
-  `firmware/r1-uefi-factory-entry.bin`, `firmware/ms-r1_2026Q3.bin`, `reference/firmware-builds/`
+  `firmware/r1-uefi-factory-entry.bin`, `firmware/ms-r1_2026Q3.bin`, `ref/firmware-builds/`
   (fw-20251115/20260312/20260429) + `ref/` vendor corpus (BIOS zips + fs archives + ACPI DSL
   dumps + dtbs — **57.0 GiB across 80 files**, re-measured on disk 2026-12-22; the 61.3 GiB /
   81-file figure of 2026-12-21 and the older 21.9 GB figure are both superseded).

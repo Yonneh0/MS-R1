@@ -180,7 +180,7 @@ side-erased by the E6/E7 `-f` events; restored the same day by the same flow - s
 - EDK2 Shell = single-line scripts only; scripts are scp'd byte-exact with md5 triple-check; never printf'd.
 - BootOrder NVMe-only + shell-out-of-order before any BootNext arming; never arm while benches run.
 - After flash: `postflash-check.sh` (read-only) + runtime soak before any "clean/fixed" claim.
-- Firmware identity = full version string, cross-checked against the images on disk (`reference/firmware-builds/`, `firmware/ms-r1_2026Q3.bin`).
+- Firmware identity = full version string, cross-checked against the images on disk (`ref/firmware-builds/`, `firmware/ms-r1_2026Q3.bin`).
 - 1.8 V SPI (no 3.3 V clips). No memory clocks above 6400 (tables end there). No `rmmod linlon_dp`.
 - Memory OC state lives in `firmware/MEM-6400.md`; crash classes in `docs/platform/forensics/`. The
   contemporaneous raw event log (99 lines, 2026-12-19) was **deleted 2026-12-21 in commit d1510e5**
@@ -203,17 +203,19 @@ side-erased by the E6/E7 `-f` events; restored the same day by the same flow - s
   read from the full string, not inferred from DMI or from the `Beta2` prefix.
 - **PMCF version is a second identity discriminator, and it needs no boot.** The PM-config blob
   carries a version + length that separates the generations: both Q3-generation images
-  (`reference/firmware-builds/fw-20260312.bin`, `fw-20260429.bin`) are **v3.1, length 3532**; the
+  (`ref/firmware-builds/fw-20260312.bin`, `fw-20260429.bin`) are **v3.1, length 3532**; the
   factory build `fw-20251115.bin` is **v3.0, length 3516**. So "which firmware is installed" is
   decidable from the PMCF marker alone: **v3.1 ⇒ Q3-generation, v3.0 ⇒ factory/PowerSAVE lineage.**
   The live flash is now **v3.1 / 3532 (Q3 lineage)** — the 2026-12-22 whole-SPI recovery re-flash
   (after the PMCF brick) installed the Q3 image, byte-reproducible from the board generator
   (`docs/platform/dvfs-pm-config.md` §4). Consistent with `dmidecode` reading BIOS `1.0` /
-  release `11/17/2026`; §6's rule that only a Q3 image hosts the V100's 32 GiB BAR1 is now satisfied
-  by the installed firmware, so the absent NVIDIA device on the bus is the disconnected card
-  (PCIe bifurcation open), not the firmware.
+   release `11/17/2026`; §6's rule that only a Q3 image hosts the V100's 32 GiB BAR1 is now satisfied
+   by the installed firmware, so the absent NVIDIA device on the bus is the disconnected card
+   (PCIe bifurcation open), not the firmware. *(superseded 2026-12-25: the card has been docked and
+   enumerated since 2026-12-22 — `FACTS.md` §8; the absent device was an RM-init failure, not a
+   disconnected card.)*
 - Images held locally: `firmware/r1-spi-backup.bin` (factory), `firmware/ms-r1_2026Q3.bin`,
-  `reference/firmware-builds/{fw-20251115,fw-20260312,fw-20260429}.bin`.
+  `ref/firmware-builds/{fw-20251115,fw-20260312,fw-20260429}.bin`.
 - `FU.efi -s <image> 7` writes the type-7 UEFI region only; NVRAM, memconfig and BL are untouched. This
   is the verified surgical path. `FU.efi -f <image>` is a full restore and **rewrites NVRAM to
   defaults**: BootOrder reverts, the USB boot entry is lost, and memconfig reverts to 5500.

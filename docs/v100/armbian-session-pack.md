@@ -104,7 +104,7 @@ mkdir -p /mnt/art/r1-esp-backup
 cp -a /mnt/esp/GRUB /mnt/art/r1-esp-backup/
 cp /mnt/esp/backup.bin /mnt/art/r1-esp-backup/ 2>/dev/null || ls /mnt/art/r1-esp-backup/
 ```
-Read the grep (closes the hypothesis definitively): `CONFIG_ARM_SMMU_V3=y/m` present -> 6.6.10 binds the IORT SMMU -> H1 (SMMU event storm) stays open; absent -> the kernel ignores SMMU nodes -> H1 closed for translation, reset cause is elsewhere (ASPM/boot-perf defaults or panic class). Note: local `reference/q3-research/cix.config` has NO ARM_SMMU_V3 line (only ARM_SMMU_PMU=y) but is an overlay, not proof (V100-Q3-PLAYBOOK sec.3.2) - this grep on the real config is the verdict. If the config file is absent from /boot, record as open item (no other source exists; the vendor system never boots far enough for /proc/config.gz).
+Read the grep (closes the hypothesis definitively): `CONFIG_ARM_SMMU_V3=y/m` present -> 6.6.10 binds the IORT SMMU -> H1 (SMMU event storm) stays open; absent -> the kernel ignores SMMU nodes -> H1 closed for translation, reset cause is elsewhere (ASPM/boot-perf defaults or panic class). Note: local `ref/q3-research/cix.config` has NO ARM_SMMU_V3 line (only ARM_SMMU_PMU=y) but is an overlay, not proof (V100-Q3-PLAYBOOK sec.3.2) - this grep on the real config is the verdict. If the config file is absent from /boot, record as open item (no other source exists; the vendor system never boots far enough for /proc/config.gz).
 
 ### 4a. Sky1-Linux 6.18 .deb INTO the rescued Debian-12 rootfs (OPTIONAL)
 DECISION: run only if you choose to keep the vendor rootfs; it and 4b compete for the same disk, and 4b is the primary path (Q3-KPATHS sec.7). If 4b runs, skip 4a entirely (its install would be erased).

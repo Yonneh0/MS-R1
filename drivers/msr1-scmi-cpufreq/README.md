@@ -41,7 +41,7 @@ Both live in `msr1-scmi-cpufreq.c` and mirror
   `big1=cpu0,11 (dom4)`. This is the *corrected* pairing; the vendor DT's `clocks`
   phandles use a different (incorrect) one.
 - **Ladder**: CIX's published `opp_config_custom.h`
-  (`reference/cix_proprietary__cix_firmware/.../opp_config_custom.h`), **full vendor ladder**. The
+  (`ref/cix_proprietary__cix_firmware/.../opp_config_custom.h`), **full vendor ladder**. The
   earlier "truncated at the 790 mV sustained rail" claim was wrong: measured 2026-12-23, the PM
   firmware accepts the whole ladder over SCMI (a freq_set to 2500/2600 MHz lands `cpu_pll0`/`cpu_pll1`
   at those rates and holds under load). Per-domain ceilings are the vendor tops: lit 1800, mid1 2200,

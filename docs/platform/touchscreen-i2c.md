@@ -10,13 +10,13 @@ command that settles each.
 The only I2C input device present in any source tree is the node `i2c-hid-dev@68`,
 compatible `"hid-over-i2c"` — a generic HID-over-I2C placeholder, **not** a named
 touch-controller. No `goodix`/`gt9xx`/`edt-ft5x06`/`himax`/`ilitek`/`ft5xx` node or driver
-exists in `reference/`, `ref/`, `minisforum-docs/`, or the vendor DTS (searched; zero hits
+exists in `ref/` (searched pre-rename as `reference/`), `minisforum-docs/`, or the vendor DTS (searched; zero hits
 outside the `hid-over-i2c` nodes). So the panel's identity is carried by its HID report
 descriptor, read at runtime from the device, not by a static compatible.
 
 | property | value | source |
 |---|---|---|
-| node | `i2c-hid-dev@68` | `reference/vendor-kernel/arch_arm64_boot_dts_cix_sky1-evb.dts:1820` |
+| node | `i2c-hid-dev@68` | `ref/vendor-kernel/arch_arm64_boot_dts_cix_sky1-evb.dts:1820` |
 | compatible | `"hid-over-i2c"` | same file `:1821` |
 | reg (7-bit addr) | `0x68` | same file `:1822` |
 | hid-descr-addr | `0x20` | same file `:1823` |
@@ -32,8 +32,8 @@ Sibling nodes on the same bus, for context: `i2c-hid-dev@15` (same IRQ pin GPIO0
 
 The node hangs off `i2c@04030000`, the third controller instance:
 
-- SoC definition: `i2c2: i2c@04030000` — `reference/vendor-kernel/arch_arm64_boot_dts_cix_sky1.dtsi:961`.
-- Board enable + child nodes: `&i2c2 { ... }` — `reference/vendor-kernel/arch_arm64_boot_dts_cix_sky1-evb.dts:1796`
+- SoC definition: `i2c2: i2c@04030000` — `ref/vendor-kernel/arch_arm64_boot_dts_cix_sky1.dtsi:961`.
+- Board enable + child nodes: `&i2c2 { ... }` — `ref/vendor-kernel/arch_arm64_boot_dts_cix_sky1-evb.dts:1796`
   (the `@68` node is a child of this block, `:1820-1829`).
 - MSR1 tree path: `i2c2 = "/soc@0/i2c@04030000"` — `dtb/sky1-msr1.dts:74`; node at `dtb/sky1-msr1.dts:1244-1253`.
 - Linux adapter number: **2**. Evidence: `tools/msr1-dt-patch.py:144` ("No ACK at 0x68 on adapter 2")
@@ -85,15 +85,15 @@ core requests these and falls back to a dummy regulator when absent (the exact f
 
 An in-tree driver **does** match — no new driver is required for the generic case:
 
-- Running kernel `6.6.10-cix-build-generic` (`reference/kernel-config-6.6.10-cix-build-generic`):
+- Running kernel `6.6.10-cix-build-generic` (`ref/kernel-config-6.6.10-cix-build-generic`):
   `CONFIG_I2C_HID=y` (`:6221`), `CONFIG_I2C_HID_CORE=y` (`:6226`), `CONFIG_I2C_HID_OF=m` (`:6223`),
   `CONFIG_HID_MULTITOUCH=y` (`:6161`), `CONFIG_HID_GENERIC=y` (`:6089`).
   → binds `drivers/hid/i2c-hid/` (module `i2c-hid.ko`); if the descriptor reports a multitouch
   digitizer, `hid-multitouch` takes the input device.
 - The **vendor** kernel config enables only the ACPI path: `CONFIG_I2C_HID_ACPI=y`
-  (`reference/vendor-kernel/arch_arm64_configs_cix.config:439`) — not the DT/OF path. The OF path
+  (`ref/vendor-kernel/arch_arm64_configs_cix.config:439`) — not the DT/OF path. The OF path
   is present only in the running 6.6.10 build, as a module.
-- The vendor kernel **mirror** (`reference/vendor-kernel/`) contains no `drivers/input/touchscreen/`
+- The vendor kernel **mirror** (`ref/vendor-kernel/`) contains no `drivers/input/touchscreen/`
   or `drivers/hid/` source at all (partial mirror: dts + cpufreq/phy/fan/sysctl/typec/scmi only), so
   there is no vendor touch driver to mirror.
 
@@ -110,7 +110,7 @@ for bringing the generic node up.
 
 | tree | `@68` status | source |
 |---|---|---|
-| vendor source EVB dts | `okay` | `reference/vendor-kernel/...sky1-evb.dts:1828` |
+| vendor source EVB dts | `okay` | `ref/vendor-kernel/...sky1-evb.dts:1828` |
 | factory blob | `disabled` | `dtb/factory/sky1-evb.dts:952` |
 | MSR1 master | `disabled` | `dtb/sky1-msr1.dts:1252` |
 
@@ -180,10 +180,10 @@ descriptor. No vendor-specific driver exists or is needed for the generic path.
 
 ## 9. Sources consulted
 
-- `reference/vendor-kernel/arch_arm64_boot_dts_cix_sky1-evb.dts` (node, pinctrl, regulators, keyboard)
-- `reference/vendor-kernel/arch_arm64_boot_dts_cix_sky1.dtsi:961` (i2c2 = i2c@04030000)
-- `reference/vendor-kernel/arch_arm64_configs_cix.config:439` (vendor enables I2C_HID_ACPI only)
+- `ref/vendor-kernel/arch_arm64_boot_dts_cix_sky1-evb.dts` (node, pinctrl, regulators, keyboard)
+- `ref/vendor-kernel/arch_arm64_boot_dts_cix_sky1.dtsi:961` (i2c2 = i2c@04030000)
+- `ref/vendor-kernel/arch_arm64_configs_cix.config:439` (vendor enables I2C_HID_ACPI only)
 - `dtb/factory/sky1-evb.dts:944-953`, `dtb/sky1-msr1.dts:74,1244-1253`
 - `tools/msr1-dt-patch.py:140-147` (phantom-i2c-hid), `dtb/derive.py:1-13`
-- `reference/kernel-config-6.6.10-cix-build-generic` (I2C_HID / HID_MULTITOUCH)
+- `ref/kernel-config-6.6.10-cix-build-generic` (I2C_HID / HID_MULTITOUCH)
 - `docs/platform/audio-msr1.md:15-18` (the "ACK nothing" claim to reclassify)

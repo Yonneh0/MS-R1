@@ -109,7 +109,7 @@ Running-kernel config (`/boot/config-6.6.10-cix-build-generic`):
   for Sky1 was found.** (Not exhaustively audited across every Radxa/FluxOS
   branch; flag if you want that drilled.)
 - **The one real OPP source = PM firmware config**, not DT:
-  `reference/cix-src/common_cix_config_common_pm_config_opp_config.h` and
+  `ref/cix-src/common_cix_config_common_pm_config_opp_config.h` and
   `…_opp_config_custom.h` (and `…_cfg_dpm_pwrrail.h`). These define the PM-side
   OPP/DPM tables that `PERF_DESCRIBE_LEVELS` would serve. Every vendor
   `opp_config_custom.h` sets `PM_OPP_TABLE_CONFIG = 0`, and the shipped PMCF

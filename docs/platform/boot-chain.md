@@ -35,7 +35,7 @@ certainly an **Alcor**-family Minisforum) changes behaviour so dramatically; see
 Map source, verbatim: [spi_flash_config_all.json in cix_package-tool](https://github.com/cixtech/cix_package-tool/blob/cix_p1_community_dev/spi_flash_config_all.json)
 (`flash_size 0x800000`, `image_count 8`, `align_size 4096`). "Ours" = `firmware/ms-r1_2026Q3.bin`,
 sha256 `c91950dc…31917e`; second dump `firmware/r1-spi-backup.bin` `c9939578…bef2b` (different state —
-they are not the same capture). Vendor package `reference/firmware-builds/fw-20260429.bin` 6,288,062 B
+they are not the same capture). Vendor package `ref/firmware-builds/fw-20260429.bin` 6,288,062 B
 `b17ae105…aec6a`, matching the community hash recorded in FLASH-SPEC.
 
 | flash addr | published entry | ours (measured) |
@@ -72,7 +72,7 @@ Org: [`github.com/cixtech`](https://github.com/cixtech) — **74 public repos**.
 | [`linux_repo__cix_build_scripts`](https://github.com/cixtech/linux_repo__cix_build_scripts) | `cix_p1_k6.6_master` | `build-storage.sh`, `build-kernel.sh`, `envtool.sh`, `grub-post-silicon.cfg`, `build-firmware-release-Alcor.sh` |
 | [`cix_opensource__linux`](https://github.com/cixtech/cix_opensource__linux) | `cix_p1_k6.6_master` | kernel 6.6.89 BSP + `arch/arm64/boot/dts/cix/` — **`sky1.dtsi`, `sky1-alcor.dts`, `sky1-evb.dts`, `sky1-orion-o6.dts`, `sky1-orangepi-6-plus.dts`** |
 
-Already in-repo (independent fork, still useful): `reference/q3-research/edk2-cix-sky1/` (HeyMeco),
+Already in-repo (independent fork, still useful): `ref/q3-research/edk2-cix-sky1/` (HeyMeco),
 which carries the open `FlashUpdate.efi` build we actually use.
 
 **Security consequence of the published oem_privatekey.pem:** the OEM signing key for the UEFI/FIP chain is

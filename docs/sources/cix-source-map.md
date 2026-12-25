@@ -22,7 +22,7 @@ stacks (ffmpeg/gstreamer/nnstreamer/VAAPI) irrelevant to the platform work.
 | ● | [`cixtech/cix-linux-main`](https://github.com/cixtech/cix-linux-main) | **patch sets for mainline Linux**, not a kernel. Dirs `patches-6.18`, `patches-7.0`, `patches-7.3` + `config/config-*.defconfig`. README: *"Device Manager → O/S Hardware Description Selection has to be set to ACPI"*, Orion O6 tested with edk2 `1.1.0-2`, "Firmware from other vendors based on 2025Q3 SDK release should also work", GPU = **panthor** (upstream linux-firmware ≥ 20250808, mesa ≥ 25.1), VPU + NPU = "Supported via external DKMS", DSP = `dsp_fw.bin`. | This is the only route to a *mainline* OS on Sky1, and it is **ACPI-only**. Our production boot is DT (`acpi=off`) because of the NIC fix — see §4. |
 | ● | [`cixtech/bios`](https://github.com/cixtech/bios) | vendor **UEFI/EDK2** tree (MGP1WSB / Sky1). Mirrored locally (see §3). | Source of the ACPI tables (DSDT/`HardwareMonitor.asl`), the PM config headers, and the FlashUpdate app. |
 | ● | [`cixtech/edk2`](https://github.com/cixtech/edk2) · [`edk2-platforms`](https://github.com/cixtech/edk2-platforms) · [`edk2-non-osi`](https://github.com/cixtech/edk2-non-osi) | the three EDK2 repos the BIOS build consumes (`edk2-platforms`/`edk2-non-osi` carry topic `bios`). | pulled in by the §3 clone. |
-| ● | [`cixtech/cix_proprietary__cix_firmware`](https://github.com/cixtech/cix_proprietary__cix_firmware) | firmware blobs for the SDK: `common/brom/brom.{bin,elf,hex,md5}`, and the rest of the prebuilt chain. Branch `cix_p1_K6.6_2025Q3_dev`. | inventoried file-by-file into [`../../reference/cix-repo-inventory.tsv`](../../reference/cix-repo-inventory.tsv) (1 327 rows: repo / branch / type / size / path). |
+| ● | [`cixtech/cix_proprietary__cix_firmware`](https://github.com/cixtech/cix_proprietary__cix_firmware) | firmware blobs for the SDK: `common/brom/brom.{bin,elf,hex,md5}`, and the rest of the prebuilt chain. Branch `cix_p1_K6.6_2025Q3_dev`. | inventoried file-by-file into [`../../ref/cix-repo-inventory.tsv`](../../ref/cix-repo-inventory.tsv) (1 327 rows: repo / branch / type / size / path). |
 | ● | [`cixtech/cix_opensource__npu_driver`](https://github.com/cixtech/cix_opensource__npu_driver) | **NPU kernel driver** = the Arm China AIPU driver (`armchina-npu`), i.e. `/dev/aipu`. | Matches the on-machine copy `/usr/src/aipu-6.0.1/armchina-npu/` (see §2). |
 | ● | [`cixtech/cix_opensource__vpu_driver`](https://github.com/cixtech/cix_opensource__vpu_driver) | **VPU kernel driver** (`amvx`, `/dev/amvx*`). | loaded on R1 (`lsmod | grep amvx`). |
 | ● | [`cixtech/cix_opensource__gpu_kernel`](https://github.com/cixtech/cix_opensource__gpu_kernel) | **Mali GPU kernel driver** (`mali_kbase`) for the 6.6 BSP line. | the module whose thermal interaction is documented in [`../platform/cooling.md`](../platform/cooling.md). |
@@ -73,7 +73,7 @@ from the shipped one (see §5).
 
 ## 3. Firmware / UEFI source (local, already extracted)
 
-`reference/q3-research/edk2-cix-sky1/` holds the Q3-era EDK2 tree (BIOS + `edk2-platforms` +
+`ref/q3-research/edk2-cix-sky1/` holds the Q3-era EDK2 tree (BIOS + `edk2-platforms` +
 `edk2-project`), the authority for ACPI tables, PM config and the flash layout:
 
 | path (under that tree) | matters because |
@@ -87,13 +87,13 @@ from the shipped one (see §5).
 | `…/Sky1/Drivers/DtbUpdateDxeSi/` | The only firmware driver that opens an ESP `SKY1-*.DTB` **read-write** and rewrites it at ReadyToBoot. Enabled in every other Sky1 build (Alcor, Edge, Merak, OPI6, OPI6Plus, Radxa O6/O6N); **`#INF`-commented-out only in `MGP1WSB.fdf`** — no firmware volume on this board ships a DTB-touching driver (zero enabled INFs mention Dtb/Fdt/DeviceTree/BootLinux). Residual `PcdSiliconDtbUpdateFileName\|L"SKY1-EVB.DTB"` records the intended blob lineage: this board's DTB is EVB-derived. |
 | `…/MGP1WSB/PlatformSmbios/SmbiosType1.c` | Board identity, proven not assumed: SKU `MGP1WSB`, Family `MINISFORUM`; Type2 maker `Meigao Innovation Technology (Shenzhen)` — MGP1WSB **is** the MS-R1 firmware build. |
 
-[`reference/cix-src/`](../../reference/cix-src/) holds the extracted `common/cix_config` pieces —
+[`ref/cix-src/`](../../ref/cix-src/) holds the extracted `common/cix_config` pieces —
 most importantly
-[`common_cix_config_common_pm_config_opp_config_custom.h`](../../reference/cix-src/common_cix_config_common_pm_config_opp_config_custom.h),
+[`common_cix_config_common_pm_config_opp_config_custom.h`](../../ref/cix-src/common_cix_config_common_pm_config_opp_config_custom.h),
 the **per-domain OPP ladder CIX ships** (see §5 — read the `PM_OPP_TABLE_CONFIG` caveat).
 
-[`reference/firmware-hashes.tsv`](../../reference/firmware-hashes.tsv),
-[`reference/firmware-vendor-analysis.md`](../../reference/firmware-vendor-analysis.md) and
+[`ref/firmware-hashes.tsv`](../../ref/firmware-hashes.tsv),
+[`ref/firmware-vendor-analysis.md`](../../ref/firmware-vendor-analysis.md) and
 [`ref/dtbs/`](../../ref/dtbs/) (all 27 stock `SKY1-*.DTB` + a decoded dump) are the firmware/DTB
 reference set. `ref/20250312-ARM-SystemReady`, `ref/20260419-UpdateNPUSupport`, `ref/2025-11-15-PowerSAVE`
 are Minisforum `.7z` update packages; `ref/acpi/` holds extracted ACPI tables.

@@ -10,28 +10,40 @@ Ladder from least to most invasive. Every rung preserves the one above it. Stati
 the steps.
 
 ## Rung 0 — boot state
-- `/boot/efi/GRUB/GRUB.CFG` (plain text read by EDK2): `set default=1`, timeout 5; entry 2 = `linlon_dp.enable_fb=1`.
-- **GRUB-level one-shot: `grub-reboot 2`** — boots entry 2 (`linlon_dp.enable_fb=1`) once; the
-  next boot returns to the default entry because `set default=` is never repointed (a failed
-  one-shot self-reverts — Rung 1). `GRUB.CFG` is a plain text file on the ESP; `grub-reboot`
-  writes the one-shot entry selection. Never repoint `set default=` at an unproven kernel.
-  (An earlier revision of this line claimed no GRUB-level one-shot exists — retracted
-  2026-12-20, audit S2-H. The canonical bounce across the repo is `grub-reboot 2`:
-  `FACTS.md` §7 (the 2026-12-19 corrections register is consolidated into git history), `docs/platform/video-stack.md`
-  bounce checklist.)
-- ESP is mounted read-only; write boot files only via `/usr/local/sbin/msr1-esp-{rw,stage,ro,check}` (policy `/etc/msr1/boot-policy.md`). `msr1-esp-stage` accepts only its stock payload names (`Image`, `initrd.img-6.6.10-cix-build-generic`, `GRUB/GRUB.CFG`); anything else needs `msr1-esp-rw`.
-- Boot vars: `BootOrder: 0000 UiApp, 0003 UEFI Shell, 0001 NVMe` · `Boot0002* UEFI Shell` not in order · `BootCurrent: 0001` (≠ `BootOrder[0]` — firmware does not boot as printed).
+- ESP `GRUB/GRUB.CFG` (plain text read by EDK2 GRUB): six entries, `set timeout=4`,
+  `set default=0`. `0 NORMAL` (PROD DTB, gui) · `1 CONSOLE` (PROD, multi-user) · `2 SAFE`
+  (`/Image.safe` + `SKY1-MSR1-SAFE.DTB`, `rescue.target`) · `3 RECOVERY` (safe files, multi-user
+  tty) · `4 ACPI` (`acpi=force module_blacklist=mali_kbase`) · `5 TEST` (`panic=20`). Canonical
+  map and slot rules: [boot-chain.md](boot-chain.md). Verify: `grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG`.
+- **There is no GRUB-level one-shot.** This build has no `load_env` block: `grubenv`,
+  `next_entry`, and `grub-reboot` are inert — they change nothing. Selection is a manual
+  `set default` edit (permanent until changed, recoverable from Linux) or by hand at the console.
+  The firmware's `BootNext` is the only self-consuming mechanism (Rung 0b).
+- The ESP is not in fstab and is normally unmounted. Writes happen only inside a maintenance
+  window: `fsck.vfat -n /dev/nvme0n1p1` gate → mount rw → timestamped `GRUB.CFG.bak-*` beside the
+  live file → tmp+rename with md5 read-back → `sync` → umount → fsck again. The
+  `msr1-esp-{rw,stage,ro,check}` helper tools do **not** exist on this board and
+  `grub-script-check` is not installed; the structural check is reading the entry list back:
+  `grep -a '^menuentry' /mnt/esp/GRUB/GRUB.CFG`.
+- Boot vars: read live with `efibootmgr -v` (works from NORMAL — every DT slot boots
+  `efi=runtime`). `Boot0003` (firmware UEFI Shell) is `LOAD_OPTION_ACTIVE`; the firmware does not
+  necessarily boot in the order printed, so treat a recorded `BootOrder` as stale after any
+  recovery flash.
 
 ## Rung 0b — one-shot boot: `BootNext` → UEFI Shell
-**Blocked as of 2026-12-20.** `Boot0003` (shell) is inside `BootOrder` ahead of NVMe, so after
-`BootNext` is consumed the fallback is `UiApp → Shell → NVMe` and a missing or mis-parsed
-`startup.nsh` parks the board at the shell. Rule (`bench/README.md:70`): a shell entry that is in
-`BootOrder` must be removed from it before `BootNext` use — a decision point, not an experiment
-side effect. An armed `BootNext` is also consumed by anyone else's reboot.
+Reachable from NORMAL (efivars mount live). `Boot0003` (shell) sits inside `BootOrder` ahead of
+NVMe, so after `BootNext` is consumed the fallback can park the board at the shell: **stage a
+CR-stripped, md5-verified `startup.nsh` before arming** (never PowerShell-generated — E11), and
+delete it the moment the pass completes (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` §3, §6). An armed
+`BootNext` is also consumed by anyone else's reboot.
 
-When unblocked: stage a CR-stripped, md5-verified `startup.nsh` (never PowerShell-generated), then
-`efibootmgr -n 0002 && sync && reboot`; firmware clears it after one attempt. Verify the parameter
-took effect from `dmesg`, not from `/proc/cmdline`.
+```sh
+efibootmgr -v                    # find the shell number; confirm the '*' (else efibootmgr -b 0003 -a)
+efibootmgr -n 0003 && sync && reboot
+```
+
+Firmware clears `BootNext` after one attempt. Verify the experiment actually ran from `dmesg`, not
+from `/proc/cmdline` alone.
 
 ## Rung 0c — prefer no reboot
 Look for a runtime knob before arming a reboot. IOMMU default domain is live-changeable:
@@ -60,20 +72,24 @@ so a runtime negative is weaker evidence than a boot-parameter negative.
  button, so "needs a cold cycle" means "needs a person at the machine", and that must be said immediately.
 - **Hangs are silent** (hard watchdog disabled) — serial `ttyAMA0` 115200 is the only witness.
 - An unproven default boot entry is **indistinguishable from a dead board over SSH**.
-- Backup before ANY ESP edit: `cp /boot/efi/GRUB/GRUB.CFG /boot/efi/GRUB/GRUB.CFG.bak-<stamp>` + `grub-script-check <file>`. ESP is normally ro — stage via `msr1-esp-stage` (stock payload-name list; it manages `manifest.sha256`). `file_write` clears exec bits → `chmod 755`.
+- Backup before ANY ESP edit: `cp GRUB.CFG GRUB.CFG.bak-<stamp>` beside the live file; backups accumulate and are never auto-pruned. `file_write` clears exec bits → `chmod 755`.
 
 ## Rung 1 — bad boot self-reverts
-`default=1` was never changed → a failed `grub-reboot N` boot returns to the known-good entry on the
-next reboot. Power-cycle once (remember: after AC loss the EC will NOT auto-start the SoC unless the
-power key is pressed or the internal auto-power-on switch is ON).
+`set default=0` is never pointed at an untested tree; the TEST entry carries `panic=20`, so a
+failed experiment reboots on its own into the untouched NORMAL default. Power-cycle once
+(remember: after AC loss the EC will NOT auto-start the SoC unless the power key is pressed or the
+internal auto-power-on switch is ON).
 
 ## Rung 2 — EFI shell manual boot
 The firmware has a built-in UEFI Shell in the boot order. From it:
 ```
 FS0:
-Image initrd=\initrd.img-6.6.10-cix-build-generic root=PARTUUID=1733039a-9fa3-41c3-944d-85420869d4a8 rootwait rw console=tty0 console=ttyAMA0,115200 earlycon=pl011,0x040d0000 acpi=force cma=640M
+Image initrd=\initrd.img-6.6.10-cix-build-generic root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw console=tty0 console=ttyAMA0,115200 earlycon=pl011,0x040d0000 acpi=force cma=640M
 ```
-(The EFI stub takes the shell command line as the Linux cmdline.) Use to verify hardware/paths while GRUB is broken. [Historical: the `root=PARTUUID=1733039a-…` in the Rung-2 command above is the pre-re-flash root; the live root is `9b09cd6c-f03a-44f3-8b56-a9ef965e825f` after the 2026-12-22 re-flash — see `docs/platform/boot-chain.md` §5.]
+(The EFI stub takes the shell command line as the Linux cmdline.) Use to verify hardware/paths
+while GRUB is broken. The `acpi=force` variant is the proven ACPI boot path
+(`evidence/r1-acpi-boot-20261224/`); drop it for a DT-path manual boot and pass a `devicetree`
+first if one is needed.
 
 ## Rung 3 — off-line ESP fix
 Root is NVMe (never remove it from a kernel's feature set). To fix a corrupted ESP without booting

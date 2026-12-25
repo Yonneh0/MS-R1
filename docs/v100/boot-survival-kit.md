@@ -57,21 +57,21 @@ Caveats (verified against kernel 6.6 `Documentation/admin-guide/kernel-parameter
 
 ## 3. Blind-revert strategy (headless, GRUB/ESP)
 
-The board boots headless via ESP `startup.nsh` automation; ESP is mounted RO by default; policy:
-**nothing on the ESP is replaced, only added alongside** (`/etc/msr1/boot-policy.md` on board).
+The board boots headless via the ESP GRUB menu (`GRUB/GRUB.CFG`); `\startup.nsh` must stay **absent**
+from the ESP root (boot-chain rule — a shell boot auto-runs it). The ESP is normally unmounted and
+written only inside a maintenance window (`docs/platform/boot-chain.md` §5). Policy: **nothing on the
+ESP is replaced, only added alongside**, and `set default=0` (NORMAL, frozen) never points at an
+experiment.
 
-1. **Before the attempt** (in a board window, with msr1-esp tooling as policy allows):
-   - Copy current `startup.nsh` and the active `grub.cfg` alongside themselves
-     (`*.bak-<date>`), record sha256 of both.
-   - Read `startup.nsh` to learn whether it invokes GRUB or boots a kernel entry directly.
-2. **Make the experiment non-default**: add a NEW GRUB menuentry carrying the §2 options, keep
-   the existing entry as default with a short timeout that falls back to it. If the experimental
-   entry hangs, a power-cycle returns to the default (known-good) entry with **no interaction** —
-   that is the blind-revert property we need.
-   - If startup.nsh bypasses GRUB: add a second .nsh-driven path or a BootNext one-shot per the
-     board's established BootNext pattern (README row 4: OS-side re-arm; note `dmpstore` cannot
-     write firmware globals).
-3. **Never edit the default entry in place.** Additive only.
+1. **Before the attempt** (in a board window, inside a maintenance window):
+   - Copy the live `GRUB.CFG` to `GRUB.CFG.bak-<stamp>` beside it; record md5 of both copies.
+   - `grep -a '^menuentry' /mnt/esp/GRUB/GRUB.CFG` — confirm the six-slot layout is intact.
+2. **Make the experiment non-default**: put the §2 options on the TEST entry (`5`, which already
+   carries `panic=20`) and select it with `set default=5`; revert that one line when done. If the
+   experimental boot hangs, `panic=20` returns the board to NORMAL with **no interaction** — that is
+   the blind-revert property we need. (`grub-reboot`/grubenv are inert in this build; there is no
+   GRUB-level one-shot.)
+3. **Never edit the default entry in place.** TEST slot only.
 4. Physical revert always exists: unplug the OCuLink card → board boots clean (proven baseline).
 
 ## 4. If it still hangs (pre-OS, card in, defensive cmdline in)

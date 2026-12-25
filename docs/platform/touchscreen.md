@@ -35,7 +35,7 @@ those numbers.
 ### Fix installed
 
 `/etc/udev/rules.d/96-msr1-touchscreen.rules` (repo copy:
-[`etc/udev/rules.d/96-msr1-touchscreen.rules`](../../etc/udev/rules.d/96-msr1-touchscreen.rules))
+[`etc/udev/rules.d/96-msr1-touchscreen.rules`](../../tools/etc/udev/rules.d/96-msr1-touchscreen.rules))
 sets `LIBINPUT_CALIBRATION_MATRIX="0.428571 0 0.571429 0 0.75 0"` — that is
 `a = 1920/4480`, `c = 2560/4480` (the top‑left X offset), `e = 1080/1440`, `f = 0`. Applied and
 verified: `libinput` now prints `Calibration: 0.43 0.00 0.57 0.00 0.75 0.00` for `event4`, and the

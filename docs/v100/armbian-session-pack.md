@@ -16,7 +16,7 @@ Board state (as of writing): **factory BIOS 1.0 restored post-flash-event**. **U
 | Edge contingency ISO | `Armbian_26.11.9_Cix-acpi_forky_edge_7.3.9_hyprland-crypt_desktop.iso` (2,877,782,016 B) |
 | Root PARTUUID (historical — superseded by the 2026-12-22 re-flash; live root is now `9b09cd6c-f03a-44f3-8b56-a9ef965e825f`, confirm with lsblk) | `1733039a-9fa3-41c3-944d-85420869d4a8` (Q3-KERNEL-PATHS sec.1/sec.8; docs\03 Rung 2) |
 | Disk | NVMe `2646:502d`: p1 = 500M vfat ESP (GRUB.CFG + own Image/initrd copies + backup.bin), p2 = 953.4G ext4 root |
-| Vendor boot chain | ESP text `/GRUB/GRUB.CFG` (`set default=1`, timeout 5, 3 entries); kernel Image + initrd boot FROM THE ESP, rootfs /boot does not boot (Q3-KPATHS sec.1) |
+| Vendor boot chain | ESP text `/GRUB/GRUB.CFG` (six slots, `set default=0`, timeout 4); kernel Image + initrd boot FROM THE ESP, rootfs /boot does not boot (Q3-KPATHS sec.1) |
 | shellaa64.efi sha256 (verified 2026-12-19, matches CE2290...AA9E) | `CE22900F22BCE4E31EDC26ADC7BDB7608ECE852D24370A9CF4095E4A2BE5AA9E` (1,105,920 B, at `docs/v100/`) |
 | memconfig | 6400 profile lives in SPI CDCB. History: the Q3 flash was `FU.efi -s ms-r1_2026Q3.bin 7` = type-7-only, which keeps vars/BL/memconfig (FLASH-SPEC:16) — but the same-day **rollback ran `-f backup.bin`, which wipes memconfig** (FLASH-SPEC:19) -> live config is **5500 stock** (MEM-6400.md:58; FLASH-EVENT RESOLUTION; NEEDLE-MTP-CHECKPOINT:67). Re-apply on a board window: `FU.efi -mem mem6400.bin` (~90 s) |
 

@@ -96,7 +96,7 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
    LPDDR5, NVMe, 2×10GbE, OCuLink), not a development board and not expendable. The attached Tesla
    V100S 32 GB is **USD 1200-class** (`UNVERIFIED CLAIM - market estimate, no source in repo, no measurement`).
  - **Maintenance status:** Minisforum has **discontinued** the MS-R1 and support is effectively dead on
-   their side (`docs/platform/community-intel-2026-12-19.md`: CIX declines MGP1WSB BIOS support, Minisforum's
+   their side (`docs/platform/community-intel.md`: CIX declines MGP1WSB BIOS support, Minisforum's
    open tree is a stale beta, production possibly ceased - MS-R1-Docs#23). CIX itself keeps publishing
    fixes (`cixtech/cix-linux-main` `patches-6.18`, **105** patches: 96 `0xxx` + 8 `1xxx` linlon-dp + 3 `2xxx`) that the product firmware/OS never took.
    **So this project is the board partner:** where a defect has a CIX fix, the job is to integrate the
@@ -159,21 +159,25 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   Connectivity: wired SSH `root@10.255.0.2` (fleet LAN 10.255.0.0/24, no DHCP; X1 side is `10.255.0.3`),
   Wi-Fi `192.168.1.124` static (`SpectrumSetup-1ED4`) fallback; SSH key `id_ai`. The warm-reboot
   link-loss workaround did not reproduce on 2026-12-22 (`r8127: enP2p1s0: link up` at 9.4 s).
-- Firmware/boot: UEFI EDK2 ships **ACPI**, but this board boots a **device tree** — `/SKY1-EVB-PROBE.DTB`
-  on the ESP with `acpi=off efi=noruntime` on the kernel cmdline — so the ACPI tables are never used.
-  Any claim sourced from `ref/acpi/dsdt.dsl` describes a boot mode we do not run. Read:
-  `cat /proc/cmdline`, `ls /sys/firmware/devicetree/base`.
-  **EFI variables are boot-mode-dependent, not absent**: under `efi=noruntime` efivarfs will not mount and
-  `efibootmgr` says `EFI variables are not supported on this system` — that is a mode consequence, not
-  permissions and not empty NVRAM. `efibootmgr` is not preinstalled but `apt-get install -y efibootmgr`
-  works. To read or write boot vars, boot menu entry 4 (`efi=runtime`) — `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md`.
+- Firmware/boot: UEFI EDK2 ships **ACPI**, but this board boots a **device tree** — `SKY1-MSR1-PROD.DTB`
+  (`msr1-c5-pptt12`) on the ESP with `acpi=off efi=runtime` on the kernel cmdline — so the ACPI tables are
+  not used on this boot. Entry `4 ACPI` boots the AML tables and is operator-proven
+  (`evidence/r1-acpi-boot-20261224/`). Any claim sourced from `ref/acpi/dsdt.dsl` describes the ACPI boot,
+  never the running DT system unless re-read there. Read: `cat /proc/cmdline`,
+  `tr -d '\0' < /proc/device-tree/msr1-dtb-id`, `ls /sys/firmware/devicetree/base`.
+  **EFI variables are boot-mode-dependent, not absent**: every DT slot now boots `efi=runtime`, so
+  `efibootmgr` (installed via `apt-get install -y efibootmgr`) reads and writes NVRAM from NORMAL. Under an
+  `efi=noruntime` boot efivarfs will not mount — a mode consequence, not permissions and not empty NVRAM.
+  Flash one-shots via firmware `BootNext` → UEFI Shell: `firmware/APPLY-ONE-SHOT-UEFI-SHELL.md`.
   Console: `console=ttyAMA2,115200` (plus `tty0`), no POST codes, no speaker; EC does not
   auto-power after AC loss (someone presses the button).
 - Kernel: vendor 6.6.10-cix-build-generic on Debian 12. Vendor updates are NOT coming (CIX
   won't support MGP1WSB boards; intel-audit bios#1).
 - Board work root on disk: `/root/msr1/` (never the home root); models sha-verified.
-- ESP policy: `/etc/msr1/boot-policy.md` on board; tools `msr1-esp-rw/-ro/-stage/-check`;
-  ESP mounted RO by default.
+- ESP policy: the ESP is not in fstab and is normally unmounted; every write goes through an explicit
+  maintenance window (`fsck.vfat -n` gate → rw → tmp+rename + md5 read-back → umount → fsck), rules in
+  `docs/platform/boot-chain.md` §5. The `msr1-esp-rw/-ro/-stage/-check` tools and
+  `/var/lib/msr1-esp/manifest.sha256` do **not** exist on this board.
 - Second machine in the fleet: **"R9" (x86)** — formerly hosted the Intel Arc Pro B60 24G ×2
   llama.cpp campaign (§9); those cards have been removed and R9 is no longer part of the GPU
   work. Not the R1.
@@ -434,7 +438,7 @@ contention); canary ladder first; ≤2-min arms.
 - Docs: `C:\Projects\llama\docs\` — **bench-minicpm5-1b (the MiniCPM5-1B record — KNOWN-BAD BASELINE, pre-DVFS; MiniCPM5-1B is the only
   supported benchmark target)**, gap-analysis (the historical Qwen4-35B ledger), strata-portability,
   upstream-delta, spec-decode-reference. Qwen4/35B benchmarking is withdrawn (see
-  `docs/POST-REFLASH-LEDGER.md`); the 35B numbers above are kept as anchored fact, not as a plan.
+  `bench/README.md` §STANDING POLICY); the 35B numbers above are kept as anchored fact, not as a plan.
 
 ## 6. The iGPU / `mali_kbase` — canonical doc lives in `docs/platform/mali-kbase.md`
 
@@ -455,7 +459,7 @@ contention); canary ladder first; ≤2-min arms.
   enforced from Linux** — the only cooling device is `devfreq-15000000.gpu` and the surviving control
   is the firmware's own passive trip. The 2026-12-21 `mali-thermal-gate.sh` deployment and its
   `/run/msr1-fan-demand` fan handshake are **retired** (no `/sys/cix_fan` on a DT boot; the monitor
-  unit is not deployed) — see `docs/platform/cooling.md` and `docs/POST-REFLASH-LEDGER.md`.
+  unit is not deployed) — see `docs/platform/cooling.md`.
   Sustained Mali load behaviour stays uncharacterised; bandwidth-scale numbers are in
   `docs/platform/opencl-mali-on-the-r1.md`.
 - **Demonstrated safe paths (historical, Q3-ACPI era):** (a) explicit by-path load of the factory
@@ -489,7 +493,7 @@ contention); canary ladder first; ≤2-min arms.
   sockets train unassisted (`Alt Mode:DP` → `mux_set mode: 6` → `main link training done`).
   `docs/platform/video-stack.md` §1-§3.
 - `enable_fb=N` remains the vendor default, so `/dev/fb0` is the EFI-VGA only; fbdev is not the Wayland
-  path, which makes the old "boot GRUB entry 2 with `linlon_dp.enable_fb=1`" recipe pointless.
+  path, which makes any `linlon_dp.enable_fb=1` boot recipe pointless.
 - Evidence honesty: the proof of scanout here is **DRM state** (connector `connected`/`enabled`, 256 B
   EDID, mode lists, connector→crtc in debugfs) plus a running compositor. **No pixel capture of a CIX
   output exists in this repo.** `evidence/pstore/fb0-shot.png` is a 103-byte truncated file (signature +

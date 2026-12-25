@@ -4,7 +4,7 @@
 `6.6.10-cix-build-generic`, **Device-Tree boot** (`acpi=off sky1-evb-nicfix.dtb`), after the
 factory re-flash. Firmware source of record: [`cixtech/bios`](https://github.com/cixtech/bios)
 (`cix_p1_dev`), vendored here under
-[`../../reference/q3-research/edk2-cix-sky1/`](../../reference/q3-research/edk2-cix-sky1).
+[`../../ref/q3-research/edk2-cix-sky1/`](../../ref/q3-research/edk2-cix-sky1).
 Repo inventory: [cix-repos.md](cix-repos.md).
 
 > **Doctrine (2026-12-22):** the fan is fixed from the firmware/driver side. A
@@ -149,13 +149,23 @@ to the file and menu item, with the reboot/flash cost stated.
    [`drivers/msr1-pm-fan/`](../../drivers/msr1-pm-fan/) (`cix_sysctl_drv`, direct AP↔PM mailbox at
    `0x06590000`, message `0x802`; no rpm readback and no duty control exist in the mailbox) binds the
    `cix,pm-fan-mode` node and exposes **`/sys/cix_scmi_fan/mode`** = `mute | normal | performance`.
-   **`msr1-fanctl.service`** owns that file: it reads the max of the four `cpu-*-thermal` zones every
-   5 s and steps `normal → performance` at 46 °C, back at 41 °C with a 90 s minimum dwell (thresholds:
-   `/etc/msr1/fanctl.conf`; transitions in `journalctl -u msr1-fanctl`). `mute` is never written
-   automatically. Measured context (full 12-core CPU load, no GPU/NPU): cpu zones plateau at **42 °C**,
-   so a CPU-only load deliberately stays under the step — the ramp answers genuinely hot silicon.
-   If a more eager curve is wanted, lower `ON`/`OFF` there; the modes' acoustic character is the
-   remaining unknown (no rpm telemetry), to be filled by an attended listen.
+   The PM firmware never rewrites the mode itself (measured: a forced `performance` at idle 31 °C
+   held unchanged across a 150 s window with no other writer) — the writers are ours:
+   * **`msr1-fanctl.service`** ([`tools/msr1-fanctl/`](../../tools/msr1-fanctl/)) owns the
+     steady-state target from the max of the four `cpu-*-thermal` zones every 5 s: `performance` at
+     the ON threshold, back to `normal` after cooling below OFF for a 90 s dwell. Every pass
+     compares the **file readback** to the target and re-asserts on mismatch, journalled — so no
+     other writer can pin the mode (verified: a manual `performance` write was overridden within
+     one poll). Thresholds: `/etc/msr1/fanctl.conf`; history: `journalctl -u msr1-fanctl`.
+   * **`msr1-guard.service`** ([`tools/msr1-guard/`](../../tools/msr1-guard/), the thermal guard
+     of §5) forces `performance` on its warn/crit paths only. Its former **unconditional
+     `fan_perf` at startup was the "fan forced to performance at boot/GUI start" symptom**: every
+     boot pinned the mode when graphical came up. Removed from the startup path; warn/crit stays.
+   `mute` is never written automatically. Measured context (full 12-core CPU load, no GPU/NPU):
+   cpu zones plateau at **42 °C**, so a CPU-only load deliberately stays under the step — the ramp
+   answers genuinely hot silicon. If a more eager curve is wanted, lower `ON`/`OFF` there; the
+   modes' acoustic character is the remaining unknown (no rpm telemetry), to be filled by an
+   attended listen.
 
 `cix-fan-policy.service` and the `/sys/cix_fan/mode` path (ACPI-only `CIXHA024` device) are not part
 of the DT boot; the working DT path is item 3.

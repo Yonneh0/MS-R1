@@ -1,4 +1,4 @@
-# Applying a UEFI-shell one-shot on a headless MS-R1 (no serial, no `efibootmgr`)
+# Applying a UEFI-shell one-shot on a headless MS-R1 (no serial)
 
 `[MEASURED 2026-12-22]` — this is the procedure that restored 6400 MT/s, and the reason four
 earlier attempts did nothing. Read it before arming anything: every step here was forced by a
@@ -9,15 +9,17 @@ failure that is also recorded below. Related: [MEM-6400.md](MEM-6400.md) (what t
 
 * **A tool's own success text is not evidence.** Only a read-back of the written region, or an
   independent hardware counter, proves a flash landed (E16: `update success` four times, flash unchanged).
-* **`/sys/firmware/efi/efivars` cannot mount under the default `efi=noruntime` cmdline** — it fails with
-  `mount(2) ... Operation not supported`, and `efibootmgr` then reports `EFI variables are not supported
-  on this system`. That is a boot-mode consequence, not a permissions problem and not an empty NVRAM.
+* **EFI variables are boot-mode-dependent.** Every DT entry now boots `efi=runtime`, so efivars
+  mount and `efibootmgr` work from NORMAL. Under an `efi=noruntime` boot efivarfs fails with
+  `mount(2) ... Operation not supported` and `efibootmgr` reports `EFI variables are not supported
+  on this system` — a mode consequence, not permissions and not an empty NVRAM.
   Check the mode before any EFI-variable step: `grep -o 'efi=[a-z]*' /proc/cmdline`.
 * **`efibootmgr` is not preinstalled but installs fine** (`apt-get install -y -qq efibootmgr`, measured
   2026-12-22 — E18). Older notes here said it "does not exist on the running image", which made people
   hand-encode `BootNext` instead. Prefer the tool.
 * The ESP is `/dev/nvme0n1p1` (FAT, ~500 MB). `GRUB` config lives there as `GRUB/GRUB.CFG` — a plain
-  text file, editable from Linux, which is how we get an `efi=runtime` boot without touching NVRAM.
+  text file, editable from Linux only inside a maintenance window (`docs/platform/boot-chain.md` §5).
+  This procedure does not edit it.
 
 ## 1. The tool build decides whether anything works
 
@@ -31,58 +33,24 @@ Two open FlashUpdate builds are in `tools/open-flashupdate/`. They are **not** i
 Verified by running each on the board and comparing the produced file (E17). Stage the good one as
 `FUQ.efi` in `EFI/UPD/` beside the blob.
 
-## 2. Cycle: normal boot → runtime boot → shell → normal boot
+## 2. Cycle: normal boot → shell → normal boot
 
-The shell needs a `BootNext` one-shot; `BootNext` needs efivars; efivars needs a runtime boot;
-making a runtime boot needs GRUB. So it is a three-reboot cycle, fully remote:
+The shell needs a `BootNext` one-shot; `BootNext` needs efivars; every DT entry boots
+`efi=runtime`, so NORMAL has them. Two reboots, fully remote, and `GRUB.CFG` is never edited:
 
-**Phase A — from normal Linux, stage files and select the permanent runtime entry:**
-
-The menu now carries a **permanent** `EFI-RUNTIME` entry (`boot/GRUB.CFG` entry 4 = entry 0 with
-`efi=noruntime` → `efi=runtime` and nothing else), so the config is no longer edited to obtain a runtime
-boot — the change is one number, and leaving it there is harmless because that entry is a normal boot of
-the same kernel. *(This step used to append a temporary entry and assert `menuentry` counts of 3 then 2;
-those constants were wrong for every menu except the one written that day, and the count guard then
-answered `NOT_REBOOTING`. Counts are never hard-asserted — read them from the file, per
-`docs/platform/boot-chain.md` §5.)*
+**Phase A — from NORMAL, stage files, then arm:**
 
 ```sh
-mount -o rw /dev/nvme0n1p1 /mnt/esp
+fsck.vfat -n /dev/nvme0n1p1            # maintenance-window gate (boot-chain.md §5)
+mount /dev/nvme0n1p1 /mnt/esp
 cp blob.bin /mnt/esp/EFI/UPD/; cp FlashUpdate-Q3.efi /mnt/esp/EFI/UPD/FUQ.efi
-# write startup.nsh (§3)
-grep -a "^menuentry '4  EFI-RUNTIME" /mnt/esp/GRUB/GRUB.CFG   # must print the entry line
-sed -i "s/^set default=.*/set default=4/" /mnt/esp/GRUB/GRUB.CFG
-grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG      # must read: set default=4
-grep -ac '^menuentry'  /mnt/esp/GRUB/GRUB.CFG      # BASELINE for the Phase B restore check (write it down)
-sync; cd /; umount /mnt/esp && systemctl reboot
-```
-
-**Phase B — from the runtime boot, arm the one-shot and restore GRUB** (`[MEASURED]`: works, ~16 s to
-come back; 43 efivars present):
-
-```sh
-python3 - <<'PY'
-import struct
-p='/sys/firmware/efi/efivars/BootNext-8be4df61-93ca-11d2-aa0d-00e098032b8c'
-open(p,'wb').write(struct.pack('<I',7)+struct.pack('<H',3))   # attrs + u16 boot number 0003
-print(open(p,'rb').read()[4:].hex())                          # must print 0300
-PY
-```
-
-Then restore `set default=0` and verify **while still mounted**, `sync`, `cd /`, `umount`, and only then
-`systemctl reboot`. Do the verify-then-reboot in one guarded command so a bad GRUB can never be
-rebooted into. The guard checks that both safety entries are still present and that the entry count has
-not **decreased** against the Phase A baseline: no cycle may be able to lose a menu entry, least of all
-the recovery one.
-
-```sh
-BASE=<number printed in Phase A>
-D=$(grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG)
-N=$(grep -ac '^menuentry' /mnt/esp/GRUB/GRUB.CFG)
-grep -aq "^menuentry '0  NORMAL" /mnt/esp/GRUB/GRUB.CFG && grep -aq "^menuentry '1  SAFE" /mnt/esp/GRUB/GRUB.CFG && R=yes || R=no
-sync; cd /; umount /mnt/esp
-[ "$D" = "set default=0" ] && [ "$R" = yes ] && [ "$N" -ge "$BASE" ] \
-  && { echo ARMED_REBOOT; systemctl reboot; } || echo NOT_REBOOTING
+# write startup.nsh (§3) BEFORE arming: Boot0003 is LOAD_OPTION_ACTIVE and sits ahead of NVMe,
+# so anything BootNext-resumed lands in the shell and auto-runs it.
+sync; cd /; umount /mnt/esp && fsck.vfat -n /dev/nvme0n1p1
+efibootmgr -v                           # find the shell number; confirm the '*'
+efibootmgr -n 0003
+od -An -tx1 /sys/firmware/efi/efivars/BootNext-*   # must print 07 00 00 00 03 00
+sync && systemctl reboot
 ```
 
 `Boot0003` is the firmware's own **UEFI Shell** — `FvFile(7c04a583-9e3e-4f1c-ad65-e05268d0b4d1)` — and
@@ -104,8 +72,9 @@ od -An -tx1 /sys/firmware/efi/efivars/BootNext-*   # must print 07 00 00 00 03 0
 Restore the flag afterwards (`efibootmgr -b 0003 -A`) — but note that step needs another runtime boot,
 so if the machine has already come back on `efi=noruntime` it cannot be undone then; record it instead.
 
-**Phase C — verify from Linux** (§5) and **clean up** (§6). Expect ~30 s to ~2 min for the shell pass
-plus one cold boot.
+**Then verify from Linux** (§5) and **clean up** (§6). Expect ~30 s to ~2 min for the shell pass
+plus one cold boot. After any recovery `-f` flash, re-read the shell number from `efibootmgr -v` —
+the firmware regenerates boot variables, so 0003 is today's reading, not a constant.
 
 ## 3. `startup.nsh` rules (each cost a wasted cycle)
 
@@ -163,7 +132,7 @@ mount -o rw /dev/nvme0n1p1 /mnt/esp
 ls /mnt/esp; ls /mnt/esp/EFI/UPD              # confirm exact targets first
 rm -f /mnt/esp/startup.nsh                     # + any probe .nsh you added
 rm -f /mnt/esp/EFI/UPD/<stale blobs>           # note: kit blobs are in EFI/UPD, NOT ESP root
-grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG  # set default=0, entries=2
+grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG  # unchanged by this flow (must read 0)
 cd /; umount /mnt/esp
 ```
 

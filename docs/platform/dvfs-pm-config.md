@@ -1,10 +1,14 @@
 # Sky1 CPU DVFS and the PM config (`csu_pm_config`) — authoritative note
 
 Single authoritative note on CPU DVFS and the PM firmware config for CIX Sky1 (MS-R1 = board
-**MGP1WSB**). The incident record for the 2026-12-22 PMCF brick is
-[pmcf-brick-20261222.md](pmcf-brick-20261222.md) — **read it first**; this note is the general
-reference, not the incident log. Impersonal voice; anything unproven is marked as such. No
-benchmark numbers appear here by design.
+**MGP1WSB**. Impersonal voice; anything unproven is marked as such. No benchmark numbers appear
+here by design.
+
+**The measured brick mechanism** (why this note's rules exist): writing a hand-built **v3.0/3516**
+PMCF blob to SPI `0x3FC000` made **every** boot entry fail identically — the sector is consumed by
+BL2, upstream of GRUB, so no menu change could recover it. Recovery was a same-board full-SPI
+re-flash (`ms-r1_2026Q3.bin`), which also reset the memory config (6400 → stock 5500; re-applied
+per `firmware/MEM-6400.md`). The blob's CRCs were clean; the defect was struct **version** (§3).
 
 ## 1. What owns DVFS
 
@@ -36,8 +40,8 @@ off, the OPP table is absent and `opp_valid` reads invalid.
 
 - Rail / EDP config: `MGP1WSB/pm_config/user_config.h:66-91` (`edp_cfg`, `VR_MP2845`, per-domain
   `pwr_cap` / `vboot_mV`).
-- The OPP ladder: `reference/cix_proprietary__cix_firmware/common/cix_config/common/pm_config/opp_config_custom.h`
-  (also `reference/cix-src/common_cix_config_common_pm_config_opp_config_custom.h`). Per-domain
+- The OPP ladder: `ref/cix_proprietary__cix_firmware/common/cix_config/common/pm_config/opp_config_custom.h`
+  (also `ref/cix-src/common_cix_config_common_pm_config_opp_config_custom.h`). Per-domain
   numbers are **not** transcribed here — read the file.
 
 So "no ladder" is a **build-configuration** fact, not a missing-vendor-data fact.
@@ -48,8 +52,20 @@ So "no ladder" is a **build-configuration** fact, not a missing-vendor-data fact
   `g_config.length = sizeof(pm_export_config_crc_t)`); **v3.0 = 3516**. `PM_CONFIG_VERSION` is 3.1 in
   `MGP1WSB/pm_config/pm_export_config.h:18-19`.
 - **Layout offsets:** not restated here — the offset table lives in
-  [pmcf-brick-20261222.md](pmcf-brick-20261222.md) §3. Any image must match the struct version the PM
-  firmware parses; a v3.0 blob against a v3.1 parser mismatches.
+  table below. Any image must match the struct version the PM firmware parses; a v3.0 blob against
+  a v3.1 parser mismatches every field past the v3.0→v3.1 growth point (which sub-struct absorbed
+  the 16 bytes is undetermined — no v3.0 header is on this machine). Authoritative v3.1 offsets,
+  from `offsetof()` over the vendor header, re-derived in `tools/pm-config-decode.py`:
+
+  | field | offset | size |
+  |---|---|---|
+  | `pmic_config` | 24 | 94 |
+  | `pvt_config` | 118 | 34 |
+  | `opp_config.opp_valid` | 152 | 1 |
+  | `opp_config.opps[0..12]` | 153 | 2756 |
+  | `fan_config[0..2]` | 2909 / 3047 / 3185 | 138 each |
+  | `noc_idle_config` | 3339 | 20 |
+  | `wdt_timeout` | 3399 | 4 |
 - **Checksum:** two independent 32-bit accumulators over the 32-bit words — `cka = Σ u32`,
   `ckb = Σ (running cka)` (`double_check_sum()`, `csupm_bin_config.c:54-78`); these become `crc1` /
   `crc2`. The CRC fields are excluded while the sum is taken.
@@ -80,8 +96,11 @@ Per-board copies differ, so the **MS-R1/MGP1WSB** copy is the one to build: `pm_
   flashed** (version mismatch against the v3.1 parser; see §3).
 - **Nothing is written to `0x3FC000`** without: operator go-ahead, a fresh `-r 4` read-back stashed,
   and a byte-exact rollback identified.
-- Read [pmcf-brick-20261222.md](pmcf-brick-20261222.md) first and keep it consistent — it is the
-  incident record; this note is the general reference.
+- A sector write is not "ready" because it parses or validates — it is ready when the **machine
+  booted from it**, once, with rollback in hand. No reboot into an untested boot path, ever.
+- Keep a same-board full SPI image (`firmware/ms-r1_2026Q3.bin`) on the rescue stick at all times;
+  it is the only recovery known to work on this machine. `cix_flash_all2_MGP1WSB_*` is a different
+  SKU name and must not be used here.
 
 ## 6. Open questions (stated as open — not resolved)
 

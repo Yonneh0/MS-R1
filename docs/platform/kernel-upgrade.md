@@ -14,7 +14,7 @@
 |---|---|
 | SoC / platform | CIX CP8180 ("P1"), codename **Sky1**; 12 cores (8×A720 + 4×A520), 62 GiB, no swap |
 | Boot mode | UEFI arm64. **Currently DT (`acpi=off`)** on the CIX sky1 EVB DTB; ACPI (`acpi=force`) is the other GRUB entry |
-| Kernel boot | raw arm64 `Image` + initrd loaded by GRUB's EFI stub **from the ESP** (text `GRUB/GRUB.CFG`, `set default=1`, 3 entries). Rootfs `/boot` is **not** what boots |
+| Kernel boot | raw arm64 `Image` + initrd loaded by GRUB's EFI stub **from the ESP** (text `GRUB/GRUB.CFG`, six slots, `set default=0`). Rootfs `/boot` is **not** what boots |
 | Storage | Kingston NVMe `2646:502d` 953.9 G; `p1` 500 M vfat ESP, `p2` ext4 `/`. Root on NVMe — never drop NVMe from a kernel's feature set |
 | NIC | 2× Realtek **RTL8127** (`10ec:8127`) multi-gig → `r8127` (Realtek, 11.015.00-NAPI), *not* r8125/r8168 |
 | Wi-Fi | MediaTek MT7922 (`14c3:0616`) → `mt7921e` (in-tree) |
@@ -123,8 +123,9 @@ NPU must stay off or the kernel crashes, Sky1-Linux issue #12). Enables `DRM_PAN
 
 - The board boots the kernel **from the ESP** (GRUB.CFG loads `/Image` + initrd), **not** rootfs
   `/boot`. `update-grub` inside the rootfs does nothing for boot. Stage `Image` + initrd on the
-  ESP + add a GRUB.CFG menuentry; keep `6.6.10-cix` as the default entry (rollback) and use
-  `grub-reboot` for the one-shot test.
+  ESP; run the one-shot test from the TEST entry (`set default=5` in a maintenance window;
+  `panic=20` returns to NORMAL, which is never repointed away from — `grub-reboot`/grubenv are
+  inert in this build, see [boot-chain.md](boot-chain.md)).
 - **Verify the initrd is non-zero bytes before rebooting** — that is exactly what killed the
   2026-12-17 attempt.
 - **Keep the kernel out of apt:** the current 6.6.10 kernel *is* dpkg-managed

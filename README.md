@@ -11,21 +11,28 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
 2×RTL8127 10GbE, an OCuLink slot wired as PCIe PRC0, ARM SystemReady UEFI. Work root on R1 is
 `/root/msr1/`. Call the machine **R1** — never "the board".
 
-## Current state (2026-12-22) — read live state, not prose
+## Current state — read live state, not prose
 
 - **Up and networked:** wired `10.255.0.2` (2.5 GbE, `enP2p1s0`) + Wi-Fi `192.168.1.124`; both RTL8127
   ports enumerate on the Device-Tree build after the one-property nicfix DTB
   ([`docs/platform/ec-supply-chain.md`](docs/platform/ec-supply-chain.md)).
-- **Firmware:** `dmidecode` BIOS `1.0` / `11/17/2026`. A whole-SPI re-flash on 2026-12-22 recovered the
-  machine after a bad PMCF write ([`docs/platform/pmcf-brick-20261222.md`](docs/platform/pmcf-brick-20261222.md));
-  the live PMCF sector is **v3.1 / length 3532** and is byte-reproducible from the board's own generator
+- **Firmware:** `dmidecode` BIOS `1.0` / `11/17/2026`, 2026Q3 lineage. A hand-built PMCF blob written to
+  SPI `0x3FC000` made **every** boot entry fail identically (BL2 consumes PMCF, upstream of GRUB) and was
+  recovered by a whole-SPI re-flash with the same-board `ms-r1_2026Q3.bin` image; the live PMCF sector is
+  **v3.1 / length 3532** and is byte-reproducible from the board's own generator
   ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
-- **Memory: 6400 MT/s, re-applied 2026-12-22 11:13 UTC.** The recovery re-flash had dropped it to the
-  stock 5500 profile; the type-3 region was rewritten and proven by byte-exact read-back
+- **Memory: 6400 MT/s.** The recovery re-flash had dropped it to the stock 5500 profile; the type-3 region
+  was rewritten and proven by byte-exact read-back
   (`post3.bin` = `01b58add…` = the blob written; `pre3.bin` = `f7cc2d1a…` = the prior 5500 state), with
   DMI `6400 MT/s` ×4 and `ddrc*_dficlk` 799999999 / `ddrc*_aclk` 1066666666 as independent readings
   ([`firmware/MEM-6400.md`](firmware/MEM-6400.md), `FLASH-HISTORY.md` E18). Any 5500-era number is
   therefore no longer the machine's state.
+- **Boot:** six ESP menu entries — `0 NORMAL` (frozen known-good, gui) · `1 CONSOLE` · `2 SAFE` ·
+  `3 RECOVERY` · `4 ACPI` (operator-proven; carries `module_blacklist=mali_kbase`) · `5 TEST`
+  (`panic=20`), `set default=0`. Every DT entry boots `efi=runtime`, so `efibootmgr` works from NORMAL.
+  Tooling writes only `SKY1-MSR1-TEST.DTB`; PROD/SAFE/`GRUB.CFG` change only by manual operator edit.
+  Map + rules: [`docs/platform/boot-chain.md`](docs/platform/boot-chain.md).
+  Verify: `cut -c1-90 /proc/cmdline`, `tr -d '\0' < /proc/device-tree/msr1-dtb-id`.
 - **No host firewall** (factory posture: `-P INPUT ACCEPT`, zero rules, both families). Deliberate — do
   not "restore" one.
 - **Display: nothing in Linux drives a connector.** `card3-DP-3` reports `status=connected` with a
@@ -36,11 +43,11 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
   console actually lands on is **[UNSETTLED]**. All five `linlondp` cards plus `renderD128-132` bind; the
   other four connectors report `disconnected`.
   ([`docs/platform/video-stack.md`](docs/platform/video-stack.md) §9)
-- **iGPU is boot-conditional:** `mali_kbase` is **cmdline-blacklisted on the current boot**
-  (`module_blacklist=mali_kbase`, added after the ACPI GRUB entry boot-looped), so `/dev/mali0` is absent
-  and there are **zero** thermal cooling devices; the 13 DTB thermal zones are present, the four
-  `cpu-*-thermal` with `trip0` = 60 °C. Mali/GPU/Vulkan/OpenCL availability depends on boot mode +
-  blacklist state — never treat it as a static fact.
+- **iGPU is boot-conditional:** on the DT (NORMAL) boot `mali_kbase` loads — `/dev/mali0` present, the
+  devfreq cooling device live; the `module_blacklist=mali_kbase` flag rides only on the ACPI entry. The
+  13 DTB thermal zones are present, the four `cpu-*-thermal` with `trip0` = 60 °C. Mali/GPU/Vulkan/OpenCL
+  availability depends on boot mode + blacklist state — never treat it as a static fact.
+  Verify: `ls /dev/mali0`, `cat /sys/class/thermal/cooling_device*/type`.
 - **cpufreq is live: 5 policies bind; the ladder reaches the vendor tops (`msr1-scmi-cpufreq`, built-in ladder).**
   `ls /sys/devices/system/cpu/cpufreq/` → `policy0 policy1 policy5 policy7 policy9`;
   `scaling_driver` = `msr1-scmi`, governor `performance`, and `cpu_pll0-4` hold at the domain tops —
@@ -76,16 +83,16 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
 | Every consolidated fact, evidence-classed | [`FACTS.md`](FACTS.md) |
 | Which upstream sources this repo is built against, and how far behind | [`sources.md`](sources.md) |
 | Platform RE — boot, firmware, PCIe, thermal, display, iGPU, sockets | [`docs/platform/`](docs/platform) · [`firmware/`](firmware) · [`docs/pcie/`](docs/pcie) |
-| Tesla V100 / GV100 RE (**blocked pending PCIe bifurcation**) | [`docs/v100/`](docs/v100) · [`nvdriver-msr1/`](nvdriver-msr1) |
+| Tesla V100 / GV100 RE (**blocked pending PCIe bifurcation**) | [`docs/v100/`](docs/v100) · [`ops/nvdriver-msr1/`](ops/nvdriver-msr1) |
 | llama.cpp engine work — bench records, fork patch series, model tooling | **outside this repo**: `C:\Projects\llama\` (`docs\` · `patches\` · `bench\`) |
 | Flashing / firmware events | [`firmware/FLASH-HISTORY.md`](firmware/FLASH-HISTORY.md) ★ |
-| Closed-driver analysis corpus (V100) | [`nvdriver-msr1/`](nvdriver-msr1) |
+| Closed-driver analysis corpus (V100) | [`ops/nvdriver-msr1/`](ops/nvdriver-msr1) |
 | Kernel drivers and module notes authored here | [`drivers/`](drivers) (`msr1-scmi-probe`, `msr1-scmi-cpufreq`, `msr1-pm-fan`) |
 | Kernel patch series kept for this board (SCMI / CPU-perf fwnode) | [`patches/`](patches) (`msr1/dvfs`) — the llama.cpp series are at `C:\Projects\llama\patches\` |
 | Durable tooling — decoders, flash map, link check, PMCF diff | [`tools/`](tools) |
 | On-machine operations helper (bootguard) | [`ops/bootguard/`](ops/bootguard) |
-| PCIe AER/port driver port material + 6.6 reference copies | [`pcie/aer-port/`](pcie/aer-port) — analysis lives in [`docs/pcie/`](docs/pcie) |
-| Raw proof / captures | [`evidence/`](evidence) · [`reports/`](reports) |
+| PCIe AER/port driver port material + 6.6 reference copies | [`ops/aer-port/`](ops/aer-port) — analysis lives in [`docs/pcie/`](docs/pcie) |
+| Raw proof / captures | [`evidence/`](evidence) |
 
 ## Local corpora — gitignored, and therefore invisible to `git status`
 
@@ -95,11 +102,9 @@ must not be re-fetched.
 
 | Path | What it holds | How to check |
 |---|---|---|
-| `ref/` | Vendor drops and their extracts: `2025-11-15-PowerSAVE/`, `20250312-ARM-SystemReady/`, `20260419-UpdateNPUSupport/`, the factory image zip + `MS-R1-2025101202-0003301.7z`, `acpi/` (dumped tables), `dtbs/` (the 26 stock DTBs incl. `all_dtbs_dump.txt`), `extract/`, `img/` | `Get-ChildItem ref` |
-| `reference/` | CIX source, of which **only `README.md` is tracked**: `cix-src/` (common config, incl. the published OPP ladder), `cix_proprietary__cix_firmware/` (PM firmware + release notes), `q3-research/edk2-cix-sky1/` (UEFI, and the **MGP1WSB = MS-R1** board `pm_config`), `vendor-kernel/` (mirrored `cix_sysctl` driver), `firmware-builds/` | [`reference/README.md`](reference/README.md) |
-| `nvdriver-msr1/` | nvdriver clone on `msr1-acr-optional` + its bundle; the V100 driver corpus | `git -C nvdriver-msr1/nvdriver log --oneline -1` |
-| `minisforum-docs/` | Vendor documentation drop (`MS-R1-Docs/`) | `Get-ChildItem minisforum-docs/MS-R1-Docs` |
-| `v100-research/` | Loose V100 material: EDK2 `PciBus.c/.h`, upstream `PciOptionRomSupport.c`, 7820 fix notes | `Get-ChildItem v100-research` |
+| `ref/` | Vendor drops, their extracts, **and** the CIX source corpus (only `README.md` tracked): `2025-11-15-PowerSAVE/`, `20250312-ARM-SystemReady/`, `20260419-UpdateNPUSupport/`, the factory image zip + `MS-R1-2025101202-0003301.7z`, `acpi/` (dumped tables), `dtbs/` (the 26 stock DTBs incl. `all_dtbs_dump.txt`), `cix-src/` (common config, incl. the published OPP ladder), `cix_proprietary__cix_firmware/` (PM firmware + release notes), `q3-research/edk2-cix-sky1/` (UEFI, and the **MGP1WSB = MS-R1** board `pm_config`), `vendor-kernel/` (mirrored `cix_sysctl` driver), `firmware-builds/`, `MS-R1-Docs/` (Minisforum docs drop), audit notes | [`ref/README.md`](ref/README.md) |
+| `ops/nvdriver-msr1/` | nvdriver clone on `msr1-acr-optional` + its bundle; the V100 driver corpus | `git -C ops/nvdriver-msr1/nvdriver log --oneline -1` |
+| `ops/v100-research/` | Loose V100 material: EDK2 `PciBus.c/.h`, upstream `PciOptionRomSupport.c`, 7820 fix notes | `Get-ChildItem ops/v100-research` |
 | `temp/` | **Scratch only** — extractions and local generator builds. Not durable, not evidence | `Get-ChildItem temp` |
 
 ## Standing rules
@@ -118,6 +123,9 @@ must not be re-fetched.
    `patches/` or `docs/` — and say how it was produced — before referencing it.
 7. `sources.md` is the only place that tracks how stale our third-party trees are. Read it before
    building against `nvdriver` or any vendored upstream.
+8. **NORMAL (boot slot 0) is the frozen known-good.** DTB iteration writes only
+   `SKY1-MSR1-TEST.DTB` via `/root/msr1/tools/msr1-dt-deploy.py`; PROD/SAFE/`GRUB.CFG` change only by
+   manual operator edit inside an ESP maintenance window. Rules: [`docs/platform/boot-chain.md`](docs/platform/boot-chain.md).
 
 ---
-*Index last swept 2026-12-22. Keep it short — detail belongs in the doc that owns the subject.*
+Keep it short — detail belongs in the doc that owns the subject.

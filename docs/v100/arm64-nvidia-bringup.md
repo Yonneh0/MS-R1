@@ -150,7 +150,7 @@ Open items, in priority order:
    cause lies in what the descriptor points at (the ACR image at GPU addresses `code_dma = 0x1000`,
    `data_dma = 0x3f00`, reached through the falcon address-space / instance-block mapping) or in the
    start environment. Full measurement and the remaining candidates:
-   [reports/acr-mmiotrace-20261220.md](../../reports/acr-mmiotrace-20261220.md).
+   [ref/acr-mmiotrace-20261220.md](../../ref/acr-mmiotrace-20261220.md).
 2. Does our driver issue the command sequence and the image stream in the traced order? Partially
    answered; the ordered diff is still open. The write-order log of the `0x87000–0x87fff` window
    (diagnostic `.ko` `e8efce54…`, 2026-12-20 17:36 UTC) confirms the poll behaviour (**3,805,708**
@@ -163,7 +163,7 @@ Open items, in priority order:
    229,412 reads), so the failure is not signal noise. The 318 register events are captured in
    order but have not been printed yet (a print-trigger bug, fixed in `f7ac1907…`, not yet run —
    the module cannot be unloaded between runs without a reboot). Details:
-   [reports/acr-mmiotrace-20261220.md](../../reports/acr-mmiotrace-20261220.md).
+   [ref/acr-mmiotrace-20261220.md](../../ref/acr-mmiotrace-20261220.md).
    The beats themselves are answered — see §3.
 3. Pre-driver ACR / WPR state — **CLOSED, unobservable via BAR0 (2026-12-20).** The question was
    whether SEC2's write-protected region is established before the kernel driver loads, and by what.

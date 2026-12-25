@@ -119,7 +119,7 @@ Each prerequisite, how it is measured, and its current evidence status
 only). Order of attack: P1 first (without a trained link nothing downstream is
 observable), then P2 (independent of the GPU), then P3+P4 together (import+render
 pair), P5 last. Every variant that touches linlon configuration is boot-time only via
-one-shot `grub-reboot 2`; no `rmmod`.
+the TEST slot (`set default=5`, `panic=20`; see boot-chain.md); no `rmmod`.
 
 | # | Prerequisite | How measured | Status |
 |---|---|---|---|

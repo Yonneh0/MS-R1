@@ -4,26 +4,26 @@
 # The CIX PM mailbox (cix_sysctl_drv -> /sys/cix_scmi_fan/mode) exposes only three modes:
 # mute | normal | performance. The firmware's internal curves are flat (the CPU fan holds near
 # zero past 40 C), so ramping is ours to synthesize: step to `performance` on the ON threshold,
-# fall back to `normal` only after cooling below the OFF threshold (hysteresis + min dwell so
-# the fan cannot oscillate). `mute` is never written by any automated path.
+# fall back to `normal` only after cooling below the OFF threshold for DWELL (hysteresis so the
+# fan cannot oscillate). `mute` is never written by any automated path.
+#
+# The register is shared with our own tooling (msr1-guard writes it on warn/crit paths), so the
+# target state machine below compares the file readback every pass and re-asserts against any
+# other writer — journalled.
 #
 # Input: max of the four cpu-*-thermal zones. Live read of the current decision:
-#   systemctl status msr1-fanctl ; journalctl -u msr1-fanctl -n
-# Thresholds: override in /etc/msr1/fanctl.conf (ON_MILLIDEG / OFF_MILLIDEG / POLL_SEC / DWELL_SEC).
+#   journalctl -u msr1-fanctl -n
+# Thresholds: override in /etc/msr1/fanctl.conf (ON / OFF millideg, POLL sec, DWELL sec).
 set -u
 
 FAN=/sys/cix_scmi_fan/mode
-ZONES=(/sys/class/thermal/thermal_zone8/temp   # cpu-m1
-       /sys/class/thermal/thermal_zone9/temp   # cpu-b1
-       /sys/class/thermal/thermal_zone10/temp  # cpu-m0
-       /sys/class/thermal/thermal_zone11/temp) # cpu-b0
 ON=60000; OFF=50000; POLL=5; DWELL=60
 [ -r /etc/msr1/fanctl.conf ] && . /etc/msr1/fanctl.conf
 
-state=unknown
-since=0
+want=$(cat "$FAN" 2>/dev/null || echo normal)
+coolsince=0
 while :; do
-    # Re-resolve zones by type each pass: zone numbers are probe order, types are stable.
+    # Max CPU temp, re-resolving zones by type each pass: zone numbers are probe order, types stable.
     t=0
     for z in /sys/class/thermal/thermal_zone*; do
         case "$(cat "$z/type" 2>/dev/null)" in
@@ -33,23 +33,29 @@ while :; do
         [ "$v" -gt "$t" ] && t=$v
     done
 
-    if [ -z "$t" ] || [ ! -w "$FAN" ]; then
+    if [ "$t" -eq 0 ] || [ ! -w "$FAN" ]; then
         logger -t msr1-fanctl "no cpu zones or $FAN missing; sleeping"
         sleep "$POLL"; continue
     fi
 
     now=$(date +%s)
-    want=$state
-    [ "$state" = normal ] && [ "$t" -ge "$ON" ] && want=performance
-    [ "$state" = performance ] && [ "$t" -le "$OFF" ] && \
-        [ $((now - since)) -ge "$DWELL" ] && want=normal
-    [ "$state" = unknown ] && want=normal
+    tc=$((t/1000))
+    if [ "$t" -ge "$ON" ]; then
+        want=performance; coolsince=0
+    elif [ "$t" -lt "$OFF" ]; then
+        [ "$coolsince" -eq 0 ] && coolsince=$now
+        if [ "$want" = performance ] && [ $((now - coolsince)) -ge "$DWELL" ]; then
+            want=normal
+        fi
+    else
+        coolsince=0   # inside the hysteresis band: hold the target
+    fi
 
-    if [ "$want" != "$state" ]; then
+    back=$(cat "$FAN" 2>/dev/null)
+    if [ "$back" != "$want" ]; then
         if echo "$want" > "$FAN" 2>/dev/null; then
-            back=$(cat "$FAN")
-            logger -t msr1-fanctl "cpu max $((t/1000)).$(( (t/100)%10 ))C -> $want (readback $back)"
-            state=$want; since=$now
+            back2=$(cat "$FAN")
+            logger -t msr1-fanctl "cpu ${tc}C: mode '${back}' != target '${want}' -> ${want} (readback ${back2})"
         else
             logger -t msr1-fanctl "write $want FAILED (pm busy?)"; sleep 2
         fi

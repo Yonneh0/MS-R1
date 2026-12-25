@@ -71,15 +71,13 @@ diff <(dtc -q -I dtb -O dts /tmp/orig.dtb)  <(dtc -q -I dtb -O dts /tmp/nicfix.d
 Verified before deploying: the diff is that single line; the `pcie@0a0d0000` node keeps `reg`,
 `num-lanes = <0x01>`, `resets` and its `pcie_reset` name; the blob is 31 bytes smaller.
 
-Deploy as a **new** DTB plus a new GRUB entry, never in place:
-
-- `/SKY1-EVB-NICFIX.DTB` on the ESP, entry `'2 DT-nicfix'` cloned from entry 0 with
-  `devicetree /sky1-evb-nicfix.dtb`.
-- `set default=0` is left alone. GRUB is aimed at entry 2 once via a hand-written
-  `GRUB/grubenv` (`next_entry=2`; `grub-editenv` is absent) — so if the patched tree ever failed to
-  boot, the next power cycle returns to the known-good entry without anyone touching the board.
-
-Rollback: delete the entry, the `.DTB` and `grubenv`. `SKY1-EVB.DTB` was never modified.
+Deployed as a **new** DTB (`/SKY1-EVB-NICFIX.DTB`) with its own menu entry — never in place;
+`SKY1-EVB.DTB` was untouched. The first attempt to boot it exactly once via a hand-written
+`GRUB/grubenv` (`next_entry=2`; `grub-editenv` absent) was silently ignored: the vendor `GRUB.CFG`
+is hand-written with no `load_env` block, so **nothing on this board ever reads `next_entry`** —
+`grubenv` was removed, and the rule is recorded in [boot-chain.md](boot-chain.md). The fixed tree
+then became the standing default by hand. That lineage is what the PROD slot ships today
+(`SKY1-MSR1-PROD.DTB`); slot rules: [boot-chain.md](boot-chain.md).
 
 ## 4. What the EC still costs us
 
@@ -90,12 +88,8 @@ SCMI, not the EC — and is covered in [power-posture.md](power-posture.md).
 
 ## 5. Verified result — `[MEASURED 2026-12-22]`
 
-`set default=2` is now persistent (the fix must survive a reboot, so this is deliberately **not** a
-one-shot). Note for the record: `next_entry` **does not work on this board** — the vendor `GRUB.CFG`
-is hand-written and contains no `load_env` block, so nothing ever reads that variable; a first attempt
-using a hand-crafted `GRUB/grubenv` was silently ignored and `grubenv` has been removed.
-
-After the reboot into `SKY1-EVB-NICFIX.DTB`:
+After the reboot into `SKY1-EVB-NICFIX.DTB` (made the standing default by hand — a fix that must
+survive reboot is never a one-shot here, and this build has none):
 
 | check | result |
 |---|---|
@@ -111,8 +105,7 @@ from `0002:31:00.0` to `0003:31:00.0` and its interface name changed `enP2p49s0`
 the new one took `enP2p1s0`. Any profile or script pinning those names breaks; `r1-lan` was changed to
 match `802-3-ethernet.mac-address = 38:05:25:34:15:0f` with `connection.interface-name` cleared.
 
-Rollback (reverts the NIC fix — read the caveat): setting `set default=0` boots entry 0, the untouched
-`SKY1-EVB.DTB`, which lacks the nicfix property and therefore **drops NIC #2 (the second RTL8127)**;
-only do this if you mean to give up the second NIC. To keep both NICs, leave `set default=2` (see
-[boot-chain.md](boot-chain.md) §5 / the R1 fleet card). If you do roll back, also delete
-`/SKY1-EVB-NICFIX.DTB` and the '2 DT-nicfix' entry.
+Rollback note: the nicfix lineage is folded into the PROD slot (`SKY1-MSR1-PROD.DTB`) — no menu
+entry points at the untouched `SKY1-EVB.DTB`. A TEST experiment that regresses the `ranges` window
+or re-adds `wlan-en-supply` **drops NIC #2 (the second RTL8127)** with it — check after every boot:
+`ls /sys/class/net`, `dmesg | grep r8127`. Boot-slot rules: [boot-chain.md](boot-chain.md) §5.

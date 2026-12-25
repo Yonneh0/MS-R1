@@ -22,9 +22,11 @@ after it has passed.
 
 ## Baseline (known good, this boot, already measured)
 
-* Production tree `SKY1-EVB-PROBE.DTB`, entry 0 is the standing default.
-* `ls /sys/devices/system/cpu/cpufreq/` → empty, 0 policies.
-* `/sys/kernel/msr1_perf/dom*/freq_hz` → dom02 1.8, dom03 1.9, dom04 1.9, dom05 1.8, dom06 1.6 GHz.
+* Production tree `SKY1-MSR1-PROD.DTB`, entry 0, frozen standing default.
+* `ls /sys/devices/system/cpu/cpufreq/` → empty, 0 policies (as the ladder was written; with
+  `msr1-scmi-cpufreq` loaded the live read shows five policies — status block above).
+* `/sys/kernel/msr1_perf/dom*/freq_hz` → PM **boot-state request** values, not ceilings: dom02 1.8,
+  dom03 1.9, dom04 1.9, dom05 1.8, dom06 1.6 GHz.
 * `msr1-scmi-cpufreq.ko` (DT-OPP version) builds clean against `/usr/src/linux-headers-6.6.10-cix-build-generic`
   and on load prints for all 12 cpus: `domain N: failed to read OPP table: -517` (-EPROBE_DEFER).
   Domain resolution itself is correct: cpu0→4, cpu1-4→2, cpu5/6→5, cpu7/8→6, cpu9/10→3.
@@ -69,14 +71,15 @@ test it - hence S2 rather than a cheaper probe.
 
 ## Standing rules while executing this
 
-* Keep `default=0` (production) as the standing default. Use the one-shot arm path so a bad tree
-  falls back by itself; do not make an untested tree the default.
+* `default=0` (NORMAL) is frozen. Iterate in the TEST slot: `msr1-dt-deploy.py stage --variant V` →
+  manual `set default=5` → boot → `boot-check --variant V` → back to `0`. `panic=20` on the TEST
+  entry falls back by itself; an untested tree never becomes the standing default.
 * `/sys/kernel/msr1_perf/dom*/freq_hz` is a request; confirmed frequency comes from
   `perf stat -e cycles,task-clock` or `scaling_cur_freq`, never from the request file.
 * Guard service must be active and its watchdog armed before any load test (`systemctl is-active
   msr1-guard`, `cat /sys/class/watchdog/watchdog0/state`).
 
-## Progress log (measured, not a diary - each line is a re-checkable state)
+## Validated state (each line re-checkable)
 
 * **DT side fixed and gated.** `make check-full` → `GATE: PASS full id=msr1-full-6d77d206`, and the
   gate prints the ladder the artifact actually carries:

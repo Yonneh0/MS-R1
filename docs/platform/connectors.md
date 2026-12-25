@@ -54,12 +54,12 @@ fan shroud and says the pinout is unpublished — press report, **[UNSETTLED]**,
 
 ## 2b. Boot path caveat that invalidates a class of older claims in this file
 
-The live board boots a **device tree** (`/SKY1-EVB-PROBE.DTB` on the ESP) with `acpi=off` on the kernel
-command line. Anything derived from `ref/acpi/dsdt.dsl` — `_STA` gates, `enabled_by_gop`, ACPI `_UID`s —
-describes the *ACPI boot path we do not use*, so it can only ever be a hypothesis about the other boot
-mode, never a statement about this running system. Read back with
-`cat /proc/cmdline` and `ls /sys/firmware/devicetree/base`. The DTB-derived rows below are kept because
-the same firmware builds both, but each is labelled by which source it came from.
+The live board boots a **device tree** (`SKY1-MSR1-PROD.DTB` on the ESP, entry `0 NORMAL`) with
+`acpi=off` on the kernel command line. Anything derived from `ref/acpi/dsdt.dsl` — `_STA` gates,
+`enabled_by_gop`, ACPI `_UID`s — describes the *ACPI boot path* (entry `4 ACPI`, operator-proven),
+so it can only ever be a hypothesis about the running DT system, never a statement about it. Read
+back with `cat /proc/cmdline` and `ls /sys/firmware/devicetree/base`. The DTB-derived rows below
+are kept because the same firmware builds both, but each is labelled by which source it came from.
 
 | Function group | Pins |
 |---|---|

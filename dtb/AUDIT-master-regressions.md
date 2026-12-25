@@ -9,7 +9,7 @@ stripped. Factory is dtc output, unaffected. Both .dts were parsed the same way;
 KNOWN PARSER GAP: dtb-delta.py:69 prop regex `[#A-Za-z0-9_.-]` excludes COMMA, so parse() silently drops
 every comma-named property. Quantified + checked separately below (raw-text diff). CAVEAT: sky1-evb.dts is a
 decompiled LIVE /sys/firmware/fdt (frozen UEFI handoff in `chosen`, no /memreserve/), NOT a boot-proven blob;
-the boot-proven tree is SKY1-EVB-PROBE.DTB -> sky1-evb-probe.dts (on the board, not in repo). 'Factory value'
+the boot-proven lineage today is `dtb/msr1-c5.dts` on the ESP PROD slot (see PRODUCTION LINE below). 'Factory value'
 = value in that capture. Raw phandle numbers differ between files; every phandle resolved to a path;
 unresolvable ones marked UNRESOLVED (raw number worthless).
 

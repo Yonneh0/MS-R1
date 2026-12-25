@@ -33,7 +33,7 @@ it resolves the domain from a built-in table, not the DT.
 ## Ladder and domain map (built-in)
 
 Both live in `msr1-scmi-cpufreq.c` and mirror
-[`../../etc/msr1/cpu-ladder.tsv`](../../etc/msr1/cpu-ladder.tsv):
+[`../../tools/etc/msr1/cpu-ladder.tsv`](../../tools/etc/msr1/cpu-ladder.tsv):
 
 - **Domain map** (PMU-verified): MIDR puts cpu1-4 on Cortex-A520 (0xd80) and cpu0 +
   cpu5-11 on Cortex-A720 (0xd81). A domain never straddles the two micro-architectures:

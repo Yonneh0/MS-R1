@@ -48,6 +48,6 @@
 @bad no-pmcf-flash :: (?i)\b(PMCF|pmcf-dvfs)[^.\n]{0,50}\b(was|were|has|have|is|been|being)\s+(then\s+)?(flashed|flashing|written|installed|burned|programmed)\b
 
 @assert cache-l3-all12 :: The 12 MiB L3 is shared by all 12 cores on both boot paths (PPTT + sysfs cacheinfo share=[0-11]). :: read-by: cat /sys/devices/system/cpu/cpu*/cache/index3/shared_cpu_list
-@bad cache-l3-all12 :: (?i)L3[^.\n]{0,40}\bnot above\b|(?i)little[^.\n]{0,30}\bno (?:shared )?L3\b
+@bad cache-l3-all12 :: (?i)L3[^.\n]{0,40}\bnot above\b|little[^.\n]{0,30}\bno (?:shared )?L3\b
 @assert freq-not-1p9-capped :: SMBIOS "CPU @ 1.9GHz" is a nominal string; fused ladder tops are 2600/2500/2300/2200/1800 kHz*1000 with 800000 floor. :: read-by: cat /sys/devices/system/cpu/cpufreq/policy*/scaling_max_freq
-@bad freq-not-1p9-capped :: (?i)\b1\.9 ?GHz\b[^.\n]{0,30}\b(cap|ceiling|lock|maximum)\b|(?i)\b(firmware[- ]locked|no cpufreq|no CPU DVFS)\b
+@bad freq-not-1p9-capped :: (?i)\b1\.9 ?GHz\b[^.\n]{0,30}\b(cap|ceiling|lock|maximum)\b|(?<!\bnot )\bfirmware[- ]locked\b

@@ -98,43 +98,41 @@ an external SPI programmer (DediProg SF100 per the BIOS README) to recover.
 
 ## 5. Boot policy on this unit
 
-`/mnt/esp` = `nvme0n1p1` FAT (500 MiB, ~163 MiB free with the safe-set), uppercase: `EFI/`, `GRUB/GRUB.CFG`, `IMAGE` (39 MB uncompressed arm64 Image — a file, not a directory), `ROOTFS.CPIO.GZ`, `initrd.img-6.6.10-cix-build-generic`, the safe-set `Image.safe` + `SKY1-MSR1.DTB` + `SAFE.MANIFEST`,
+`/mnt/esp` = `nvme0n1p1` FAT (500 MiB, ~163 MiB free with the safe-set), uppercase: `EFI/`, `GRUB/GRUB.CFG`, `IMAGE` (39 MB uncompressed arm64 Image — a file, not a directory), `ROOTFS.CPIO.GZ`, `initrd.img-6.6.10-cix-build-generic`, the safe-set `Image.safe` + `SKY1-MSR1-SAFE.DTB` + `SAFE.MANIFEST`,
+the slot files `SKY1-MSR1-{PROD,SAFE,TEST}.DTB`, the untouched vendor `SKY1-MSR1.DTB`, and
 `SKY1-*.DTB` (`ls *.dtb` finds nothing). Read it with `bench/msr1-grub-read.sh` (mounts read-only,
-unmounts on every exit path) — do not hand-mount. Entry counts, `default` values and DTB lists drift
-every time the menu is edited, so they are not written here; read them:
-`grep -E '^set (default|timeout|msr1_entry)=' /mnt/esp/GRUB/GRUB.CFG` and
-`grep -nE '^menuentry |devicetree ' /mnt/esp/GRUB/GRUB.CFG`.
+  unmounts on every exit path) — do not hand-mount. Entry counts, `default` values and DTB lists drift
+  every time the menu is edited, so they are not written here; read them:
+  `grep -E '^set (default|timeout|msr1_entry)=' /mnt/esp/GRUB/GRUB.CFG` and
+  `grep -nE '^menuentry |devicetree ' /mnt/esp/GRUB/GRUB.CFG`.
 
 Rules that do not change:
 
  - Any GRUB edit takes a dated `GRUB.CFG.bak-<utc>` copy beside the live file, is re-read after `sync`,
    and is never rebooted into without that read-back. `next_entry`/`grubenv` is inert here (no
    `load_env` block), so GRUB has no working one-shot.
- - **`/root/msr1/tools/msr1-dt-build.sh` re-emits the live `GRUB.CFG`** (backup to
-   `GRUB.CFG.bak-<utc>-prenew` and `/root/msr1/dtb/GRUB.CFG.pre-<utc>`, then python rewrites entries).
-   It re-joins the `linux` lines in a double-quoted context, so GRUB variables in the menu expand to
-   literals -- functionally identical (measured: only `$rootpart` -> the PARTUUID, boot unaffected), but
-   the ESP copy is therefore **not** byte-identical to `boot/GRUB.CFG` after a DT build. Compare
-   semantics (`grep -a "^menuentry \|devicetree \|linux "`), and put the canonical file back with
-   `cp /root/msr1/boot/GRUB.CFG /mnt/esp/GRUB/GRUB.CFG`.
+  - **No tooling writes `GRUB.CFG`.** Menu edits are manual, inside a maintenance window, with the
+    backup + md5 read-back above; the slot tool (`msr1-dt-deploy.py` v2) has no code path that
+    touches the config. Older builds of the DT tooling re-emitted the live config — that path is
+    removed, and the canonical copy lives only in `tools/boot/GRUB.CFG` + the ESP.
 - **Nothing automatic ever deletes a boot.** No script in `boot/` or `/root/msr1` removes a menu entry,
   a `GRUB.CFG.bak-*`, or an attic file, and no boot-count/`recordfail`/pruning logic exists. The
   recovery entry and its files are excluded from every cleanup. Removing an entry is a human edit to
   `boot/GRUB.CFG` made while reading it. Housekeeping so far: 15 superseded `.bak` files were moved to
   `/root/msr1/esp-attic/<utc>/` only after each copy's sha256 matched the original on the ESP.
-- **The recovery entry boots immutable copies**: `/Image.safe` + `/SKY1-MSR1.DTB` at the ESP root
-  (`SAFE.MANIFEST`, verified with `sha256sum -c`), byte-identical to what the production entry uses, on
-  the same path style the production entry proves GRUB can read. So overwriting or deleting `/Image` or
-  a `SKY1-*.DTB` cannot stop the board booting. The 250 MB initrd cannot be duplicated (no room), which
-  is the one remaining single point of failure; its hash is recorded in `/root/msr1/boot/SHA256`.
-- **The menu carries a permanent `efi=runtime` entry**, so obtaining efivars no longer requires editing
-  this file — the flash cycle changes one number and a leftover runtime boot is harmless. It is also the
-  only way to read NVRAM: under `efi=noruntime` efivarfs will not mount, so **BootOrder/Boot#### are
-  unreadable in the normal boot mode** and no claim about which firmware option fires is verifiable there.
-- `Boot0003` (firmware UEFI Shell) is currently `LOAD_OPTION_ACTIVE` and could not be un-enabled from a
-  noruntime boot (`firmware/FLASH-HISTORY.md` E18). Therefore `\startup.nsh` must stay absent from the ESP
+- **SAFE/RECOVERY boot immutable files**: `/Image.safe` + `/SKY1-MSR1-SAFE.DTB` at the ESP root
+  (`SAFE.MANIFEST`, verified with `sha256sum -c`), on the same path style the production entry proves
+  GRUB can read. So overwriting or deleting `/Image` or the slot DTBs cannot stop the board booting.
+  The 250 MB initrd cannot be duplicated (no room), which is the one remaining single point of
+  failure. SAFE/RECOVERY are file-verified; the ACPI and NORMAL entries are the boot-proven ones.
+- **Every DT entry boots `efi=runtime`**, so efivars/`efibootmgr` work from NORMAL and NVRAM claims
+  are verifiable there. (Under a hypothetical `efi=noruntime` boot efivarfs will not mount — a mode
+  consequence, not permissions and not empty NVRAM.) The ACPI entry stays `efi=noruntime`.
+- `Boot0003` (firmware UEFI Shell) is currently `LOAD_OPTION_ACTIVE` (recovery-flash residue,
+  `firmware/FLASH-HISTORY.md` E18). Therefore `\startup.nsh` must stay absent from the ESP
   root: a shell boot auto-runs it, and that is an unplanned firmware write. `ls /mnt/esp/startup.nsh`
-  must fail. Clear the flag on the next runtime boot: `efibootmgr -b 0003 -A`.
+  must fail. The flag is liftable from NORMAL (`efibootmgr -b 0003 -A`) — an operator decision, not
+  a routine cleanup; with `startup.nsh` absent the active shell is inert.
 - **The `4c6ee82` "NIC fix" is measured, and it is not what the shorthand implies** (2026-12-22,
   `dtc -I dtb -O dts` semantic diff of the ESP trees): stock `SKY1-EVB.DTB` and `SKY1-EVB-NICFIX.DTB`
   differ in 20 lines, and the PCIe-relevant one is a `ranges` prefetch window grown from
@@ -147,13 +145,14 @@ Rules that do not change:
   `dtc -I dtb -O dts -q <file> | grep -a -B3 "ranges = <0x1000000"`.
   `SKY1-EVB-PROBE.DTB` = NICFIX plus five more nodes disabled and the HDA compatible widened to
   `"cix,sky1-ipbloq-hda\0ipbloq,hda"` (36 diff lines).
-- **A test entry is chosen by hand, once — never by `set default`, never by a flag file.** A flag that
-  the booted OS deletes cannot survive a panic: a kernel that dies before systemd never runs the
-  deleter, so the dead tree is re-selected on every following boot and only a physical intervention
-  ends it. That loop cost a recovery boot on 2026-12-22. Test entries instead carry `panic=20`, so an
-  oops reboots on its own into the untouched default. The firmware's `BootNext` is the one genuinely
-  self-consuming mechanism (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` §2), and arming it needs one
-  `efi=runtime` boot.
+- **Iteration happens in the TEST entry, selected by a manual `set default=5` edit inside a
+  maintenance window — never by a flag file the booted OS deletes.** A flag file cannot survive a
+  panic: a kernel that dies before systemd never runs the deleter, so the dead tree is re-selected
+  on every following boot and only a physical intervention ends it. That loop cost a recovery boot
+  on 2026-12-22. The TEST entry carries `panic=20`, so an oops reboots on its own into the untouched
+  NORMAL default; the `set default=5` edit is undone (back to `0`) once the boot-check is done.
+  The firmware's `BootNext` is the one genuinely self-consuming mechanism
+  (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` §2) — reachable from NORMAL (efivars live).
 - **Validate a device tree against the DTB the board actually boots**, not the factory blob:
   `dtc -I dtb -O dts <the file the entry names>` and `tools/msr1-dt-diff.py` against your build.
   `/chosen` `bootargs`, `kaslr-seed` and `linux,uefi-*` are injected by the bootloader, so they show up

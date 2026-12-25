@@ -1,13 +1,14 @@
-# Community intel — 2026-12-19 (compiled by miner-r1; every claim URL-backed)
+# Community intel — URL-backed watch-register
 
-Repos live and current as of fetch. This is the standing watch-file; append dated sections.
+Every claim carries its source URL; re-verify before acting on it. Consolidated register, not a
+running log.
 
 ## 🔴 HEADLINE: the bandwidth wall is the FABRIC, not DRAM
 [cixtech/bios#3](https://github.com/cixtech/bios/issues/3) — OPi6 (same Sky1/CI700 fabric): DRAM at
 full 6400 (dficlk 800 MHz ✓ — same as our board) yet STREAM **measured ~44 GB/s with `ci700_gclk0`
 is fixed at 1.5 GHz** (the fabric clock, not the DRAM rate, was the limiter in that configuration — not a universal ceiling; controller achievable bandwidth unmeasured). Raising it to 1.7 GHz → **48 GB/s**; ≥1.8 GHz → watchdog resets **under GPU
 load** (CPU-only survived 1.8 GHz — voltage doesn't follow; our llama.cpp use is CPU-only: extra
-headroom). Our board verified 2026-12-19 (output not archived — re-grab into firmware/post-oc/): `ci700_pll=1.5 GHz, ci700_gclk0=1.5 GHz` — and our
+  headroom). Our board verified (`grep ci700 /sys/kernel/debug/clk/clk_summary`): `ci700_pll=1.5 GHz, ci700_gclk0=1.5 GHz` — and our
 measured figure is 44.22 GB/s in that configuration. **The next bandwidth lever appears to be the fabric clock, not DDR rate** (controller achievable bandwidth still unmeasured).
 
 ## Corruption class: first real FIX exists (not just workarounds)

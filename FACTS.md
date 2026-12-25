@@ -689,6 +689,18 @@ contention); canary ladder first; ≤2-min arms.
    `681b0cee…` exactly. Copies: board `/lib/firmware/nvidia-rs/580.178.04/gv100.fw` (+ manifest) and
    `/root/src/nv-kernel.o_binary`; workstation `ops/nvdriver-msr1/fw-src/nv-kernel.o_binary` + the
    `.run`. Re-fetch recipe lives in the repo script (installer never executed; digest-checked).
+   **First board build of `nvidia_rs.ko` complete (`[MEASURED]` 2026-12-25):** tree = E4 `b89b460b`
+   + one local commit `e8e0eeb5` (12-line `pci_dev_is_disconnected` shim in `sriov_reveal.c` — the
+   CIX headers lack the `drivers/pci/pci.h` declaration; identical predicate to the shim upstream
+   already ships in `pci_adapter.c` for the same gap; `sriov_reveal.c` is GA10x/x86-fleet code,
+   untouched by our GV100 path). `make modules` linked all three `.ko`s (rustc 1.100.0 exact toolchain
+   pin; kernel-built-by gcc 12.3 vs ours 12.2 warn only). The only build-gate failure is the
+   **documented arm64 false positive** (`upstream-issue-arm64-memcpy-gate.md`): `check_kernel_module.py`
+   rejects `memcpy/memmove/memset` references — verified `nm -u` shows exactly those three and every
+   undefined symbol resolves to a kernel `Module.symvers` export; vermagic matches. Staged (never
+   installed over stock): `/root/nvstage/lib/modules/6.6.10-cix-build-generic/extra/` —
+   `nvidia_rs.ko` md5 `96e892046cd7bb9fe0713aeeb93dcacb`, `_modeset` `d723e210811ad4496ab93167caa7388d`,
+   `_peermem` `2433bae308296551be72f3f2061e228a`.
   Running record: `docs/v100/arm64-nvidia-bringup.md` (canonical); `docs/v100/driver-adapt.md`
   is the board artifact index.
 - **Support ceiling: R580 is the last NVIDIA branch that supports Maxwell/Pascal/Volta**

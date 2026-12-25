@@ -792,7 +792,12 @@ contention); canary ladder first; ≤2-min arms.
   the fault **below register level**: BAR1→BAR2 read sees nothing and BAR2→BAR1 returns error bytes
   even at `0xFF770000` with the window register programmed (`42310008=0`, `42310009=bad0ac51`,
   post-run `0x1714=0x400fffa1`) — BAR1 works, BAR2 is dead both directions; the variant-C BAR1
-  route is the confirmed lever.
+  route is the confirmed lever. **Variant C then ran (`3ad66149`, `acr_bar1_route=1` + 4 GiB clamp)
+  and the ACR load PASSED: `41430030=0x0` (first time; was 0x65 always), halt-polls 3.8M→6,
+  read-back `1AF3=0/1AF6=1/1B13=1B17=1` — image+instance+page-tables all land and verify via
+  BAR1.** The wall moved to **PMU bring-up** (`504d_00xx` note family, `halted at poll 6 value
+  0x10`); PMU buffer write paths are the next audit. Receipts:
+  `evidence/variantC-*-20261225.txt`, `docs/v100/arm64-nvidia-bringup.md`.
   Userspace streaming reads of the BAR1 aperture **hard-hung the board** once (log dies at the 16 GiB
   boundary, empty pstore, self-reset ~10 s later; clean recovery, no data lost): BAR0 dword reads and
   driver-side accesses only, from now on, permanently.

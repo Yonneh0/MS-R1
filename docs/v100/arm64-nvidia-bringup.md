@@ -165,6 +165,31 @@ this run set `bringup=4`, so stage 8 never ran (no fresh `4143*` notes — the 0
 level-limited bringup, not a new stage-8 signature); a stage-8 co-run needs `bringup=8` +
 `bringup_bar1=1` if wanted. Fourth revert was clean (explicit `nvidia/bind` again).
 
+**Variant C ran — stage 8 ACR load PASSES; the wall moves to PMU bring-up (`[MEASURED]` 2026-12-25,
+`/root/attempt-20261225T120140Z/`, committed as `evidence/variantC-readback-20261225.txt` +
+`evidence/variantC-pmu-notes-20261225.txt`):** the auditor's full redirect (`acr_bar1_route=1`:
+all five `bar2_*` primitives for image + instance block + 5 Falcon page levels → BAR1 windows at
+`slot.address+offset`, per-structure map/unmap, hard safety gate at 16 GiB with note `4234_0001`)
+applied onto `ae866ef9` as `3ad66149` (+258/−27, 3 files, zero conflicts as designed), compiled
+clean (rustc pass, 2 benign warnings — first-ever compile of the patch), gated `.ko`
+`84a16bab…`. Run: `acr_bar1_route=1 vram_limit_mb=4096 runtime_engines=1 v100_hbm_ndiv=82
+v100_p0_gpc_ndiv=184`, sysfs rebind, open → **EIO after 17.3 s — but the failure moved**:
+**`41430030 = 0x00000000` — ACR load status OK for the first time in the campaign** (was 0x65 in
+every run), halt-poll collapsed from ~3.8 M to **6**, and the read-back suite (routed through the
+same BAR1 path) is fully self-consistent: `1AF0=0x4700`, `1AF2=1AF1=0x172e86`, **`1AF3=0`,
+`1AF6=1`**, `1B06–09 == 1B02–05` word-identical, pattern round-trip **`1B13=1B17=1`** head+tail,
+`1AF8=0x0_00FF779000` (low clamp held; `4234_0001` never fired). Note `1AF1` differs from the
+BAR2-era `0x173015` because the uploaded HS source embeds placement-dependent content (different
+at a different FB address) — expected, not a pack change. Post-ACR, the open now dies at **PMU
+bring-up**: the PMU note family `504d_00xx–03xx` (80 distinct) fills the tail — `504d020a =
+0x400ff77e` (pointer-shaped, low), `504d020b/c/12 = 0x10`, `504d030f = 0x1fecdff1`, ending
+`nvrs-mmio: halted at poll 6 value 00000010` at PMU registers. Overall stage note `41430001 =
+ffff0004` persists (stage-status accounting, not the ACR load itself). **Interpretation: FB
+delivery via BAR1 works end-to-end (image+instance+page tables all land and verify); SEC2's wall
+was delivery; the next wall is the PMU stage, whose buffers likely still ride the dead BAR2
+path or a PMU-specific path — audit next.** Fifth revert clean (stock `nvidia` bound, `nvidia_rs`
+unloaded).
+
 **PMU dependency is real.** `acr_timeout_tolerate` (verdict level) and the ACR-skip path both
 return EIO, failing one stage later at PMU bring-up. There is no ACR-off module parameter.
 `[MEASURED]` `[SOURCE]`

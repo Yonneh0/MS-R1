@@ -333,8 +333,51 @@ failed bring-up: the next person should not spend a day on any of them.
 | PCIe Relaxed Ordering reorders the posted writes that carry the PMU image | Closed | cleared DevCtl bit 4 on the endpoint **and** on the CIX root port (`EP=090f`, `RP=390f`, verified by read-back, `MPS=128B MRRS=128B RO=0`): halt unchanged — PC `0x00017b3a`, `504d0063=0x200`, `0064=0x11`, 386 notes, same stage trace `2→4(0x80000056)→6(0x17b3a)→7` `[MEASURED]` |
 | CPU cross-BAR ordering (rb2's own hardening knob) | Closed | `acr_mmio_barriers=1` — present in the tree (`kernel-open/nvidia/gpu_owner.c:201`) and **never run before this date** — gives identical 386 notes and identical halt `[MEASURED]` |
 | PMU self-halt is self-inflicted by commanding clocks above the open-loop cap | Closed | run with neither `v100_hbm_ndiv` nor `v100_p0_gpc_ndiv`: byte-identical halt and gate codes `[MEASURED]` |
+| The card is un-POSTed on aarch64 (UEFI cannot run the x86 OptionROM), so rb2 must run VBIOS devinit | Closed | the card is genuinely POSTed on R1: `0x2240c = 0x2` (bit 1 devinit-complete) and `0x100ce0` (CSTATUS / local-memory-range) = **`0x20a`** — the *same* trained 32 GiB value golden's `4449_0003 NOTE_FB_RANGE` reports — both read from userspace with the vendor driver holding the card, and again from inside rb2 (`504d00d0=0`, `504d00d1=2`, `504d00d2=0`). `cold_post_needed` (`devinit_bringup.rs:113`) requires bit 1 **clear**, so the gate's refusal is correct. Decisive: **golden-clamped succeeded with no `4449` block at all**, so devinit is not required for a successful open `[MEASURED]` |
+| The vendor driver leaves PMU/ACR residue that rb2 then trips over | Closed | with the vendor driver holding the card and rb2 never loaded: `PMU_CPUCTL (0x10a100) = 0x10` (halted, not running vendor firmware), `PMU_MAILBOX0 (0x10a040) = 0`, `PMC_ENABLE (0x200) = 0x1fecdff1` — identical to the `4d43_0004` note both hosts emit. A bus reset is available (`reset_method = bus`; the endpoint is `FLReset-`) but the residue that would justify it is not there `[MEASURED]` |
+| The PMU ARGS are poisoned by erroring BAR0 reads (`gpu_90c` / `gpu_916` / `gpu_6d59`) | Closed before spending a build | those fields are **not** register reads: `byte(at) = image.get(at) != 0` over the **VBIOS image** (`pmu_bringup.rs:542`), so they are board-intrinsic and identical on both hosts. (BAR0 `0x90c` does read `0xBAD00200` from userspace, which is a different object and a red herring.) Also note the ARGS reach the PMU through the falcon DMEM port `DMEMC`/`DMEMD` (`pmu_ls_start.rs:420-436`, BAR0), not through the aperture `[MEASURED]` `[SOURCE]` |
+| The golden control ran a different tree, so every golden↔R1 note comparison is confounded | Closed — the comparison is valid | `rb2-golden.bundle` (`temp/staging/`, `refs/heads/rb2` = `c7a30a06`) is **HEAD (`8ed70d54`) plus exactly one commit**, and that commit is only my own F′ gate probe (`504d00b0-00b5`), an x86 `utils.mk` llvm-args attempt, and two identical `pci_dev_is_disconnected` shim stub deletions. No PMU logic differs `[MEASURED]` |
 
-### 3a. The BAR2 block: what diverges, and what the notes cannot tell us `[MEASURED]`
+### 3a. The real divergence: the PMU posts no event and halts with `PRIV_ERR` `[MEASURED]`
+
+For most of this investigation the note streams were treated as "identical except artifacts" and the
+clock/`v100_pmu_power` **stage trace** was never compared, because its lines are `pr_info` from
+`nv_rs_pmu_power_log` (`gpu_owner.c:636`), not `bringup note`s. Compared, they are not alike at all:
+
+| stage | golden (both runs) | R1 (every run) |
+|---|---|---|
+| 2 | `a=0x83ff b=0x7` | `a=0x83ff b=0x7` — identical |
+| 10 (`class`, `CPUCTL`) | `a=0x1c,0x1b,0x19,0x1a b=0x60` (PMU **running**, alias enabled) | **never emitted** |
+| 4 (send group, status) | `a=1…0xc` — twelve steps, **`b=0x0`** | **once**, `a=1` **`b=0x80000056`** (`NOT_SUPPORTED`), `c=0x50` vs golden `0x60` |
+| 5 | `a=0xa,0xb,0xc b=0x77xx c=0x9e0` | never |
+| 6 | never | `a=0x17b3a` (halt PC) `b=0x9dd0 c=0x530` |
+| 7 | `a=0xc b=0x7778` (sequence complete) | `a=0 b=0 c=0` |
+
+The same thing shows in the PMU event notes: a healthy PMU **posts an event** — `504d0060 = 0f011403`
+with `504d0062 = 1` on *both* golden runs — while R1 posts **nothing** (`504d0062 = 0`) and instead
+takes the halt path (`504d0063 = 0x200`, `0064 = 0x11`, `0065 = 0`, `0066 = 0x17b3a`).
+
+Two corrections that came out of reading the emitter (`pmu_bringup.rs:1755-1767`):
+
+1. **`EXCI = 0x11` is not "RESET|HALT".** In the falcon `EXCI` layout bit 0 is `HALT` and bit 4 is
+   **`PRIV_ERR`** (a privilege/permission violation), so the PMU faulted on a privileged access — not
+   a clean halt. `RESET` is bit 1, which is clear.
+2. **The `NOT_SUPPORTED` at stage 4 is downstream of the halt, not its cause.** The halt dump lands
+   *between* `stage=2` and `stage=4` in the same millisecond window, so by the time the
+   `v100_pmu_power` groups are sent the PMU is already stopped; every RPC then answers
+   `NOT_SUPPORTED`. This is why `v100_pmu_power=1` on every run never mattered — and why the earlier
+   "earliest divergence in the note stream" framing kept collapsing into artifacts.
+
+`504d0024` (`NOTE_INIT_PASSES = passes | pending << 16`) also differs in a way earlier notes
+flattened to "INIT OK": golden `0x0001_0014` / `0x0001_0015` (passes 20, 21) vs R1 `0x0001_0016`
+(passes 22), all with `pending = 1`.
+
+The probe now in flight (F⁗) therefore dumps the **falcon register file** through the ICD port
+that `halted()` already uses — `r0..r12, sp, lr, pc, cpsr` as `504d0080+index`, `CPUCTL` as
+`504d0098` — because `PRIV_ERR` needs the CPU **mode** (CPSR) and the **caller** (LR), and PC alone
+inside `0x137b2..0x224ea` identifies neither.
+
+### 3b. The BAR2 block: what diverges, and what the notes cannot tell us `[MEASURED]`
 
 Full `4232 0001..0006` block, golden vs R1 (captures: `temp/staging/golden-open-x86.txt`,
 `golden-clamped.txt`, `r1-halt-gatecodes.txt`, `fprobe-barriers.txt`). `0003` is
@@ -491,6 +534,7 @@ Open items, in priority order:
 |---|---|---|
 | Any register offset that is not 4-byte aligned | Kernel oops reading device memory on arm64 (`readl` alignment fault). The faulting VA decodes as `bar0 + block_base + offset`, which identifies the offending entry | `[MEASURED]` |
 | Reading a powered-down engine's register window | Bus hang: NMI backtrace, no clean oops, full reboot. Production code guards such reads behind a `PMC_ENABLE` power check; harnesses that do not will crash the host | `[MEASURED]` `[SOURCE]` |
+| **Reading GPU BARs from userspace (`devmem`) to answer a driver question** | This row was violated on 2026-12-25 and it cost a host: `CONFIG_STRICT_DEVMEM=y` but `IO_STRICT_DEVMEM` is unset, so `/dev/mem` reads *appear* to work — `0x2240c`, `0x1580`, `0x100ce0`, `0x200`, `0x10a100`, `0x10a040` all returned clean values — then a batch touching `0x916`, `0x6d59`, `0x905` never completed and R1 self-rebooted (unrecoverable completion → SError). There is no safe userspace offset set here. **Read the register inside the driver instead**, where it runs under the driver's own power state, ordering and timeout, and note it** — `halted()` and the `F'''`/`F''''` probes are exactly that, and their values matched the surviving userspace reads wherever both existed | `[MEASURED]` |
 | No read-back verification on the SEC2 reset path | A pulse that lands on a non-responsive block is indistinguishable from a successful reset. The copy-engine path (`gv100_ce_scrub.rs`) does verify read-back with a 20 µs settle; SEC2's path does not | `[SOURCE]` |
 | A failed stage-8 open leaks a module reference | `rmmod` fails with refcount 1 and no holders. Recovery is `echo <BDF> > /sys/bus/pci/drivers/nvidia_rs/unbind` — the BDF, not the minor | `[MEASURED]` |
 | The upstream run harness assumes a proprietary driver is bound | `tools/run_hardware_first_open.py` fails its first step on a board with no stock `nvidia.ko`. The bring-up itself is reachable directly: `insmod nvidia_rs.ko pci_target=<BDF> hardware_inventory=1 bringup=<N> runtime_engines=0`, then open `/dev/nvidia-rs-<BDF>` `O_RDWR` — that open is what runs the staged bring-up | `[MEASURED]` |

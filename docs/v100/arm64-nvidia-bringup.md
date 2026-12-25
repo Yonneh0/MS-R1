@@ -72,6 +72,19 @@ reproduced. Stock `modprobe nvidia` restored the documented baseline (`RmInitAda
 `nvidia-smi -L`: none). Stock-module note: `rmmod nvidia` splats `BUG nvidia_pte_cache: Objects
 remaining … at nvidia_exit_module` (stock-RM teardown leak, benign, captured).
 
+**Clamp experiment — clean negative (`[MEASURED]` 2026-12-25, `/root/attempt-20261225T104122Z/`):**
+tree `0aad1483` (= E4 + `e8e0eeb5` + cherry-picked `39dbc0f9` FRAMEBUFFER_RANGE clamp; `.ko` md5
+`75fa3a9c…`), loaded with **`vram_limit_mb=30720`** (30 GiB: the aliased host-RAM window is the top
+~243 MiB of 32 GiB, `0x8_0000_0000 − 0x7_f0cd_0000 = 0xF33_0000`, so every clamped carve must land
+>2 GiB clear of it). First open → **EIO after 4.3 s with every note byte-identical to both prior
+records** (`0x65 / 0x0 / 0x7 / 0x1fec9ff1 / ffff0004 / ffff0003`, halted value `0x10`). Honest
+boundary: this build emits no placement log (that instrumentation lives only in the diag v2–v22b
+series), so the negative proves the clamp *parameter path* changes nothing observable; proving the
+word itself moved requires a diag build that prints the raw/clamped `FRAMEBUFFER_RANGE`. Conclusion:
+FB-placement aliasing is not the sole stage-8 cause within the reach of this knob; second clean
+revert, no reboot. The `docs/audit/2026-12-20-load-path-audit.md` cited by `39dbc0f9`'s message is
+**not present anywhere in the branch** — receipt gap upstream.
+
 **PMU dependency is real.** `acr_timeout_tolerate` (verdict level) and the ACR-skip path both
 return EIO, failing one stage later at PMU bring-up. There is no ACR-off module parameter.
 `[MEASURED]` `[SOURCE]`

@@ -61,8 +61,13 @@ The CPU fan on MS-R1 is **not** a Linux-managed PWM. The chain, with the exact f
    so the CPU fan goes to **PM**, not the EC). Kernel-side this is
    `drivers/soc/cix/acpi/cix-fan-mode.c` in [`cix_opensource__linux`](https://github.com/cixtech/cix_opensource__linux),
    which binds on the ACPI HID only → under a Device-Tree boot (`acpi=off`, the live MS-R1 default) it never
-   probes and `/sys/cix_fan` **does not exist**. Any Linux-side "fan policy" on a DT boot is therefore either
-   the AML/PM route reached through ACPI, or nothing at all.
+   probes and `/sys/cix_fan` **does not exist**. The DT-boot fan surface is the other vendor driver:
+   `drivers/soc/cix/cix_sysctl/cix_sysctl_drv.c` (`compatible = "cix,pm-fan-mode"`, node `cix-pm-fan@6590000`,
+   the same PM-mailbox framing the driver header documents as matching `SFMD`: attr `0xc7f`, msg `0x802`,
+   mode payload) exposes `/sys/cix_scmi_fan/{mode,available_mode}` — mode-set only (no PM get-command, no
+   PWM, no tach), Kconfig `bool`-only, deployed on this board as an out-of-tree module. It hardcodes
+   `fan_id=0` in the message while `fan_config` names PWM+tach channels 0/1/2 per fan (SSD = 0); whether
+   the message's fan_id selects a channel or is ignored is unresolved.
 
 Practical consequence: to change how this box cools, change (1) the PM `rpm_table`s and rebuild the PM payload
 with [`cix_package-tool`](https://github.com/cixtech/cix_package-tool), or set (3) the boot fan mode in firmware

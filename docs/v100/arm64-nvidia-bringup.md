@@ -575,9 +575,9 @@ this host (hence `acr_bar1_route=1`; at identical addresses §3b `42320003` gold
 `bar2_setup.rs:51`), and the 48-byte PMU argument block filled from traced x86 constants
 (`pmu_ls_start.rs:209-234`) rather than from this card.
 
-**Probe installed, criterion fixed before the run.** The single remaining structural difference
-between this board and the golden control is *how the PMU image reaches framebuffer memory*: the
-control ran on x86 with a working BAR2/PRAMIN window, R1 runs aarch64 where that window is an echo
+**Probe installed and run: the substitution is faithful for what it covered.** The structural
+difference between this board and the golden control is *how the PMU image reaches framebuffer
+memory*: the control ran on x86 with a working BAR2/PRAMIN window, R1 runs aarch64 where that window is an echo
 chamber (§FACTS) and the image is therefore routed through BAR1 by `acr_bar1_route=1`. A
 non-faithful substitution would make the falcon fetch a corrupt image and take an exception at its
 first instruction with nothing posted — which is the symptom. The existing CRC probe
@@ -586,12 +586,21 @@ through `surface_write_command`, the image through the descriptor path), so it h
 integrity question was unmeasured. Commit `41225086` adds the readback to the descriptor path
 (`acr_load_bar2.rs` `copy_to`, BAR1 branch) emitting `4234_0002` source CRC32, `4234_0003` readback
 CRC32 (`0xdead_beef` if the read itself fails) and `4234_0004` `mismatch | len << 1`; it only reads
-and cannot change what lands. **Pre-registered read-out:** a `4234_0004` with bit 0 set (or a
-`0xdead_beef` readback) on any region-sized upload makes the substitution the leading cause and the
-write path the thing to fix; verdict bit 0 clear everywhere excludes it for what is sampled. Coverage
-limits are part of the criterion, not an afterthought: each probe CRCs the first 8 KiB of regions
-≥256 B, and only `copy_to` — not `store_words` (word-by-word) and not `write_slot` — so a clean
-verdict excludes the sampled prefixes of that one path `[INFERRED]`.
+and cannot change what lands. **Pre-registered read-out** (fixed before the run): a `4234_0004` with
+bit 0 set (or a `0xdead_beef` readback) on any region-sized upload makes the substitution the leading
+cause and the write path the thing to fix; verdict bit 0 clear everywhere excludes it for what is
+sampled. **Result:** the run emitted exactly two probe triples — `42340002 58ce2849` /
+`42340003 58ce2849` / `42340004 00008e00` (len `0x8e00>>1` = 18,176 B) and `42340002 f1f66c31` /
+`42340003 f1f66c31` / `42340004 001c0000` (len `0x1c0000>>1` = 917,504 B). Source CRC equals readback
+CRC on both, no read failures, and the halt was unchanged (`66 = 0x17b3a`, `62 = 0`) — so the pre-
+registered branch says the BAR1 substitution is **not** the cause, for the two regions it saw
+`[MEASURED]`. Two limits are part of that verdict, not footnotes. First, coverage: the probe CRCs the
+first 8 KiB of each region ≥256 B and only on `copy_to` — not `store_words` (word-by-word), not
+`write_slot`, not `bar1_fill` — so "faithful" extends only to those two prefixes. Second, **which**
+regions those were is not established: they were provisionally read as the ACR load image and a
+staging region from their sizes alone, which is an inference from a size match, not an identification;
+whether the PMU code image itself travelled through the probed path is open, and until it is closed
+this result does **not** exclude corruption of the PMU image `[INFERRED]`.
 
 Ruled out as causes, all `[MEASURED]`, do not re-test: link/thermal/timeout tuning, vendor PMU
 residue, ASPM/MPS/MRRS/Relaxed Ordering, MMIO barriers, clock overrides, PCI geometry and windows

@@ -374,8 +374,10 @@ def find_touch_devices(vendor: int, product: int) -> list[str]:
                     k, _, v = line.strip().partition("=")
                     env[k] = v
         prod = env.get("PRODUCT", "").lower()
-        if (f"{vendor:x}/{product:x}" not in prod
-                and f"{vendor:04x}/{product:04x}" not in prod):
+        # PRODUCT is bus/vendor/product/version with unpadded hex (observed:
+        # "3/27c0/859/110"); anchor the ids on separators so a sibling like
+        # ".../127c0/8591/..." cannot substring-match.
+        if not re.search(rf"(^|/){vendor:x}/{product:x}(/|$)", prod):
             continue
         # The touch interface reports the ABS_MT axes; pointer siblings do not.
         caps = os.path.join(dev, "capabilities", "abs")
@@ -426,7 +428,11 @@ def validate_rule(body: str, vendor: int, product: int) -> tuple[bool, str, str]
     """Guard the privileged write: exactly our own single-line rule, nothing else.
 
     Measured traps encoded here: rules are one-per-line (no backslash continuation), and the
-    rule must name both this USB id and interface 00 (the touch interface).
+    rule must name both this USB id and interface 00 (the touch interface). Checking those as
+    substrings is NOT enough: a crafted stdin could carry a RUN+= action on the same line, pass
+    every keyword check, and execute as root via the udevadm trigger this very function runs.
+    The final test is therefore byte-equality against the canonical render of the extracted
+    matrix - the genuine --render output passes it unchanged, anything else cannot.
     """
     lines = [ln for ln in body.splitlines() if ln.strip()
              and not ln.lstrip().startswith("#")]
@@ -450,6 +456,8 @@ def validate_rule(body: str, vendor: int, product: int) -> tuple[bool, str, str]
         return False, "", "matrix is not six floats"
     if len(vals) != 6:
         return False, "", f"matrix has {len(vals)} values, expected 6"
+    if rule != render_rule(vendor, product, m.group(1)).splitlines()[-1]:
+        return False, "", "rule is not the canonical rendered form (stray keys/actions)"
     return True, m.group(1), ""
 
 
@@ -541,7 +549,16 @@ def do_install(body: str, vendor: int, product: int, out: str = RULE_PATH) -> in
 def load_layout(args: argparse.Namespace) -> tuple[list[Monitor], str]:
     if args.state:
         with open(args.state, encoding="utf-8") as fh:
-            monitors = [Monitor(**m) for m in json.load(fh)]
+            monitors = []
+            for i, m in enumerate(json.load(fh)):
+                try:
+                    mon = Monitor(**m)
+                    if mon.scale <= 0 or not (0 <= mon.transform < len(TRANSFORMS)):
+                        raise ValueError("scale must be > 0 and transform a known TRANSFORMS index")
+                    monitors.append(mon)
+                except (TypeError, ValueError) as exc:
+                    print(f"--state entry {i} is not a valid Monitor: {exc}", file=sys.stderr)
+                    return [], args.state
         return normalize(monitors), args.state
     if args.layout:
         return normalize(read_monitors_xml(args.layout)), args.layout

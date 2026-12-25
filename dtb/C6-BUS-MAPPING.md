@@ -25,7 +25,8 @@ ls -d /sys/bus/platform/drivers/cdns-usbssp/*; lsusb -t
 
 ## Summary verdict
 
-The live tree is **functionally correct for this board**: all 10 USB3 controllers probe, both
+The live tree is **functionally correct for this board**: all 10 `cdns-usbssp` controllers probe
+(6 SS-capable combos + 4 USB2.0), both
 Type-C sockets have working PD + role-switch, the RTC works, HDMI/Type-A DP lanes work
 HPD-assisted, and `dmesg` carries **zero** i2c/spi error lines. What follows is cleanup inventory,
 not a defect list — **none of the items is required for correct operation.**
@@ -45,7 +46,7 @@ Controller map (all bound, `cdns-usbssp`, each its own root hub — `lsusb -t` s
 
 The `i2c@04020000 rts5453@30/@31` pair (id 2/3, `usbc_con2/usbc_con3`) is **disabled in the tree** —
 correct: those two are the HDMI and Type-A combos, output sockets with no CC logic populated on
-this board (vendor EVB wiring, see connectors.md §1/§8). Do not enable.
+this board (vendor EVB wiring, see connectors.md §1/§5). Do not enable.
 
 **USB power (the "power" in c6-speak):**
 1. **No VBUS regulators exist anywhere in the tree** — live regulator list is exactly
@@ -73,7 +74,7 @@ safe-island "sfi_i2c") and the `i2c_slave` alias of bus 2 are disabled — corre
 | i2c-2 `04030000` | `codec@1a` rt5682s, `i2c-hid-dev@68/@15` | disabled | correct: MS-R1 has no on-board ALC codec; audio = SoC HDA over DP/HDMI + USB. |
 | i2c-3 `04040000` | `ra8900ce@32` (compat `rtc,rx8900`) | bound `rtc-rx8900`, IRQ group `pinctrl_ra8900ce_irq` present | the system RTC — keep. |
 | i2c-5 `04060000` | `keyboard@3a` (`hid-over-i2c`) | instantiated, **unbound**; `i2c_hid_of` module loaded, usecount 0 → probe failed (NACK, vendor kernel logs it silently) | phantom EVB touchscreen/keyboard. One failed probe per boot, no error-line spam. Cleanup candidate: disable node. |
-| i2c-6 `04070000` | `ec@76` cros-ec (battery/pwrkey/gpio/fan subtree) | disabled | correct: MS-R1 has no Chrome EC; fan/power = PM mailbox (`docs/platform/cooling.md`), power button = PM firmware (no AP interface; do **not** fabricate). Note the EC's `cix_ec_gpio` phandle feeds the also-disabled `codec@1a` only — no live dangling reference. |
+| i2c-6 `04070000` | `ec@76` cros-ec (battery/pwrkey/gpio/fan subtree) | disabled | correct: MS-R1 has no Chrome EC; fan/power = PM mailbox (`docs/platform/cooling.md`), power button = PM firmware (no AP interface; do **not** fabricate). The EC's `cix_ec_gpio` phandle is referenced by `codec@1a` (disabled), `wlan-poweren` (disabled), **and** `wireless_bluetooth` + `rfkill_wwan` (both `okay`, CIX vendor compatibles with no driver in this kernel → never probed). A provider reference dangling against the disabled EC: harmless while those drivers are absent, but enabling the EC would give them real providers (BT reset / WWAN power GPIOs on the EC expander). |
 | i2c-7 `04080000` | rts5453 pair (id 0/1) | bound `rts5453h`, typec ports registered | the two real Type-C sockets — keep. |
 
 **40-pin header I2C** (datasheet pins 3/5 = SDA0/SCL0, 27/28 = SDA2/SCL2): usable from userspace
@@ -87,7 +88,7 @@ pinout already documented in connectors.md §3.
 |---|---|---|---|
 | `spi@04090000` | `spi@0_0`, `spi@0_1` both `rohm,dh2228fv` | both bound — **via spidev's compat table**, not an RF driver | accidental-but-stable userspace handles at `/dev/spidev0.0/0.1`. The DH2228FV identity is an EVB fiction. |
 | `spi@040a0000` | `spi@1_0` `rohm,dh2228fv` | same, `/dev/spidev1.0` | same. |
-| `spi@08070000` (`sf_spi`, safe island) | — | disabled | correct: `sfi_spi_grp` pinctrl exists but no AP consumer; keep off. |
+| `spi@08070000` (`sf_spi`, safe island) | `spi@2_0`/`spi@2_1` (`rohm,dh2228fv`, inert with the host) | disabled | correct: `sfi_spi_grp` pinctrl exists but no AP consumer; keep off. |
 | `xspi@04180000` | `jedec,spi-nor` | disabled | **by design**: the NOR is firmware-owned; firmware reflashes go through the EFI-shell FlashUpdate path (`firmware/FLASH-SPEC.md`), never through the AP. Keep off. |
 
 Header "SPI2" (datasheet pins 19/21/23/24/26 = MOSI/MISO/CLK/CS0/CS1): the two-CS host in the live
@@ -102,8 +103,9 @@ CS0, the header SPI is not AP-routed and the header is GPIO-only for our purpose
    zero function change. (Only worthwhile if c6 is being rebuilt for another reason.)
 2. Drop `usb-role-switch` + connector `port` graph from `usb-controller@90f0000/@9160000` —
    removes dangling endpoints into disabled connectors. Cosmetic.
-3. Relabel the three `rohm,dh2228fv` SPI children as intended users (`spidev`, or the real add-on
-   device if the 40-pin header ever gets one).
+3. Relabel the `rohm,dh2228fv` SPI children under the two enabled hosts as intended users
+   (`spidev`, or the real add-on device if the 40-pin header ever gets one) — three live, five in
+   the tree; the two under disabled `spi@08070000` stay with that host.
 4. VBUS regulators: **not** proposed — no evidence of port switches on this board (vendor trees
    carry none); re-open only with schematic data.
 

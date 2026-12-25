@@ -94,8 +94,12 @@ def watch() -> int:
     state = {"debounce": None, "verify": None, "applied": None, "tries": 0}
 
     def schedule(delay_s: float, fn) -> None:
-        state["verify" if fn is verify else "debounce"] = GLib.timeout_add(
-            int(delay_s * 1000), fn)
+        # One pending timer per kind: re-scheduling without removing the previous source would
+        # leave overlapping passes running (each burning a sudo apply).
+        key = "verify" if fn is verify else "debounce"
+        if state[key] is not None:
+            GLib.source_remove(state[key])
+        state[key] = GLib.timeout_add(int(delay_s * 1000), fn)
 
     def do_apply(reason: str) -> bool:
         target_sig = layout_signature()
@@ -137,11 +141,21 @@ def watch() -> int:
     def on_change(conn, sender, obj, iface, signal, params, _data) -> None:
         # Mutter fires several signals in quick succession for one physical change:
         # re-arm the trailing debounce on each so we act once, after the layout settles.
+        # A pending verify pass is stale the moment the layout moves again - cancel it; the
+        # debounced apply replaces it.
+        if state["verify"] is not None:
+            GLib.source_remove(state["verify"])
+            state["verify"] = None
         if state["debounce"] is not None:
             GLib.source_remove(state["debounce"])
             state["debounce"] = None
         state["debounce"] = GLib.timeout_add(int(DEBOUNCE_S * 1000), flush)
 
+    # Measured binding on this board's PyGObject (Debian 12): signal_subscribe exposes
+    # (sender, interface, member, object_path, arg0, flags, callback, user_data) - no arg1 slot.
+    # The C-signature spelling with arg0=arg1=None raises TypeError "Argument 6 does not allow
+    # None as a value" here; this form is ACCEPTED and the callback demonstrably fires
+    # (synthetic MonitorChanged via `busctl --user emit` reaches flush()). Do not "fix" it.
     bus.signal_subscribe(None, IFACE, "MonitorChanged", PATH, None,
                          Gio.DBusSignalFlags.NONE, on_change, None)
     # Start from the current truth rather than whatever the last boot recorded.

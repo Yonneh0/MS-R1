@@ -141,7 +141,6 @@ wd_open() {
 wd_pet() { [ "$WD_OPEN" = 1 ] && printf '\n' >&9 2>/dev/null; }
 
 # ---------------------------------------------------------------- staleness check
-DEGRADED=0
 check_sensors() {
 	local before after l v1 v2 bad=0
 	log "sensor credibility check: sampling, then 12 s of all-core load"
@@ -197,7 +196,7 @@ check_sensors() {
 mkdir -p "$(dirname "$LOG")" /var/lib/msr1
 log "guard start: warn=${WARN_C}C crit=${CRIT_C}C rate=${RATE_CPS}C/s park=${PARK_MHZ}MHz sample=${SAMPLE_S}s dry=$DRY"
 # Never gate startup on this: see check_sensors. The watchdog must be armed either way.
-check_sensors || DEGRADED=1
+check_sensors || true
 wd_open
 # no fan_perf at startup: msr1-fanctl owns the steady-state mode from CPU temperatures;
 # guard forces performance on the warn/crit paths below only.
@@ -271,6 +270,11 @@ while :; do
 			park
 		fi
 	elif awk -v m="$maxv" -v w="$WARN_C" 'BEGIN{exit !(m>=w)}'; then
+		# This fan write AGREES with msr1-fanctl rather than racing it: the live fanctl.conf
+		# puts its performance target at 46 C (below WARN_C=55) and both sensor families read the
+		# same die sensors (cpu-b0-thermal vs CPU_B0 within 1 C), so by warn time fanctl already
+		# holds performance via its own readback re-assert. If a conf ever raises fanctl ON above
+		# WARN_C, this write would be reverted within one fanctl POLL - reorder them then.
 		[ "$stage" = 0 ] && { stage=-1; log "WARN warm: max=${maxv}C ($maxl) >= warn ${WARN_C}C -> fan performance"; fan_perf; }
 	else
 		# Frequencies are NOT restored here (see the header): say so, so a stage reset is never

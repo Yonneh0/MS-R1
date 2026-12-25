@@ -204,6 +204,26 @@ class InstallValidation(unittest.TestCase):
         self.assertFalse(validate_rule("SUBSYSTEM==\"input\"\nSUBSYSTEM==\"input\"\n",
                                        0x27C0, 0x0859)[0])
 
+    def test_refuses_smuggled_action(self):
+        """Every keyword check passes on this line (subsystem, both ids, interface 00, a valid
+        six-float matrix) - and udev would run RUN+= as root during the trigger this very
+        install path fires. The canonical byte-equality check is what refuses it."""
+        line = ('SUBSYSTEM=="input", ENV{ID_USB_VENDOR_ID}=="27c0", '
+                'ENV{ID_USB_MODEL_ID}=="0859", ENV{ID_USB_INTERFACE_NUM}=="00", '
+                'ENV{LIBINPUT_CALIBRATION_MATRIX}="1 0 0 0 1 0", '
+                'RUN+="/usr/bin/id > /tmp/pwned"')
+        ok, _, why = validate_rule(line + "\n", 0x27C0, 0x0859)
+        self.assertFalse(ok)
+        self.assertIn("canonical", why)
+
+    def test_refuses_reordered_canonical(self):
+        """Only the byte-identical rendered line installs - same keys in another order is
+        refused too, so the guard cannot be whittled down key by key later."""
+        reordered = ('SUBSYSTEM=="input", ENV{ID_USB_VENDOR_ID}=="27c0", '
+                     'ENV{ID_USB_INTERFACE_NUM}=="00", ENV{ID_USB_MODEL_ID}=="0859", '
+                     'ENV{LIBINPUT_CALIBRATION_MATRIX}="1 0 0 0 1 0"')
+        self.assertFalse(validate_rule(reordered + "\n", 0x27C0, 0x0859)[0])
+
 
 class RotatedSize(unittest.TestCase):
     def test_logical_swaps_for_90(self):

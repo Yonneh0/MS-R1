@@ -15,8 +15,14 @@ SVC=/etc/xdg/autostart/msr1-touchmap.desktop
 here=$(cd "$(dirname "$0")" && pwd)
 
 if [ "${1:-}" = "--print" ]; then
-	python3 "$here/touchmap.py" --print || true
-	exit 0
+	# --print reads the live layout (Mutter session bus): as root there is no bus to read,
+	# and swallowing that failure would show nothing while exiting 0. Run as the session user.
+	if [ "$(id -u)" -eq 0 ]; then
+		echo "--print must run as the session user (it reads the Mutter display layout); rerun without sudo" >&2
+		exit 1
+	fi
+	python3 "$here/touchmap.py" --print
+	exit $?
 fi
 
 [ "$(id -u)" -eq 0 ] || { echo "run as root (writes $RULE and $SBIN)"; exit 1; }
@@ -37,11 +43,10 @@ EOF
 chmod 0755 "$SBIN"
 
 # A user service cannot write /etc/udev/rules.d, so it calls that one command through sudo.
-if [ ! -f /etc/sudoers.d/msr1-touchmap ]; then
-	printf 'ALL ALL=(root) NOPASSWD: %s\n' "$SBIN" > /etc/sudoers.d/msr1-touchmap
-	chmod 0440 /etc/sudoers.d/msr1-touchmap
-	visudo -cf /etc/sudoers.d/msr1-touchmap
-fi
+# Written unconditionally: a stale drop-in from an earlier install must not silently persist.
+printf 'ALL ALL=(root) NOPASSWD: %s\n' "$SBIN" > /etc/sudoers.d/msr1-touchmap
+chmod 0440 /etc/sudoers.d/msr1-touchmap
+visudo -cf /etc/sudoers.d/msr1-touchmap
 
 # Which display the panel is on is a fact about the desk, not about the code. Do not guess it:
 # an unset selector makes the tool refuse to write a rule rather than map touch onto a random

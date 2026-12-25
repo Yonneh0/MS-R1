@@ -19,6 +19,14 @@ set -u
 FAN=/sys/cix_scmi_fan/mode
 ON=60000; OFF=50000; POLL=5; DWELL=60
 [ -r /etc/msr1/fanctl.conf ] && . /etc/msr1/fanctl.conf
+# A non-numeric POLL makes sleep fail and the loop spin; validate after sourcing.
+for v in ON OFF POLL DWELL; do
+    case "${!v}" in
+        ''|*[!0-9]*)
+            logger -t msr1-fanctl "$v='${!v}' non-numeric; using default"
+            case $v in ON) ON=60000 ;; OFF) OFF=50000 ;; POLL) POLL=5 ;; DWELL) DWELL=60 ;; esac ;;
+    esac
+done
 
 want=$(cat "$FAN" 2>/dev/null || echo normal)
 coolsince=0

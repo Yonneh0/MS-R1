@@ -377,6 +377,65 @@ that `halted()` already uses — `r0..r12, sp, lr, pc, cpsr` as `504d0080+index`
 `504d0098` — because `PRIV_ERR` needs the CPU **mode** (CPSR) and the **caller** (LR), and PC alone
 inside `0x137b2..0x224ea` identifies neither.
 
+### 3a′. Upstream of the PMU: the ACR level itself fails and leaves WPR region 1 armed `[MEASURED]`
+
+§3a is not the earliest divergence. Diffing the **whole** `4143xxxx` ACR family — which earlier
+notes summarized as only "`41430073=1 → 414300ff=dead0007`", wrongly treated as baseline, because
+**golden emits `41430073=0` and has no `414300ff` at any point** — shows the ACR level diverges on
+both hosts' most important notes:
+
+| note | name | golden (both runs) | R1 |
+|---|---|---|---|
+| `41430001` | `NOTE_STAGE` | `0x0008_0000` = **`STAGE_COMPLETED`** | `0xffff_0004` = **`STAGE_FAILED`** |
+| `41430073` | `NOTE_SET_AT_END` | 0 (no region set) | **1** |
+| `41430076` | `NOTE_SET_AFTER_RESTORE` | 0 | **1** |
+| `414300ff` | `NOTE_ALARM` | *absent* | **`dead0007` = `REGIONS_STILL_SET`, ×2** |
+| `41430074` | `NOTE_LEAKED` | *absent* | **5** (unload image + DMA context kept "because the device could still reach it") |
+| `41430072` | `NOTE_CLEANUP` | 7 | **3** — bit 2 "DMA context closed" missing |
+| `41430042` | `NOTE_PMU_CPUCTL_AFTER` | `0x10` (halted) | **`0x50`** (halted **plus bit 5**) — before we ever start the PMU |
+
+The register that settles it is the OBJACR indexed register `0x100cd4` (`acr_wpr_region.rs:11`:
+write the index into the low nibble, data reads back at `>> 4`). `NOTE_AFTER_LOAD` (`41430010+i`)
+and `NOTE_AFTER_UNLOAD` (`41430050+i`) are its six words, so their payload after removing the
+echoed index nibble is directly comparable:
+
+| | after LOAD | after UNLOAD |
+|---|---|---|
+| golden | `080000c0 080000c1 00ff6802 00ff7403 1ffffe04 00000005` | `08000000 08000001 00fffe02 **00000003** 1ffffe04 00000005` |
+| **R1** | `080000c0 080000c1 00ff6802 00ff7403 1ffffe04 00000005` | **identical to its own after-LOAD — nothing changed** |
+
+Decoding with `read_region` (`acr_wpr_region.rs:48`): words 0/1 hold the per-region access nibbles
+(`third`, `fourth`), words `2·region`/`2·region+1` the bounds, `<< 12`. So golden tears region 1
+down — access nibbles `0xC → 0x0`, `end → 0`, which forces `start = 0` — and therefore satisfies
+`is_wpr_unlocked` (`start == 0 && end <= 0x1_ffff`, `gp104_pmu_i2c.rs:685`). **R1 keeps
+`third = fourth = 0xC` and region 1 = `[0xFF680000, 0xFF740000 + 0x1FFFF]`, which is exactly the
+condition `region_set` (`_nv016925rm`, `acr_unload.rs:327`) reports as set.** The `byte_37b`
+override in that function is inert here: `NOTE_ACR_BYTES` is `0x1c` on all three runs, so bit 0
+(+37b) is clear on both hosts — nothing is masking the check.
+
+Two structural facts make this the right place to hunt:
+
+1. **Nothing in the tree writes those bits.** Every `0x100cd4` write in rb2 selects an index
+   (`acr_wpr_region.rs:40`, `acr_load.rs:1465`, both verified by read-back); the bounds and access
+   nibbles are written only by the ACR firmware itself (SEC2/PMU hand-back). So golden's teardown is
+   firmware action that R1's firmware never performs — the same root failure as "the PMU posts no
+   event", not a separate bug.
+2. **`acr_byte_37b` and the `acr_*` module parameters cannot explain it**, and R1's
+   `NOTE_UNLOAD_STATUS`/`NOTE_LOAD_STATUS` are both 0, so the unload *procedure* completed while the
+   *secure state* it is supposed to leave behind did not change. `NOTE_PMU_CPUCTL_AFTER = 0x50`
+   (bit 5 set, which `acr_load_tests.rs:1062` expects of a released PMU while golden's real hardware
+   does not have it) says the falcon is already in a state golden never shows **before** rb2 starts
+   it — the halt at `PC = 0x17b3a` is downstream.
+
+Consequences for the plan: the `v100_pmu_power` stage trace, the missing event `0f011403`, the
+`NOT_SUPPORTED` RPCs and the `EIO` are all **symptoms of a failed ACR level**; the open question is
+now "why does the ACR firmware's WPR teardown never run on this host", with `NOTE_LEAKED` bit 2 plus
+`NOTE_CLEANUP` missing bit 2 (the DMA context) as the strongest remaining clue — the unload path
+depends on GPU→host DMA, and R1 runs `arm-smmu-v3.disable_bypass=0` where golden's x86 guest does
+not. Benign differences for the record: `NOTE_PCI_ENTRY/MASTER/END` differ only in I/O-space-enable
+(`0x403/0x407 → 0x402/0x406`) because arm64 assigns no legacy I/O BAR, and `NOTE_IMAGE_BUS` /
+`NOTE_FLUSH_*` differ only because the host DMA allocator returns different addresses.
+
 ### 3b. The BAR2 block: what diverges, and what the notes cannot tell us `[MEASURED]`
 
 Full `4232 0001..0006` block, golden vs R1 (captures: `temp/staging/golden-open-x86.txt`,

@@ -1,12 +1,14 @@
-# msr1-pm-fan — CIX Sky1 PM fan-mode reference + build recipe (no source here)
+# msr1-pm-fan — CIX Sky1 PM fan-mode driver: source, mechanism, build recipe
 
-**This directory holds only this README — no driver source.** The driver lives in-tree at
-`drivers/soc/cix/cix_sysctl/` (`cix_sysctl_drv.c`, 355 lines) in the CIX 6.6 tree
-(`/root/src/linux-cix-6.6`, mirrored by
-`ref/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c`). Nothing here builds or
-loads on its own: §3 and §9 are a recipe for compiling that out-of-tree source against the
-running kernel's headers, recorded so the fan can be driven from a DT boot **without** patching
-the kernel. No firmware was modified.
+**This directory holds the vendor driver source itself.** `cix_sysctl_drv.c` (355 lines) is tracked here
+and is byte-identical (file hash, 2026-12-25) to the mirror at
+`ref/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c`; the upstream home is
+`drivers/soc/cix/cix_sysctl/cix_sysctl_drv.c` in the CIX 6.6 tree (`/root/src/linux-cix-6.6`). This file
+used to open with "this directory holds only this README — no driver source", which was false while the
+source sat next to it, and it was the kind of sentence someone would re-fetch or re-derive from. Nothing
+here builds or loads on its own: §3 and §9 are a recipe for compiling this source out-of-tree against the
+running kernel's headers, so the fan can be driven from a DT boot **without** patching the kernel. No
+firmware was modified.
 
 > **Compile-verified on R1 (2026-12-22):** the driver builds cleanly as an
 > out-of-tree module against the running kernel's headers
@@ -18,6 +20,41 @@ the kernel. No firmware was modified.
 > `ls /sys/cix_scmi_fan/` `[UNVERIFIED]`. One benign warning: the on-box Debian
 > `gcc 12.2.0` differs from the kernel's build toolchain (Arm GNU Toolchain 12.3.Rel1)
 > — see §7.
+
+## 0. What this driver is NOT, and why that is the whole fan problem
+
+This is the mechanism behind every fan workaround on this board, so it is stated before the recipe.
+
+* **It is not a thermal cooling device.** It registers a bare kobject —
+  `kobject_create_and_add("cix_scmi_fan", NULL)` (`cix_sysctl_drv.c:295`) with two attributes,
+  `mode` RW (`:240`) and `available_mode` RO (`:258`). `thermal_cooling_device_register()` does not
+  appear in this file, in `drivers/msr1-*`, or anywhere in the vendor tree's fan path. Consequences,
+  all measured in the booted tree: the DT thermal zones have no `cdev*` to bind, so `#cooling-cells`
+  is absent from `cix-pm-fan@6590000` not because the property is forbidden but because **nothing in
+  the kernel would read it**, and `tools/msr1-fanctl` has to write `/sys/cix_scmi_fan/mode` on a timer
+  as the only writer that exists. The fix is therefore a cooling device over this same mailbox —
+  `drivers/msr1-fan/` — not another poller.
+* **The vendor's other two fan drivers cannot help us.** `drivers/soc/cix/acpi/cix-fan-mode.c`
+  implements the same three modes but drives them through
+  `acpi_evaluate_object(handle, fmode->set_method, …)` (`cix-fan-mode.c:90`) — we boot **DT with
+  `acpi=off`**, so there is no handle and that path can never execute here.
+  `drivers/platform/chrome/cix_ec/cix_ec_fan.c` sits behind the `google,cros-ec-i2c` `ec@76` node,
+  which is `status = "disabled"`, so it never probes. Anyone comparing fan options across the vendor
+  tree should read those two facts before spending a day on them.
+* **Thermal-framework config, from `ref/kernel-config-6.6.10-cix-build-generic`:** `CONFIG_THERMAL=y`,
+  `CONFIG_CPU_THERMAL=y`, `CONFIG_DEVFREQ_THERMAL=y`; governors are `STEP_WISE` and
+  `POWER_ALLOCATOR` only — no `USER_SPACE`, no `BANG_BANG`. There is **no `CONFIG_CIX_THERMAL` or
+  `CONFIG_CIX_SCMI_ENERGY_MODEL` line at all** in the shipped config, even though the 6.6.89 branch
+  carries `drivers/thermal/cix/` (CPU IPA + SCMI energy model); so the IPA path is not what runs here.
+* **One node, one owner — this is a live hazard, not a theory.** Our `msr1_fan.c:378-379` matches
+  `"msr1,sky1-fan"` **and** `"cix,pm-fan-mode"`; the vendor `cix_sysctl_drv.c:339` matches
+  `"cix,pm-fan-mode"`. If both modules are loaded and a node still lists the vendor compatible, the
+  platform bus gives the device to whichever probes first and the other one silently gets nothing —
+  two candidate writers of the same PM mailbox, with the winner depending on module load order. For
+  `c8` the fan node therefore gets `compatible = "msr1,sky1-fan"` **only**; `"cix,pm-fan-mode"` stays
+  in the tree for the vendor module and is never listed alongside ours. Who owns the node today is
+  board state: `NEEDS-R1: ls -l /sys/bus/platform/devices/6590000.cix-pm-fan/driver 2>/dev/null;
+  lsmod | grep -E 'cix_sysctl|msr1_fan'; ls /sys/cix_scmi_fan/ 2>/dev/null`.
 
 ## 1. What it is
 

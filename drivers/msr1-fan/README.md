@@ -1,0 +1,126 @@
+# msr1-fan
+
+Kernel **thermal cooling device** for the MS-R1 chassis fan. It owns the CIX PM mailbox
+IPC transaction directly and lets the thermal framework decide when the fan goes to
+performance — no shell loop, no polling thread, no read-back re-assert dance.
+
+> **Status: written, NOT COMPILED, NOT RUN.** The build host (R1) was down while this was
+> written, so nothing below is verified on hardware. Treat the code as a reviewed design
+> until the gate in §Verify has passed once.
+
+## What it replaces
+
+| Incumbent | Why it goes away |
+|---|---|
+| `tools/msr1-fanctl/msr1-fanctl.sh` + `msr1-fanctl.service` | A userspace loop reimplementing a thermal governor: poll zones, compare thresholds, write the mode node, read it back, re-assert, plus a 90 s `DWELL` for hysteresis. All four jobs belong to the thermal framework (trips + `hysteresis` in DT, `step_wise` governor). `docs/platform/cooling.md` doctrine is "no OS poller"; this is how that finally holds. |
+| vendor `cix_sysctl_drv` (compatible `cix,pm-fan-mode`) | Same MMIO frame, but it registers **no cooling device** (`thermal_cooling_device_register()` appears nowhere in its 355 lines), so the fan was invisible to thermal. Two writers of one mailbox + one MMIO window is unsafe → **blacklist it** (§Load). |
+
+"the jky fan script" (objective wording) — **identification open**: nothing in this repo is
+named `jky`; the in-repo incumbent is `msr1-fanctl`. If a vendor `jky*` fan daemon exists on
+the board (`ls /usr/lib*/jky* /usr/bin/jky*; systemctl list-unit-files | grep -i jky`), it
+must be disabled by the same §Load step, and its behaviour folded into the trip table. Do
+not assume it is the same thing as `msr1-fanctl`.
+
+## Hardware path (this is **not** SCMI)
+
+The fan is a raw CIX PM mailbox transaction at `0x06590000` (attr `0xc7f`, header `0x802`,
+payload = mode, `FAN_ID=0`, doorbell at `+0x80`), sequenced claim → fill → **verify by
+read-back** → `wmb` → doorbell → wait-free, with release-on-every-failure so the shared
+channel never stays wedged. Provenance and the full register table:
+[`temp/audit/fan-driver-research.md`](../../temp/audit/fan-driver-research.md) §2.4 — the
+sequence is ported from the vendor `cix_pm_fan_set_mode()`, including its theft check.
+The SCMI core enumerates protocols `0x10/0x11/0x13/0x14/0x15/0x81` on this board and **none
+of them is the fan** (measured, same file §5) — so there is no `scmi_protocol.h` here.
+
+## State model — and why `mute` is not a governor state
+
+PM modes are `0 = mute / 1 = normal / 2 = performance`. The cooling device exposes
+**`max_state = 1`**: state `0 → normal`, state `1 → performance`. `mute` is deliberately
+unreachable: [`docs/platform/cooling.md`](../../docs/platform/cooling.md) measures the mute
+curve holding ~0 rpm until **90 °C**, which is *above* the 85 °C passive trip. Handing that to
+a governor would be a thermal hazard, not a quiet-profile feature.
+
+`get_cur_state` returns the last mode **this driver wrote**. There is no PM mode readback in
+the ABI at all — that is a hardware/interface limit, documented so nobody later mistakes
+`cur_state` for a sensor.
+
+## What the DT must carry (this is the part that makes it bind)
+
+`thermal_of` in 6.6 binds a cooling map **only** by `cooling_spec.np == cdev->np`, so a
+cooling device registered without a DT node can never bind — which is exactly why every
+cooling-map on this board is currently dead. Required edits (they belong to DT **c8**):
+
+```dts
+/* 1) the fan node: our compatible + the mandatory #cooling-cells */
+cix_pm_fan: cix-pm-fan@6590000 {
+	compatible = "msr1,sky1-fan", "cix,pm-fan-mode";
+	reg = <0x0 0x6590000 0x0 0x84>;
+	#cooling-cells = <2>;              /* without this the maps never bind */
+	status = "okay";
+};
+
+/* 2) bind it to the four CPU zones, alongside the existing cpufreq maps
+ *    (a trip crossing then throttles CPU *and* ramps the fan - intended).
+ *    THERMAL_NO_LIMIT == 0xffffffff. Reuse the existing 60 C passive trip phandles. */
+cpu_b0_thermal: cpu-b0-thermal {
+	cooling-maps {
+		map-fan {
+			trip = <&cpu_b0_trip0>;
+			cooling-device = <&cix_pm_fan 0xffffffff 0xffffffff>;
+		};
+	};
+};
+/* ... same for cpu-m0-thermal / cpu-b1-thermal / cpu-m1-thermal ... */
+```
+
+Zone/trip node names and phandles (`cpu-*-thermal` trips `0xd8/0xda/0xdc/0xde`) are in
+[`dtb/msr1-c7.dts`](../../dtb/msr1-c7.dts); reference nodes, never hard-code numbers.
+No new sensor or zone is needed — the fan hangs off the existing CPU zones, and the
+governor needs no DT entry (`step_wise` is the compiled default).
+
+## Load (order matters — read before retiring the shell service)
+
+```sh
+make                                      # KDIR defaults to the running kernel
+modinfo -F vermagic msr1_fan.ko           # must match `uname -r` exactly
+# 1. blacklist the vendor driver so there is ONE writer of the mailbox:
+printf 'blacklist cix_sysctl_drv\n' > /etc/modprobe.d/msr1-fan.conf
+# 2. install + load, then PROVE the binding before retiring anything:
+cp msr1_fan.ko /lib/modules/$(uname -r)/extra/ && depmod -a && modprobe msr1-fan
+ls -l /sys/class/thermal/cooling_device*/    # find the "msr1-fan" device
+cat  /sys/class/thermal/cooling_device*/type # expect: msr1-fan
+cat  /sys/class/thermal/thermal_zone*/cdev*/cur_state 2>/dev/null || echo "NOT BOUND - stop here"
+# 3. only after the binding is proven:
+systemctl disable --now msr1-fanctl.service
+```
+
+Never retire `msr1-fanctl.service` on a kernel whose DT lacks `#cooling-cells`: the module
+loads happily, registers a cooling device, and **binds nothing** — the fan would then sit in
+firmware default with no controller at all. The gate is the `cdev*/cur_state` lookup above.
+
+## Verify (the gate, per objective: no "documented as benign" shortcuts)
+
+1. `dmesg | grep msr1-fan` → one registration line, no channel timeouts.
+2. Binding: the `cdev*/cur_state` file exists under each `cpu-*-thermal` zone.
+3. Drive it: `stress-ng --cpu 12` and watch `cat /sys/class/thermal/cooling_deviceN/cur_state`
+   go `0 → 1` at the trip, then back after load ends — and confirm the return happens only
+   after `hysteresis`, i.e. the DT replaces the old 90 s `DWELL`.
+4. **Multi-zone semantics (open):** with one fan bound to four zones the thermal core is
+   expected to apply the **hottest** zone's request. That is standard behaviour but it has
+   not been re-verified on this exact `6.6.10-cix` build — check by heating one cluster and
+   confirming `cur_state` tracks it. If the core instead lets instances fight, bind the fan
+   to a single aggregate zone.
+5. Failure injection: hold the mailbox busy (heavy SCMI traffic) and confirm the driver logs
+   `channel stolen…` / `not free…`, releases the channel, and the next write succeeds.
+6. Suspend/resume: whether this board uses S3/S4 at all is still open (always-on mini-PC).
+   The resume path re-asserts the cached mode defensively; if sleep states are unused it is
+   dead code that must not be mistaken for tested code.
+
+## Known limits (hardware's, not ours)
+
+- No mode readback, no PWM/duty, no tach — the PM firmware owns the RPM curve per mode.
+  Anything wanting true RPM needs a different (unavailable) interface.
+- `set_cur_state` can block up to 2 s waiting for the mailbox. Legal (all callers are
+  sleepable process context) but means the governor's work item can stall that long.
+- The theft check (read-back before doorbell) is detection, not exclusion. This driver must
+  be the **only** writer of `0x6590000`.

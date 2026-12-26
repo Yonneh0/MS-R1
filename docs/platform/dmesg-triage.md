@@ -185,26 +185,32 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
 
 ## A5. `arm-scmi firmware:scmi-smc: Malformed reply - real_sz:8 calc_sz:4 (loop_num_ret:1)`
 
-- **Premise correction:** despite the `firmware:scmi-smc` prefix this is **not** the SMC transport.
-  It is `drivers/firmware/arm_scmi/base.c:224-226` inside
+- **Who prints it:** `drivers/firmware/arm_scmi/base.c:224-226` inside
   `scmi_base_implementation_list_get()` — `BASE_DISCOVER_LIST_PROTOCOLS` (msg id 0x6), run chunk-wise
-  at ~0.139 s.
+  at ~0.139 s. The `firmware:scmi-smc` prefix is the SCMI **device** name, and this boot's transport
+  genuinely is SMC: `compatible = "arm,scmi-smc"`, `arm,smc-id = <0xc2000001>`
+  (`dtb/sky1-msr1.dts:5155-5156`, same bytes in the live tree). The emitting *code* is the BASE
+  protocol handler running over that transport, not a different channel.
 - **Mechanism:** the firmware returns a count (`loop_num_ret`) followed by protocol IDs. The kernel
   computes `real_list_sz = t->rx.len - sizeof(u32)` (`:220`) and
   `calc_list_sz = ROUNDUP(loop_num_ret, 4)` (`:221-222`) — i.e. **1 byte per protocol ID** (copy loop
   `:237-238`). CIX firmware sends 8 bytes of list for a count of 1, so `real=8`, `calc=4`. Because
   `calc < real` the `-EPROTO` abort (`:231-233`) does **not** fire: it copies the one entry and
   continues (`:243`).
-- **Cost:** one warning line. Discovery **completes** — all SCMI protocols came up (`scmi_dev.6/7/8/9`,
-  12 perf domains) and our cpufreq works on top of them.
+- **Cost measured:** one warning line, at 0.139735 s, and nothing downstream of it is missing on this
+  board. The in-tree SCMI client bus has no consumers here — `ls /sys/bus/scmi/devices/` is **empty** —
+  and DVFS never went through it anyway: `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver` =
+  `msr1-scmi`, which issues its own `scmi_xfer()` calls (`drivers/msr1-scmi-cpufreq/`). So this reply
+  is not why a cpufreq policy is absent; that is A9, and the perf-domain enumeration it needed is in
+  `drivers/msr1-scmi-probe/README.md`.
 - **Not fixed by the CIX patches suggested earlier:** `2005-acpi-supply-the-cell-count…` and `2003`
   in `cix-linux-main` are ACPI-only (`CIXHA008` `#power-domain-cells`), and this boot is DT. No
   upstream relaxation of the size check was found.
 - **Verdict:** `ACCEPT-WITH-MECHANISM` — a tolerated firmware/kernel wire-format mismatch, with the
-  consequence named (discovery completes) rather than assumed.
-- **Verify:** `NEEDS-R1: ls /sys/bus/scmi/devices/` (expect the protocol devices) and
-  `NEEDS-R1: cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver`.
-- **Sources:** `drivers/firmware/arm_scmi/base.c:22,79,183,203,220-226,231-238,243,402@linux-6.6.y`.
+  consequence measured (one line; no SCMI client devices to lose) rather than assumed.
+- **Sources:** `drivers/firmware/arm_scmi/base.c:22,79,183,203,220-226,231-238,243,402@linux-6.6.y`;
+  `dtb/sky1-msr1.dts:5155-5156`. Read live: `dmesg | grep "Malformed reply"` ·
+  `ls /sys/bus/scmi/devices/` · `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver`.
 
 ## A6. `systemd[1]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set`
 
@@ -606,6 +612,56 @@ X" must name which bit.
   the related `mma_wa_id` PBHA workaround is at `mali_kbase_native_mgm.c:132`.
 - **Sources:** `mali_kbase_time.c:41-72,180-204`;
   `mali_kbase_config_defaults.h:236-260,330`; `mali_kbase_mem_linux.c:325-329`.
+
+## B8. `sky1-pcie …: root err status = 0x1, id = 0x9100 … EP's PCI_ERR_COR_STATUS: 0x1` — **ACCEPT-WITH-MECHANISM**, and it makes the sysfs AER counters blind
+
+Two forms of the same vendor print, both observed on one boot (`uptime` 85 min):
+
+```
+[ 2726.98] sky1-pcie a070000.pcie: root err status =0x1,id = 0x9100
+          sky1-pcie a070000.pcie: ep vid = 0x2646, pid = 0x502d
+          sky1-pcie a070000.pcie: EP's dev_sts: 0x0011211f
+          sky1-pcie a070000.pcie: EP's PCI_ERR_COR_STATUS: 0x1
+[ 5065.30] sky1-pcie a0e0000.pcie: root err status =0x0,id = 0x0
+          sky1-pcie a0e0000.pcie: RC's dev_sts: 0x0001381f
+          sky1-pcie a0e0000.pcie: RC's PCI_ERR_COR_STATUS: 0x1
+```
+
+- **Who prints it:** `sky1-pcie`'s own AER interrupt handler (`irq/69-pcie-aer`, `irq/77-pcie-aer` in
+  `/proc/interrupts`), not `drivers/pci/pcie/aer.c`. It reads the RC's vendor error-source register,
+  then reads the offending function's `Device Status` and `Correctable Error Status` out of config
+  space and prints them. `id` is the source: `0x9100` = bus 0x91 dev 0, `0x0` = no endpoint found, in
+  which case the handler falls back to the root port itself (hence `EP's` vs `RC's`).
+- **`0x1` in `PCI_ERR_COR_STATUS` is Receiver Error** — PCIe Base Spec §7.8.4.3 bit 0, the
+  lowest-severity class: a received TLP/DLLP failed LCRC and the link's own sequence replay already
+  recovered it. Data integrity is guaranteed by the link layer; nothing was lost or corrupted, and no
+  reset is triggered (`root err status` never reaches the fatal classes).
+- **Which device, verified:** `a070000.pcie` is PRC1 → `pci0000:90` → root port `0000:90:00.0` →
+  `0000:91:00.0` = `Kingston Technology … [2646:502d]`, model
+  `KINGSTON OM8TAP41024K1-A00` (`cat /sys/class/nvme/nvme0/model`), running `Speed 16GT/s, Width x4`
+  (`lspci -vvv -s 91:00.0`). So: the **boot NVMe on a Gen4 x4 link**, the most-loaded device on the
+  box. `a0e0000.pcie` → `pci0003:30` → `0003:30:00.0`, which has **no device behind it** (the empty
+  PCIe x8 socket, PRC0 — `lspci -s 0003:30:` lists the bridge only), so that second event is a
+  Receiver Error on the RC's own receiver with the link idle.
+- **Why the counters do not show it (the part that bites):** `cat
+  /sys/bus/pci/devices/0000:90:00.0/aer_dev_correctable` reads `RxErr 0` while the vendor handler has
+  printed that exact bit twice. The vendor handler consumes the interrupt and reads config space
+  itself, so `aer.c`'s accounting (`aer_dev_correctable`, `aer_rootport_total_err_cor`) never runs.
+  Any "PCIe errors per hour" number on this board taken from sysfs is therefore **blind to these
+  events**; the only counter is `dmesg | grep -c "root err status"`. Whether the handler also *clears*
+  the bits is UNVERIFIED — `lspci -vvv -s 91:00.0` afterwards shows `DevSta: CorrErr+` with
+  `CESta: RxErr-`, i.e. the sticky Device-Status bit is still set while the AER status bit is not.
+- **Not B6:** B6 is `ltssttran` link-state transitions on `a0c0000`/`a0d0000` (LTSSM churn, boot-time,
+  no AER interrupt). Same driver, different register, different failure class.
+- **Verdict:** `ACCEPT-WITH-MECHANISM` for the events — correctable, replay-corrected, recurring at
+  tens-of-minutes intervals on a link that is at Gen4 x4, no functional loss observed. The action item
+  is the **observability** one: route these through `aer.c` (or at minimum count them) so a link
+  degrading toward uncorrectable is visible before it costs a benchmark run. `ops/aer-port/` carries
+  the upstream AER-port series (PR #103) that would do this; prepared, not compiled or deployed.
+- **Sources:** `drivers/pci/pcie/aer.c` (kernel path *not* taken), PCIe Base Spec §7.8.4.3. Read live:
+  `dmesg | grep -A3 "root err status"` · `dmesg | grep -c "root err status"` ·
+  `cat /sys/bus/pci/devices/0000:90:00.0/aer_dev_correctable` · `grep pcie-aer /proc/interrupts` ·
+  `realpath /sys/bus/pci/devices/0003:30:00.0`.
 
 ## NEEDS-R1 — group B (exact commands, read-only)
 

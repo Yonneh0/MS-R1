@@ -38,6 +38,12 @@ mechanism, so they were deleted rather than caveated):
   captures, and cannot occur on the DT boot we ship, where pinctrl builds its groups from DT children.
   See [dmesg-triage.md](dmesg-triage.md) C5 (and C0 for the per-capture boot modes — reading a
   `journalctl -p err` count across boot modes is what made this class look like a 22-line constant).
+* **The recurring `sky1-pcie … PCI_ERR_COR_STATUS: 0x1` lines are correctable Receiver Errors, not
+  data loss** — the boot NVMe (`2646:502d` on PRC1) and the empty x8 socket's own root port, twice in
+  85 min. Worth knowing separately: because `sky1-pcie`'s own handler consumes the AER interrupt,
+  Linux's `aer_dev_correctable` sysfs counters stay at `RxErr 0`, so a sysfs error rate on this board
+  is blind. Mechanism, decode, and the counter that does work:
+  [dmesg-triage.md](dmesg-triage.md) B8.
 * `rt5682s … Device with ID register 0 is not rt5682s` — ACPI-boot-only; the codec is declared in AML
   while our DT node is `status = "disabled"` (C3).
 * `cix-audio-switch.service: Service has no ExecStart=` — dead vendor unit, owner unknown (C4).

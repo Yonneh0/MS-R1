@@ -96,12 +96,22 @@ a different bug. Written into `dtb/msr1-c8.dts` (7 spans, 65,146 MiB) and assert
 fit one 32-bit cell. That last assertion is load-bearing: reading a multi-range `reg` tolerantly reports
 `<0x00 0x100000000 0x06 0xf0cd0000>` as a correct base while `dtc` refuses the same line outright
 (`Value out of range for 32-bit array element`), so without it a tree that cannot compile passes every
-value check in the source gate. The node compiles now — 110,309 B from the board's `dtc`, at
-`/usr/src/msr1-dtb/build/msr1-c8.dtb` — and `dtb/gate.py` still stops it, on `reg_format` (10
-`dp@…/ports/port@N: property has invalid length`) and on the `cache-absent` variant policy, which forbids
-cache topology in a tree named `msr1-c8` while §5 puts it there. Nothing is staged until both are resolved.
-`dtb/gate.py` does **not** assert the memory spans for other slots — `c5` and `c7` still carry the 4 GiB
-node, and a frozen artifact cannot be fixed by a gate.
+value check in the source gate. The tree compiles (110,309 B, `dtc` on the board) and passes the gate as
+`make` runs it: `make check-c8 BASE_BLOB=/usr/src/msr1/ref/SKY1-MSR1.dtb` — that blob being the vendor
+`SKY1-MSR1.DTB` (md5 `411bc0731e1ab3938a907ddba10df7cf`) these hand trees were decompiled from — which
+round-trips the blob through `dtc` into `build/vendor-roundtrip.dtc.log` and then runs
+`gate.py --dtb build/c8.dtb --variant cache --cache-model hw --id-file build/c8.id --base-log …`.
+Verdict: `PASS reg-format 10 reg_format warnings, base blob 10 (must not grow)` and
+`PASS warning-classes ours=29 kinds factory=29 kinds`, so `build/c8.gate` exists and `make stage-c8` is
+allowed. The 10 `dp@…/ports/port@N: property has invalid length` warnings are inherited from the vendor
+blob, which is exactly why the hand-tree rule caps them at the baseline instead of demanding zero
+(`dtb/gate.py:47-50,85-87`). Note that `gate.py`'s policy switches are `--variant` and `--cache-model`,
+not the file name: `--variant cache` selects "this tree claims a cache topology" (`gate.py:270`) and
+`--cache-model hw` selects the CLIDR truth (`cpu-cache.md` §5); passing `--variant msr1-c8` instead asks
+for a cache-free tree and fails `cache-absent` on c8's cache nodes, which would be a measurement of the
+wrong question. Staged: `SKY1-MSR1-TEST.DTB` md5 `b0d3b2ebdade953369f482c649f1870d` (TEST only —
+`boot-chain.md`). `gate.py` does **not** assert the memory spans for other slots — `c5` and `c7` still
+carry the 4 GiB node, and a frozen artifact cannot be fixed by a gate.
 **Re-read `/proc/iomem` after any firmware or kernel change before touching these cells** — the low
 ranges move with the UEFI layout, the 32 GiB upper bank does not.
 

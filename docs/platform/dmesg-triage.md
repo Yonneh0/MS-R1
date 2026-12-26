@@ -33,6 +33,14 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
 ## A1. `of_reserved_mem_lookup() returned NULL` — **RESOLVED: the dma-buf VPU heap asks for `vpu_private`, which our tree disables**
 
 - **Instances:** 1, early boot, no device prefix (so a bare `pr_err`, not `dev_err`).
+- **Boot-mode refinement (2026-12-25, after the group-C merge).** Of the eight captures listed above,
+  `evidence/pstore/dmesg-ramoops-dec20.txt` and `evidence/usbdp/dmesg-now.txt` carry **`acpi=force`** on
+  their command lines, and `evidence/video-audit/audit3.out` starts mid-boot on such a boot. On an ACPI
+  boot there are no DT reserved-memory nodes at all, so `of_reserved_mem_lookup()` returns NULL for
+  *every* name and the same line prints for an unrelated reason. The captures that carry the mechanism
+  described here are the DT ones: `boot-20261222/dmesg-full.txt` and `variantC-readback-20261225.txt`
+  (`acpi=off`), plus the three captures with no command line and no ACPI-table parsing at all. Same
+  output, two causes — do not use an `acpi=force` log as evidence for this entry.
 - **Narrowed from the archived captures (2026-12-25, no board needed).** The line appears in **five**
   independent captures — `evidence/boot-20261222/{diag-full,diag-live-1616Z,neg-live-1616Z,dmesg-full}`,
   `evidence/variantC-readback-20261225.txt:499`, `evidence/video-audit/audit3.out:249`,
@@ -458,21 +466,180 @@ dmesg | grep -c LTSSTTRAN
 ls /sys/module/mali_kbase/parameters/ ; modinfo $(modinfo -n mali_kbase) | head -5
 ```
 
-## PENDING — group C (audio / display / net / USB)
+# Group C — audio, display, net, USB, pinctrl
 
-Onboard audio dead via a pinctrl conflict (`SKY1_IOMUXC_HDA_BITCLK already requested by
-7020000.i2s` → `cix-ipbloq-hda … no codecs found!`) · `macb 9320000.ethernet` PHY attach
-`-EINVAL`/`-22` · `rts5453h` ×2 `Failed to register port` + `genirq: Flags mismatch irq 111` ·
-edp-panel `bus_format`/`bpc`/`power-supply` · `i2c_hid_of 5-003a` supplies · `trilin-dptx … no
-dp_phy` · `cdns-i2s … dmaengine component:-517` ×7 · `rtc-rx8900 Update was detected` · BT `HCI
-Enhanced Setup Synchronous Connection` · `[drm] Connect mmu without internal TBU` + `FLIP happened
-but no pending commit`. → merged from `temp/audit/dmesg-triage-C.md` when it lands. Several are
-functional breakage with DT fixes; they feed the `c8` device-tree bump.
+Merged from `temp/audit/dmesg-triage-C1.md` (audio + pinctrl, `dgca`) and
+`temp/audit/dmesg-triage-C2.md` (display / net / USB, `dgcb`); the exhaustive per-class citation
+tables live there. Verdicts: **two real gaps** (C1 audio, C6 Type-C role switching), **two DT fixes**
+(C1, C10), **one held item** awaiting a schematic (C9), the rest noise-with-mechanism. Read **C0**
+first — boot mode changes three verdicts on its own.
 
-## PENDING — the pinctrl err-spam class
+## C0. Which capture is which boot mode — settle this before interpreting anything else
 
-`sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usbN` ×22 (the largest single err
-class) is currently explained only in [`known-issues.md`](known-issues.md) §"Boot-log noise
-baseline", with the AML↔driver SKU mismatch traced to `ref/acpi/dsdt.dsl` and the caveat "what the
-groups *would* have configured is unverified". It needs the same treatment as A1-A8 before that
-section is deleted.
+Two boot paths exist for this board and their logs are not interchangeable evidence. The supported
+path is **DT with `acpi=off`**; but `evidence/pstore/dmesg-ramoops-dec20.txt` and
+`evidence/usbdp/dmesg-now.txt` carry **`acpi=force`** on their `Kernel command line`, and
+`evidence/video-audit/audit3.out` is a partial capture of such a boot (its first line is already 4 s
+in, and it shows `sky1-pinctrl CIXHA016:00` / `CIXHA017:00` — an ACPI `HID:UID` enumeration, which
+cannot exist on a DT boot where the device is named by unit address).
+
+Measured here, not assumed: `pinctrl … does not have pin group pinctrl_usbN` (C5) and
+`rt5682s … ID register 0` (C3) appear **only** in the `acpi=force`/ACPI-enumerated captures, and are
+absent from `evidence/boot-20261222/diag-full.txt`, `evidence/boot-20261222/dmesg-full.txt` and
+`evidence/variantC-readback-20261225.txt`. A1 appears in **both** modes for **two different reasons**
+— see the refinement in A1. Any future entry in this file that cites a capture should state its boot
+mode, because at least three classes here are mode-dependent.
+
+## C1. `SKY1_IOMUXC_HDA_BITCLK already requested by 7020000.i2s` → `cix-ipbloq-hda … no codecs found!` — **FIX-DT** (onboard audio is dead)
+
+- **Mechanism, read off the tree we boot.** `i2s@07020000` (`compatible = "cdns,sky1-i2s-sc"`) is
+  `status = "okay"` with `pinctrl-0 = <0x58>` (`dtb/msr1-c7.dts:1774-1787`), and `0x58` is
+  `pinctrl_substrate_i2s0`, whose `sky1,pins` triples (pad, mux, config) are
+  `0xa8 0x01 · 0xac 0x01 · 0xb0 0x01 · 0xb4 0x01 · 0xb8 0x01` (`:4237-4240`). `ipb-hda@070c0000` uses
+  `pinctrl-0 = <0x5d>` (`:1976`) = `pinctrl_hda_grp`, `0xa8 0x00 … 0xc0 0x00` (`:4232-4235`) — **the
+  same five pads, mux 0 instead of 1**. Pinmux permits one owner, the HDA claim is refused, the jack's
+  pads stay in I2S function, and the HDA controller then finds no codec. (The log spells the pads as
+  `SKY1_IOMUXC_HDA_*`, which are these pad IDs in driver numbering.)
+- **Independent corroboration — the firmware agrees with the HDA side, not with our tree.**
+  `ref/acpi/dsdt.dsl:12586` gives the matching ACPI device (I2S0, `_HID CIXH6010`) a `_STA` of
+  `Zero && GETV(0x28)`, i.e. permanently absent, and on an ACPI boot — where that holds — HDA probes
+  and creates `card0` (`evidence/r1-acpi-boot-20261224/dmesg.log:1124-1144`). So firmware's position is
+  "this I2S controller stays off on this board", and our device tree enables it and hands it the audio
+  jack's pins.
+- **Fix (c8).** `i2s@07020000`: `status = "okay"` → `"disabled"`. Latent second change, **gated**: the
+  6.6 HDA driver picks its ALC256 verb tables from a `model` property on the HDA node (without it:
+  `-EINVAL` "unsupport platform" — but only once a codec answers, which is why it has never fired);
+  the 6.18 rework (patch 00135) renames it `cix,model`. Add it only together with a confirmed codec
+  part ID, not before.
+- **6.18:** unchanged on the DT path (ipbloq HDA is carried by patches 00132/00135), so the same fix is
+  needed there.
+
+## C2. `cdns-i2s …: dmaengine component:-517` ×7 — **ACCEPT-WITH-MECHANISM**
+
+Transient `-EPROBE_DEFER` from `devm_snd_dmaengine_pcm_register` (`cdns_i2s_sc.c:1149-1155`) waiting
+on the DMA-350 provider; every enabled I2S controller does end up probed (`warnerr:53-59` shows the
+"I2S-MC/SC driver probed" lines). Published 6.6.89 and 6.18 both wrap that message in
+`if (ret != -EPROBE_DEFER)`; the running 6.6.10 (built 2026-04-29) predates the guard — source skew,
+not a defect. Moot on `c8` anyway once C1 disables `7020000.i2s`.
+
+## C3. `rt5682s … ID register 0` — **ACCEPT-WITH-MECHANISM** (ACPI boots only)
+
+The AML declares `Device (RTL5)` with `_HID RTL5682` at I2C2:0x1A (`ref/acpi/ssdt1.dsl:47-68`) and the
+codec does not answer, so the driver reports ID 0. Our tree's counterpart `codec@1a` is
+`status = "disabled"` (`dtb/msr1-c7.dts:1115` onward, verified) → a DT boot prints nothing, which is
+correct. Whether the part is absent, unpowered or merely un-gated is `NEEDS-R1: i2cdetect -y <bus>`
+(and `docs/platform/audio-msr1.md` already records the EVB I2S stack sitting on non-acking buses with
+the jack on the HDA side).
+
+## C4. `cix-audio-switch.service` — **FIX-CONFIG**
+
+A vendor unit with no usable `ExecStart`: systemd refuses it and leaves a dead dependency edge, three
+lines per boot. It is not in the `linux_repo__cix_debian12` HEAD we track and its intended purpose is
+**UNVERIFIED**; find the owning package before touching it
+(`NEEDS-R1: dpkg -S /lib/systemd/system/cix-audio-switch.service`). Masking is the right end state for
+a no-op unit, but confirm it owns nothing first.
+
+## C5. `sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usbN` ×22 — **ACCEPT-WITH-MECHANISM** (ACPI only; falsifies a standing claim)
+
+The largest single err class, and it cannot occur on our boot path: with `acpi=off` nothing consults
+AML, and the driver builds its group table from DT children (`pinctrl-sky1-base.c:590-646`,
+`:836-839`, binding via `cix,sky1-iomuxc[-s5]`) — see C0 for the capture-by-capture evidence.
+
+On an ACPI boot the group table *is* the AML producers (`ssdt1.dsl` `PinGroup` entries consumed via
+`pinctrl-acpi.c`), and the failure is **inside the firmware**: DSDT *consumers* name groups no
+producer declares — `PinGroupFunction … "pinctrl_usb0..9" → \_SB.MUX1` (`ref/acpi/dsdt.dsl:14190…17526`,
+while MUX1 declares no usb groups at `ssdt1.dsl:1175-1310`), and
+`"pinctrl_substrate_i2s5/6/8_dbg" → MUX0` (`dsdt.dsl:13221`, `:13347`, `:13599`, where producers exist
+only under the non-`_dbg` names). Two messages per missing group (`core.c:755` +
+`pinctrl-sky1-base.c:204`) → 11 × 2 = 22.
+
+**Correction to [`known-issues.md`](known-issues.md) §"Boot-log noise baseline":** it calls this an
+"AML↔driver SKU mismatch". Wrong in mechanism — the driver's table matches the AML producers; the same
+firmware's consumers reference names it never declares. It is an EDK2 defect, and it is not part of the
+DT-boot noise baseline at all.
+
+## C6. Type-C data-role switching is absent (`rts5453.c:397` "USB role switch handle is error", `:489` "No switch control for port") — **REAL GAP**
+
+The driver resolves a role-switch handle from the connector fwnode; `usbc_con0/1`
+(`dtb/msr1-c7.dts:1338-1397`) declare no `usb-role-switch` property, and no provider is exposed to the
+PD chip, so DFP↔UFP data-role switching does not happen. **Do not invent a phandle to silence it** —
+the cdns-usbssp does role-switch work internally but is not a DT provider, so a plausible-looking
+`usb-role-switch = <&something>` would create a binding that does not do what its name says. DP
+alt-mode *lane* switching is a different path (typec mux → usbdp-phy) and works; the two must not be
+conflated. Fix is either a real provider (vendor work) or our module exposing `usb_role_switch` — see
+`temp/audit/dmesg-triage-C2.md` class 1c.
+
+## C7. `genirq: Flags mismatch irq NNN` + `rts5453h …: Failed to register port` ×2 — **ACCEPT-WITH-MECHANISM**, and **do not add `IRQF_SHARED`**
+
+Both RTS5453H controllers share one level-low GPIO interrupt (`dtb/msr1-c7.dts:1330-1398`: same
+`interrupt-parent = <0x24>` = gpio@16004000, same `interrupts = <0x07 0x08>`). The driver requests it
+without `IRQF_SHARED` (`rts5453.c:613`), genirq refuses the second owner
+(`kernel/irq/manage.c:1648-1651`, `:1837-1843`), and the loser is retained on `rts_list` and serviced
+by the winner's ISR (`rts5453.c:160-196`) — an intentional single-owner fan-out, observed working in
+the usbdp audit and `evidence/rts5453h-genirq-20261220.txt`. So: **do not** add `IRQF_SHARED` and
+**do not** delete the DT `interrupts` property — `dtb/sky1-msr1.dts:1517-1529` already records that
+attempt being withdrawn. (Reading note: the usbdp audit's write-up transposes the mismatch argument
+order; the log is new `7-0031` vs old `7-0030`.)
+
+## C8. Display / input / RTC / BT notices — **ACCEPT-WITH-MECHANISM** (bundle)
+
+* `[drm] Connect mmu without internal TBU!` — the linlon DPU noting its MMU has no CoreSight TBU
+  (`forensics/dec18-ramoops.md:49-50`). This is the **display** block; it is neither related to nor
+  contradicting the platform-SMMU entries (B1-B3), which are a different hardware block.
+* `FLIP happened but no pending commit` — flip-completion vs pending-commit race at the mode-set
+  handoff; warning only.
+* `i2c_hid_of 5-003a: supply vdd not found, using dummy regulator` (and `vddl`) — optional supplies
+  with the regulator core's dummy fallback (`i2c-hid-of.c` bulk-get); the device probes.
+* `rtc-rx8900 … Update was detected` — a stale **UF** flag (`RX8900_BTC_FLAG_UF`, bit 5) left by a
+  previous session's time write, printed by the CIX vendor RTC driver (`CONFIG_RTC_DRV_RX8900=y`, not
+  mainline). **Not data loss**: `VLF` is absent and the clock is set correctly immediately after.
+* Bluetooth `HCI Enhanced Setup Synchronous Connection … not supported` — the emitter is **not** in
+  `net/bluetooth/hci_core.c` or `hci_event.c` at v6.6 (both grepped); it is a controller-advertises-
+  unsupported-command notice. Source UNVERIFIED; `temp/audit/dmesg-triage-C2.md` class 7a records the
+  coverage.
+
+## C9. `macb 9320000.ethernet: Could not attach PHY (-22)` — **HELD** (and it is not the working NIC)
+
+Mechanism nailed: `phylink_bringup_phy` → `phylink_validate` returns `-EINVAL`
+(`net/phylink.c:1805-1807`), surfaced by `macb_phylink_connect` as "Could not attach PHY"
+(`drivers/net/ethernet/cadence/macb_main.c:845`). But the front RJ45 ports are the **2× PCIe RTL8127
+2.5 GbE** controllers — `docs/platform/connectors.md:16` records GMAC0/GMAC1 as present on die and not
+wired to those jacks — so whether GMAC0's RGMII PHY is even populated is a schematic/MDIO question.
+Held: `NEEDS-R1: mdio bus scan` before any DT edit to `ethernet@9320000`.
+
+## C10. `panel_edp0` and `dp@14140000` are still `okay` on a board with no eDP panel — **FIX-DT** (hygiene)
+
+The tree describes an EVB eDP panel that is not fitted, and describes it incompletely (no `bus-format`,
+no `bpc`, no `power-supply`), which is what the resulting log noise is about. `dtb/sky1-msr1.dts:6012`
+already disables it and `tools/msr1-dt-patch.py:73-87` encodes that intent, but the trees we boot
+(`c7`, and therefore `c8`) still say `okay`. Fix: disable `panel_edp0` and `dp@14140000` in `c8`. The
+related `trilin-dptx … no dp_phy` message is by design (the eDP DPTX has no external combo PHY,
+`trilin_dptx.c:2489-2493`, `docs/platform/video-stack.md:16`) and needs no change.
+
+## DT changes for `c8` from group C
+
+| Node | Change | Entry | Status |
+|---|---|---|---|
+| `i2s@07020000` | `status = "okay"` → `"disabled"` | C1 | ready — the audio fix |
+| `ipb-hda@070c0000` | `+ model = "CIX SKY1 EVB HDA";` | C1 | **gated** on a confirmed codec part ID |
+| `panel_edp0`, `dp@14140000` | `status` → `"disabled"` | C10 | ready |
+| `ethernet@9320000` | (PHY fixup) | C9 | **held** — schematic/MDIO first |
+| `usbc_con0/1` | `usb-role-switch` | C6 | **not applicable** until a real provider exists |
+| RTS5453H `interrupts` | — | C7 | **do not touch** |
+| `cix-pm-fan@6590000` | `compatible = "msr1,sky1-fan"` only, `#cooling-cells = <2>`, cooling-maps | fan | see `drivers/msr1-fan/README.md` + `drivers/msr1-pm-fan/README.md` §0 |
+
+## NEEDS-R1 — group C (read-only)
+
+```sh
+# C1: after c8, is audio actually up?
+ls /sys/class/sound/ ; cat /proc/asound/cards ; dmesg | grep -iE 'hda|azx|no codecs'
+# C1/C3: what codec is on the board, and does it answer?
+i2cdetect -l ; i2cdetect -y <bus-with-0x1a>
+# C4: who owns the dead unit, does anything depend on it
+dpkg -S /lib/systemd/system/cix-audio-switch.service
+systemctl show cix-audio-switch.service -p UnitFileState,ActiveState,ExecMainStatus
+# C9: is anything on GMAC0's MDIO bus?
+cat /sys/bus/mdio_bus/devices/*/*/phy_id 2>/dev/null ; dmesg | grep -i mdio
+# C0 discipline: record which mode a capture came from
+cat /proc/cmdline
+```

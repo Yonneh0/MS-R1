@@ -28,16 +28,29 @@ mechanism, verdict, fix and verification command per class, which is why this se
 adjudicates them. What follows is only what that file has not yet absorbed; "we have seen this
 before" is not a verdict, so nothing here should be read as exonerated.
 
-Not yet in the triage (largest single err class, mechanism traced but incomplete): 22 of the
-err-level lines every boot are one class: `sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usbN` / `Pin group cannot be found` (usb0–5,7,8 + `pinctrl_substrate_i2s5/6/8_dbg`). The names come from AML (`ref/acpi/dsdt.dsl:14191`…`:17526`, one `ResourceConsumer` per xHCI controller); the vendor pinctrl driver bound to `CIXHA016:00`/`CIXHA017:00` (`ssdt1.dsl:737`,`:1166`) has no such groups in its table — an AML↔driver SKU mismatch logged at KERN_ERR. **No functional loss observed**: all ten `CIXH2030:0n` xHCIs enumerate, USB devices attach, and PHY/muxing is handled by `cix,sky1-usb2-phy` / `cix-usb3-phy` / `cix-usbdp-phy` + RT5453H, not by pinctrl defaults. What the groups *would* have configured is unverified (driver source not in our tree). Real cost is log hygiene — this is what drowns `journalctl -p err` monitoring.
+Triaged since (do not re-derive here; the sentences that used to be in this file were wrong in
+mechanism, so they were deleted rather than caveated):
 
-Also not yet triaged, recorded without a mechanism: `rt5682s i2c-RTL5682:00: Device with ID register 0 is not rt5682s` + `cix-audio-switch.service: Service has no ExecStart=` (codec declared in AML, absent on this SKU; empty vendor unit); `armchina CIXH4000:00: sky1_npu_probe: … done` logged at err level though it is an info line; `Error: Driver 'sdei' is already registered, aborting...` (vendor double-registration); `module ice: .gnu.linkonce.this_module section size must match` — out-of-tree `extra/ice.ko` 2.3.10 built against a different ABI, attempted every boot, irrelevant to this hardware.
+* **The largest err class — `sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usbN` ×22 — is
+  not part of our boot path at all.** It was described here as an "AML↔driver SKU mismatch". Wrong: on
+  an ACPI boot the driver's group table *is* the AML producers, and it is the firmware's own DSDT
+  **consumers** that name groups the same firmware never declares. It occurs only in `acpi=force`
+  captures, and cannot occur on the DT boot we ship, where pinctrl builds its groups from DT children.
+  See [dmesg-triage.md](dmesg-triage.md) C5 (and C0 for the per-capture boot modes — reading a
+  `journalctl -p err` count across boot modes is what made this class look like a 22-line constant).
+* `rt5682s … Device with ID register 0 is not rt5682s` — ACPI-boot-only; the codec is declared in AML
+  while our DT node is `status = "disabled"` (C3).
+* `cix-audio-switch.service: Service has no ExecStart=` — dead vendor unit, owner unknown (C4).
+* `of_reserved_mem_lookup() returned NULL` — **solved** (A1): `drivers/dma-buf/heaps/vpu_heap.c:389`
+  asks for the `vpu_private` reserved region, which our tree declares with `status = "disabled"`, so the
+  FDT scan never registers the name. The "OF-only helper on an ACPI boot" explanation that used to sit
+  here was wrong twice over, and the line prints on **both** boot modes for **two different reasons**.
 
-Resolved elsewhere, do not re-derive here: the GPIO static-base deprecation ×4
-([dmesg-triage.md](dmesg-triage.md) A7) and `of_reserved_mem_lookup() returned NULL` — the latter is
-**still open** (A1: the caller has not been identified, and the "OF-only helper on an ACPI boot"
-explanation that used to sit here was wrong, since this board boots DT with `acpi=off` and the line
-appears anyway).
+Still not triaged, recorded without a mechanism: `armchina CIXH4000:00: sky1_npu_probe: … done` logged at
+err level though it is an info line; `Error: Driver 'sdei' is already registered, aborting...` (vendor
+double-registration); `module ice: .gnu.linkonce.this_module section size must match` — out-of-tree
+`extra/ice.ko` 2.3.10 built against a different ABI, attempted every boot, irrelevant to this hardware.
+The GPIO static-base deprecation ×4 is [dmesg-triage.md](dmesg-triage.md) A7.
 **Not noise, still open:**
 
 * **The V100's IOMMU position is unresolved, and the old sentence about it is withdrawn.** This file

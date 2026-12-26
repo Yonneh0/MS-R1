@@ -107,10 +107,20 @@ must not be re-fetched.
 
 | Path | What it holds | How to check |
 |---|---|---|
-| `ref/` | Vendor drops, their extracts, **and** the CIX source corpus (only `README.md` tracked): `2025-11-15-PowerSAVE/`, `20250312-ARM-SystemReady/`, `20260419-UpdateNPUSupport/`, the factory image zip + `MS-R1-2025101202-0003301.7z`, `acpi/` (dumped tables), `dtbs/` (the 26 stock DTBs incl. `all_dtbs_dump.txt`), `cix-src/` (common config, incl. the published OPP ladder), `cix_proprietary__cix_firmware/` (PM firmware + release notes), `q3-research/edk2-cix-sky1/` (UEFI, and the **MGP1WSB = MS-R1** board `pm_config`), `vendor-kernel/` (mirrored `cix_sysctl` driver), `firmware-builds/`, `MS-R1-Docs/` (Minisforum docs drop), audit notes | [`ref/README.md`](ref/README.md) |
+| `ref/` | Vendor drops, their extracts, **and** the CIX source corpus (only `README.md` tracked): `2025-11-15-PowerSAVE/`, `20250312-ARM-SystemReady/`, `20260419-UpdateNPUSupport/`, the factory image zip + `MS-R1-2025101202-0003301.7z`, `acpi/` (dumped AML — **factory generation**, see the note under this table), `dtbs/` (the 26 stock DTBs incl. `all_dtbs_dump.txt`), `cix-src/` (common config, incl. the published OPP ladder), `cix_proprietary__cix_firmware/` (PM firmware + release notes), `q3-research/edk2-cix-sky1/` (UEFI, 9,846 files — `edk2-platforms/Platform/CIX/Sky1/Drivers/AcpiSocTables/*.asl` are the firmware side of the GPU thermal-zone and SCMI-mailbox contracts; also the **MGP1WSB = MS-R1** board `pm_config`), `vendor-kernel/` (mirrored `cix_sysctl` driver), `firmware-builds/`, `MS-R1-Docs/` (Minisforum docs drop), audit notes | [`ref/README.md`](ref/README.md) |
 | `ops/nvdriver-msr1/` | nvdriver clone on `msr1-acr-optional` + its bundle; the V100 driver corpus | `git -C ops/nvdriver-msr1/nvdriver log --oneline -1` |
 | `ops/v100-research/` | Loose V100 material: EDK2 `PciBus.c/.h`, upstream `PciOptionRomSupport.c`, 7820 fix notes | `Get-ChildItem ops/v100-research` |
 | `temp/` | **Scratch only** — extractions and local generator builds. Not durable, not evidence | `Get-ChildItem temp` |
+
+**Which AML generation `ref/acpi/` holds changes what its line numbers mean.** It is the **factory**
+tables: four thermal zones (`TZB0`/`TZB1`/`TZM0`/`TZM1`, `dsdt.dsl:1791-1965`), no `TZGT`, and the GPU
+`_DSD` says `"thermal-zone" = ""` (`:12232`) — which is why a factory boot logs the benign
+`No thermal zone specified … 55000`. The Q3-generation tables are the binary capture
+[`evidence/acpi-tables-20261224.tgz`](evidence/acpi-tables-20261224.tgz), whose DSDT *does* carry `TZGT`.
+The five-zone DSDT line numbers cited in
+[`docs/platform/mali-kbase.md`](docs/platform/mali-kbase.md) §2.1 come from a disassembly that is in
+neither of these places, so do not go looking for them in `ref/`. State the generation whenever you cite
+a table — same discipline as boot mode, [`docs/platform/dmesg-triage.md`](docs/platform/dmesg-triage.md) C0.
 
 ## Standing rules
 

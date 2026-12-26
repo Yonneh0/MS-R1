@@ -90,6 +90,66 @@ There is no debugfs surface for this probe and no `clidr` line in dmesg other th
 `msr1_clidr` itself prints — the older `cat /sys/kernel/debug/msr1-clidr/*` form of this command
 never existed.
 
+## 6. Which logical CPU *is* which core — the trees disagree, and the boot log settles it
+
+Everything above says "the 8 A720s have a private L2, the A520 quad has none". It does not say which
+logical CPUs those are, and the committed trees give two different answers:
+
+| Tree | 32 KiB-L1 (little) nodes | `next-level-cache` of those nodes |
+|---|---|---|
+| `dtb/sky1-msr1.dts` (master) | `cpu1,cpu2,cpu3,cpu4` | **absent** (so they reach nothing) |
+| `dtb/msr1-c5.dts` (PROD) | `cpu0,cpu1,cpu2,cpu3` | their size-0 "little L2" slots |
+| `dtb/msr1-c7.dts` (TEST), `dtb/msr1-c8.dts` | `cpu0,cpu1,cpu2,cpu3` | the L3 directly |
+
+The kernel answers the question without any ambiguity, in `evidence/boot-20261222/diag-full.txt`:
+
+```
+[0.002116] CPU features: SANITY CHECK: … Boot CPU: 0x1001111010312122, CPU1: 0x1001111011312122
+[0.002478] … CPU2: 0x1001111011312122
+[0.002818] … CPU3: 0x1001111011312122
+[0.003164] … CPU4: 0x1001111011312122
+CPU part : 0xd80   (×4)      CPU part : 0xd81   (×8)
+```
+
+`0xd80` = Cortex-A520, `0xd81` = Cortex-A720, so the board has exactly 4 little and 8 big cores, and
+the field that diverges (`ID_AA64MMFR1_EL1[27:24]` SpecSEI, §dmesg-triage A2) is what distinguishes
+them. The cores that differ from the boot CPU are **CPU1–CPU4 — four of them, the whole A520
+quad**. Therefore CPU1-4 are the A520s and CPU0 + CPU5-11 are the A720s, and the boot CPU (which is
+logical 0 by construction) is a big core. This does not depend on how Linux assigns logical numbers:
+the cpu nodes are listed in ascending `reg`/affinity order (`cpu@0, cpu@100 … cpu@b00`), so DT order
+and affinity order coincide either way.
+
+**Consequence — a real defect in the tree we boot, in both slots.** Against that mapping, `c5`, `c7`
+and `c8` are shifted by one core:
+
+- `cpu0` is a physical **A720**. All three declare it 32 KiB-L1 little: `c7`/`c8` give it no private
+  L2 at all (its real L2 is invisible to cacheinfo and to any capacity reasoning), `c5` gives it a
+  size-0 slot.
+- `cpu4` is a physical **A520**. `c7`/`c8` declare it 64 KiB big and chain it to a **private L2
+  (`l2_cache_4`) that this core does not have**, which is the same fabrication the repo rejects in
+  `c5` — just on a different core. `c5` gives it an L3 chain, which is at least harmless.
+- `capacity-dmips-mhz` rides along on the wrong cores, so the architecture scoreboard rates a little
+  core as big and vice versa.
+
+`c5`'s assignment is inherited from the firmware-derived tree, and `/sys/.../cache` on a DT boot is
+*derived from that same tree*, so reading it back cannot detect this — the check has to come from
+`CLIDR`/MIDR (hardware), which is what the excerpt above is.
+
+**Decisive read-back, no assumptions (run when R1 is up):**
+
+```sh
+# 1. which core type is each logical CPU (pairs processor <-> CPU part, no ordering assumption)
+awk '/^processor/{p=$3} /^CPU part/{print "cpu" p, $3}' /proc/cpuinfo
+# 2. what the booted tree made the kernel believe, for the two disputed cores and one control
+for c in 0 4 5; do echo "== cpu$c"; for i in /sys/devices/system/cpu/cpu$c/cache/index*; do
+  printf '  %s lvl=%s size=%s shared=%s\n' "$(basename $i)" "$(cat $i/level)" \
+    "$(cat $i/size)" "$(cat $i/shared_cpu_list)"; done; done
+```
+
+Expect `cpu0 0xd81` and `cpu4 0xd80`. If that holds, fix the node assignments in `c8` **before**
+staging it — and treat any `/sys` cache numbers recorded against `c5`/`c7` as describing the tree,
+not the silicon.
+
 ## 5. Live reads (unchanged, what to quote in future claims)
 
 `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,type,shared_cpu_list}` — and always say

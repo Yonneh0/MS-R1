@@ -167,6 +167,10 @@ $(eval $(call HAND_GATE,c5,pptt))
 $(eval $(call HAND_ID,c7))
 $(eval $(call HAND_DTB,c7))
 $(eval $(call HAND_GATE,c7,hw))
+# c8 = c7's cache topology + the binding fixes from docs/platform/dmesg-triage.md; same `hw` claim.
+$(eval $(call HAND_ID,c8))
+$(eval $(call HAND_DTB,c8))
+$(eval $(call HAND_GATE,c8,hw))
 
 # ---------------------------------------------------------------- stages: board operations
 $(BUILD)/%.staged: $(BUILD)/%.gate

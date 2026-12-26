@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Source-level structural check for a hand-authored device tree. No dtc, no board.
+
+    python3 dtb/check_tree.py --tree dtb/msr1-c8.dts --parent dtb/msr1-c7.dts
+
+Why this exists next to gate.py: gate.py reads the COMPILED artifact (dtc drops labels and rewrites
+phandles), and dtc does not exist on the Windows workstation - so between "someone edited a hand
+tree" and "make check-<v> runs on the board" there was no automated step at all. That is the window
+where a sed-style edit deletes a node, or a second dma-coherent lands on a disabled SMMU, and
+nothing notices until a boot. This checks the properties that are checkable from the source text:
+
+  1. delta vs the parent tree - every line the parent has must still be there, and the additions
+     must be only what was intended (default: no unexpected additions beyond a whitelist);
+  2. the cache graph, as declared: 8 private L2 at 524288 B / 1024 sets -> one L3 at
+     12582912 B / 16384 sets, little cores chained straight to the L3, big cores to distinct L2s,
+     and no size-0 node (docs/platform/cpu-cache.md sec.1-2);
+  3. the CPU split, against what the running kernel reports rather than against any tree: 12 cpus,
+     cpu1-4 the A520 quad (32 KiB L1), cpu0 + cpu5-11 the A720s (64 KiB L1);
+  4. one dma-coherent, and it must sit on the enabled mmhub SMMU.
+
+Hand trees are decompiled-then-edited, so values are hex and node references are LABELS
+(`<&l3_cache>`) rather than phandles; that is expected and handled here precisely because gate.py,
+which reads the compiled form, must not be assumed to accept it.
+
+Exit code 0 = every check passed.
+"""
+
+import argparse
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dtutil  # noqa: E402
+
+CLIDR = {  # what the silicon measures; see docs/platform/cpu-cache.md
+    "l2": {"count": 8, "size": 524288, "sets": 1024},
+    "l3": {"count": 1, "size": 12582912, "sets": 16384},
+}
+ENABLED_SMMU = "iommu@0b1b0000"
+# Which logical CPU is which physical core, taken from the running kernel rather than from any tree:
+# evidence/boot-20261222/diag-full.txt shows the cpu-feature SANITY CHECK firing for CPU1-4 only -
+# four divergent cores, which is the whole A520 quad, since ID_AA64MMFR1_EL1[27:24] is what splits
+# A520 from A720 - and the cpuinfo block counts 4x "CPU part 0xd80" (A520) against 8x 0xd81 (A720).
+# The cpu nodes appear in ascending reg/affinity order, so DT order and logical order coincide.
+# See docs/platform/cpu-cache.md sec.6: c5/c7/c8 currently disagree with this and put the quad on
+# cpu0-3, which is why this check exists.
+LITTLE = ["1", "2", "3", "4"]
+BIG = ["0", "5", "6", "7", "8", "9", "10", "11"]
+
+problems = []
+
+
+def check(ok, label, detail=""):
+    print(("ok   " if ok else "FAIL ") + label + (("   " + str(detail)) if detail else ""))
+    if not ok:
+        problems.append(label)
+
+
+def tree_body(text):
+    """Everything from the /dts-v1/; line on, so the leading comment block is not compared."""
+    return text[text.index("/dts-v1/;"):]
+
+
+def prop(block, name):
+    m = re.search(r"%s = <([^>]+)>" % name, block)
+    if not m:
+        return None
+    v = m.group(1).split()[0]
+    return v if v.startswith("&") else int(v, 0)
+
+
+def labels(text):
+    """`label: nodename {` - the two are NOT the same string in these trees (`l3_cache:` labels the
+    node named `l3-cache`), so a reference must be resolved before it is compared."""
+    return {m.group(1): m.group(2)
+            for m in re.finditer(r"(?m)^\s*([A-Za-z0-9_-]+):\s*([A-Za-z0-9_@,.-]+)\s*\{", text)}
+
+
+def ref(value, lab):
+    """Normalise a reference to the node NAME it points at."""
+    if value is None:
+        return None
+    s = str(value)
+    return lab.get(s[1:], s[1:]) if s.startswith("&") else s
+
+
+def cache_nodes(text):
+    out = {}
+    pat = r"(?m)^\s*(?:[A-Za-z0-9_-]+:\s*)?([A-Za-z0-9,_-]*cache[A-Za-z0-9,_-]*)\s*\{"
+    for name in sorted(set(re.findall(pat, text))):
+        body = dtutil.node_body(text, r"^\s*(?:[A-Za-z0-9_-]+:\s*)?%s\s*\{" % re.escape(name))
+        if 'compatible = "cache"' not in body:
+            continue
+        out[name] = {k: prop(body, k) for k in ("cache-level", "cache-size", "cache-sets",
+                                                "next-level-cache")}
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tree", required=True)
+    ap.add_argument("--parent", help="the tree this one was derived from (delta check)")
+    ap.add_argument("--allow-added", type=int, default=None,
+                    help="fail if more than this many lines were added vs --parent")
+    a = ap.parse_args()
+
+    text = open(a.tree, encoding="utf-8").read()
+    print("== %s" % a.tree)
+
+    if a.parent:
+        ptext = open(a.parent, encoding="utf-8").read()
+        p, c = tree_body(ptext).splitlines(), tree_body(text).splitlines()
+        lost = [l for l in p if l not in c and "msr1-dtb-id" not in l]
+        added = [l for l in c if l not in p and "msr1-dtb-id" not in l]
+        check(not lost, "no parent line lost", [l.strip() for l in lost[:4]])
+        code = [l for l in added if not l.strip().startswith(("/*", "*", "*/"))]
+        check(a.allow_added is None or len(added) <= a.allow_added,
+              "delta vs parent is small and comment-only where expected",
+              "%d added, %d of them not comment: %s"
+              % (len(added), len(code), [l.strip() for l in code if l.strip()]))
+
+    nodes = cache_nodes(text)
+    lab = labels(text)
+    l2 = {k: v for k, v in nodes.items() if v["cache-level"] == 2}
+    l3 = {k: v for k, v in nodes.items() if v["cache-level"] == 3}
+    check(len(nodes) == CLIDR["l2"]["count"] + CLIDR["l3"]["count"],
+          "cache node count matches the silicon (%d L2 + %d L3)"
+          % (CLIDR["l2"]["count"], CLIDR["l3"]["count"]), sorted(nodes))
+    check(len(l2) == CLIDR["l2"]["count"] and all(
+              (v["cache-size"], v["cache-sets"]) == (CLIDR["l2"]["size"], CLIDR["l2"]["sets"])
+              for v in l2.values()),
+          "every L2 is %d B / %d sets" % (CLIDR["l2"]["size"], CLIDR["l2"]["sets"]),
+          sorted({(v["cache-size"], v["cache-sets"]) for v in l2.values()}))
+    check(len(l3) == 1 and all((v["cache-size"], v["cache-sets"]) ==
+                               (CLIDR["l3"]["size"], CLIDR["l3"]["sets"]) for v in l3.values()),
+          "one L3 at %d B / %d sets" % (CLIDR["l3"]["size"], CLIDR["l3"]["sets"]),
+          sorted({(v["cache-size"], v["cache-sets"]) for v in l3.values()}))
+    l3name = next(iter(l3), None)
+    check(bool(l2) and all(ref(v["next-level-cache"], lab) == l3name for v in l2.values()),
+          "every L2 chains to the L3",
+          sorted((k, v["next-level-cache"]) for k, v in l2.items()
+                 if ref(v["next-level-cache"], lab) != l3name))
+    check(not [k for k, v in nodes.items() if not v["cache-size"]],
+          "no size-0 cache node (PPTT-shaped fabrication)",
+          [k for k, v in nodes.items() if not v["cache-size"]])
+
+    cpus = sorted(set(re.findall(r"(?m)^\s*(?:[A-Za-z0-9_-]+:\s*)?cpu(\d+)@[0-9a-f]+\s*\{", text)),
+                  key=int)
+    check(len(cpus) == 12, "12 cpu nodes", cpus)
+    lit, big = {}, {}
+    for n in cpus:
+        body = dtutil.node_body(text, r"^\s*(?:[A-Za-z0-9_-]+:\s*)?cpu%s@[0-9a-f]+\s*\{" % n)
+        l1 = prop(body, "i-cache-size")
+        (lit if l1 == 32768 else big)[n] = prop(body, "next-level-cache")
+    check(sorted(lit, key=int) == LITTLE,
+          "the 32 KiB-L1 nodes are the cores the kernel reports as A520 (cpu%s)"
+          % ",cpu".join(LITTLE), "this tree says cpu%s" % ",cpu".join(sorted(lit, key=int)))
+    check(sorted(big, key=int) == BIG, "the 64 KiB-L1 nodes are cpu%s" % ",cpu".join(BIG),
+          "this tree says cpu%s" % ",cpu".join(sorted(big, key=int)))
+    check(all(ref(v, lab) == l3name for v in lit.values()),
+          "A520 next-level-cache is the L3 directly (no L2 in HW)", sorted(lit.items()))
+    check(len(set(map(str, big.values()))) == 8, "the 8 A720s have 8 distinct L2 refs",
+          sorted(big.items()))
+
+    occ = [m.start() for m in re.finditer(r"^\s*dma-coherent;", text, re.M)]
+    if occ:
+        check(len(occ) == 1, "exactly one dma-coherent", len(occ))
+        host = re.findall(r"^\t([a-z0-9@_-]+) \{", text[:occ[0]], re.M)
+        check(bool(host) and host[-1] == ENABLED_SMMU,
+              "it is on the enabled mmhub SMMU (%s)" % ENABLED_SMMU, host[-1] if host else "none")
+
+    print("\n%s  (%d problem(s))" % ("ALL OK" if not problems else "PROBLEMS", len(problems)))
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

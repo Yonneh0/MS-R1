@@ -30,7 +30,7 @@
 | Q3 firmware playbook + kernel paths | [`q3-playbook.md`](q3-playbook.md), [kernel-upgrade](../platform/kernel-upgrade.md) |
 | Driver plan / adaptation / capability | [`driver-plan.md`](driver-plan.md), [`driver-adapt.md`](driver-adapt.md), [`volta-capability.md`](volta-capability.md) |
 | Benchmarks (CPU-control matrix; §5.1) | [`cuda-build-bench.md`](cuda-build-bench.md) |
-| Vendor / field playbooks | [`vendor-nvidia-playbook.md`](vendor-nvidia-playbook.md), [`heymeco-field-report-draft.md`](heymeco-field-report-draft.md), [`package-ready-checklist.md`](package-ready-checklist.md) |
+| Vendor / field playbooks | [`vendor-nvidia-playbook.md`](vendor-nvidia-playbook.md), [`package-ready-checklist.md`](package-ready-checklist.md), [`heymeco-field-report-draft.md`](heymeco-field-report-draft.md) (historical filed report, not current guidance — see its banner) |
 | Upstream issue drafts | [`upstream-issue-arm64-memcpy-gate.md`](upstream-issue-arm64-memcpy-gate.md), [`upstream-issue-stuck-refcount.md`](upstream-issue-stuck-refcount.md) |
 | OS / survival / USB4 | [`armbian-session-pack.md`](armbian-session-pack.md), [`boot-survival-kit.md`](boot-survival-kit.md), [`usb4-egpu.md`](usb4-egpu.md) |
 | `maintainer-package/` | HeyMeco maintainer submission |

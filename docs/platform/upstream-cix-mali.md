@@ -20,6 +20,17 @@ any local workaround; we mitigated on our side because the defects are unfixed.
 > board did not ship broken, and we flashed the affected image onto it. Defects 2–5 are not covered
 > by this statement and stand as written.
 
+> **TWO CITATION QUALIFIERS on defect 1, added 2026-12-25 (they do not change its substance).**
+> First, boot mode: everything in defect 1 depends on the ACPI tables being read, and the board was
+> booted `acpi=force` for these captures. On the `acpi=off` device-tree boot this machine normally
+> runs, the GPU's thermal-zone name comes from the DTB (`gpu1-thermal`, declared in every stock blob
+> we hold) and the `-19 → -517` chain cannot start — so the defect is real in `2026Q3` ACPI boot, and
+> dormant on a DT boot with the stock blob. Second, the DSDT *line numbers* quoted below
+> (`:13414-13417`, `:13503-13507`, `:2262`) are from a `2026Q3`-generation disassembly that is **not**
+> the factory dump in our reference tree (which has four thermal zones and no `TZGT`, as above); they
+> are offered as locations in the `2026Q3` DSDT, and `acpidump -b && iasl -d dsdt.dat` on the affected
+> image regenerates them.
+
 ---
 
 ## Defect 1 — The GPU thermal zone is published under a name the kernel's zone lookup cannot resolve

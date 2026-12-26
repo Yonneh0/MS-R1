@@ -7,7 +7,14 @@
 > `kbase` looks up is unresolvable), the measured repro with the module recovered from the vendor
 > package, and the shim built to close the naming gap (`bench/mali-tzgt-shim/`; its load test was not
 > yet run when this note was written — see `docs/platform/mali-kbase.md` §8 for the measured state). Do not quote
-> this file's "no thermal zone" framing.
+> this file's "no thermal zone" framing. **Scope that superseding mechanism to an ACPI boot:** the
+> `tzgt` story — zone registered as `acpitz`, name unresolvable — is what AML supplies, and this
+> capture is one of the `acpi=force`/ACPI-enumerated boots. On the `acpi=off` DT boot this board
+> normally runs, the GPU's thermal-zone name comes from the DTB (`gpu1-thermal`, in all 26 stock
+> blobs) and that chain cannot start at all:
+> [`docs/platform/mali-kbase.md`](../platform/mali-kbase.md) §2.1a. Nothing here has been re-read to
+> separate ACPI-only observations from boot-mode-neutral ones, so treat the mode as unmarked
+> wherever this file cites AML.
 
 Filed per your `validation.md` → "Reporting results". One caveat up front: that section asks for
 `dmesg | grep -iE 'acpi|error'` output, and we cannot provide it — the board never reaches a usable

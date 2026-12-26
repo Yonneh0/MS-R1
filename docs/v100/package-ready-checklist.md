@@ -19,7 +19,7 @@
   and the "0429 = untested, unknown" wording in draft fix #9. It does **not** touch the draft or the
   four attachments (so the file-level findings above stand), but it changes a fact the draft now
   states, and the captures it adds are **not** 0429-post-flash logs. **Lead must reconcile the
-  matrix before posting** — see Flag F-4.
+  matrix before posting** — see Flag F-4 (resolved downstream; F-4 carries the current state).
 
 ## Checklist
 
@@ -89,10 +89,15 @@
   stand — but it changes a fact the draft now states. Note the two captures it adds are **not**
   0429-post-flash evidence: `evidence/pstore/dmesg-ramoops-dec20.txt` reads `DMI … BIOS 1.0 11/17/2026`
   ("Panic#2", Q3-generation) and `evidence/pstore/dmesg-ramoops-dec18-2024.txt` is an unanalyzed Dec18
-  event. So the "0429 = clean" claim is currently asserted in FLASH-EVENT but has **no matching
-  capture in the posting package**. Action: lead to decide — either update the draft matrix to
-  "0429 = clean (probe-level)" and attach the 0429 verification capture, or keep the historical
-  "unknown" snapshot. **Do not post until reconciled.**
+  event. So the "0429 = clean" claim was asserted in FLASH-EVENT with **no matching capture in the
+  posting package**. **Status: resolved — the gate no longer blocks.** The reconciliation it demanded
+  exists downstream: `firmware/FLASH-HISTORY.md` §6 records the 0429 cell as *clean at probe level*
+  (16 GiB hard-wired, cannot host a 32 GiB BAR1), with E12 as the successful surgical flash;
+  `maintainer-package/crash-forensics.md:64` carries the 2026-12-21 correction (both halves
+  superseded, cell filled); and the draft's own matrix line now reads "0429 … boots clean, Mali
+  probe normal with no `-517` (runtime stability under further validation; capture to follow)".
+  Residual: the 0429 verification capture is still pending, and the draft is superseded for the
+  asks by `docs/platform/upstream-cix-mali.md`.
 
 ## Notes
 

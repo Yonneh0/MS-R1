@@ -1,6 +1,6 @@
-?# MS-R1 (CIX CP8180) on 2026Q3 firmware: Linux boot loop — hard SoC reset immediately after the Debian splash; vendor 6.6.10-cix kernel
+# MS-R1 (CIX CP8180) on 2026Q3 firmware: Linux boot loop — hard SoC reset immediately after the Debian splash; vendor 6.6.10-cix kernel
 
-> **Historical.** This is the report as drafted while the board was in the boot loop and had no usable
+> **Historical record — not a live draft.** This is the report as drafted while the board was in the boot loop and had no usable
 > shell — kept for what it measured under those conditions. **Superseded for the asks by
 > [`docs/platform/upstream-cix-mali.md`](../platform/upstream-cix-mali.md)**, which carries the now
 > corrected mechanism (the `tzgt` zone *is* registered, as `thermal_zone4`/`acpitz`; only the *name*
@@ -9,7 +9,7 @@
 > yet run when this note was written — see `docs/platform/mali-kbase.md` §8 for the measured state). Do not quote
 > this file's "no thermal zone" framing.
 
-Filed per `docs/validation.md` → "Reporting results". One caveat up front: that section asks for
+Filed per your `validation.md` → "Reporting results". One caveat up front: that section asks for
 `dmesg | grep -iE 'acpi|error'` output, and we cannot provide it — the board never reaches a usable
 OS shell in its current state. Everything below is either (a) measured on the board, (b) taken from
 your repo at the 2026Q3 release, or (c) from our local inspection of the vendor kernel config;
@@ -54,7 +54,7 @@ We did not test Windows on this board after the flash: Windows is not installed,
 claim about it. Your `validation.md` records MS-R1 as booting Windows 11; we did not re-verify
 that. What we observed is limited to the items above.
 
-## Field-report items requested by `validation.md`
+## Field-report items requested by your `validation.md`
 
 | Requested item | Status on this board |
 |---|---|
@@ -142,7 +142,7 @@ Happy to provide any of the above — tell us what would help.
 
 ## Questions
 
-1. **Kernel floor.** `docs/validation.md` lists MS-R1 Linux as not-yet-tested. What kernel is
+1. **Kernel floor.** Your `validation.md` lists MS-R1 Linux as not-yet-tested. What kernel is
    expected to work with the 2026Q3 image on MS-R1 — is the vendor Debian 12 image's 6.6.10-cix
    supposed to boot at all, or is a Q3-matched kernel (public CIX 6.6.89, or the 6.18/7.3 cix-acpi
    family) required? We know from issue #4 that Armbian cix-acpi 7.3.4 has been run on this

@@ -25,6 +25,11 @@ single-x4 V100 regardless of what is decided here.
 | property the OS reads | `_DSD` `"num-lanes"` (and `"max-link-speed"`) | same file `:6217-6224` |
 | physical rig | OCuLink → **2-port splitter → 2× x4**, ports the operator labels **0 (inside)** and **1 (outside)**. **Both halves carry a working 4-lane link**: with the V100 on port 0 the port reads `LnkSta: Speed 8GT/s, Width x4` with AER `CESta`/`UESta` entirely clear and the GPU on `nvidia` at the same BDF — identical to port 1, so the inherited "port B dead" claim is **retracted**. The two halves are still indistinguishable *by read* (`LnkSta` gives width only, `cix-pcie-phy` prints `num_lanes`, a count and not an offset), so the operator's physical label is the identifier | `make pcie-link; make pcie-strap` |
 
+Whether software can identify *which* half is trained — the gap the last row leaves open — is
+analysed in [`LANE-STATUS-READ.md`](LANE-STATUS-READ.md): no devmem-able lane-status register exists
+in the mirrored source, but UEFI `PcieInitDxe` prints the negotiated lane map and lane-reversal
+state at boot.
+
 *(2026-12-25 audit note: the `LnkCap Width x8` row above is the DT-boot / NUML=8 state. On a Q3/ACPI
 boot the NUML recomputation (`_INI`) can resolve to 4 and the controller then reads `LnkCap Width x4`
 — `FACTS.md` §2, 2026-12-23 measurement. The splitter explanation for the negotiated x4 holds in the
@@ -265,7 +270,7 @@ What *is* there, and directly reusable:
 | **patch 0014 / PR #2** (Enable PCIe SMMU in the IORT) | the SMMU-in-IORT change our Q3 boot-loop history involves; read it before touching `SMMU Enable`. |
 | **patch 0009** (PCIe I/O window) | **a hazard we must design around, quoted below in §5.** |
 | `docs/validation.md:10` | the community MS-R1 image is byte-identical to the vendor 2026-04-29 image except BL33 + pm_config timestamp — the **build pipeline is proven**, so a patched build is trustworthy. |
-| `docs/closed-firmware.md` (19 KB) | the authoritative inventory of what we cannot recompile. Read before proposing any firmware change. |
+| `ref/q3-research/edk2-cix-sky1/docs/closed-firmware.md` (19 KB, vendored edk2-cix-sky1 tree) | the authoritative inventory of what we cannot recompile. Read before proposing any firmware change. |
 
 Net effect on this plan: the *menu + property + GPNV + ACPI* half of path B is a solved problem with
 a shipped precedent (0012); the *PHY partition* half has no precedent, no open code, and is rated

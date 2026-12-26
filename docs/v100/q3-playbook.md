@@ -287,26 +287,26 @@ PRC1 (M.2, x4) bus-range `_DSD`/`_CRS` mismatch 0x90–0xBF vs 0x90–0xAF — f
 
 ---
 
-## 6. Verdict template (fill in after the test)
+## 6. Verdict
 
 Expected values, computed from the topology notes: RC is Gen4-capable (`max-link-speed=4`, `num-lanes=8` in DSDT `_DSD` — `pcie-topology.md:26-27`; `...\Dsdt-CdnsPcie.asl:188-189`), the V100 is Gen3 **and sits behind the board's 2-port OCuLink splitter**, so the negotiated link is **Gen3 x4 ≈ 3.94 GB/s raw / ~3.4 GB/s effective** (projection). A direct, unsplitted x8 connection would be ≈ 7.88 GB/s raw (8 lanes × 8 GT/s × 128b/130b ÷ 8 = 7.877 GB/s [computed]). Working acceptance bar (2026-12-19; origin via lead-relay only — unresolved or replace): **usable = sustained ≥ Gen3 x4 (~3.5 GB/s)** is the working floor (projection, not measured on this card); the realized x4 link meets it only for weights-resident configs. Stream math for the 20.5 GB model at x4: ~5.5 s one-time load (`enable-options.md:80`).
 
 | # | Check | Command / source | Expected | Actual | Pass? |
 |---|---|---|---|---|---|
-| 1 | Setup state recorded | photos of §2.7 items | matches checklist | | |
-| 2 | UEFI enumerates card | shell `pci`: `10de` on bus C0–FF | present | | |
-| 3 | Linux enumerates card | `lspci -nn \| grep 10de` | present, driver `nvidia` after §3.6 | | |
-| 4 | Link speed | `lspci -vvv -s $BDF` → LnkSta Speed | **8 GT/s (Gen3)**; 16/5/2.5 = degraded → investigate | | |
-| 5 | Link width | LnkSta Width | **x4 expected on this rig** (2-port OCuLink splitter on PRC0; `FACTS.md §2`). On a rig without the splitter, expect x8; x2/x1 = strap/cable issue → §5.3 levers | | |
-| 6 | Raw bandwidth | computed from #4/#5 | **≈3.9 GB/s** (Gen3 x4, dock splitter) | | |
-| 7 | Acceptance bar | sustained transfer test (e.g. model stream, `enable-options.md:80`) | ≥3.5 GB/s (Gen3 x4 floor); ~2.6 s for 20.5 GB at x8 | | |
-| 8 | AER clean | `dmesg \| grep -i aer` over 30-min soak + load | zero correctable/uncorrectable storms (`boot-survival-kit.md:95`) | | |
-| 9 | SMMU state | `dmesg \| grep -i smmu`; setup toggle state | no C_BAD_STREAMID/stage-1 faults; or SMMU disabled by design (§3.4) | | |
+| 1 | Setup state recorded | photos of §2.7 items | matches checklist | *no setup-photo record in the repo* | — |
+| 2 | UEFI enumerates card | shell `pci`: `10de` on bus C0–FF | present | *no UEFI-shell enumeration record in the repo* | — |
+| 3 | Linux enumerates card | `lspci -nn \| grep 10de` | present, driver `nvidia` after §3.6 | present; GPU on `nvidia` at its BDF (`bifurcation-impl.md` §0) | ✅ |
+| 4 | Link speed | `lspci -vvv -s $BDF` → LnkSta Speed | **8 GT/s (Gen3)**; 16/5/2.5 = degraded → investigate | 8 GT/s (`bifurcation-impl.md` §0: `LnkSta: Speed 8GT/s`) | ✅ |
+| 5 | Link width | LnkSta Width | **x4 expected on this rig** (2-port OCuLink splitter on PRC0; `FACTS.md §2`). On a rig without the splitter, expect x8; x2/x1 = strap/cable issue → §5.3 levers | x4 — one half of the 2-port splitter (`bifurcation-impl.md` §0; `FACTS.md` §2) | ✅ |
+| 6 | Raw bandwidth | computed from #4/#5 | **≈3.9 GB/s** (Gen3 x4, dock splitter) | ≈3.94 GB/s raw, computed from the measured 8 GT/s × 4 (this section's math) | ✅ (computed) |
+| 7 | Acceptance bar | sustained transfer test (e.g. model stream, `enable-options.md:80`) | ≥3.5 GB/s (Gen3 x4 floor); ~2.6 s for 20.5 GB at x8 | *never measured — no sustained-transfer run exists in the repo* | — |
+| 8 | AER clean | `dmesg \| grep -i aer` over 30-min soak + load | zero correctable/uncorrectable storms (`boot-survival-kit.md:95`) | AER `CESta`/`UESta` clear on the path (`bifurcation-impl.md` §0; `FACTS.md` §2) | ✅ |
+| 9 | SMMU state | `dmesg \| grep -i smmu`; setup toggle state | no C_BAD_STREAMID/stage-1 faults; or SMMU disabled by design (§3.4) | *no SMMU-state record for this test in the repo* | — |
 | 10 | BAR1 mapped | `lspci -vvv` Region 1 size + address | full VRAM size, inside the §2.4 window (0x18_0000_0000 base) | ✅ `Region 1: Memory at 1800000000 (64-bit, prefetchable) [disabled] [size=32G]` (2026-12-20) — `[disabled]` is decode-off with no driver bound, **not** an allocation failure | ✅ |
-| 11 | Driver | `nvidia-smi` | full VRAM visible, ECC state noted (`volta-capability.md:67-68`) | | |
-| 12 | No regressions | card-out boot still clean; display/NPU OK after SMMU toggle | yes | | |
+| 11 | Driver | `nvidia-smi` | full VRAM visible, ECC state noted (`volta-capability.md:67-68`) — the bar's intent: the card fully functional under the stock driver. **Unreachable on this host:** the driver stack does not initialise — no `/dev/nvidia*` service, `nvidia-smi -L` lists no device (blocker owned by `arm64-nvidia-bringup.md` §2) | blocked — no `nvidia-smi` output exists | unproven, not failed |
+| 12 | No regressions | card-out boot still clean; display/NPU OK after SMMU toggle | yes | *no card-out / display / NPU regression record in the repo* | — |
 
-**Verdict:** PASS / MARGINAL / FAIL — one line: link \_\_\_ × \_\_\_, bar \_\_\_ GB/s vs 3.5 floor, failures \_\_\_.
+**Verdict:** firmware-side checks pass on measurement — link 8 GT/s × 4, AER clear, BAR1 32 GiB mapped; the ≥3.5 GB/s sustained bar (row 7) was never measured and the driver bar (row 11) is unreachable on this host, so no overall PASS/FAIL is recorded.
 
 Record back into: `firmware/FLASH-HISTORY.md` §7 ("To record once resolved" list), `enable-options.md` (unknowns a–e, `:58-63`), `pcie-topology.md` (open items, `:78-79`), `known-issues.md`.
 

@@ -9,7 +9,7 @@ them, and touch nothing on the ESP outside a board window.**
 ## 0. Ground truth we build on (from local dumps + dossier)
 
 - The x8/OCuLink path is **PRC0** (x8 RC, ctrl-id 0, ECAM 0x2C000000, buses C0-FF) — see
-  PCIe-TOPOLOGY.md. Port0 is **enabled-by-default** (`PcdPcieRootPort0Enable=TRUE`, x8, in both
+  `pcie-topology.md`. Port0 is **enabled-by-default** (`PcdPcieRootPort0Enable=TRUE`, x8, in both
   the retail and HeyMeco trees).
 - `GETV(0x0D)` reads byte 0x0D of the RAM-side ARV/GPNV table at 0xFFFE0000, rebuilt every boot:
   it is the **RP0 link-up status** (0 = empty slot = normal), **not** a factory SKU byte. PRC0's

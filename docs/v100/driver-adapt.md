@@ -2,7 +2,7 @@
 
 Canonical diagnosis document: [arm64-nvidia-bringup.md](arm64-nvidia-bringup.md) — state, failure
 locus, closed explanations, open items, reproduction, platform traps. This file is an index of
-what exists on the board and in `reports/`, one line each. The numbered running log formerly here
+what exists on the board and in the driver fork's `reports/`, one line each. The numbered running log formerly here
 (§3.1–§3.33) is retired: its load-bearing conclusions live in the bring-up doc's closed table and
 open items, and git history (`git log -- docs/v100/driver-adapt.md`) is the archive.
 
@@ -19,13 +19,13 @@ open items, and git history (`git log -- docs/v100/driver-adapt.md`) is the arch
 | x86_64 donor driver (not used by this track) | `/root/donor-x86_64-580.178.04.run` |
 | Built modules — `.ko` md5 history | `72785069…` (three-beat reset test), `4979ab65…` (start-write probe), `3db45981…` (placement / read-back probe; current source) |
 
-## Fork (`/root/nvdriver/checkout`, `reports/`)
+## Fork (`/root/nvdriver/checkout`, branch `msr1-acr-optional`)
 
 | Artifact | Path |
 |---|---|
-| Stock V100 MMIO trace + segment map | `reports/original-mmiotrace-b3-first/b3-bar0.txt`, `reports/original-trace-b3-segment-map.json` |
-| Known-good same-driver trace (x86_64, A1.0) | `reports/hardware-first-open-b3-20261120T074603Z.json` |
-| Firmware pack provenance | `reports/gv100-firmware-pack.json` |
+| Stock V100 MMIO trace + segment map | fork `reports/original-mmiotrace-b3-first/b3-bar0.txt`, `reports/original-trace-b3-segment-map.json` |
+| Known-good same-driver trace (x86_64, A1.0) | fork `reports/hardware-first-open-b3-20261120T074603Z.json` |
+| Firmware pack provenance | fork `reports/gv100-firmware-pack.json` |
 | Closed-driver analysis notes (descriptor structure, evidence classes S/E/T) | `analysis/closed-driver-580/acr-load-implementation-notes.md` |
 
 ## Safety note that outlives the hunt log

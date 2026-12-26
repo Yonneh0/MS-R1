@@ -1,9 +1,8 @@
 # PCIe bifurcation on CIX P1 (Sky1) — and what R1 (MS-R1) actually has
 
-Research date: 2026-12-18. Method: live probe of R1 (SSH, `scripts/probe_pcie*.sh`),
+Research date: 2026-12-18. Method: live probe of R1 (SSH),
 decompilation of R1's live ACPI tables (`ref/acpi/*.dsl`, via `acpidump`+`iasl` on-box),
-decoding of all 27 CIX EVB device trees from the ESP (`ref/dtbs/`, `scripts/dtb_dump.py`,
-`scripts/dtb_pcie_summary.py`), string scan of the vendor flash image
+decoding of all 27 CIX EVB device trees from the ESP (`ref/dtbs/`), string scan of the vendor flash image
 (`ref/extract/.../cix_flash_all2_MGP1WSB_20251115.bin`), and the CIX source itself
 (Armbian `linux-cix` tree + upstream submissions).
 
@@ -199,9 +198,9 @@ PHY power domain are bound to the WLAN power sequencer: `WLAN_POWEREN_PCIE`,
 
 | Claim | Evidence |
 |-------|----------|
-| Live topology, link states | `scripts/probe_pcie*.sh` output, this repo |
+| Live topology, link states | live probe of R1 (SSH), recorded in this repo |
 | 5 RCs + gating, GETV mechanism, pinctrl groups | DSDT/SSDT1 decompiled on-box → `ref/acpi/*.dsl` |
-| DT lane config, EVB width variants | 27 DTBs from ESP → `ref/dtbs/`, decoded with `scripts/dtb_dump.py` / `dtb_pcie_summary.py` |
+| DT lane config, EVB width variants | 27 DTBs from ESP → `ref/dtbs/` |
 | Controller/PHY driver behavior (straps, x211, DLUC, dualmode) | `armbian/linux-cix@cix-6.6-2025q4`: `drivers/pci/controller/cadence/pci-sky1.{c,h}`, `drivers/phy/cix/phy-cix-pcie.c` |
 | Upstream direction (6.18) | patch `00305-PCI-sky1-Add-PCIe-host-support-for-CIX-Sky1` (Hans Zhang, Nov 2025); binding `cix,sky1-pcie-host.yaml` in u-boot `dts/upstream` |
 | No UEFI bifurcation option | string scan of `ref/extract/.../cix_flash_all2_MGP1WSB_20251115.bin` |

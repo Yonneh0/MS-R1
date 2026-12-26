@@ -4,24 +4,32 @@ Kernel **thermal cooling device** for the MS-R1 chassis fan. It owns the CIX PM 
 IPC transaction directly and lets the thermal framework decide when the fan goes to
 performance — no shell loop, no polling thread, no read-back re-assert dance.
 
-> **Status: written, API-reviewed, frame-audited against the firmware, and it COMPILES AND LINKS
-> against the running kernel. NOT RUN.** Built native on the board
-> (`/usr/src/msr1-fan`, `make` against `/lib/modules/$(uname -r)/build`): clean rebuild, zero compiler
-> diagnostics, `vermagic = 6.6.10-cix-build-generic SMP preempt mod_unload modversions aarch64` —
-> exactly `uname -r` — and `nm -u` shows its only thermal-framework import is
-> `devm_thermal_of_cooling_device_register`, which `modpost` resolved **with a modversions CRC**, so
-> the §API-review claim about that signature is no longer a reading exercise. The only build warning is
-> the generic one (`kernel built by Arm 12.3.1, you are using Debian 12.2.0`), which applies to every
-> out-of-tree module on this image.
+> **Status: builds, loads and unloads on the running kernel. It does not bind yet, and no tree this
+> board has ever booted could have let it.** Measured 2026-12-26, native on the board (this directory's
+> `msr1_fan.c` + `Makefile`, `make`, i.e. `KDIR=/lib/modules/$(uname -r)/build`): a clean rebuild emits
+> no diagnostics beyond this image's universal banner (`kernel built by Arm GNU Toolchain 12.3.1, you
+> are using Debian 12.2.0`), `vermagic = 6.6.10-cix-build-generic SMP preempt mod_unload modversions
+> aarch64` — exactly `uname -r` — and `nm -u` shows its only thermal-framework import is
+> `devm_thermal_of_cooling_device_register`, which `modpost` resolved **with a modversions CRC**, so the
+> §API-review claim about that signature is no longer a reading exercise. `insmod` and `rmmod` both
+> return 0, and the module **does not take the fan away from the vendor driver**: `cix_sysctl_drv`
+> still owns `6590000.cix-pm-fan` and `/sys/cix_scmi_fan/mode` still read `normal` afterwards. That is
+> the expected outcome while the vendor alias sits on the node, and it is direct evidence for the
+> §Load blacklist step rather than an inference from reading the match table.
+> What has still never happened is **binding**: `#cooling-cells` is absent from the fan node in every
+> tree in this repo including the booted one (§What the booted device tree actually says), so a loaded
+> module registers a cooling device that binds nothing. **`dtb/msr1-c10.dts`** (id `msr1-c10-fan1`) is
+> the first tree that supplies it and the maps that use it; it passes the gate, including the five new
+> `fan-*` checks added for exactly this reason — a cooling device nobody commands is otherwise
+> invisible to every tool in this pipeline. **c10 is staged-ready and NOT BOOTED**: like c9, that needs
+> the grubenv one-shot or a person at entry 5.
 > 2026-12-25: both sides of the mailbox contract were read (`§Frame checked…`) — the frame and
 > handshake match what the shipped AML and UEFI use, and two code defects found by that review are
 > fixed in-tree (probe now asserts the idle mode; `mode_cache` is read with `READ_ONCE`). **What the
 > 2026-12-26 thermal differential settles** (`docs/platform/cooling.md` §6): writing `performance`
 > through this mailbox cools the board 8-10 °C more than `normal` under identical load, so the
 > window is live and the numbering is not inverted in the direction that mattered. **What it cannot
-> settle** is loudness - which is what §Verify 0 asks for - so the attended listen remains the gate,
-> and loading the module is not a test of it: without `#cooling-cells` on the node the module
-> registers a cooling device that binds nothing (§Load).
+> settle** is loudness — which is what §Verify 0 asks for — so the attended listen remains the gate.
 
 ## API review (by reading, not building)
 
@@ -52,7 +60,7 @@ Only the build in §Verify settles those.
 |---|---|
 | `tools/msr1-fanctl/msr1-fanctl.sh` + `msr1-fanctl.service` | A userspace loop reimplementing a thermal governor: poll zones, compare thresholds, write the mode node, read it back, re-assert, plus a `DWELL` for hysteresis (60 s default, `/etc/msr1/fanctl.conf` override). All four jobs belong to the thermal framework (trips + `hysteresis` in DT, `step_wise` governor); `docs/platform/cooling.md` §4 documents both current writers and why they exist. |
 | `drivers/msr1-pm-fan/` — our rehomed copy of the vendor `cix_sysctl_drv` (module name `cix_sysctl_drv`, compatible `cix,pm-fan-mode`, exposes `/sys/cix_scmi_fan/mode`) | Same MMIO frame, but it registers **no cooling device** (`thermal_cooling_device_register()` appears nowhere in its 355 lines), so the fan is invisible to thermal — which is precisely why the shell loop had to exist. Two writers of one mailbox + one MMIO window is unsafe, so it must be off when this loads (§Load). Retiring it also **removes `/sys/cix_scmi_fan/mode`**, which is a userspace ABI — see the dependency below. |
-| the fan write inside `tools/msr1-guard/msr1-guard.sh` | `docs/platform/cooling.md` §5 records that guard forces `performance` on its warn/crit thermal paths (its former *unconditional* startup `fan_perf` was the "fan pinned at boot" bug). Once map-fan is bound, an in-kernel hot/passive trip does exactly that: the 85 °C passive trip + cooling-map **is** the emergency boost, with no poller. Until binding is proven, guard's write path stays — so the retirement order below is not optional. |
+| the fan write inside `tools/msr1-guard/msr1-guard.sh` | `docs/platform/cooling.md` §4 item 3 records that guard forces `performance` on its warn/crit thermal paths (its former *unconditional* startup `fan_perf` was the "fan pinned at boot" bug). Once map-fan is bound, an in-kernel hot/passive trip does exactly that: the 85 °C passive trip + cooling-map **is** the emergency boost, with no poller. Until binding is proven, guard's write path stays — so the retirement order below is not optional. |
 
 So: **two writers today** (`msr1-fanctl` steady state, `msr1-guard` warn/crit), both onto a
 write-cache sysfs node; after this lands, **one owner** — the thermal core.
@@ -176,76 +184,123 @@ the ABI at all — that is a hardware/interface limit, documented so nobody late
   re-assert fails. Resume re-asserts **unconditionally** for the same reason — a conditional
   resume would skip the write exactly when cache and PM might disagree.
 
-## What the DT must carry (this is the part that makes it bind)
+## What the DT must carry (this is the part that makes it bind) — shipped as `dtb/msr1-c10.dts`
 
-`thermal_of` in 6.6 binds a cooling map **only** by `cooling_spec.np == cdev->np`, so a
-cooling device registered without a DT node can never bind. (Precision, from the tree we boot: the
-six maps that exist are *not* dead phandles — they name `gpu@15010000` and four CPU nodes that all
-carry `#cooling-cells`, so they are bindable, and whether they did bind at runtime is a read-back:
-`NEEDS-R1: ls /sys/class/thermal/thermal_zone*/cdev*`. What is missing is that **no map names a
-fan**, which is the gap this module plus the DT edit closes.) Required edits (they belong to DT
-**c8**):
+`thermal_of` binds a cooling map **only** by `cooling_spec.np == cdev->np`, so a cooling device
+registered without a DT node can never bind. `dtb/msr1-c10.dts` (id `msr1-c10-fan1`) is c5 plus this
+wiring and nothing else, so anything it breaks is attributable to these lines:
 
 ```dts
-/* 1) the fan node: our compatible + the mandatory #cooling-cells */
-cix_pm_fan: cix-pm-fan@6590000 {
-	compatible = "msr1,sky1-fan", "cix,pm-fan-mode";
-	reg = <0x0 0x6590000 0x0 0x84>;
-	#cooling-cells = <2>;              /* without this the maps never bind */
-	status = "okay";
-};
-
-/* 2) bind it to the four CPU zones, alongside the existing cpufreq maps
- *    (a trip crossing then throttles CPU *and* ramps the fan - intended).
- *    THERMAL_NO_LIMIT == 0xffffffff. Reuse the existing 60 C passive trip phandles. */
-cpu_b0_thermal: cpu-b0-thermal {
-	cooling-maps {
-		map-fan {
-			trip = <&cpu_b0_trip0>;
-			cooling-device = <&cix_pm_fan 0xffffffff 0xffffffff>;
-		};
+	cixpmfan: cix-pm-fan@6590000 {
+		compatible = "msr1,sky1-fan";		/* the vendor alias is deliberately NOT listed */
+		#cooling-cells = <2>;			/* without this, every map naming it is discarded */
+		reg = <0x00 0x6590000 0x00 0x84>;
+		status = "okay";
 	};
-};
-/* ... same for cpu-m0-thermal / cpu-b1-thermal / cpu-m1-thermal ... */
+
+	/* and, as an extra map beside the two each cpu zone already has: */
+			trips {
+				fan_on_b0: trip-fan-on {
+					temperature = <0xb3b0>;	/* 46000 mC = live fanctl ON */
+					hysteresis = <0x1388>;	/* 5000 mC -> 41000 = live fanctl OFF */
+					type = "passive";
+				};
+			};
+			cooling-maps {
+				map-fan {
+					trip = <&fan_on_b0>;
+					cooling-device = <&cixpmfan 0 1>;
+				};
+			};
 ```
 
-Zone/trip node names and phandles (`cpu-*-thermal` trips `0xd8/0xda/0xdc/0xde`) are in
-[`dtb/msr1-c7.dts`](../../dtb/msr1-c7.dts); reference nodes, never hard-code numbers.
-No new sensor or zone is needed — the fan hangs off the existing CPU zones, and the
-governor needs no DT entry (`step_wise` is the compiled default).
+Reference nodes by label, never by phandle number: dtc allocates the numbers, and four zones each
+gaining a labelled trip is exactly how a hard-coded `0xNN` goes silently wrong. The four zones are
+`cpu-m1-thermal` / `cpu-b1-thermal` / `cpu-m0-thermal` / `cpu-b0-thermal` in *file* order (b0 last,
+not first), each already carrying `trips` at 60 °C and 85 °C and two cpufreq maps; `map-fan` is the
+third map. No new sensor, zone, or governor entry is needed (`step_wise` is the compiled default).
 
-## What the booted device tree actually says (measured 2026-12-25 in `dtb/msr1-c7.dts`)
+Three things this tree does **not** do, each of which an earlier version of this section told the
+reader to do:
 
-This settles the open question the retire order below was gating on, read from the tree we boot
-(id `msr1-c7-hwcache`) rather than assumed:
+* **It does not list `"cix,pm-fan-mode"` alongside our compatible.** The module *does* match that
+  alias as a fallback (`msr1_fan.c:437-443`), so on a node carrying both, `cix_sysctl_drv` and
+  `msr1-fan` match the same device and whichever registers first wins — a probe-order race over one
+  MMIO window, which is the hazard this driver exists to remove rather than to renegotiate. Naming
+  one driver in the tree makes the single-writer rule a property of the artifact instead of a hope
+  about load order, and `dtb/gate.py`'s `fan-single-writer` check now fails any tree that puts the
+  alias back. The cost is stated where it can be seen: with this tree `/sys/cix_scmi_fan/mode` never
+  appears, so `msr1-fanctl.service` has to be disabled *before* the boot (§Load).
+* **It does not reuse the vendor's 60 °C `trip-point-0`.** A cooling map fires at the trip it names,
+  and the live threshold on this board is 46 °C ON / 41 °C OFF (`/etc/msr1/fanctl.conf`, §4 item 3 of
+  [`docs/platform/cooling.md`](../../docs/platform/cooling.md)), so naming the vendor trip would have
+  moved the fan **14 °C later** than the machine does today — a regression dressed up as a cleanup.
+  46 °C also sits below these zones' 60/85 °C cpufreq trips, which is the intended ordering: the fan
+  moves first and frequency is what gives way if that is not enough.
+* **It does not use `THERMAL_NO_LIMIT` for the state range.** The device has two states, so the
+  specifier is `<&cixpmfan 0 1>`. `<&fan 0xffffffff 0xffffffff>` asks the governor for a range this
+  device does not have; it parses, and it teaches nothing about what the device can do.
 
-- **`#cooling-cells = <0x02>` is already present on all 12 CPU nodes** (`msr1-c7.dts:202-411`) and on
-  `gpu@15010000` (`:3749`). CPU-frequency cooling is therefore referenceable today; it was never the
-  missing piece.
-- **No thermal zone references any fan.** Twelve zones exist (`:5117-5422`); only six have
-  cooling-maps — `gpu1-thermal` → `0xd6` (the GPU) and the four `cpu-*-thermal` zones → `0x06/0x08/
-  0x0a/0x0c`, which resolve to `cpu4@400`, `cpu6@600`, `cpu8@800`, `cpu10@a00` (the four A720 pairs).
-  `vpu`/`brc`/`ddr0`/`ddr1`/`ci700`/`npu`/`trc` have trips and no maps at all. **That is the
-  mechanism behind the userspace poller**: the thermal framework has no fan to command, so something
-  in userspace had to. It also means the DT change here is mandatory, not cosmetic.
-- The vendor node `cix-pm-fan@6590000` (`:4921-4925`) has `compatible`, `reg` and `status="okay"` —
-  and **no `#cooling-cells`, no phandle**. Nothing could point at it even though it is enabled, which
-  matches the vendor driver registering no cooling device.
-- **Watch the false positive:** `pwm-fan` (`:1257-1262`) *does* carry `#cooling-cells` +
-  `cooling-levels`, so `find /sys/firmware/devicetree/base -path '*fan*' -name '#cooling-cells'`
-  prints a line and proves nothing about our node — its I²C parent `ec@76` (`google,cros-ec-i2c`) is
-  `status="disabled"` (`:1248`), so neither the `google,cros-ec-pwm` provider nor `pwm-fan` ever
-  probes. Query the specific node instead (command in §Load).
-- The four CPU zones already have two maps each, and **both** trips are phandled — `0xd8`/`0xd9`
-  (cpu-m1), `0xda`/`0xdb` (cpu-b1), `0xdc`/`0xdd` (cpu-m0), `0xde`/`0xdf` (cpu-b0), at 60 °C and
-  85 °C passive respectively. So `map-fan` is a **third** map per zone, and there is a design choice
-  to state rather than inherit: a cooling-map fires at the trip it names, so the snippet below maps
-  the **60 °C** trip (fan starts early, quiet steady state) while `msr1-guard`'s emergency boost
-  today fires at its warn/crit path — closer to the 85 °C trip. Mapping **both** (two entries, the
-  second one only reaching higher states) is what reproduces "early ramp + emergency boost" in one
-  mechanism; decide that on the first bound boot, with `cur_state` observed, not from the log.
-- Unrelated but recorded while measuring: no zone maps the little cluster (cpu0-3), so the A520 quad
-  has no cpufreq cooling bound to it. Whether that matters on this package is not established here.
+**Why four maps and not one aggregate zone.** `__thermal_cdev_update()`
+(`drivers/thermal/thermal_helpers.c:165-184`, the 6.6 tree this board boots) walks **all** of a
+cooling device's instances across **all** zones and applies the **maximum** target, so a cold zone
+cannot pull the fan back down while a hot one is still asking. Four maps are therefore the kernel
+form of fanctl's measured `max of the four cpu-*-thermal zones` rule, not a race between zones. This
+was Verify item 4's open question; it is now answered from the code the board actually runs, and the
+runtime half of it (watching `cur_state` track a single heated cluster) still needs the bound boot.
+
+## What the booted device tree actually says (measured 2026-12-26 on the running `msr1-c5-pptt12`)
+
+Read from the tree actually in memory (`/proc/device-tree/msr1-dtb-id` = `msr1-c5-pptt12`, kernel
+`6.6.10-cix-build-generic`), because that is the tree a change here has to land on:
+
+- **The vendor fan node is enabled and still has no `#cooling-cells`.**
+  `/sys/firmware/devicetree/base/cix-pm-fan@6590000` carries `compatible` (`cix,pm-fan-mode`),
+  `status = "okay"` and `reg = <0 0x6590000 0 0x84>` - and nothing else: no `#cooling-cells`, no
+  phandle. It is at the DT **root**, not under `soc@0`, and `/proc/device-tree` is a symlink that
+  `find` does not descend into, so `find /proc/device-tree -iname '*fan*'` returns nothing on a tree
+  where the node is plainly present. Read `/sys/firmware/devicetree/base`.
+- **The fan is the only actuator in the whole tree with no map.** Thirteen zones exist; five command a
+  cooling device (each on both of its trips, 60 C and 85 C) and eight - `vpu`, `gpu0`, `trc`, `brc`,
+  `ddr0`, `ddr1`, `ci700`, `npu` - have none:
+
+  | zone | cooling device | `affected_cpus` | OPPs |
+  |---|---|---|---|
+  | `cpu-b1-thermal` | `cpufreq-cpu0` | 0, 11 | 7 |
+  | `cpu-m0-thermal` | `cpufreq-cpu5` | 5, 6 | 7 |
+  | `cpu-m1-thermal` | `cpufreq-cpu7` | 7, 8 | 6 |
+  | `cpu-b0-thermal` | `cpufreq-cpu9` | 9, 10 | 7 |
+  | `gpu1-thermal` | `devfreq-15000000.gpu` | - | 6 |
+  | *(none)* | `cpufreq-cpu1` | **1, 2, 3, 4** | 2 |
+
+  Six cooling devices are registered; five are in use. **The unbound one is the little cluster**:
+  cpus 1-4 sit in the 2-OP domain whose device nobody names, so four of twelve cores have no thermal
+  frequency ceiling at all - `max_state 1` is why it was easy to miss. The fan is still the more
+  interesting gap, but it is not the only one, and `map-fan` does not fix this one.
+- **Correcting a conclusion this file carried from the DT alone:** the ten existing CPU/GPU maps are
+  *not* dead, and CPU/GPU frequency throttling is live today. They also cannot be judged from their
+  phandles - the DT names `cpu4@400`-style nodes while the cooling device is registered under its
+  policy head (`cpufreq-cpu5` for the same pair) - and the links themselves are only visible as
+  `cdev0`, `cdev1`, ... in each zone directory. **A survey done with a `cooling_device*` glob under
+  `/sys/class/thermal/thermal_zone*` returns nothing and reads exactly like "nothing is bound"**; that
+  misread is what this section previously asserted, and it was corrected by listing the `cdev*` links.
+  Read `cdev*`.
+- **The dead `pwm-fan` false positive still stands:** it carries `#cooling-cells` + `cooling-levels`, so
+  `find /sys/firmware/devicetree/base -path '*fan*' -name '#cooling-cells'` prints a line and proves
+  nothing about our node - its I2C parent `ec@76` (`google,cros-ec-i2c`) is `status = "disabled"`, so
+  neither the `google,cros-ec-pwm` provider nor `pwm-fan` ever probes. Query the specific node
+  (command in §Load).
+- **The booted tree's per-CPU class cells do not match the silicon, and the cooling table above is how
+  it shows.** MIDR on this boot is `0x410FD801` on cpus **1,2,3,4** and `0x410FD811` on cpus
+  **0,5,6,7,8,9,10,11** - four of one class, eight of the other, in the same split as the DVFS
+  policies and their ladder tops (2-OP domain capped at 1800 MHz; the four 6/7-OP domains run
+  2200-2600). The DT instead gives cpu0 `capacity-dmips-mhz = <0x193>` with 32 KiB i-cache (the little
+  set's cells) and cpu4 `<0x400>` with 64 KiB (the big set's), i.e. its little set is {0,1,2,3}. Two
+  consequences, both performance-shaped rather than cosmetic: EAS sees a 2.6 GHz core as a 403/1024
+  core and a 1.8 GHz core as a 1024 one, and this repo's own `cpu-groups` gate check cannot see it,
+  because it derives the grouping from the same DT `i-cache-size` cells it is grading - a check that
+  validates the tree against itself. Recorded here and in `docs/platform/cooling.md` §6; not resolved
+  by this driver, and the fix belongs to the CPU nodes, not to cooling.
 
 ## Load / retire order (the order is not optional)
 
@@ -351,11 +406,16 @@ firmware default with no controller at all. The gate is the `cdev*/cur_state` lo
 3. Drive it: `stress-ng --cpu 12` and watch `cat /sys/class/thermal/cooling_deviceN/cur_state`
    go `0 → 1` at the trip, then back after load ends — and confirm the return happens only
    after `hysteresis`, i.e. the DT replaces the userspace `DWELL`.
-4. **Multi-zone semantics (open):** with one fan bound to four zones the thermal core is
-   expected to apply the **hottest** zone's request. That is standard behaviour but it has
-   not been re-verified on this exact `6.6.10-cix` build — check by heating one cluster and
-   confirming `cur_state` tracks it. If the core instead lets instances fight, bind the fan
-   to a single aggregate zone.
+4. **Multi-zone semantics — answered from the source, not from expectation.** With one fan bound to
+   four zones the core does **not** let the zones fight: `__thermal_cdev_update()`
+   (`drivers/thermal/thermal_helpers.c:165-184`, in the 6.6.10 tree this board boots) walks every
+   instance of the cooling device across all zones, skips instances at `THERMAL_NO_TARGET`, and
+   applies the **maximum** remaining target. So a cool zone cannot cancel a hot zone's request, and
+   four maps reproduce fanctl's measured `max of the four cpu-*-thermal zones` rule rather than
+   racing them. What still needs the bound boot is the runtime confirmation the code cannot give:
+   heat one cluster and watch `cur_state` follow it while a second, cooler zone's `cur_state` shows
+   the same value.
+
 5. Failure injection: hold the mailbox busy (heavy SCMI traffic) and confirm the driver logs
    `channel stolen…` / `not free…`, releases the channel, and the next write succeeds.
 6. Suspend/resume: whether this board uses S3/S4 at all is still open (always-on mini-PC).

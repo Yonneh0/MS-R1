@@ -44,7 +44,7 @@ Two consequences that matter more than any tuning: `QUIET` is a *thermal* hazard
 profile (on the CPU fan it holds ~0 rpm until 90 °C, above the 85 °C passive trip), and the PCIe/SSD
 fans have no PERFORMANCE or QUIET table at all, so a mode change does not move them.
 
-**The curves are already in the flashed image — this is not a missing-curve problem.** Decoding the PMCF sector of the flashed Q3 image (`python tools/pm-config-decode.py firmware/ms-r1_2026Q3.bin (the temp/pmcf/-3FC000 scratch copy was deleted in the 2026-12-22 cleanup) --all`) shows all three fan slots `fan_valid = valid`, `fan_id` 2 / 1 / 0, `fan_polarity = 2`, `scaleup_margin = 500`, `pwm_freq = 5000` — the tables above, present and valid in what is actually flashed. The Linux-side gap this doc originally described is closed as of 2026-12-22: the vendor `cix-pm-fan@6590000` node (reg `<0x6590000 0x84>`, the vendor's own address) is `status = "okay"` in the nicfix DTB, and the out-of-tree `cix_sysctl_drv` binds it and creates `/sys/cix_scmi_fan/{mode,available_mode}`. Read that provenance as history: on the 2026-12-26 boot the module is **installed**, at `/lib/modules/6.6.10-cix-build-generic/updates/cix_sysctl_drv.ko` (`modinfo -F filename`), and the scratch tree it was first built in (`/root/msr1/fansysctl/`) is gone with the old home. The taint claim is also mis-attributed for today: dmesg on this boot names `msr1_scmi_cpufreq` as the out-of-tree module that taints, and the DTB that booted is `msr1-c5-pptt12` (PROD md5 `73cd00b8…`), not the nicfix blob; measured that day: `mode=normal`, `available_mode=mute normal performance`. `/sys/cix_fan` (the ACPI-only interface) still cannot appear under `acpi=off`. hwmon remains `scmi_sensors` + `mt7921_phy0`; no cooling device binds unless mali loads. The curve itself still lives in PM firmware; Linux only selects among the three tables. Two userspace services write that selection today (§4 item 3); the in-kernel replacement
+**The curves are already in the flashed image — this is not a missing-curve problem.** Decoding the PMCF sector of the flashed Q3 image (`python tools/pm-config-decode.py firmware/ms-r1_2026Q3.bin (the temp/pmcf/-3FC000 scratch copy was deleted in the 2026-12-22 cleanup) --all`) shows all three fan slots `fan_valid = valid`, `fan_id` 2 / 1 / 0, `fan_polarity = 2`, `scaleup_margin = 500`, `pwm_freq = 5000` — the tables above, present and valid in what is actually flashed. The Linux-side gap this doc originally described is closed as of 2026-12-22: the vendor `cix-pm-fan@6590000` node (reg `<0x6590000 0x84>`, the vendor's own address) is `status = "okay"` in the nicfix DTB, and the out-of-tree `cix_sysctl_drv` binds it and creates `/sys/cix_scmi_fan/{mode,available_mode}`. Read that provenance as history: on the 2026-12-26 boot the module is **installed**, at `/lib/modules/6.6.10-cix-build-generic/updates/cix_sysctl_drv.ko` (`modinfo -F filename`), and the scratch tree it was first built in (`/root/msr1/fansysctl/`) is gone with the old home. The taint claim is also mis-attributed for today: dmesg on this boot names `msr1_scmi_cpufreq` as the out-of-tree module that taints, and the DTB that booted is `msr1-c5-pptt12` (PROD md5 `73cd00b8…`), not the nicfix blob; measured that day: `mode=normal`, `available_mode=mute normal performance`. `/sys/cix_fan` (the ACPI-only interface) still cannot appear under `acpi=off`. hwmon remains `scmi_sensors` + `mt7921_phy0`; which cooling devices do bind, and which zones have none at all, is inventoried in §6 rather than left to a rule of thumb. The curve itself still lives in PM firmware; Linux only selects among the three tables. Two userspace services write that selection today (§4 item 3); the in-kernel replacement
 ([`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md)) is written and now **builds and
 links against the running kernel** (clean, `vermagic` exact, sole thermal import
 `devm_thermal_of_cooling_device_register` resolved with a CRC) but is **not loaded**: its cooling map
@@ -213,8 +213,40 @@ to the file and menu item, with the reboot/flash cost stated.
     [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md) §Verify 0 remains unrun and
     remains a gate before any fan controller is retired.
 
+4. **In-kernel cooling device (`drivers/msr1-fan/`) — built, load-tested, wired in a staged tree, and
+   NOT BOOTED.** It registers the same PM mailbox transaction as a thermal **cooling device** (states
+   `0 → normal`, `1 → performance`; `mute` deliberately unreachable, see
+   [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md) state model), which is the shape
+   that lets the trip, the ramp and the dwell live in DT instead of in the loop of item 3. State, as
+   measured 2026-12-26 rather than read off a status line:
+   * **It compiles and it loads.** `make` against `/lib/modules/$(uname -r)/build` (the running
+     kernel's headers — never `/usr/src/linux-cix-6.6`, which is 6.6.89 with no `Module.symvers` for
+     this kernel) produces `msr1_fan.ko` with nothing beyond this image's universal Arm-vs-Debian
+     compiler banner. `insmod` then `rmmod` both succeed and it does **not** take the node away from
+     `cix_sysctl_drv` (`/sys/cix_scmi_fan/mode` still read `normal` afterwards) — which is the
+     expected outcome while the vendor alias is present, and the reason §Load blacklists it. This
+     retires the file's long-standing "NOT COMPILED" status, which had outlived the build.
+   * **It could not bind on any tree staged before today**: `#cooling-cells` is absent from
+     `cix-pm-fan@6590000` in every tree in this repo, including the booted one (read from the live
+     blob: that node carries only `compatible`, `reg`, `status`).
+   * **`dtb/msr1-c10.dts` is the tree that changes that** — c5 plus the fan and nothing else, so a
+     failure it produces is attributable. The fan node gains `#cooling-cells = <2>` and a
+     `msr1,sky1-fan`-only compatible: listing the vendor `cix,pm-fan-mode` alias alongside it — which
+     an earlier version of the README recommended — would let `cix_sysctl_drv` claim the same device,
+     so the one-writer rule is enforced as a property of the tree instead of as a hope about load
+     order. Each of the four CPU zones gains a `map-fan` at **46 °C with 5 °C hysteresis**, i.e. the
+     live `/etc/msr1/fanctl.conf` ON/OFF pair, deliberately *not* the vendor's 60 °C `trip-point-0`
+     (reusing it would delay the fan by 14 °C on the very path this replaces, and 46 °C is below the
+     frequency trips, which is the point: the fan is the first responder and frequency is what gives
+     way if the fan is not enough). `make check-c10` passes, and the gate now verifies that wiring
+     instead of assuming it — `fan-provider`, `fan-cooling-cells`, `fan-single-writer`, `fan-mapped`,
+     `fan-trip-scope`, with `dtb/test_gate_models.py` exercising all of them including the shapes that
+     must fail. Booting it still needs the grubenv one-shot or a person at entry 5, and it also needs
+     `cix_sysctl_drv` blacklisted and `msr1-fanctl.service` off, in that order.
+
 `cix-fan-policy.service` and the `/sys/cix_fan/mode` path (ACPI-only `CIXHA024` device) are not part
-of the DT boot; the working DT path is item 3.
+of the DT boot; the working DT path is item 3 today — item 4 is the intended successor and is not
+booted, so nothing here retires item 3 yet.
 
 ## 6. What the three modes are worth: a three-phase thermal differential (measured 2026-12-26)
 
@@ -248,12 +280,55 @@ What this supports, and what it does not:
 * `msr1-guard` stayed running through it; its `fan_perf()` needs WARN=55, which no phase held, so
   the guard is not a hidden variable in these samples.
 
-Fan-path instrument inventory, as measured on this boot: `cix_sysctl_drv` (installed at
+Fan-path instrument inventory, measured on the 2026-12-26 boot (`msr1-c5-pptt12`,
+`6.6.10-cix-build-generic`): `cix_sysctl_drv` (installed at
 `/lib/modules/6.6.10-cix-build-generic/updates/cix_sysctl_drv.ko`, bound to
-`/sys/devices/platform/soc@0/6590000.cix-pm-fan`) is the only fan owner; hwmon is `scmi_sensors` +
-`mt7921_phy0` with **no `fan*` or `pwm*` attribute anywhere**; `4110000.pwm0` and `4111000.pwm1`
-exist as platform devices but expose nothing for the fan. Mode-select is therefore the only knob and
-temperature the only feedback — which is exactly why §5's userspace guard exists.
+`/sys/devices/platform/6590000.cix-pm-fan` — the node is at the DT **root**, so this is not under
+`soc@0`, and `/proc/device-tree`'s symlink defeats `find`, so read `/sys/firmware/devicetree/base`) is
+the only fan owner; hwmon is `scmi_sensors` + `mt7921_phy0` with **no `fan*` or `pwm*` attribute
+anywhere**; `4110000.pwm0` and `4111000.pwm1` exist as platform devices but expose nothing for the fan.
+Mode-select is therefore the only knob and temperature the only feedback — which is exactly why
+§4 item 3's userspace guard exists.
+
+**Cooling links, same boot — read the links, not the DT phandles.** The thermal core names a zone's
+cooling links `cdev0`, `cdev1`, … (plus `cdevN_trip_point` / `cdevN_weight` files), so a survey done
+with a `cooling_device*` glob under sysfs returns nothing and looks like "nothing is bound"; that
+misread was made here on 2026-12-26 and corrected by reading the `cdev*` links themselves. The actual
+state: **5 of 13 zones command a cooling device**, each on both of its trips (60 °C, 85 °C), one
+device per zone —
+
+| zone | cooling device | zone | cooling device |
+|---|---|---|---|
+| `cpu-m0-thermal` | `cpufreq-cpu5` | `cpu-b1-thermal` | `cpufreq-cpu0` |
+| `cpu-b0-thermal` | `cpufreq-cpu9` | `gpu1-thermal` | `devfreq-15000000.gpu` |
+| `cpu-m1-thermal` | `cpufreq-cpu7` | | | |
+
+and eight zones have none: `vpu`, `gpu0`, `trc`, `brc`, `ddr0`, `ddr1`, `ci700`, `npu`. Six cooling
+devices are registered and five are in use; `cpufreq-cpu1` is bound to nothing (and is also the odd
+one out on ladder depth — `max_state` 1 against 5-6 for the others, unexplained and recorded rather
+than reasoned about). Every `cur_state` read 0 at idle, so nothing was being throttled while these
+figures were taken. Two things follow. CPU and GPU frequency throttling are **live today** — the
+vendor maps are not dead, which an earlier reading of this doc implied — and the fan is the one
+actuator in the whole tree with no in-kernel controller, which is the gap §4 item 4 closes. It is
+also why that tree maps the fan at 46 °C while these zones' own trips are 60 °C and 85 °C: the fan
+should move before silicon gives up frequency, not at the same moment.
+
+**The unbound device is the little cluster, and the reason is worth two sentences.** `cpufreq-cpu1`
+carries `affected_cpus = 1 2 3 4` on a 2-OP ladder (hence `max_state 1`, which is what made it easy to
+read as uninteresting), and no thermal zone names it — so four of the twelve cores have no thermal
+frequency ceiling at all on the production tree. `map-fan` does not change that; it is a separate gap in
+the vendor maps, recorded here rather than silently absorbed into the fan work.
+
+**Same measurement, bigger finding, other people's file:** the class cells in the booted tree do not
+match the silicon. MIDR on this boot is `0x410FD801` on cpus **1,2,3,4** and `0x410FD811` on
+**0,5,6,7,8,9,10,11** — 4 and 8, splitting exactly with the DVFS policies and their ladder tops (the
+2-OP domain caps at 1.8 GHz, the 6/7-OP domains run 2.2–2.6 GHz). The DT's little set is instead
+`{0,1,2,3}`: cpu0 gets `capacity-dmips-mhz = <0x193>` with 32 KiB i-cache and cpu4 gets `<0x400>` with
+64 KiB. EAS therefore sees one 2.6 GHz core as a 403/1024 core and one 1.8 GHz core as a 1024 core. The
+`cpu-groups` gate check cannot catch this because it derives the grouping from the same
+`i-cache-size` cells it is grading — it validates the tree against the tree. Not this section's fix;
+recorded in [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md) §What-the-booted-DT-says
+with the commands, and it belongs to the CPU nodes.
 
 ## 7. The guard's sensor credibility self-test had been running no load at all (fixed 2026-12-26)
 

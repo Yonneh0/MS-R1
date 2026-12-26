@@ -347,7 +347,7 @@ failed bring-up: the next person should not spend a day on any of them.
 | The PMU code image is corrupted in delivery to framebuffer (the `store_words` path the falcon images actually take) | Closed for its first 8 KiB | `acr_load.rs:566` writes each falcon image with one `store_words` call; commit `2ed6e7c1` put the CRC readback on that branch and the run emitted five triples, every one with source CRC equal to readback CRC and verdict bit 0 clear — lengths 17,408 / 34,816 / 204,544 / 230,144 / **288,512** B, the last being the GV100 PMU ucode's size — while the halt stayed identical (`66 = 0x17b3a`, `62 = 0`). Coverage is only the first 8 KiB of each, so corruption beyond that prefix is not excluded, and four of the five lengths are not yet attributed to named clients `[MEASURED]` |
 | The argument block we build for the falcon carries wrong addresses | Closed | Its address-bearing words were unnoted until commit `416610fe`; measured on R1: `+0x1c` surface VA `0x04000000`, `+0x20` `0x00000000`, `+0x24` params `0x20207a00` (`surface_bytes` low half `0x207a00`, matching the traced board), instance `0x00000000ff77e000`, alongside frequency `0x202fbf00` and flags `0`, both byte-identical to golden. Every one of these was predicted from code plus the existing captures before the run and each prediction hit; the instance is this board's own placement (`41430026 << 12`), and `traced_v100()`'s constants are test-only (`pmu_ls_start.rs:180`), so no x86 address leaked into the production path `[MEASURED]` |
 
-### 3a. The failure signature: the PMU stops at its first instruction and posts no event `[MEASURED]`
+### 3a. The failure signature: a fixed halt PC **73 KB inside** the PMU's own image, and no event posted `[MEASURED]`
 
 For most of this investigation the note streams were treated as "identical except artifacts" and the
 clock/`v100_pmu_power` **stage trace** was never compared, because its lines are `pr_info` from
@@ -373,7 +373,34 @@ port answers the whole register file, and rb2's own `pmu_log_halt_icd` fixes the
 `stage=6` line as an independent cross-check of `sp` and `r14`:
 
 `EXCI = 0x11` · `PC = 0x17b3a` · `SP = 0x9dd0` · `r14 = 0x530` · status word `0x00ff6c81` ·
-`CPUCTL = 0x50` (`bit4` halted + `bit5`), where the healthy PMU reads `0x60` with `bit4` clear.
+`CPUCTL = 0x50` (`bit4` HALTED + `bit6` `ALIAS_EN`, `nvdec_hs_run.rs:116-117`), where the healthy PMU
+reads `0x60` with `bit4` clear.
+
+**Where in the image that PC is, and what the engine was doing there.** The trace puts this board's
+class of PMU at entry `0x5e00` = 24,064 (`b3-bar0.txt:147447`, BOOTVEC write) and the GV100 image at
+288,512 B (`0x46700`), so `0x17b3a` = 97,082 sits **inside** the loaded image, 73,018 B past the
+entry point. A bad first fetch faults at or near the entry; this one landed deep inside executed
+code, which reads as a bad *data* operand rather than a bad code location `[INFERRED]`. The claim
+that would settle the "did it run at all" question — a read-back taken immediately after the start
+write showing `0x40`, HALTED **cleared** and STARTCPU self-cleared — is **UNVERIFIED**: that
+read-back is implemented (`pmu_bringup.rs:6413-6416`) but no capture in this repo or under `temp/`
+records its value, so until that run log is in evidence the position is only "the PC is 73 KB into
+the image", which does not by itself prove the engine ran.
+
+**The start handshake matches the control in shape; R1's values are still missing their trace.** The
+path reads `CPUCTL`, writes the read value with the start bit set, then does the same to the alias
+register. Stock reads `0x50` then `0x0` at those two points and writes `0x52` then `0x2`
+(`b3-bar0.txt:147448`, `:147449`, `:147450`, `:147451` — all four lines exact). R1's counterparts are
+notes `504d00a7` (pre-write `CPUCTL`), `504d00a8` (pre-write alias) and `504d00aa` (alias read-back);
+those ids are implemented at `pmu_bringup.rs:6413-6416`, but **no artifact records the values**, so
+"byte-for-byte what stock reads" is **UNVERIFIED** and is not a finding. Two conclusions do not
+depend on the missing capture. Bit 6 (`ALIAS_EN`, `nvdec_hs_run.rs:117`; `CPUCTL_HALTED = 0x10` at
+`:116`) is carried through the same write by the stock driver on the working board — so it is not our
+divergence, and nothing in the tree sets or clears it deliberately. And golden's later `0x10`, read
+~17 ms after a
+**successful** start, is a post-run state the PMU reaches only by running; R1 halts before it, so the
+two readings are not comparable and "R1 has a bit the healthy board lacks" was a misreading of two
+different points in time.
 
 `EXCI` bit definitions do not exist anywhere in the tree, so the fault class is deliberately not named
 here. Two GPRs read `0xa5a5a5a5`, which is this codebase's sentinel convention rather than PMU data.
@@ -398,7 +425,7 @@ reads `41430073=0` and never emits `414300ff`.
 | `414300ff` | `NOTE_ALARM` | *absent* | **`dead0007` = `REGIONS_STILL_SET`, ×2** |
 | `41430074` | `NOTE_LEAKED` | *absent* | **5** (unload image + DMA context kept "because the device could still reach it") |
 | `41430072` | `NOTE_CLEANUP` | 7 | **3** — bit 2 "DMA context closed" missing |
-| `41430042` | `NOTE_PMU_CPUCTL_AFTER` | `0x10` (halted) | **`0x50`** (halted **plus bit 5**) — before we ever start the PMU |
+| `41430042` | `NOTE_PMU_CPUCTL_AFTER` | `0x10` (halted) | **`0x50`** (halted **+ bit 6 `ALIAS_EN`**) — before we ever start the PMU |
 
 The register that settles it is the OBJACR indexed register `0x100cd4` (`acr_wpr_region.rs:11`:
 write the index into the low nibble, data reads back at `>> 4`). `NOTE_AFTER_LOAD` (`41430010+i`)
@@ -428,10 +455,14 @@ Two structural facts make this the right place to hunt:
    event", not a separate bug.
 2. **`acr_byte_37b` and the `acr_*` module parameters cannot explain it**, and R1's
    `NOTE_UNLOAD_STATUS`/`NOTE_LOAD_STATUS` are both 0, so the unload *procedure* completed while the
-   *secure state* it is supposed to leave behind did not change. `NOTE_PMU_CPUCTL_AFTER = 0x50`
-   (bit 5 set, which `acr_load_tests.rs:1062` expects of a released PMU while golden's real hardware
-   does not have it) says the falcon is already in a state golden never shows **before** rb2 starts
-   it — the halt at `PC = 0x17b3a` is downstream.
+   *secure state* it is supposed to leave behind did not change. `NOTE_PMU_CPUCTL_AFTER = 0x50` is
+   HALTED (`0x10`) plus `ALIAS_EN` (`0x40`) — there is no bit 5 in that value, and the test
+   `acr_load_tests.rs:1062` models a released PMU as CPUCTL **`0x20`** (not halted), a third value
+   again, so that test does not establish what a released PMU "should" read. What holds is the
+   comparison against golden, which reads `0x10` — halted but without `ALIAS_EN`: the falcon is
+   already in a state golden never shows **before** rb2 starts it — the halt at `PC = 0x17b3a` is
+   downstream. Whether `ALIAS_EN` is caused by anything we do is not established; §3a shows the stock
+   driver preserving it across the same write, so it is at least not specific to our start path.
 
 The teardown order settles causality: the ACR unload runs **after** the PMU stage on both hosts
 (R1: halt at `L979`, unload at `L1047`; golden-clamped: PMU completes and posts its event at `L962`,
@@ -589,8 +620,10 @@ this host (hence `acr_bar1_route=1`; at identical addresses §3b `42320003` gold
 difference between this board and the golden control is *how the PMU image reaches framebuffer
 memory*: the control ran on x86 with a working BAR2/PRAMIN window, R1 runs aarch64 where that window is an echo
 chamber (§FACTS) and the image is therefore routed through BAR1 by `acr_bar1_route=1`. A
-non-faithful substitution would make the falcon fetch a corrupt image and take an exception at its
-first instruction with nothing posted — which is the symptom. The existing CRC probe
+non-faithful substitution would make the falcon fetch a corrupt image and take an exception at or near
+its first fetch, with nothing posted. That is not the observed halt — §3a puts the PC 73 KB into the
+image — and the CRC read-back below re-verified every image whole, so a corrupt substitution is
+**excluded**, not merely unproven. The existing CRC probe
 (`504d00c0-00c2`) sits in `pmu_fbq::surface_write`, which this board never reaches (the queue goes
 through `surface_write_command`, the image through the descriptor path), so it has never fired: the
 integrity question was unmeasured. Commit `41225086` adds the readback to the descriptor path
@@ -639,6 +672,8 @@ Separately, `504d0024` came back `0x10015` on this run — **the same as golden*
 read `0x10016`; it is a poll counter, and this confirms it carries no board information `[MEASURED]`.
 
 **The last two falcon inputs are read out, and both are right; the image verdict now covers every byte.** At the halt point the driver notes `INSTANCE` (PMU+`0x480`, the register `pmu_ls_start.rs:57` binds) and the surface's own self-pointer (`pmu_bar2.rs` stores it at `+0x10600`). R1: `504d0099 = 0x400ff77e` — the instance placement `0x000ff77e` with a valid bit set, so the bind took; `504d009b` gives the surface base `0xff398000` and `504d009c/009d` read back `ff398000 / 00000000` through BAR1, i.e. that field holds the surface's own address, which is what it should `[MEASURED]`. Two neighbours answered `badf5040` (PMU+`0x484`) and `bad00200` (PMC `0xd18`): those are not register contents but the **PRI-error decode** the tree already documents for offsets that do not answer (`adapter_start.rs:576`, `devinit_bringup.rs:876`; the same family appears as `0xbadf1100` for a non-existent GM107 register at `rmapi_engine.rs:6386`), so they mean "no register here on GV100" and nothing more. With the CRC bound raised from 8 KiB to 512 KiB, that run re-verified all five falcon images **whole** — `04ddffea`, `2080b75b`, `47b08fbe`, `7c5cad4e`, `ae2a491a`, each readback-equal — plus both region uploads (`74b81c3b`, `c2b0f9f2`), so the "beyond 8 KiB is unverified" limit is retired: **every byte bring-up writes to framebuffer memory is now confirmed by read-back except the page-table entries**, which are eight-byte writes that neither length-gated probe could see. That last path is read back at `write_slot` (`4234_0008` checks, `4234_0009` mismatches, `4234_000a` first bad offset). The one remaining unverified transport is **not** framebuffer at all: the argument block reaches the engine through the BAR0 `DMEMC`/`DMEMD` port, whose control register `pmu_ls_start.rs` read after each protected word **and discarded** — unlike `pmu_dmem.rs:42-47`, which does check `PORT_ERROR` — so a refused protected write was indistinguishable from success until the read-back was added `[MEASURED]`.
+
+**The `write_slot` probe came back with nothing to say, and that relocated the page-table question.** A run reported `42340008 = 00000000` (run id `3bb24bad` — **UNVERIFIED**: that id appears in no artifact in this repo or under `temp/`, so read this as "a run reported zero short writes checked" until the log is filed), i.e. **zero** short writes checked, therefore none of the PMU's directory or page-table entries travelled through `acr_load_bar2::write_slot`, and that module's descriptors are not what the PMU's own walk consumes. Tracing the writers shows why: the PMU's table memory is written in `pmu_bar2.rs`, which calls the level's own `PmuIo` primitives — `bar1_fill` for the zeroing (`:389-390`, `:416-417`, `:443-444`, and `:513-514` for the 32-byte **root directory**), plus `bar1_write32`/`bar1_write64` for the instance block's `VA_LIMIT_WORD`, `PDB_HIGH`, `PDB_LOW` and subcontext-valid words (`:540-551`), and `bar2_copy_to` for one entry at `:361`. All four BAR1 primitives funnel through one function (`pmu_bringup.rs:970` `bar1_window_write32`), so read-back-every-write now lives there, reported as `504d00a5` checks / `504d00a6` mismatches (`pmu_bringup.rs:1859-1860` — the probe exists; no trace in the repo shows either note firing). Two facts about that probe are stated up front rather than discovered afterwards: a read-back after each write proves the write **landed** and cannot prove the page was not stale beforehand, and before this change nothing read back the root-directory fill — a claim about the code, read off the primitives above, not off a run.
 
 Ruled out as causes, all `[MEASURED]`, do not re-test: link/thermal/timeout tuning, vendor PMU
 residue, ASPM/MPS/MRRS/Relaxed Ordering, MMIO barriers, clock overrides, PCI geometry and windows
@@ -794,6 +829,17 @@ host, not just the driver.
 | Known-good same-driver trace (x86_64, A1.0) | fork `reports/hardware-first-open-b3-20261120T074603Z.json` |
 | Firmware pack provenance report | fork `reports/gv100-firmware-pack.json` |
 | Kernel build tree with matching `.config` | board `/root/nvdriver/kbuild` (the shipped headers package contains an x86-64 `scripts/kconfig/conf`, which cannot build an aarch64 module) |
+
+**What the code citations in this file resolve against.** MS-R1 tracks **no** driver source: the
+`path:line` references through §3-§4 point at working copies that are gitignored here
+(`ops/nvdriver-msr1/`, `temp/nvdriver-*` — most recently `temp/nvdriver-rb-lead/`), whose authoritative
+copy is the board's `/root/nvdriver/checkout`. So they are only as reproducible as that checkout, and
+line numbers drift the moment the fork moves: one such drift was found during this edit (`bar1_window_write32`
+cited at `pmu_bringup.rs:956`, actually `:970`). Read every citation as "that function, around that line,
+on branch `msr1-acr-optional`", and prefer the function name when the two disagree. Claims that rest on a
+run rather than on code need the run's artifact in the table above or under `reports/`; three in §3a/§4
+were downgraded to `UNVERIFIED` for exactly that reason (the post-start `CPUCTL` read-back, the
+`504d00a7/a8/aa` values, run `3bb24bad`).
 
 Build note `[MEASURED]`: against the distro kernel-headers package the build fails with an
 exec-format error from `scripts/kconfig/conf`; use a build tree whose `.config` matches the running

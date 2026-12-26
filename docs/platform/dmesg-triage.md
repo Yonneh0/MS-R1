@@ -6,12 +6,12 @@
 > used to live in [`known-issues.md`](known-issues.md): re-investigation is welcome here, but
 > against a cited mechanism, not against a label.
 >
-> **Status (2026-12-25).** Group **A (core platform): merged**, 11 classes; group **B (SMMU /
-> PCIe / storage / GPU timeouts): merged**, 7 classes; the CIX-tree and mainline regions were
-> diffed rather than assumed equal. Group **C (audio / display / net / USB / GPU)**: **20 classes**,
-> C1–C20, every one of them re-measured against the two tracked captures; where the mechanism is not
-> established the verdict says `UNVERIFIED` rather than softening (C11, C19 are). Nothing here is
-> "documented as benign". The per-class working notes behind these groups lived in untracked scratch under `temp/` (not versioned here, and purged periodically); the
+> **Coverage.** Group **A (core platform)**: 11 classes. Group **B (SMMU / PCIe / storage / GPU
+> timeouts)**: 7 classes, with the CIX-tree and mainline regions diffed rather than assumed equal.
+> Group **C (audio / display / net / USB / GPU)**: 20 classes, C1–C20, each measured against the two
+> tracked captures; where the mechanism is not established the verdict says `UNVERIFIED` rather than
+> softening (C11, C19 are). Nothing here is "documented as benign". Working notes live in untracked
+> scratch under `temp/` (purged periodically); the
 > entries below are the record, and each entry's own citations are the evidence. The source logs
 > are tracked: `evidence/boot-20261222/dmesg-full.txt` (healthy NORMAL boot, DT `acpi=off`, 1779 lines,
 > **UTF-16LE with BOM**) and `evidence/variantC-readback-20261225.txt` (3528 lines, **ASCII/UTF-8**, no
@@ -21,19 +21,16 @@
 > `ref/dtbs/all_dtbs_dump.txt` is **UTF-16LE** (7.9 MB), so a UTF-8 grep of it reports 0 occurrences of
 > every string in it, `compatible` included; the five logs in `evidence/v100/` are UTF-8.
 >
-> **Counting discipline (learned the hard way, 2026-12-25).** Every instance count below is a
-> **per-capture** count with line numbers. These two files are two *different boots*: summing them
-> is how three classes were quoted at double their true frequency — ×24/×8/×2 for what is
-> ×12/×4/×1 per boot (A9, A10, A11). Strip timestamp prefixes before grouping a class, or one class
-> splits into two shapes: some lines carry an extra `[2026:12:22 15:45:00]` wall-clock stamp.
+> **Counting rule.** Every instance count below is a **per-capture** count with line numbers, never a
+> sum across the two logs — they are two *different boots*. Strip the `[ts]`, `[pid:]` and optional
+> `[YYYY:MM:DD HH:MM:SS]` wall-clock prefixes before grouping a class, or one class splits into two
+> shapes.
 >
-> **What group B changed outside this file:** the GPT entry (B5) is a real on-disk defect with an
-> offline-only repair, and two standing claims in `known-issues.md` about the V100's IOMMU position
-> were falsified or re-scoped by B3/B4. Both are recorded there, not just here.
+> **Outside this file:** B5 (GPT) is a real on-disk defect with an offline-only repair; B3/B4 fix the
+> V100's IOMMU position, which `known-issues.md` states too.
 >
-> **No live measurement in this file is newer than that log.** R1 went down during the research
-> (see [`kernel-upgrade.md`](kernel-upgrade.md) §10.4), so anything needing the board is written as
-> `NEEDS-R1: <command>` — an open verification item, never a blocker claim.
+> Anything that needs the running board is written as `NEEDS-R1: <command>` — an open verification
+> item, never a blocker claim. Where a claim has been read back on the board, the entry says which boot.
 
 **Verdict legend** — `FIX-DT` device-tree edit · `FIX-VENDOR-PATCH` the defect is in CIX code we
 carry · `FIX-OUR-MODULE` our own code · `FIX-CONFIG` Kconfig/sysctl ·
@@ -332,9 +329,9 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
   (`variantC-readback-20261225.txt:478-481`) and, where the device is named by ACPI HID, as
   `arm-scmi CIXHA006:00: …` (`evidence/pstore/dmesg-ramoops-dec20.txt:467-470`,
   `evidence/usbdp/dmesg-now.txt:457-460`) — naming only (C0), so this class is boot-mode neutral.
-- **Two corrections to how this message was previously quoted.** It ends `Using regular messaging.`
-  — not "Using polling" (`arm_scmi/driver.c:1714-1717`). And "protocol 13" is **hex 0x13** because
-  the print uses `%X` (`driver.c:1716`), which is `SCMI_PROTOCOL_PERF`
+- **Reading the print.** It ends `Using regular messaging.` — not "Using polling"
+  (`arm_scmi/driver.c:1714-1717`). "protocol 13" is **hex 0x13** because the print uses `%X`
+  (`driver.c:1716`), which is `SCMI_PROTOCOL_PERF`
   (`include/linux/scmi_protocol.h:820`) — not 0x0d, and not a second protocol: there is only one
   protocol in these four lines.
 - **Mechanism.** "FC" = **fast channel**. `scmi_common_fastchannel_init()` (`driver.c:1617-1718`)
@@ -516,7 +513,7 @@ X" must name which bit.
   or the fb0 came from a boot where MEM was set at fixup time; the log cannot settle which.
   `NEEDS-R1: ls /sys/class/graphics/; cat /sys/class/graphics/fb0/name 2>/dev/null` and
   `lspci -nn -s c1: -vv | grep -E "Control:|Region"`. Moot for a headless box whose real display
-  path is the linlon DPU stack, but the claim must be corrected once read.
+  path is the linlon DPU stack; the `fb0` claim in those two docs depends on the same answer.
 - **Fixes that do NOT work, so nobody re-tries them:** `video=efifb:off` (the fixup has no cmdline
   gate — the message still prints), `nomodeset` (DRM-only), removing a DT `simple-framebuffer`
   (this is the `screen_info`/EFI path, not a DT node). Forcing MEM-enable via a quirk would paper
@@ -705,16 +702,14 @@ edited copy, and when the question is "what does the firmware ship", quote the b
 
 ## C2. `cdns-i2s …: Failed to register dmaengine component:-517` ×12 / ×15 — **ACCEPT-WITH-MECHANISM**
 
-- **Instances (corrected).** ×12 in `evidence/boot-20261222/dmesg-full.txt:1441-1463` (`cdns-i2s-mc` ×8,
-  `cdns-i2s-sc` ×4) and ×15 in `evidence/variantC-readback-20261225.txt` (×10 / ×5). The heading here
-  previously said ×7 — a fourth instance of the counting error recorded at the top of this file, found
-  only because an agent's number was worth re-measuring rather than arguing with.
+- **Instances.** ×12 in `evidence/boot-20261222/dmesg-full.txt:1441-1463` (`cdns-i2s-mc` ×8,
+  `cdns-i2s-sc` ×4) and ×15 in `evidence/variantC-readback-20261225.txt` (×10 / ×5).
 - **Mechanism.** Transient `-EPROBE_DEFER` from `devm_snd_dmaengine_pcm_register()`, waiting on the
   DMA-350 provider (`arm-dma350 7010000.dma-controller: initialized` at `dmesg-full.txt:1466`). Emitter
   is the *client* driver at two sites, not the DMA driver: `cdns_i2s_sc.c:1152-1156` and
   `cdns_i2s_mc.c:1052-1056` (published 6.6.89; the string occurs nowhere else in `sound/soc/cix/`, which
   holds five files).
-- **Every failing controller does end up probed — verified per capture, not asserted.** The set of
+- **Every failing controller does end up probed.** The set of
   `7*.i2s` nodes printing −517 and the set printing `I2S-MC/SC driver probed` are the same 8 devices in
   both captures (`dmesg-full.txt:1467-1475`, DMA350 init between the two groups); zero devices fail
   without a later successful probe, in either boot.
@@ -778,8 +773,7 @@ without `IRQF_SHARED` (`rts5453.c:613`), genirq refuses the second owner
 by the winner's ISR (`rts5453.c:160-196`) — an intentional single-owner fan-out, observed working in
 the usbdp audit and `evidence/rts5453h-genirq-20261220.txt`. So: **do not** add `IRQF_SHARED` and
 **do not** delete the DT `interrupts` property — `dtb/sky1-msr1.dts:1517-1529` already records that
-attempt being withdrawn. (Reading note: the usbdp audit's write-up transposes the mismatch argument
-order; the log is new `7-0031` vs old `7-0030`.)
+attempt being withdrawn. In the log the mismatch is new `7-0031` against old `7-0030`.
 
 ## C8. Display / input / RTC / BT notices — **ACCEPT-WITH-MECHANISM** (bundle)
 
@@ -906,11 +900,10 @@ related `trilin-dptx … no dp_phy` message is by design (the eDP DPTX has no ex
   trees we deploy (verified in `sky1-msr1.dts`, `c5`, `c7`, `c8`), so on our boots the card driver never
   probes and this cannot print — variantC's zero is that case. A capture containing it did **not** boot
   one of our trees (see C0's lineage evidence).
-- **Withdrawn claim (mine).** A working note asserted the card "comes up later, around `:1746`"
-  (`sky1_snd_runtime_init`). False: `dmesg-full.txt:1746` is a `usb usb10-port1: Cannot enable` line
-  (C11), and `Skz1|runtime_init` returns **nothing** in this capture. After `:1601` there is **no** line
-  mentioning `sound`/`asoc`/`i2s`/`codec` until the capture ends at t=438 s — on that boot the card never
-  came up at all.
+- **The card never comes up on that boot.** After `:1601` the capture has no line mentioning
+  `sound`/`asoc`/`i2s`/`codec` until it ends at t=438 s, and `runtime_init` occurs nowhere in it: seven
+  failed parses, then silence — not slow-but-correct deferred probing. On the `msr1-c5-pptt12` boot of
+  2026-12-26 the class count is 0, as the discriminator above predicts.
 
 ## C13. `<dst::regsdump_init:27> cannot find reg-dump-regions in dts!` ×1 — **ACCEPT-WITH-MECHANISM** (optional property that nobody in the ecosystem populates)
 
@@ -1007,9 +1000,8 @@ related `trilin-dptx … no dp_phy` message is by design (the eDP DPTX has no ex
   (`ref/dtbs/all_dtbs_dump.txt`, UTF-16 decoded). Nothing is wired at that address on MS-R1
   (`dtb/C6-BUS-MAPPING.md:47,73`). So the message belongs to a firmware-tree boot, and its absence from
   variantC is exactly what our trees produce.
-- **Do not touch.** Keep it apart from C7 (the *live* pair's `irq N already registerd` genirq refusal) and
-  C11 (the front-port reset flood): one chip family, three unrelated defects, and conflating them has
-  already cost this project a wrong conclusion once.
+- **Do not touch.** Keep it apart from C7 (the *live* pair's `irq N already registerd` genirq refusal)
+  and C11 (the front-port reset flood): one chip family, three unrelated defects.
 
 ## C19. `trilin-dptx-cix 141b4000.dp: … Wait too long for phy ready!` ×2 — **UNVERIFIED**, and it is **not** C10
 
@@ -1042,14 +1034,12 @@ related `trilin-dptx … no dp_phy` message is by design (the eDP DPTX has no ex
   `NVRM: Chipset not recognized (vendor ID 0x1f6c, device ID 0x0001)` (`variantC:1524`), and `1f6c:0001`
   is the **CIX PCIe root port** above the GPU (`evidence/boot-20261222/diag-full.txt:400`) — stock RM
   failing to recognise the host bridge. Log adjacency is not causation; keep it phrased that way.
-- **The triple, decoded only as far as this repo can support.** Field 3 (`1589`) is a **source line number**
-  in the closed RM, and moves with driver version (`FACTS.md:673-674`). For fields 1 and 2 the honest
-  answer is **UNRESOLVED**: the note that mapped `0x24` to a named RM init stage, and the object file a
-  string offset was once quoted from, are **not in this repository** (`docs/v100/first-open-spine.md` and
-  `fw-src/nv-kernel.o_binary` do not exist here), and no status-code header we hold reaches `0x72`. An
-  earlier working session asserted a success capture existed and could not be cited — that is exactly the
-  failure mode this entry exists to prevent, so the uncitable decode is recorded as uncitable rather than
-  promoted.
+- **The triple, decoded only as far as this repo can support.** Field 3 (`1589`) is a **source line
+  number** in the closed RM, and moves with driver version (`FACTS.md:673-674`). Fields 1 and 2 are
+  **UNRESOLVED**: no status-code header we hold reaches `0x72`, and neither the note mapping `0x24` to a
+  named RM init stage nor the object file a string offset was quoted from is in this repository
+  (`docs/v100/first-open-spine.md` and `fw-src/nv-kernel.o_binary` do not exist here). Uncitable decodes
+  stay uncitable here rather than being promoted.
 - **Scope of the verdict.** The mechanism and the decision — stock driver cannot initialise on this host,
   `nvdriver_rs` is the path — are canonical at `FACTS.md:659-686`, `docs/v100/README.md:9-14`
   ("No CUDA run has ever happened on this card") and `ops/nvdriver-msr1/README.md:7-8`. This entry adds

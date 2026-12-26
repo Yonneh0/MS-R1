@@ -230,3 +230,59 @@ windows §4 says we do not have;
 Claims retired from this repo, in place, wherever they appeared: "SMBIOS reports Single-bit ECC on
 ECC-less LPDDR5" and "ECC off/no-op on LPDDR5". The board has ECC; our *observability* of it is what is
 missing.
+
+## 6. Why the ~44 GB/s ceiling cannot be pinned to a stage here (instrument inventory)
+
+§1 attributes ~44 GB/s to the `ci700_gclk0` fabric clock because the measured throughput barely moves
+between 5500 and 6400 MT/s. That is a *rate-independence* argument. The stronger claim — "the traffic
+saturates at stage X" — needs uncore counters, and this is the inventory of what the image offers and
+what each is actually worth, measured against workloads with a known byte count
+(`bench/triad.py SECONDS [MIB]`, which prints `bytes_moved` precisely so a counter total can be divided
+by it).
+
+Clock domains, from `grep -E 'ci700|dsu|npuclk' /sys/kernel/debug/clk/clk_summary | awk '{print $1" rate="$5}'`:
+`ci700_pll` and `ci700_gclk0` **1.5 GHz**, `dsu_pll` and `npuclk` **1.2 GHz**, all fixed
+([`../FACTS.md`](../FACTS.md) §4 on `ci700_gclk0` being non-tunable).
+
+**`arm_cmn_0` — present, inert.** The Arm mesh PMU binds at
+`/sys/devices/platform/soc@0/10010000.cmn_pmu`, exposes **210 events** (`mxp` 84, `hnf` 38, `rnid` 22,
+`hni` 19, `sbsx` 18, `dn` 14, `mtsx` 12, `dtc`, watchpoints) and the driver enumerates 48 mesh nodes at
+boot. It measures nothing: every event reads **0** over active intervals, *including the free-running
+`dtc_cycles`*, which cannot be zero for any interval that is counted at all, and its interrupt line
+(`/proc/interrupts` 113) never advances. `perf stat -a -e arm_cmn_0/dtc_cycles/ -- sleep 6` → `0` is the
+two-second test. So `sbsx_rd_req`, `hnf_mc_reqs`, `mxp_*_dat_txflit_valid` — exactly the counter set
+that would say whether read-return paths, the home nodes, or the mesh ports are the stage that
+saturates — are unavailable, not merely unread.
+
+**`arm_dsu_0` — counts, and is not a byte meter.** Unlike the mesh PMU the cluster PMU does advance
+(3.25 G `bus_access` during a 4 s load) and is *repeatable* across identical runs, but its units do not
+survive calibration. Three loads with exactly known traffic:
+
+| load (1 thread unless noted) | measured | `bus_access` | implied B/access | implied `bus_cycles` rate |
+|---|---|---|---|---|
+| read only (`sum` of 512 MiB) | 17.53 GB/s | 826,212,402 | 127.4 | 649 MHz |
+| write only (`fill` of 512 MiB) | 39.88 GB/s | 3,135,219,910 | 76.4 | 653 MHz |
+| triad, 4 procs, 128 MiB each | 33.95 GB/s | 5,722,082,070 | 23.9 | 9.68 GHz |
+
+No flit/beat width fits all three (127 vs 76 vs 24 B), and `bus_cycles` spans 649 MHz to 9.68 GHz for
+similar loads, so it is activity-gated rather than a clock (idle: 16.3 M accesses and 971 M cycles in
+6 s). Writing a utilisation percentage on top of these numbers would be arithmetic, not measurement.
+
+**What that leaves, and it is not nothing.** The pattern spread of one honest instrument is real
+knowledge about how to compare anything to 44: with `bench/triad.py` the same machine delivers
+**17.5 GB/s** single-threaded read-only, **39.9 GB/s** single-threaded write-only, and
+**33.5–34.0 GB/s** for a mixed read-multiply-write at 4 processes (8 processes: 33.3 — the pattern
+saturates at ~34 long before the core count does). The scoreboard's DRAM row is the *STREAM-class best*,
+so a read-dominated, latency-bound workload (a decoder's weight stream) must be compared against the
+17–25 end of this spread, not against 44.
+
+Untried instrument, recorded rather than assumed useless: **`arm_spe_0`** (Statistical Profiling
+Extension) is present in `/sys/bus/event_source/devices/`. SPE samples per-access latency and miss
+source, which is a different question from "how many bytes crossed stage X" and is the remaining route
+to a stage-level story on this kernel.
+
+Two tooling notes that cost time here and are easy to repeat: `/proc/device-tree` is a **symlink**, so
+`find /proc/device-tree -name '*10010000*'` finds nothing unless `-L` is given (it briefly looked like
+the mesh having no DT node at all); and in `awk -F=`, a line like `bytes_moved=239981297664` needs
+`$2`, while `awk '/bytes_moved/{s+=$1}'` silently sums strings to **0** — which is how a healthy
+33 GB/s workload first appeared as `total_bytes_moved=0`.

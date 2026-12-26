@@ -150,10 +150,12 @@ it on 6.6.10 means replacing mac80211, which is a larger risk than a non-working
   modversions aarch64`. `modinfo -F firmware rtw88_8822bu.ko` is **empty** — the firmware name is
   declared by the chip module it pulls in (`rtw88_8822b.ko` → `rtw88/rtw8822b_fw.bin`), which is the
   file already on disk. So a firmware check aimed at the bus module proves nothing; aim it at the chip
-  module or at the `dmesg` request line. Remaining here: `make modules_install` so the first boot can
-  actually find them, and reading the adapter come up on that boot. The two structural risks this route
-  carried — the mac80211 export and the firmware filename — are closed above by source measurement, so
-  a failure will be an enumeration or binding surprise, not an API one.
+  module or at the `dmesg` request line. `make modules_install` has since run, so
+  `/lib/modules/6.18.71-msr1+/` carries them and `modprobe --show-depends --set-version 6.18.71-msr1+
+  rtw88_8822bu` resolves the whole chain (cfg80211 → mac80211 → rtw88_core → rtw88_usb → rtw88_8822b →
+  rtw88_8822bu) without a boot. What remains is the boot itself and reading the adapter bind. The two
+  structural risks this route carried — the mac80211 export and the firmware filename — are closed
+  above by source measurement, so a failure will be an enumeration or binding surprise, not an API one.
 - Whether the adapter is on a port that stays powered: it is on USB bus 1 (`ls -d /sys/bus/usb/devices/1-1*`),
   and the operator noted it may have been unplugged before the last reboot. If a future boot shows the
   device absent from `lsusb` entirely, that is the port/seat, not the driver — check enumeration first,

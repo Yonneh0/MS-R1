@@ -27,7 +27,9 @@ from the shipped sources and generated autoconf.h from the shipped `.config`
    Expect: `tzgt_shim: zone 'tzgt' up via \_SB_.TZGT: _TMP reads <N> mdegC; ...`
    If init fails, NOTHING is registered — do not proceed to step 4; the shim
    refuses to leave a zone that cannot read (that would recreate the crash path).
-4. `insmod /root/mali-mod/mali_kbase.ko`
+4. `insmod "$(find /lib/modules/$(uname -r) -name mali_kbase.ko | head -1)"`
+   (the in-tree copy — `/lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko` on the running
+   kernel; `/root/mali-mod/` does not exist on the board, so resolve the path, never hard-code it)
    Default parameters — `enable_sky1_power_model` ships `0x01` (on). No crutch.
 5. Success criteria (all must hold):
    - dmesg has NO `Error -19 getting thermal zone 'tzgt'`
@@ -171,7 +173,7 @@ Two unit facts to keep in mind when reading measurements, not bugs:
   they are real files, not symlinks), reboot, `insmod` shim, verify the `tzgt` zone, `insmod` kbase
   with `msr1-gpu-thermal-monitor` **stopped**, verify `/dev/mali0`. Never `rmmod`.
   `insmod tzgt_shim.ko freqs=72000000,216000000,350000000,600000000,800000000,1000000000`
-  → `insmod /root/mali-mod/mali_kbase.ko` →
+  → `insmod "$(find /lib/modules/$(uname -r) -name mali_kbase.ko | head -1)"` →
   `echo 86050 > /sys/class/thermal/thermal_zoneN/emul_temp` (m°C; 86.05 °C, i.e.
   just over the 85.05 °C passive trip) → require `cooling_deviceN/cur_state` to
   rise **and** `/sys/class/devfreq/CIXH5000:00/max_freq` to fall below

@@ -346,10 +346,11 @@ this measurement.
 
 ### 10.6 What has to happen next (in order)
 
-1. **`make modules_install` + `depmod` for 6.18.** Mechanical and boot-free: the `.ko`s exist (§10.7)
-   but `/lib/modules/6.18.71-msr1+/` does not carry them, so a first boot that reaches userspace would
-   find no `panthor`, no `rtw88_usb`, and no `rtw88_8822bu` to modprobe. Nothing in `/usr/share` or
-   `/lib/firmware` needs to move — the firmwares those modules ask for are already on disk.
+1. **`make modules_install` + `depmod` for 6.18 — done.** `/lib/modules/6.18.71-msr1+/` carries them
+   and `modprobe --show-depends --set-version 6.18.71-msr1+` prints complete insmod sequences for both
+   `panthor` and `rtw88_8822bu` (§10.7), so a first boot that reaches userspace has something to load.
+   Nothing in `/usr/share` or `/lib/firmware` needed to move: the firmwares those modules ask for were
+   already on disk.
 2. **A GRUB boot of `IMAGE-618` + `INITRD-618.CPIO.GZ` + the PROD DTB, with a serial tap on
    `ttyAMA2`.** It has to be a GRUB boot because that is the only way 6.18 gets the tree it is meant
    to use: kexec cannot carry a DTB (10.4), and every kexec'd 6.18 attempt ran the **live 6.6 tree**.
@@ -395,11 +396,17 @@ no error lines**. What that build produced for the work this kernel is for:
 
 All three carry `vermagic = 6.18.71-msr1+ SMP preempt mod_unload modversions aarch64`, and panthor's
 four imports exist as `.ko` files in the same tree (`drivers/gpu/drm/scheduler/gpu-sched.ko`,
-`drivers/gpu/drm/drm_{gpuvm,exec}.ko`, `drivers/gpu/drm/drm_shmem_helper.ko`), so `modprobe` has
-nothing to fail on. Two things this does **not** mean: `make modules_install` has not been run, so
-`/lib/modules/6.18.71-msr1+/` does not contain them yet; and a module that loads is not a device that
-works — the GPU row of the scoreboard is a DT-boot `mali_kbase` result (§6), and the Wi-Fi row needs
-the dongle to actually bind. Note also the trap the table records: `modinfo -F firmware
+`drivers/gpu/drm/drm_{gpuvm,exec}.ko`, `drivers/gpu/drm/drm_shmem_helper.ko`). `make modules_install`
+has since been run (11 s, rc=0): `/lib/modules/6.18.71-msr1+/` holds 97 M / 1,068 `.ko`, and
+`modprobe --show-depends --set-version 6.18.71-msr1+` resolves both chains end to end —
+`panthor` → gpu-sched, drm_exec, drm_shmem_helper, drm_gpuvm; `rtw88_8822bu` → cfg80211, mac80211,
+rtw88_core, rtw88_usb — so dependency resolution is proven offline, without spending a boot on it. The
+previous contents of that directory (1,064 `.ko`, installed 2026-12-25 from the config before §10.7's
+symbols were added) were moved, not deleted:
+`/usr/src/msr1-backups/modules-6.18.71-msr1+-pre-20261226T105233Z`. The running kernel's tree is
+untouched. What still does not follow from any of this: a module that loads is not a device that works
+— the GPU row of the scoreboard is a DT-boot `mali_kbase` result (§6), and the Wi-Fi row needs the
+dongle to actually bind. Note also the trap the table records: `modinfo -F firmware
 rtw88_8822bu.ko` is **empty**, because the firmware string lives in the chip module — checking the bus
 module alone tells you nothing.
 

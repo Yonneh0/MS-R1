@@ -433,7 +433,10 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   (Q2_K/Q3_K) or a smaller model. Accelerators do not raise the decode ceiling: the NPU's own memory
   port is ~23–24 GB/s (bullet above), below the CPU fabric, so accelerator value here is prefill.
   Evidence: `evidence/gpu/clpeak-20261222.txt` — CPU device `SVE2 VL=128b`, DRAM read 43.5 / copy 42.9 /
-  triad 40.4 GB/s; SVE SMMLA int8 21.4 TOPS (MT); cache read MT L1 687 / L2 397 / L3 241 GB/s.
+  triad 40.4 GB/s; cache read MT L1 687 / L2 397 / L3 241 GB/s. That capture's int8 figure (21.4 TOPS
+  MT) is superseded by `bench/clpeak-c5-20261224.txt`: **21.2 TOPS MT**, and
+  [`docs/platform/performance-scoreboard.md`](docs/platform/performance-scoreboard.md) §2 accounts it
+  per core class (A720 1.023 vs A520 0.255 TOPS/GHz) rather than as one machine ceiling.
 - **Vulkan / OpenCL state [MEASURED 2026-12-22]:** the vendor **Vulkan 53.0.0** stack is present, and
   **GPU availability is boot-conditional** — on the current boot `mali_kbase` is cmdline-blacklisted (no
   device enumerates); on a boot without the blacklist it is FUNCTIONAL. `libmali.so.0.53.0` (pkg
@@ -659,17 +662,19 @@ contention); canary ladder first; ≤2-min arms.
   the runtime refuses a session on partial bring-up. Combined with there being **no ACR-off / skip
   parameter among all 92 module params**, no configuration reaches NVML on this card today. Lane B
   is blocked until stage 8 completes.
-- **Ghost `rmmod` closed as benign; the Mali hazard is now doubly dead.** The `rmmod` was
-  non-interactive (in neither root's nor yonneh's history); removing `nvidia-nvlink` harms nothing.
-  On the board-risk class: `mali_kbase.ko` is **absent from the module tree** (`/root/.bash_history`
-  holds no `rm` line for it, so how it went missing is simply unrecorded), so
-  `check_gpu_driver.sh`'s `find /lib/modules … -name mali_kbase.ko` returns empty and the script
-  exits 1 — **no automatic load path exists**, blacklist + `install … /bin/false` still intact, and nothing
-  schedules it (no unit, cron, or init.d reference). **But a verified off-tree copy exists:**
-  `/root/mali-mod/mali_kbase.ko`, md5 `55d5669e3bfc29dc0d378c42ed8bd7e4` — recovered from the vendor
-  archive and matched against the package `md5sums` (§6) — reachable only by explicit `insmod`, which
-  is the only path the iGPU work uses. Only residual risk: a deliberate `dpkg`
-  reinstall could restore the `.ko` in-tree (modprobe.d blocks `modprobe`, not a postinst).
+- **Ghost `rmmod` closed as benign.** The `rmmod` was non-interactive (in neither root's nor
+  yonneh's history); removing `nvidia-nvlink` harms nothing. The `mali_kbase` state recorded beside it
+  is superseded, and the "board-risk class" framing was wrong in both directions (measured 2026-12-26,
+  DT boot): `mali_kbase.ko` **is** in the module tree
+  (`/lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko`), `/etc/modprobe.d` holds **no**
+  `mali_kbase` rule of any kind, and the module is **loaded with `/dev/mali0` live** — created at boot,
+  so something autoloads it. How the `.ko` got back is unrecorded; the `dpkg` reinstall that the same
+  bullet once called the only residual risk is the obvious mechanism, but nothing on the board proves
+  it. The off-tree working copy `/root/mali-mod/` is gone. What is durable: the vendor `.ko`'s identity
+  (md5 `55d5669e3bfc29dc0d378c42ed8bd7e4`, matching the package `md5sums`) and its recreation path
+  ([`docs/platform/mali-kbase.md`](docs/platform/mali-kbase.md) §7), and that the deterministic panic
+  belongs to the **ACPI** boot alone (same doc §2.1) — on the DT boot the GPU runs, which is what the
+  scoreboard's Mali column is measured on.
 - **M.2 baseline healthy under the current config:** with the V100 installed and idle and the fan
   connected, the Kingston NVMe is present at `91:00.0` / `/dev/nvme0` — the "M.2 disappears with
   the V100 present" claim (which was **ours**, misrecorded as an observed symptom: §8 retraction)

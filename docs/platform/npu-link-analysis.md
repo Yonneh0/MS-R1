@@ -146,6 +146,15 @@ The only places such an artifact could originate are the CIX org repos already f
 Note (separate, downstream): even a closed link would still face the genuinely-absent
 `libaipu_operator.so` (`npu-zhouyi.md` §5 step 4). That is a second vendor artifact, not something this
 analysis resolves; it is recorded so the verdict is not over-read as "closing the link is sufficient".
+Its absence is now a filesystem measurement, not an assumption: `find / -xdev -name 'libaipu_operator*'`
+returns nothing, and no `libaipu_ir*` / `libnoeapi*` / `libedge*` exists either, while `/usr/src/npu-upstream`
+(the driver tree) contains no `.so` at all. What does ship — `/opt/cix` demos, the `/opt/ltp` AITF suite
+(whose `model_build.py` needs the absent `AIPUBuilder`), and the `graph.json` + `aipu.bin` model set in
+`/usr/share/cix/testdata/npu` — is inventoried with each part's verdict in
+[`npu-zhouyi.md`](npu-zhouyi.md) §4b, which also records that `libnoe` is runtime-only (`nm -D` shows
+`noe_create_job`/`noe_add_batch`/`noe_set_freq`, no graph-building symbol). The consequence for this
+document is that the Zhouyi EP link is the **only** remaining route to a compiled exact-MAC graph: there
+is no on-board compiler to fall back to.
 
 ## 7. Reproduce (read-only)
 

@@ -101,57 +101,106 @@ npu.noe_job_infer_sync(job, -1)                        # -> 0
 out = npu.noe_get_tensor(job, libnoe.NOE_TENSOR_TYPE_OUTPUT, 0)[1]
 ```
 
-Harness: **`bench/npu/noe-tops.py`** (board copy `/usr/src/msr1-bench/`); it takes the op basis as an
-argument or from `graph.json`, and `--dump-out` writes output tensor 0 for comparison against the
-shipped golden `output.bin`.
+Harness: **`bench/npu/noe-tops.py`** (installed as `/usr/src/msr1-bench/noe-tops.py`). It prints the
+graph's own `graph.json` provenance (name, target, `core_num`, input shape), takes the op basis as an
+argument, and runs **two validity gates** before timing anything when `--expect` names the shipped
+golden `output.bin`: the output must equal it, and the output must **change** when a perturbed copy of
+the input is loaded. Both are required, and the reason is the third row of the table below.
 
-Measured, `/usr/share/cix/testdata/npu/`, kernel `6.6.10-cix-build-generic`, DT boot, NPU at 1.2 GHz:
+Measured, `/usr/share/cix/testdata/npu/`, kernel `6.6.10-cix-build-generic`, DT boot, NPU at 1.2 GHz
+(devfreq `14260000.aipu` `cur=1200000000`, max of `400/600/800/1200`, governor `userspace`), op basis
+3,857,973,248 MACs/image from [`bench/npu/resnet50-macs.py`](../../bench/npu/resnet50-macs.py).
+Capture: [`bench/npu-resnet50-20261226.txt`](../../bench/npu-resnet50-20261226.txt).
 
-| Graph | compiler target | convs | batch | median ms | output vs golden |
-|---|---|---|---|---|---|
-| `tflite_resnet50_1core` | `X2_1204` | 54 | 1 | **0.120** | byte-exact MATCH |
-| `onnx_resnet50_3core` | `X2_1204MP3` | 90 | 1 | **3.322** | byte-exact MATCH |
-| `tflite_resnet50_3core_3batch` | `X2_1204MP3` | 162 | 3 | **4.319** (1.44/img) | byte-exact MATCH |
-| `tflite_alexnet_1core` | `X2_1204` | — | 28×28 input (784 B) | 0.127 | not checked |
-| `tflite_alexnet_3core` | `X2_1204MP3` | — | 28×28 input (784 B) | 1.327 | not checked |
+| Graph | target | layout / dtype | batch | median ms | verdict | TOPS |
+|---|---|---|---|---|---|---|
+| `tflite_resnet50_3core_3batch` | `X2_1204MP3` | NHWC U8 | 3 | 4.228 (1.409/img) | passes both gates | **5.48** |
+| `onnx_resnet50_3core` | `X2_1204MP3` | NCHW S8 | 1 | 3.151 | passes both gates | **2.45** |
+| `tflite_resnet50_1core` | `X2_1204` | NHWC U8 | 1 | 0.099 | **re-execution fails** | rejected |
+| `tflite_alexnet_{1,3}core` | `X2_1204`, `…MP3` | 28×28×1 input | 1 | 0.127 / 1.327 | no derivable op count | not usable |
 
-Correctness was checked two ways: the output for the shipped `input0.bin` is byte-identical to the
-vendor's `output.bin`, **and** the output changes when the input is replaced with random or zero data
-(so the job computes rather than replaying a canned buffer). Results are deterministic across repeats,
-and reading the output 300 ms after `noe_job_infer_sync` returns identical bytes, so the sync call is
-not returning before the write lands.
+The two usable builds of one network differ **2.2×**, and that is a property of two different
+compilations — NHWC/U8 against NCHW/S8 — not a contradiction. Neither is a device peak: they are
+throughputs for these specific graphs, and nothing here says a differently shaped graph cannot go faster.
 
-**None of these may be converted into a TOPS claim**, for two independent reasons:
+**Correcting this section's previous table and its conclusions.** The rows above replace a table whose
+`convs` column said 54 / 90 / 162 (vendor node counts: 90 for the tiled `MP3` build, 162 = 54×3 for
+batch 3) — the real weight-layer count is **54 for every one of these ResNet-50 graphs**, which is one
+of the things the blob cross-check in `resnet50-macs.py` establishes. That table's medians were 0.120 /
+3.322 / 4.319 ms with "byte-exact MATCH" against the golden on all three, and the section concluded
+**"none of these may be converted into a TOPS claim"** for three reasons. Two of the three were
+artifacts and the third was the real finding, mislabelled:
 
-- **The compiler's `ops_count` is not work.** Summing per-node `ops_count` gives 14.83 G for
-  `onnx_resnet50_3core` and 13.97 G for `tflite_resnet50_1core`, i.e. **~7× the canonical ResNet-50
-  224² MAC count (~2.05 GMAC)** — it counts lowered/tiled ops, and `profile.freq` in that file says
-  1000 MHz, not the 1.2 GHz the device runs at.
-- **The same model in two builds differs 27× in time** (0.120 ms vs 3.322 ms). Taken at face value the
-  faster one implies ~34 TOPS on *one* core — above the whole-NPU advertised 28.8 — while the batch-3
-  build implies 2.85 TOPS. A set that self-inconsistent cannot calibrate a peak. The 90-conv `MP3`
-  build also carries 42 `Crop` nodes and per-H tiling, i.e. layout/shipping overhead the 54-conv build
-  does not, which is where the gap lives; which of the two is representative is **unresolved**.
-- **The two op-count fields in one `graph.json` disagree by exactly 2×, and its shapes belong to a
-   different model.** For `tflite_resnet50_1core`: `noe-tops.py --macs 0` takes the graph-level figure
-   **13,967,713,232**, while summing `nodes[0].internal_nodes[].ops_count` in the same file gives
-   **6,983,856,616** — exactly half, so the graph total is an "ops = 2 × MAC"-style convention applied
-   to a number whose own unit is undefined. For `tflite_alexnet_1core` the internal sum is
-   **227,867,744** against ~824 M MACs from first principles on a 224²×3 input (which is what its
-   `input0.bin` is: 150,528 B = 1·224·224·3), and the per-layer ratios are not even constant (conv1
-   111×, conv2 7×, fc8 31×) — so it is not a scaled MAC count in any unit. The same file names tensors
-   `alexnet_v2/conv3/Relu_0` while giving them shapes like `[1,12,5,5,32]` and declares
-   `Placeholder_0` as `[1,28,28,1]` (784 B), which is not the input the runtime accepts. **`graph.json`
-   is not the metadata of the executed graph** — the layout comes from the `.cix` itself — so an op count
-   taken from it is decoration, and `--macs 0` must never feed a published figure.
+1. *"The same model in two builds differs 27× in time, so the set is self-inconsistent."* It differs
+   2.2× once the non-executing graph is excluded. The 27× was one real number against one fake one.
+2. *"~7× the canonical ResNet-50 224² MAC count (~2.05 GMAC)."* The 2.05 GMAC half of that comparison
+   was wrong — it is a FLOP count halved — and every TOPS figure in this doc derived from it was
+   correspondingly low (the 3-core batch build read 2.85 TOPS where it is 5.48). The vendor's own
+   `ops_count` fields remain unusable, and the third bullet below still stands on its own.
+3. *"`graph.json` is not the metadata of the executed graph."* **Still true, and now strengthened**:
+   in one file the graph-level figure 13,967,713,232 is exactly 2× the sum of its own per-node
+   `ops_count` 6,983,856,616; the AlexNet build's per-layer ratios against its own shapes are not even
+   constant (conv1 111×, conv2 7×, fc8 31×); and the file declares `Placeholder_0` as `[1,28,28,1]`
+   while the runtime is handed 150,528 B. Independently, its `tensors` table — 179 entries, all with
+   shapes — contains **only external input and output**, so per-layer shapes, and therefore MACs, are
+   not recoverable from it at all. `--macs 0` must never feed a published figure.
 
-So the NPU row of the scoreboard stays **"executes, no defensible peak figure"**, and the next
-measurement step is a graph whose MAC count is hand-computable (§5 is why the obvious route is blocked).
-What §4 *does* establish, now with device attestation (§5b), is the **submission floor**: 2000 back-to-back
-`noe_job_infer_sync` calls of the 25 MB `tflite_resnet50_1core` graph run at `best 0.096 / median 0.116 ms`
-with **57 ms of host CPU for the whole 2050 submissions** (~28 µs host-side each) and **+10,251 `aipu`
-interrupts** over the run (~5 per inference). Any device work completing in under ~0.1 ms is therefore
-overhead-bound on the submission path, not on the tensor cores — a bound no TOPS figure may ignore.
+**Why the 1-core graph is rejected, which is what the second gate is for.** Its steady-state 0.099 ms
+implies 77.7 TOPS on a single core (~27,000 MACs/cycle at 1.2 GHz), and its output equals the vendor
+golden exactly. Both survive a changed input: flip one byte of the 150,528-byte input and the output
+returns **byte-identical** in 0.119 ms with `NOE_STATUS_SUCCESS`. Neither a fresh
+`create_job`/`load`/`infer`/`clean_job` per iteration nor alternating two different input files restores
+the cost, so the caching is per process per graph. Within one process its **first** inference costs
+2.762 ms — 2.80 TOPS on one core, which sits coherently under the 3-core 5.48 — so real tensor work
+happens once and later submissions are answered from the existing result.
+
+That also narrows what device attestation (§5b) can claim. The same stale graph raises **+1,000 `aipu`
+interrupts over 200 inferences (5.00 each)**, the same signature the 3-core graph gives at 13.00 each,
+so **interrupts attest that a submission was serviced, not that the network recomputed**. Before the
+re-execution probe, that interrupt figure is precisely why this graph was believed to be running. The
+claim this section used to make — that correctness was checked two ways, "the output changes when the
+input is replaced with random or zero data" — did not hold for this graph; the probe now enforces it.
+
+What remains true about the submission path: 2,000 back-to-back `noe_job_infer_sync` calls of the 25 MB
+`tflite_resnet50_1core` graph run at `best 0.096 / median 0.116 ms` with **57 ms of host CPU for the
+whole run** (~28 µs host-side each). Read that as the cost of a serviced submission — ~0.1 ms is the
+same order as the stale answer above, which is exactly why latency alone cannot tell them apart.
+
+## 4b. The rest of the vendor AI stack on this image — inventory, and no graph compiler by any route
+
+This section exists because everything above read as if `/usr/share/cix/testdata/npu` plus `libnoe` were
+the whole userspace story. They are not; a second, larger vendor stack ships in `/opt` and had never been
+inventoried here. It does not change the measurement conclusion — it removes the excuse for not having
+looked, and it closes the "build our own exact-MAC graph" route from a second direction.
+
+| Location | What it is | Can it produce a number here? |
+|---|---|---|
+| `/opt/cix/noe_sd_demo/` | Stable Diffusion + LLM demo over `libnoe.so`: `noe_sd`, `noe_llm`, `run.sh`, tokenizer, `uncondition.npy` | Runs the vendor graphs only; no op counts |
+| `/opt/cix/sd_demo/` | Same demos over `libaipudrv.so` (the lower-level AIPU driver API) | Same |
+| `/opt/cix/bench_files/evb/` | `npu_sanity.sh`, `gpu_sanity.sh`, `vpu_sanity.sh`, `usb_sanity.sh`, `vpu_scan_registers.sh` | Sanity pass/fail, no throughput arithmetic |
+| `/opt/ltp/testcases/cix_tests_suite/ai_tests/{aipu,noe,noe_aitf}/` | LTP suites, incl. **`aipu_infer_perf.py`** and **`aipu_infer_power.py`** (Anthony Tian, 2024-09-21) | Timed loops over one reused job → exposed to §4's caching; they print time, never an op count |
+| `/opt/ltp/.../ai_tests/aitf/` | **AITF** (ArmChina AI Testing Framework): `utils/model_build.py`, `pc_infer.py`, `graph_parser.py`, `case_parse.py`, `model_src/`, `data/`, `tests/`, `pytest.ini` | `model_build.py` imports `AIPUBuilder.Optimizer.tools.optimizer_forward` — **not present**, so it cannot run on-board |
+| `/usr/share/cix/testdata/npu/` | 5 prebuilt graphs, each `graph.json` + `aipu.bin` + `noe.cix` + input + `output.bin`, plus `onnxruntime/` (int8/qdq ONNX Zoo models: resnet50-v1-12-int8, vgg16, mobilenetv2, bvlcalexnet, caffenet, mnist) | The ONNX set is input for a compiler, not for `libnoe` |
+| `/usr/share/cix/bin/aipu_unit_test` | Generic LTP-style runner | `strings` shows harness symbols only (`test_case*`, `test_get_device`) — **no operator tests** |
+
+**No graph compiler exists on this board, by any of three routes** (all checked, all negative):
+
+* Python: `AIPUBuilder`, `aipu_ir`, `aipu_builder`, `noe_builder`, `armchina`, `aitf` all raise
+  `ModuleNotFoundError`. `onnx` and `libnoe` **do** import, so models can be read and executed — never
+  compiled.
+* Libraries: `find / -xdev` finds no `libaipu_ir*`, `libnoeapi*`, `libedge*`, and **no
+  `libaipu_operator.so` anywhere on the filesystem**. `/usr/src/npu-upstream` (the driver source tree)
+  contains **zero** `.so` files.
+* `libnoe` itself is runtime-only. `nm -D` on it exposes graph execution and control —
+  `noe_add_batch`, `noe_create_batch_queue`, `noe_create_job`, `noe_set_freq` — and nothing that builds a
+  graph from operators.
+
+Two consequences. First, the exact-MAC MatMul peak vehicle in §5 can only arrive through the ONNX
+Runtime Zhouyi EP (blocked on the missing `libaipu_operator.so`, §5 and
+[`npu-link-analysis.md`](npu-link-analysis.md)) — there is no second route, and this table is the
+evidence for that claim rather than an assumption. Second, `noe_set_freq` existing means the NPU clock is
+pinnable from userspace, so a future figure can be reported at a stated clock instead of inheriting the
+devfreq governor's choice.
 
 ## 5. Getting a real peak number: the graph, the compiler, and the version trap
 
@@ -291,15 +340,20 @@ Applied, both sides measured (`bench/npu/device-attest.sh`, board):
 | run | `real` | host `user` | ratio | IRQ `aipu` delta | verdict |
 |---|---|---|---|---|---|
 | ORT `MatMulInteger`, 2000 iters | 20.970 s | 247.186 s | **11.79** (nproc 12) | 0 | **host** |
-| `.cix` `tflite_resnet50_1core`, 2050 infer | 0.293 s | 0.057 s | **0.19** | **+10,251** | **device** |
+| `.cix` `tflite_resnet50_1core`, 2050 infer | 0.293 s | 0.057 s | **0.19** | **+10,251** | **submitted to device** |
 
-The IRQ line therefore moves for real device work (~5 per inference on the `.cix` path), which is what
-makes IRQ 0 during the ORT run affirmative evidence that nothing reached the device. Note what does
-**not** distinguish them: `strace -f` shows the ORT path opens `/dev/aipu` exactly like the `noe` path
-does (one `openat("/dev/aipu…") = fd` in each) — **opening the device is not submitting to it.** Never
-quote an NPU TOPS figure that has not passed the CPU-time test, and never call the IRQ test a
-*refutation* on a machine where the driver may poll: on this one it is decisive only because the same
-line is measured to move for known device work.
+The IRQ line moves on the `.cix` path (~5 per submission) and not at all during the ORT run, which is
+what makes IRQ 0 during ORT affirmative evidence that nothing reached the device. **What this test
+cannot do, and was previously credited with doing, is prove that the tensor cores recomputed:** the
+graph used as the "device" control here is the one §4 rejects, and it still raises 5.00 interrupts per
+submission while answering from a previous result. So the correct reading of this table is submission,
+not execution — and the third test, an output that changes when the input changes, is the only one of
+the three that speaks to work done. `bench/npu/noe-tops.py --expect` runs it automatically.
+
+Note what does **not** distinguish them either: `strace -f` shows the ORT path opens `/dev/aipu` exactly
+like the `noe` path does (one `openat("/dev/aipu…") = fd` in each) — **opening the device is not
+submitting to it.** Never quote an NPU TOPS figure that has not passed the CPU-time test, and never call
+the IRQ test a *refutation* on a machine where the driver may poll.
 
 ## 6. What the advertised numbers actually mean
 
@@ -325,6 +379,16 @@ CIX's own model zoo deploys INT8 — every `build.cfg` in `cixtech/ai_model_hub`
 `activation_bits = 8`.) Independent corroboration of the geometry, not of the dtype: the compiler target
 `X2_1204MP3` in every shipped `graph.json`, decoded as 3 cores × 4 TECs, matching the driver's
 `core_cnt=3 tec_cnt=4`.
+
+**Measured throughput in the same units, for comparison rather than as a percentage.** The two valid
+graphs of §4 reach **761 MACs/cycle/core** (5.48 TOPS ÷ 2 ops ÷ 3 cores ÷ 1.2 GHz) on the NHWC/U8 build,
+and 340 on the NCHW/S8 build. The vendor-implied figure is 4000. Reporting it this way is deliberate:
+the ratio is not a "% of peak", because the 4000 is inferred from a figure whose dtype and sparsity are
+undisclosed, and because 761 is what one int8 dense CNN achieves through the shipped runtime — not a
+measured ceiling of the silicon. What would settle the gap is a graph whose shape the array can saturate
+(the exact-MAC MatMul of §5) plus the TEC-level profiler the `graph.json` `profile` block is written
+for: the runtime exposes `noe_set_freq`, so such a run can also state the clock rather than inherit the
+devfreq governor's choice.
 
 ## 7. Bandwidth that bounds what any engine can sustain
 

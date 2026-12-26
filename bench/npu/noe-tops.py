@@ -8,21 +8,34 @@ and a fourth to `noe_get_tensor`), so it cannot run at all. The functions it nee
 `noe_load_tensor_from_file`, `noe_job_infer_sync` - so the inference path is exercised directly
 here, without the broken wrapper and without touching MMIO from userspace.
 
-TOPS is reported from an explicit MAC count, never a baked-in constant, because the vendor figure
-is on an unstated basis (see docs/platform/npu-zhouyi.md):
+    TOPS is reported from an explicit MAC count, never a baked-in constant, because the vendor figure
+    is on an unstated basis (see docs/platform/npu-zhouyi.md):
 
-    TOPS = 2 ops/MAC x macs_per_inference x inferences / seconds
+        TOPS = 2 ops/MAC x macs_per_inference x inferences / seconds
 
 `--macs` is per single inference at the graph's own batch; pass `--batch` if the graph batches.
+For resnet_v1_50 at 224x224 that count is 3,857,973,248 MACs/image (dense int8, 54 weight layers,
+4x bottleneck expansion, every conv of a stage's first block at the post-stride resolution).
+Derive it, do not quote it: the arithmetic is in bench/npu/resnet50-macs.py, and it cross-checks
+against the shipped blob - 25,502,912 parameters against a 25,458,928-byte int8 aipu.bin. An earlier
+version of this docstring carried 2.05e9, the figure you get by halving a FLOP count, and it printed
+1.25 TOPS for a graph that measures 5.47.
+
+Two validity gates run before the timed loop when --expect is given, because libnoe returns success
+for jobs that did not compute: the output must equal the vendor golden, AND the output must CHANGE
+when the input changes. Passing only the first is how a cached graph printed 78.7 TOPS on one core.
 
 Usage (on the board):
-    python3 noe-tops.py --graph /usr/share/cix/testdata/npu/onnx_resnet50_3core/noe.cix \
-        --input /usr/share/cix/testdata/npu/onnx_resnet50_3core/input0.bin \
-        --macs 2050000000 --iters 500
+    python3 noe-tops.py --graph /usr/share/cix/testdata/npu/tflite_resnet50_3core_3batch/noe.cix \
+        --input /usr/share/cix/testdata/npu/tflite_resnet50_3core_3batch/input.bin \
+        --macs 11573919744 --expect .../output.bin --iters 500
 """
 import argparse
+import json
+import os
 import statistics
 import time
+import tempfile
 
 import libnoe as L
 
@@ -61,6 +74,83 @@ def driver_view(npu):
     return " ".join(out)
 
 
+def read_output(npu, job_id):
+    """Output tensor 0 as bytes. This build's signature is noe_get_tensor(job_id, type, tensor)
+    -> tuple; the vendor script calls it with a 4th dtype argument this binding rejects."""
+    r = npu.noe_get_tensor(job_id, u32("NOE_TENSOR_TYPE_OUTPUT"), 0)
+    data = r[1] if isinstance(r, (tuple, list)) and len(r) > 1 else r
+    if hasattr(data, "tobytes"):
+        return data.tobytes()
+    if isinstance(data, (bytes, bytearray)):
+        return bytes(data)
+    raise SystemExit("noe_get_tensor returned %s, not a buffer" % type(data).__name__)
+
+
+def verify(npu, job_id, path):
+    """Return a one-line verdict comparing the job's output against a golden file.
+
+    This exists because latency alone is not evidence of work: on the 2026-12-26 boot the 1-core
+    resnet50 graph returned in 0.098 ms - 78.7 TOPS on ONE core, against the vendor's 28.8 TOPS
+    figure for the whole 3-core NPU - with ret == 0 on every call. The runtime is not obliging
+    enough to say it skipped the work, so this byte comparison is one of the two validity gates
+    every TOPS number from this script passes through. It is NOT sufficient on its own: a stale
+    output buffer matches the golden perfectly while nothing runs, which is what reexec_probe()
+    below is for.
+    """
+    try:
+        with open(path, "rb") as fh:
+            want = fh.read()
+    except OSError as exc:
+        return "NO-GOLDEN (%s)" % exc
+    got = read_output(npu, job_id)
+    if len(got) != len(want):
+        return "SIZE-MISMATCH got=%d want=%d" % (len(got), len(want))
+    same = sum(1 for a, b in zip(got, want) if a == b)
+    if same == len(want):
+        return "MATCH %d/%d bytes exact -> the job computed" % (same, len(want))
+    return ("MISMATCH %d/%d bytes (%.2f%%) -> output != vendor golden, so the latency below is "
+            "NOT a throughput measurement" % (same, len(want), 100.0 * same / len(want)))
+
+
+def reexec_probe(npu, job_id, input_path, before):
+    """Load a perturbed copy of the input, run ONE inference, require the output to change.
+
+    Measured 2026-12-26, tflite_resnet50_1core/noe.cix: first inference of a fresh process 2.762 ms,
+    every later one 0.13-0.19 ms, ret == 0 throughout. Neither a fresh job (create/load/infer/clean
+    per iteration) nor an alternating input file restores the cost - so the answer is cached per
+    graph, not per job, and the only way to see it is to ask whether the OUTPUT moves when the INPUT
+    moves. The two 3-core graphs pass this probe (2626/3000 and 653/1000 bytes change).
+
+    Returns (verdict, milliseconds_of_that_single_call).
+    """
+    try:
+        with open(input_path, "rb") as fh:
+            raw = bytearray(fh.read())
+    except OSError as exc:
+        return "NO-INPUT (%s)" % exc, None
+    raw[7] ^= 0x5A
+    fd, tmp = tempfile.mkstemp(prefix="noe-probe-", suffix=".bin")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(bytes(raw))
+        if npu.noe_load_tensor_from_file(job_id, 0, tmp) != 0:
+            return "LOAD-FAILED (cannot probe)", None
+        t0 = time.perf_counter()
+        st = npu.noe_job_infer_sync(job_id, -1)
+        ms = (time.perf_counter() - t0) * 1000.0
+    finally:
+        os.unlink(tmp)
+    after = read_output(npu, job_id)
+    if len(after) != len(before):
+        return "SIZE-CHANGED got=%d want=%d (probed anyway)" % (len(after), len(before)), ms
+    if after == before:
+        return ("STALE - output byte-identical to the previous input's output after a CHANGED "
+                "input (ret=%s, %.3f ms): the job did not re-execute, so any steady-state latency "
+                "here measures the fast path, not the NPU" % (st, ms), ms)
+    changed = sum(1 for a, b in zip(after, before) if a != b)
+    return "RE-EXECUTES - %d/%d output bytes changed (%.3f ms)" % (changed, len(after), ms), ms
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--graph", required=True, help="path to a compiled .cix graph")
@@ -76,10 +166,13 @@ def main():
     ap.add_argument("--dump-out", default=None,
                     help="write output tensor 0 here after the timed loop (compare with the "
                          "vendor's golden output.bin to prove the job computed)")
+    ap.add_argument("--expect", default=None,
+                    help="golden output file (the vendor's output.bin beside the graph). libnoe "
+                         "returns success for runs that computed nothing, so a TOPS figure is "
+                         "only a throughput result if this matches.")
     args = ap.parse_args()
 
     if args.graph_json:
-        import json
         with open(args.graph_json) as fh:
             doc = json.load(fh)
 
@@ -111,6 +204,23 @@ def main():
     graph_id = r[1]
     print("graph: loaded id=%d" % graph_id)
 
+    # Provenance of what is being timed: the compiler left a sidecar describing the target, the
+    # core count it was compiled for and the input shape. Printed always, because a TOPS figure
+    # without them is not attributable (and the .cix itself gives no op count).
+    gj = os.path.join(os.path.dirname(os.path.abspath(args.graph)), "graph.json")
+    if os.path.exists(gj):
+        try:
+            with open(gj) as fh:
+                doc = json.load(fh)
+            aux = (doc.get("profile") or {}).get("auxiliary info") or {}
+            shapes = [v.get("shape") for v in (doc.get("tensors") or {}).values()
+                      if isinstance(v, dict) and v.get("shape")][:1]
+            print("graph.json: name=%s target=%s core_num=%s input=%s"
+                  % (doc.get("graph_name"), doc.get("platform target"),
+                     aux.get("core_num"), shapes))
+        except (ValueError, OSError) as exc:
+            print("graph.json: unreadable (%s)" % exc)
+
     in_t = u32("NOE_TENSOR_TYPE_INPUT")
     cnt = npu.noe_get_tensor_count(graph_id, in_t)
     print("input tensors: %s" % (cnt[1],))
@@ -138,6 +248,20 @@ def main():
         if ret != 0:
             raise SystemExit("warmup inference failed: %s" % ret)
 
+    # Verify BEFORE the timed loop: if this graph is not computing, its timing is worthless and
+    # there is no reason to spend iterations on it.
+    verdict = probe = None
+    if args.expect:
+        before = read_output(npu, job_id)
+        verdict = verify(npu, job_id, args.expect)
+        print("output check after warmup: %s" % verdict)
+        probe, _ = reexec_probe(npu, job_id, args.input, before)
+        print("re-execution probe:        %s" % probe)
+        # The probe loaded a perturbed tensor; put the real one back so the timed loop times the
+        # real inference, not a half-written input.
+        if npu.noe_load_tensor_from_file(job_id, 0, args.input) != 0:
+            raise SystemExit("could not restore the input tensor after the probe")
+
     times = []
     for _ in range(args.iters):
         t0 = time.perf_counter()
@@ -158,19 +282,20 @@ def main():
         tops = ops_per_inf / (ms / 1000.0) / 1e12
         print("TOPS[%s]: %.3f   (2 x %d MACs x batch %d / %s %s ms)"
               % (label, tops, args.macs, args.batch, label, "%.3f" % ms))
+    gates = []
+    if verdict:
+        gates.append(verdict.startswith("MATCH"))
+    if probe:
+        gates.append(probe.startswith("RE-EXECUTES"))
+    if gates:
+        print("RESULT: %s" % (
+            "throughput valid - output equals the vendor golden AND the graph re-executes on "
+            "changed input" if all(gates) else
+            "NOT A THROUGHPUT MEASUREMENT - a validity gate failed above; the runtime returns "
+            "success for runs that do not compute, so this latency is not NPU work"))
 
     if args.dump_out:
-        # This build's signature is noe_get_tensor(job_id, type, tensor) -> tuple; the vendor
-        # script calls it with a 4th dtype argument, which this binding does not accept.
-        out_t = u32("NOE_TENSOR_TYPE_OUTPUT")
-        r = npu.noe_get_tensor(job_id, out_t, 0)
-        data = r[1] if isinstance(r, (tuple, list)) and len(r) > 1 else r
-        if hasattr(data, "tobytes"):
-            raw = data.tobytes()
-        elif isinstance(data, (bytes, bytearray)):
-            raw = bytes(data)
-        else:
-            raw = str(data).encode()
+        raw = read_output(npu, job_id)
         with open(args.dump_out, "wb") as fh:
             fh.write(raw)
         nz = sum(1 for b in raw if b)

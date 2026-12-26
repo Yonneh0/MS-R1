@@ -6,14 +6,21 @@
 > used to live in [`known-issues.md`](known-issues.md): re-investigation is welcome here, but
 > against a cited mechanism, not against a label.
 >
-> **Status (2026-12-25).** Group **A (core platform): merged**, 8 classes; group **B (SMMU /
+> **Status (2026-12-25).** Group **A (core platform): merged**, 11 classes; group **B (SMMU /
 > PCIe / storage / GPU timeouts): merged**, 7 classes; the CIX-tree and mainline regions were
 > diffed rather than assumed equal. Group **C (audio / display / net / USB)**: research running,
 > its entry below is marked **PENDING** — it is *not* resolved, and nothing here should be read
 > as if it were. The per-class working notes behind these groups lived in untracked scratch under `temp/` (not versioned here, and purged periodically); the
-> entries below are the record, and each entry's own citations are the evidence. Source log for
-> all groups: a warn/err `dmesg` capture from a healthy NORMAL boot (working copy in purged
-> scratch).
+> entries below are the record, and each entry's own citations are the evidence. The source logs
+> are tracked: `evidence/boot-20261222/dmesg-full.txt` (healthy NORMAL boot, DT `acpi=off`, 1778
+> lines) and `evidence/variantC-readback-20261225.txt`. **Both are UTF-16** — a search without
+> `-Encoding unicode` (or Node `utf16le`) finds nothing and will silently reject a true citation.
+>
+> **Counting discipline (learned the hard way, 2026-12-25).** Every instance count below is a
+> **per-capture** count with line numbers. These two files are two *different boots*: summing them
+> is how three classes were quoted at double their true frequency — ×24/×8/×2 for what is
+> ×12/×4/×1 per boot (A9, A10, A11). Strip timestamp prefixes before grouping a class, or one class
+> splits into two shapes: some lines carry an extra `[2026:12:22 15:45:00]` wall-clock stamp.
 >
 > **What group B changed outside this file:** the GPT entry (B5) is a real on-disk defect with an
 > offline-only repair, and two standing claims in `known-issues.md` about the V100's IOMMU position
@@ -250,6 +257,158 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
   `drivers/base/regmap/regmap.c:560-572`, `include/linux/regmap.h:1088` (all `@linux-6.6.y`).
 
 ---
+
+## A9. `cpu cpu0: failed to get sharing cpumask` + `scmi-cpufreq …: registering cpufreq failed, err: -19` — **FIX-VENDOR-PATCH** (necessary, not sufficient)
+
+- **Instances (per capture):** the warning ×12 — `evidence/boot-20261222/dmesg-full.txt:619-630`,
+  one line per CPU (`cpu0`…`cpu11`; the board has 12, `:199` `smp: Brought up 1 node, 12 CPUs`) —
+  then its consequence ×1 at `:631`
+  `scmi-cpufreq scmi_dev.9: scmi_cpufreq_probe: registering cpufreq failed, err: -19`, for the
+  device created at `:618` `Created SCMI device 'scmi_dev.9' for protocol 0x13 (cpufreq)`.
+  Same 12+1 in `evidence/variantC-readback-20261225.txt:620-631` (a later boot). `-19` = `-ENODEV`.
+  An earlier working note said ×24; that was two boots added together — see the header rule.
+- **Why exactly 12:** the print is `dev_warn(cpu_dev, …)` inside the cpufreq `.init` callback
+  (`scmi-cpufreq.c@6.6-cix:162-165`), the core runs `.init` per CPU, `scmi_cpufreq_driver` has no
+  `.policy_init` to group CPUs into shared policies (`:292-305`), and every `.init` fails, so no
+  policy ever survives to cover a sibling: 12 CPUs, 12 lines.
+- **Mechanism, end to end** (vendor tree `cix_p1_k6.6_master`, which is 6.6.89; the running kernel
+  is 6.6.10, whose source CIX has not published — the delta below is the repo's own probe result):
+  1. `.init` → `scmi_get_sharing_cpus()` (`scmi-cpufreq.c:84-108`);
+  2. it calls `perf_ops->device_domain_id(cpu_dev)` first (`:90`) and returns that error verbatim
+     (`:91-92`);
+  3. `scmi_dev_domain_id()` (`arm_scmi/perf.c:804-823`) resolves the domain **only** through
+     `dev->fwnode` — `fwnode_property_match_string(dev->fwnode, "power-domain-names", "perf")`
+     (`:810`), else a `clocks` reference (`:812-813`), else `-EINVAL` (`:814`);
+  4. a NULL `fwnode` yields `-ENOENT` from `drivers/base/property.c:530-531`;
+  5. on 6.6.10 the per-CPU `struct device` **has no fwnode**: `register_cpu()` sets `of_node` but
+     not `fwnode`. Published 6.6.89 sets both, `drivers/base/cpu.c:402-403`, and that one line is
+     the whole difference; the repo measured `dev->fwnode == 0` on all 12 cpu devices with `of_node`
+     valid, and `device_domain_id == -22`
+     ([`../../patches/msr1/dvfs/README.md`](../../patches/msr1/dvfs/README.md) §2-§3).
+  The DT side is correct and needs nothing: the cpu nodes carry `clocks = <&scmi_dvfs N>`, so the
+  `clocks` branch would resolve given a non-NULL `fwnode`. `dtb/sky1-msr1.dts:112-113` already
+  documents this as "the 6.6.10 register_cpu() fwnode == NULL bug that breaks arm-scmi-cpufreq".
+- **What it costs — the board's largest functional defect, not a log-noise item.** No CPU frequency
+  scaling at all: no `/sys/devices/system/cpu/cpu*/cpufreq/` tree, no `scaling_driver`, no
+  governors, silicon held at firmware boot frequency with no OS control. It also kills
+  frequency-based thermal mitigation, because a CPU cooling device exists only once that CPU's
+  cpufreq policy registers — so the five zones' `cooling-maps` (`dtb/sky1-msr1.dts:5351-5362`, plus
+  `:5478,5517,5556,5595`) have nothing to bind to. (Which CPUs those maps name varies by
+  generation: factory aimed `cpu-b0/b1/m0/m1` at cpu4/6/8/10, `sky1-msr1.dts` re-points them at the
+  policy primaries — `dtb/AUDIT-master-regressions.md:71-102`. The dependency on cpufreq is the
+  same either way, and it is why a fan-only fix is not enough:
+  [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md).)
+- **Fix:** [`../../patches/msr1/dvfs/0001-base-cpu-set-fwnode-for-cpu-devices-in-register_cpu.patch`](../../patches/msr1/dvfs/0001-base-cpu-set-fwnode-for-cpu-devices-in-register_cpu.patch)
+  adds `cpu->dev.fwnode = of_fwnode_handle(cpu->dev.of_node);` to `register_cpu()` — literally the
+  line CIX ships in 6.6.89, and it repairs every `fwnode` consumer, not just scmi-perf.
+  `0002-…perf-fall-back-to-of_node…patch` is the contained alternative (inert on 6.6.89+, but
+  leaves other consumers broken). Prefer 0001. Re-base and `git apply --check` against the actual
+  6.6.10 tree before building.
+- **Necessary, not sufficient** (same README §7): after the fix, `.init` continues into
+  `device_opps_add()` (`scmi-cpufreq.c:190`) → `scmi_dvfs_device_opps_add()` (`perf.c:825-862`),
+  which builds one OPP per **firmware** level. The PM firmware currently exposes no ladder, and no
+  stock blob has `operating-points-v2`, so it would then fail with `No OPPs for this device`.
+  Working cpufreq therefore needs **patch 0001 + the PMCF ladder** (`firmware/pmconfig/`, see
+  [`dvfs-pm-config.md`](dvfs-pm-config.md)). `limits_get` also returned `-13` (`-EACCES`) on all 12
+  domains — not on the registration path, but watch it for energy-model/limits logic.
+- **Verify:** `NEEDS-R1: grep -n fwnode /usr/src/linux-cix-6.6/drivers/base/cpu.c` (expect the
+  `of_fwnode_handle` line absent — that is the 6.6.10 delta); after 0001 + PMCF:
+  `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver` → `scmi`, and
+  `dmesg | grep "sharing cpumask"` → empty.
+
+---
+
+## A10. `arm-scmi firmware:scmi: Cannot configure FC for protocol 13 [MSG_ID:7 / RES_ID:1] - ret:-95. Using regular messaging.` ×4 — **ACCEPT-WITH-MECHANISM**
+
+- **Instances (per capture):** ×4 — `dmesg-full.txt:468-471` — as `MSG_ID:7` and `MSG_ID:8` for
+  `RES_ID:1` and `RES_ID:7`, all `ret:-95`, all protocol 13. Context: between `:467`
+  `Created SCMI device 'scmi_dev.7' for protocol 0x13 (perf)` and `:472` `Initialized 12
+  performance domains`, i.e. during **perf** init. Also ×4 in the 12-25 boot
+  (`variantC-readback-20261225.txt:478-481`) and, where the device is named by ACPI HID, as
+  `arm-scmi CIXHA006:00: …` (`evidence/pstore/dmesg-ramoops-dec20.txt:467-470`,
+  `evidence/usbdp/dmesg-now.txt:457-460`) — naming only (C0), so this class is boot-mode neutral.
+- **Two corrections to how this message was previously quoted.** It ends `Using regular messaging.`
+  — not "Using polling" (`arm_scmi/driver.c:1714-1717`). And "protocol 13" is **hex 0x13** because
+  the print uses `%X` (`driver.c:1716`), which is `SCMI_PROTOCOL_PERF`
+  (`include/linux/scmi_protocol.h:820`) — not 0x0d, and not a second protocol: there is only one
+  protocol in these four lines.
+- **Mechanism.** "FC" = **fast channel**. `scmi_common_fastchannel_init()` (`driver.c:1617-1718`)
+  asks the firmware for a shared-memory + doorbell channel for one (protocol, message, domain) and,
+  on any error, jumps to `err_out` (`:1714`) and prints this line with the channel left NULL; the
+  comment at `:1644-1648` says explicitly that the bail-out "includes the case in which the
+  requested domain/message_id does NOT support fastchannels at all". `-95` = `-EOPNOTSUPP`, the
+  firmware's own reply propagated through `do_xfer` (`:1649`). MSG_ID 7/8 are `PERF_LEVEL_SET` /
+  `PERF_LEVEL_GET` (`arm_scmi/perf.c:34-35`); RES_ID is the perf domain id (`driver.c:1717`).
+- **Why only 4 lines for 12 domains:** `scmi_perf_protocol_init()` calls
+  `scmi_perf_domain_init_fc()` **only** for domains whose firmware attribute word sets the
+  fast-channel bit (`perf.c:1148-1149`, bit from `PERF_DOMAIN_ATTRIBUTES`, `:254-262`), and then
+  only LEVEL_SET/GET when `set_perf` and LIMITS_SET/GET when `set_limits` (`:769-801`). Observed =
+  LEVEL_SET+GET for domains 1 and 7 = 2 × 2 = 4, and the absence of LIMITS messages means those
+  domains report `set_limits` false.
+- **Not a missing DT node.** The trees carry `arm,scmi-shmem` + `arm,scmi`/`arm,scmi-smc`
+  (`dtb/sky1-msr1.dts:5092-5129`, `:697-702`, same in `c5`/`c7`/`c8` and
+  `dtb/factory/sky1-evb.dts`), but those describe the **message transport**, not per-message fast
+  channels, and no `arm,scmi-fast-transport`/fast-channel node exists in any tree or in the 26
+  stock blobs (`ref/dtbs/all_dtbs_dump.txt`). FC here is a runtime capability the firmware is asked
+  about and refuses.
+- **What it costs: nothing functional.** With the channel NULL, level set/get fall back to ordinary
+  SCMI messages (`perf.c:710-717` for get, `:649-652` for set) — that *is* "regular messaging". The
+  thing not used is a latency/power optimisation the platform does not offer. (Today it is doubly
+  moot: perf level changes on the CPU domains cannot be happening anyway while A9 holds, and
+  domains 1/7 are per the probe map gpu/dsu, not the CPU clusters —
+  `patches/msr1/dvfs/README.md` §5. `INFERENCE:` that gpu/dsu identification assumes the FC message
+  and the probe enumerate domains identically; not independently verified.)
+- **Verdict reasoning:** the kernel probed for a capability, was told no, and continued correctly.
+  Do **not** "fix" it by inventing a DT node — the firmware is the authority and it declines. If it
+  ever becomes log hygiene worth paying for, the honest change is a vendor patch demoting
+  `driver.c:1715` from `dev_info` to `dev_dbg`.
+- **Open:** which domains actually set the fast-channel bit (only 1 and 7 are observable, because
+  only they produced messages). `NEEDS-R1:` dump per-domain perf attributes (the existing
+  `msr1-scmi-probe` path) to close "which domains" and check the gpu/dsu inference.
+
+---
+
+## A11. `watchdog: Delayed init of the lockup detector failed: -19` — **ACCEPT-WITH-MECHANISM** (and this is not A8)
+
+- **Instances (per capture):** ×1 — `dmesg-full.txt:702` — always followed by its paired line
+  `:703` `watchdog: Hard watchdog permanently disabled`. Also ×1 each in
+  `variantC-readback-20261225.txt:700`, `evidence/pstore/dmesg-ramoops-dec20.txt:616`,
+  `evidence/usbdp/dmesg-now.txt:626`; the last two are ACPI boots, so boot mode is irrelevant here.
+- **Do not merge this into A8.** A8 (`debugfs: Directory '16003000.watchdog' … already present!`,
+  `:615`) is the **hardware WDT driver** `drivers/watchdog/sky1_wdt.c` colliding on a regmap debugfs
+  name — it probes fine (`:616` `sky1-wdt 16003000.watchdog: registeration successful`) and its
+  verdict is a fix. This class is the kernel's **software lockup-detector framework**
+  (`kernel/watchdog.c`, `pr_fmt` prefix `watchdog:`). Same word, different subsystem, different
+  verdict; merging them would hide a build-configuration fact inside a driver bug.
+- **Mechanism.** Both lines come from one `pr_info` block: `lockup_detector_delay_init()`
+  (`kernel/watchdog.c:962-977`) calls `watchdog_hardlockup_probe()` (`:966`); on non-zero it prints
+  `:968` and `:969` and returns. The probe returns `-ENODEV` because this kernel is built **without**
+  the hard-lockup detector: `ref/kernel-config-6.6.10-cix-build-generic:9154`
+  `# CONFIG_HARDLOCKUP_DETECTOR is not set` (contrast `:9150` `CONFIG_LOCKUP_DETECTOR=y`,
+  `:9151` `CONFIG_SOFTLOCKUP_DETECTOR=y`). With it off, `kernel/watchdog_perf.c` is not compiled and
+  the call resolves to the weak stub `kernel/watchdog.c:212-215` `int __weak __init
+  watchdog_hardlockup_probe(void) { return -ENODEV; }`. Corroboration: the sibling message `Perf NMI
+  watchdog permanently disabled` (`watchdog_perf.c:260`), printed only if the perf detector *were*
+  built and its event creation failed, is absent from every capture.
+- **Why "Delayed":** early `lockup_detector_init()` (`:1014-1028`) probes once, fails, and sets
+  `allow_lockup_detector_init_retry` (`:1025`); `lockup_detector_retry_init()` (`:986-993`) then
+  schedules `detector_work`, which probes again and prints. So the pair appears once, late, in
+  `kworker` context — as observed.
+- **What it costs:** hard-lockup detection — catching a CPU stuck with interrupts **off** — is
+  absent, by compile-time configuration rather than by fault. Soft-lockup detection still works:
+  `lockup_detector_init()` calls `lockup_detector_setup()` **unconditionally** (`:1027`, defined
+  `:660-676`), and `CONFIG_SOFTLOCKUP_DETECTOR=y` is set, so `BUG: soft lockup` reporting and
+  `/proc/sys/kernel/watchdog_thresh` remain live. `kernel.nmi_watchdog` stays read-only `0444`
+  because `watchdog_sysctl_init()` only widens it when `watchdog_hardlockup_available` (`:947-948`),
+  which never becomes true; `hardlockup_panic` exists but is moot. The board's real safety net is the
+  hardware WDT (A8's driver), which is unaffected.
+- **Verdict:** ACCEPT-WITH-MECHANISM — a bounded observability gap, correctly reported, nothing
+  misbehaving. `FIX-CONFIG` (enable `CONFIG_HARDLOCKUP_DETECTOR`) is available but **gated**: on
+  arm64 the PMU overflow interrupt is maskable, not a true NMI, so its value in exactly the
+  interrupts-off case this detector exists for is questionable, and enabling it blind is not
+  recommended. `NEEDS-R1: grep -E 'HARDLOCKUP|SOFTLOCKUP|LOCKUP_DETECTOR' /boot/config-$(uname -r)`
+  and `cat /proc/sys/kernel/nmi_watchdog /proc/sys/kernel/watchdog_thresh` to confirm the cost
+  statement against the running kernel.
 
 ## Taint after boot (cross-cutting)
 
@@ -622,6 +781,76 @@ already disables it and `tools/msr1-dt-patch.py:73-87` encodes that intent, but 
 (`c7`, and therefore `c8`) still say `okay`. Fix: disable `panel_edp0` and `dp@14140000` in `c8`. The
 related `trilin-dptx … no dp_phy` message is by design (the eDP DPTX has no external combo PHY,
 `trilin_dptx.c:2489-2493`, `docs/platform/video-stack.md:16`) and needs no change.
+
+## C11. `usb usb10-port1: Cannot enable. Maybe the USB cable is bad?` ×107 — **UNVERIFIED** (mechanism named, board cause not; largest noise source in the log)
+
+- **Instances:** ×107 in `evidence/boot-20261222/dmesg-full.txt:1185-1778` — 101 with a bare
+  timestamp, 6 whose line also carries the `[2026:12:22 15:45:00]` wall-clock stamp, which is why an
+  un-normalised grouping reports this as two classes. **0** in
+  `evidence/variantC-readback-20261225.txt`, so it is not an inherent property of the controller.
+- **The timing is the whole story.** First at `t=6.151176`, last at `t=438.744068`, and 101 of the
+  106 intervals are **exactly 4.08 s**. Nothing else is logged between them (lines 1679-1778 are
+  contiguous on an otherwise idle system). A human plugging and unplugging a cable does not produce a
+  4.08 s metronome for 7¼ minutes: this is a self-re-arming in-kernel loop on a port that keeps
+  reporting a connection it cannot bring up, and it never gives up while the boot lives. It is 6 % of
+  the entire capture and ~7.4 `hub_workq` wake-ups per minute, forever.
+- **Which port.** Bus 10 is the **SuperSpeed** root hub of `xhci-hcd.7.auto` (`:945`; controller
+  registered `:940-946`, `irq 119, io mem 0x09018000` at `:943`, 1 port at `:951`), i.e. DT
+  `usb-controller@9010000`. The mapping rule is *io mem = node base + 0x8000*, independent of the
+  `.auto` index, confirmed by `xhci-hcd.2.auto` at `0x09268000`, whose sysfs path is spelled out
+  verbatim in this same capture (`:827`
+  `…/soc@0/9250310.usb/9260000.usb-controller/xhci-hcd.2.auto/usb5/…`). Per
+  [`../../dtb/C6-BUS-MAPPING.md`](../../dtb/C6-BUS-MAPPING.md) (USB-C front row),
+  `usb@9000000 → 9010000` is the **front USB-C socket**, retimer `rts5453@30` id 0 (`usbc_con0`) on
+  `i2c@04080000` — which is `7-0030` here, because adapter numbers follow DT order over
+  `i2c@04010000 … i2c@04080000` → bus 0…7 (`dtb/msr1-c8.dts:931,1027,1112,1181,1206,1227,1252,1340`).
+- **What the message means, precisely** (`drivers/usb/core/hub.c@6.6-cix`): printed at `:3086`, after
+  the reset loop at `:3017-3084` has exhausted `PORT_RESET_TRIES` (5, or 2 under
+  `CONFIG_USB_FEW_INIT_RETRIES`, `:2819-2832`), each attempt being `set_port_feature(RESET)` +
+  `hub_port_wait_reset()`, with promotion from hot to **warm** reset when the SS port lands in
+  SS.Inactive or Compliance (`:3057-3077`). Reset precedes any descriptor read, so **this is not an
+  enumeration failure** — the port cannot leave reset at all. The advice in the message text is the
+  kernel guessing, not a conclusion, and it is the only reason this class was ever called "bad cable".
+- **The port was not idle.** In the 2 ms before its root hub even registered, the front retimer
+  reported an attach: `:924` (`t=0.912773`) `rts5453h 7-0030: typec port(0):data status = 0x5 , 0x73,
+  …`, `:925` `typec orientation switch: 2`, `:926` `usbdp_typec_mux_set mode: 1`, `:927`
+  `cdns-usbssp 9010000.usb-controller: cur role:0, new role: 1`, `:932` `register partner`,
+  `:929-931` `alt mode(Alt Mode:USB)` / `power role(power source), usb_data_role(usb host)` — while
+  `xhci-hcd.7.auto` first appears at `:940` (`t=0.914467`). And **nothing ever enumerates on either
+  root hub of that controller**: zero `usb 9-<n>` and zero `usb 10-<n>` device lines anywhere in the
+  capture; the boot's only two USB devices are on buses 5 and 7 (`:784`, `:793`). So whatever was on
+  the front socket was unusable at any speed, and the socket's USB2 sibling never even saw a connect
+  to fall back on.
+- **One candidate ruled out by reading, so it stops being suspected:** the mux *number* was correct.
+  `drivers/phy/cix/phy-cix-usbdp.c:33-36` defines `UDPHY_MODE_NONE=0`, `UDPHY_MODE_USB=BIT(0)=1`,
+  `UDPHY_MODE_DP=BIT(1)=2`, `UDPHY_MODE_DP_USB=3`, and `usbdp_typec_mux_set()` prints `state->mode`
+  at `:865` before mapping it at `:868-883` — `mode: 1` is the USB path, exactly what a USB device
+  attach wants. Also not this: the `rts5453h 1-0030` / `1-0031` failures in the same boot
+  (`:916-923`, `i2c transfer error = -6` then `probe … failed with error -108`) are the `id = <2>` /
+  `<3>` pair (`usbc_con2`/`con3`) on `i2c@04020000`, which is `status = "disabled"` in every tree we
+  hold (`dtb/sky1-msr1.dts:1166,1201`; `msr1-c5.dts:1051,1086`; `msr1-c7.dts:1017,1052`;
+  `msr1-c8.dts:1041,1076`) — a firmware-DT artifact of that boot, on a different connector. See C6,
+  C7 for the retimer's own defects.
+- **Remaining candidates, none settleable offline** — each is `INFERENCE`, not a finding: (a)
+  link-electrical, a device or cable holding the SS pair in Compliance, which is literally what the
+  message suspects; (b) xhci/SS-phy port state in which even a warm reset never completes, which
+  needs live port status; (c) retimer→controller bring-up *ordering*, since the attach event arrived
+  1.7 ms before the root hub existed — untested whether that leaves the lane misconfigured. The 12-25
+  boot must **not** be cited as settling this: there the front socket was in **DP alt-mode**
+  (`rts5453h 7-0030 … alt mode(Alt Mode:DP)`, `hpd_state(128)`, `usbdp_typec_mux_set mode: 6`,
+  `set dp phy mode: 19`) — a display, not a USB device, so nothing was there to reset.
+- **Why `UNVERIFIED` rather than `ACCEPT-WITH-MECHANISM`:** the message's mechanism is fully named
+  above, but the *cause on this board* is not, and unlike A10 nothing here proves the behaviour is
+  correct — an attached, retimer-confirmed device stayed unusable for 7 minutes and the kernel is
+  still trying. Do not treat as benign.
+- **Verify — only the board can.** `NEEDS-R1: lsusb -t` and `ls /sys/bus/usb/devices/` (does bus 10
+  have any child; is `usb10-port1` there); `cat /sys/class/typec/port0/data_role
+  /sys/class/typec/port0/power_role` (is the front socket's retimer registering a typec port at all);
+  `journalctl -b | grep -c "Cannot enable"` for the current rate. Then the discriminating test: one
+  known-good USB3 device and cable on the **front** socket versus the same device on the **rear**
+  socket, watched with `dmesg -w`. Front-only ⇒ this socket's lane/mux; both ⇒ controller or
+  software; neither ⇒ the device/cable from the 12-22 boot, and this entry gets re-labelled
+  RESOLVED-not-reproduced with that boot recorded as the only instance.
 
 ## DT changes for `c8` from group C
 

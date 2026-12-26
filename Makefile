@@ -169,6 +169,13 @@ $(eval $(call HAND_GATE,c7,hw))
 $(eval $(call HAND_ID,c8))
 $(eval $(call HAND_DTB,c8))
 $(eval $(call HAND_GATE,c8,hw))
+# c9 = c5 (the tree this board boots) + the corrected memory node and NOTHING ELSE, so a failure it
+# produces is attributable to the memory cells. Its cache topology is therefore c5's PPTT-shaped one,
+# and it gates against `pptt`, not `hw` - a cache-model verdict on c9 would be measuring the wrong
+# claim. The cache half of c8 comes after this, as its own tree. docs/platform/memory-ddr.md sec.3.
+$(eval $(call HAND_ID,c9))
+$(eval $(call HAND_DTB,c9))
+$(eval $(call HAND_GATE,c9,pptt))
 
 # ---------------------------------------------------------------- stages: board operations
 $(BUILD)/%.staged: $(BUILD)/%.gate

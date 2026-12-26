@@ -542,15 +542,15 @@
 		#address-cells = <0x02>;
 		#size-cells = <0x02>;
 		device_type = "memory";
-		// The ranges /proc/iomem reports as "System RAM": 128-bit LPDDR5-6400 with ECC, 63.6 GiB
-		// in seven spans, top bank at 0x8000000000. On the EFI boot the kernel takes its map from
-		// UEFI, so these cells are for the DT-only paths. Re-read /proc/iomem after any firmware or
-		// kernel change: the low spans move with the UEFI layout, the 0x8000000000 bank does not.
-		// docs/platform/memory-ddr.md sec.2-3.
-		reg = <0x00 0x85000000 0x00 0x00f00000>, <0x00 0x86000000 0x00 0x36e00000>,
-			<0x00 0xbde00000 0x00 0x10200000>, <0x00 0xd1000000 0x00 0x2eee0000>,
-			<0x00 0xffff0000 0x00 0x0000e000>, <0x01 0x00000000 0x06 0xf0cd0000>,
-			<0x80 0x00000000 0x08 0x80000000>;
+		// Real RAM extents, NOT the /proc/iomem "System RAM" fragments: those seven ranges
+		// are the post-reservation map and omit 0x80000000-0x84ffffff, which is RAM that
+		// /reserved-memory carves up. Low end-exclusive 0x7f0cd0000 = observed top byte
+		// 0x7f0ccffff, because the DFD driver reserves 0x7f0cd0000-0x7fffffff for the kernel
+		// dump at runtime (<dst::kernel_dump_mem_reserve:309>) and no DT node names that
+		// carve-out; extending to 0x7fffffff would hand a DT-only consumer the dump buffer.
+		// High bank 34 GiB at the 512 GiB offset. docs/platform/memory-ddr.md sec.2-3.
+		reg = <0x00 0x80000000 0x07 0x70cd0000>,
+		      <0x80 0x00000000 0x08 0x80000000>;
 	};
 
 	reserved-memory {

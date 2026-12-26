@@ -72,12 +72,21 @@ problems = []
 # docs/platform/memory-ddr.md sec.1-3: 4 channels x 32-bit LPDDR5-6400 with ECC, and `/proc/iomem`
 # reports "System RAM" as SEVEN sparse ranges whose top bank sits at 0x8000000000. The vendor blob -
 # and every tree decompiled from it - declares `reg = <0x00 0x80000000 0x01 0x00>`, one 4 GiB span at
-# 2 GiB. On the EFI boot that node is inert because the stub hands the kernel the UEFI memory map,
-# which is exactly why the mistake survives contact with a running board; anything that honours the
-# DTB (kexec --devicetree, a non-EFI loader, an early 6.18 bring-up) caps the machine at 4 GiB and
-# does not see the upper bank at all. RAM_MIN is the floor, RAM_HIGH_BANK the structural fact.
+# 2 GiB. On the EFI boot that node is inert because the kernel's map comes from firmware, which is
+# exactly why the mistake survives contact with a running board; anything that honours only the DTB
+# (a non-EFI loader, a firmware route that stops supplying a map, an early 6.18 bring-up) caps the
+# machine at 4 GiB and does not see the upper bank at all. RAM_MIN is the floor and RAM_HIGH_BANK the
+# structural fact, but the assertion that actually pays is the pair of END addresses below, because a
+# `reg` size cell written as an END ADDRESS is arithmetically plausible, passes both a floor test and
+# a cell-width test, and is 4 GiB wrong (measured while writing msr1-c9: <0x00 0x80000000
+# 0x07 0xf0cd0000> reads as "up to 0x7f0cd0000" and encodes 0x870cd0000).
 RAM_MIN = 60 * (1 << 30)          # measured 63.6 GiB in spans / 62.3 GiB after reservations
-RAM_HIGH_BANK = 0x8000000000      # 0x8000000000-0x887fffffff: 32 GiB at the 512 GiB offset
+RAM_LOW_BASE = 0x80000000         # RAM starts at 2 GiB on this platform
+RAM_LOW_END = 0x7F0CD0000         # observed top byte 0x7f0ccffff: the DFD driver reserves the rest
+                                  # (0x7f0cd0000-0x7fffffff) for the kernel dump AT RUNTIME, so the
+                                  # tree cannot name that carve-out and the span must stop here
+RAM_HIGH_BANK = 0x8000000000      # 0x8000000000-0x887fffffff: 34 GiB at the 512 GiB offset
+RAM_HIGH_END = 0x8880000000       # 0x8000000000 + 0x880000000, read from /proc/iomem
 
 
 def memory_ranges(text):
@@ -277,6 +286,13 @@ def main():
         check(any(b >= RAM_HIGH_BANK for b, _ in mem),
               "memory node includes the bank at 0x%x" % RAM_HIGH_BANK,
               sorted("0x%x" % b for b, _ in mem))
+        want = {RAM_LOW_BASE: RAM_LOW_END, RAM_HIGH_BANK: RAM_HIGH_END}
+        got = sorted((b, b + s) for b, s in mem)
+        check(len(got) == len(want) and all(want.get(b) == e for b, e in got),
+              "memory spans end where the platform actually reserves them "
+              "(low 0x%x-0x%x, high 0x%x-0x%x; re-read /proc/iomem before changing)"
+              % (RAM_LOW_BASE, RAM_LOW_END, RAM_HIGH_BANK, RAM_HIGH_END),
+              " ".join("0x%x-0x%x" % (b, e) for b, e in got))
 
     print("\n%s  (%d problem(s))" % ("ALL OK" if not problems else "PROBLEMS", len(problems)))
     return 1 if problems else 0

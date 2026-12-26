@@ -1,11 +1,15 @@
 # Kernel upgrade — MS-R1 (CIX Sky1 / CP8180 "P1")
 
-> **Status (2026-12-25): the 6.18 build is EXECUTED and clean; the first BOOT is BLOCKED.** The
-> board still runs the vendor `6.6.10-cix-build-generic` kernel and that has not changed — NORMAL
-> is untouched. What changed: `6.18.71` + CIX `patches-6.18` now **builds and installs on the
-> board** (§10), and every attempt to *start* it has died before any output — with the cause still
-> unresolved, and with **kexec proven unusable as a test vehicle here** (§10.4). §1–9 remain the
-> research record; §10 is what was actually run, with its measurements and its four vendor defects.
+> **Status: the 6.18 build is EXECUTED and clean; no start of it has ever produced output.** The
+> board runs the vendor `6.6.10-cix-build-generic` kernel — NORMAL is untouched, and every 6.18
+> attempt has self-reverted to it. `6.18.71` + CIX `patches-6.18` **builds and installs on the
+> board** (§10, 240 s for `Image` with the config of §10.7). Seven attempts to *start* it have all
+> died before `ramoops` registers, so there is no log on the board and never will be from that
+> path: the only instrument that can see them is a physical tap on `uart@040d0000` / `ttyAMA2`.
+> kexec is a **verified self-reverting one-shot for kernel command lines** and cannot carry a
+> device tree (§10.4), which is what makes the next step — a GRUB boot of `IMAGE-618` with the PROD
+> tree, plus that serial tap — the informative one. §1–9 remain the research record; §10 is what
+> was actually run, with its measurements and its vendor defects.
 > This file replaces `kernel-upgrade-6.18.md` and
 > `v100/q3-kernel-paths.md`; the deep source-level detail lives in the cited audits.
 
@@ -262,9 +266,11 @@ reconciling in the DT work regardless.
 
 ### 10.4 kexec is NOT a valid test vehicle on this board — measured, control included
 
-Timeline, all measured. Every attempt carried `panic=20`. `ramoops` registers at ~0.02 s on 6.6 and
-our `cix_ramoops@0x83d00000` (`compatible="ramoops"`) backend is live, so "pstore empty" means
-nothing reached ramoops.
+Every attempt carried `panic=`. `ramoops` registers at ~0.02 s (our `cix_ramoops@0x83d00000`,
+`compatible="ramoops"`, is live on 6.6, and 6.18's config has `CONFIG_PSTORE_CONSOLE=y` +
+`CONFIG_PSTORE_RAM=y`), so **"pstore empty" is a timing measurement**: the kernel died before
+ramoops registered, which is why the same vehicle that boots a healthy kernel leaves no trace when
+the image is bad.
 
 | # | what was started | result |
 |---|---|---|
@@ -272,18 +278,34 @@ nothing reached ramoops.
 | 2 | 6.18, `kexec -s` (kexec_file_load), no initrd | back ~2 min, pstore empty (word not recorded) |
 | 3 | 6.18, `kexec -s` + a proper 6.18 initrd | back ~2 min, pstore empty, fw word `0x143` |
 | 4 | 6.18, `kexec -s` + initrd + `clk_ignore_unused` | back ~2 min, pstore empty, fw word `0x10` |
-| ctrl | **self-kexec of 6.6** — the kernel that was running healthy + *its own* initrd, same cmdline, fired 23:44:57 UTC | **no SSH and no ICMP for 40+ min** → physical power cycle required |
+| ctrl-A | self-kexec of 6.6 — the kernel that was running healthy + *its own* initrd, same cmdline, fired 23:44:57 UTC | **no SSH and no ICMP for 40+ min** → physical power cycle required |
+| ctrl-B | `kexec -s -l /mnt/esp/Image --initrd=… --dtb=PROD --command-line="… panic=10 msr1kexec=ctrl …"` (2026-12-26 09:08) | **booted.** `/proc/cmdline` carried `msr1kexec=ctrl`, board answered immediately, nothing persistent changed |
+| ctrl-C | legacy `kexec -l … --dtb=<fdtput-stamped PROD copy>` + `kexec -e` (09:11:54) | entered and died: journal gap 09:11:47 → 09:13:04, pstore empty, and the recovery boot was a **GRUB** one (`BOOT_IMAGE=`, no token). Whether the blob or the legacy handoff caused it is **UNPROVEN** |
+| 5 | 6.18 Image + `INITRD-618.CPIO.GZ` over the ctrl-B vehicle, `panic=10 msr1kexec=618`, jump 09:23:49 | died the same way as 2-4. The whole detour cost **33 s and needed no hands**: previous journald record ends 09:23:42, the recovery boot's first record is 09:24:15 on `BOOT_IMAGE=/Image`, `uname` 6.6.10 |
 
-- **kexec cannot be used to test kernels on this board**, so none of the four 6.18 deaths was a
-  verdict on the 6.18 kernel: the control proves the failure is not specific to our Image, and the
-  attempt cost a physical power cycle.
-- The two shapes are *different*, which matters: a handoff that never entered the Image would just
-  **sit** — and that is what the control did for 40+ min — whereas the four 6.18 attempts ended in a
-  **reset** within ~2 min. With `panic=20` armed, the reading most consistent with that is the kernel
-  having been entered and something ending it early enough that ramoops never recorded anything.
-  **This is inference, not measurement**, and it does not restore kexec as a usable method: it cannot
-  be made safe (the control cost hands on the power button), so the only valid next test is a **GRUB
-  boot** of `IMAGE-618` — the path that has to work anyway.
+What the vehicle is and is not, read off those rows rather than asserted:
+
+- **Proven good:** a one-shot **kernel command-line** experiment on the running kernel — `kexec -s -l`
+  honours `--command-line` (ctrl-B's token), touches nothing persistent, and self-reverts in ~33 s
+  (row 5). This is the route for `clk_ignore_unused`, `nokaslr`, console and SMMU parameters, and it
+  replaces the `set default` edit that put the board in a loop once
+  ([`recovery-runbook.md`](recovery-runbook.md) Rung 1). Trust `/sys/kernel/kexec_loaded`, never `$?`
+  after a pipeline.
+- **`--dtb=` is a lie on this loader.** `kexec_file_load(2)` has **no DTB argument**, so `-s` silently
+  drops it: ctrl-B reported `msr1-dtb-id: msr1-c5-pptt12` afterwards, i.e. the boot used the running
+  kernel's live tree, not the blob handed to it. Consequence for rows 2-4 and 5: those four 6.18 boots
+  were never "6.18 + PROD DTB" — they were 6.18 against the **live 6.6 tree**. The device-tree side of
+  the 6.18 question is therefore **open, not answered**, and row 1 (`kexec -l`, which does take a DTB)
+  is the only DTB-bearing kexec attempt on record, from the legacy handoff that ctrl-C shows is not
+  trustworthy here.
+- **A control failure is not a vehicle verdict.** ctrl-A died needing hands, ctrl-B succeeded minutes
+  later with the same Image and initrd; so a silent kexec failure here is not deterministic, and one
+  bad self-kexec does not condemn the mechanism — but it does mean an attempt must be expected to cost
+  the difference between 33 s and someone walking to the machine.
+- Row 5 is the first 6.18 death on a vehicle **proved minutes earlier on the same board with the same
+  command-line shape**, which is the closest this machine has yet come to isolating the 6.18 image as
+  the variable. Still not proof: 6.18 has `CONFIG_RANDOMIZE_BASE=y` and rows 2-4 + 5 all ran the live
+  6.6 FDT, so `nokaslr` and a tree 6.18 is meant to use are both untried.
 - The vendor reboot-reason word decodes (from `EXEC_TYPE_DEF` in
   `/usr/src/linux-cix-6.6/drivers/soc/cix/ap/platform/sky1/mntn_public_interface.h`) as
   `0x10 COLDBOOT` / `0x43 AP_AWDT` / `0x61 AP_PANIC` / hw `0x4 WARM RESET`, laid out as
@@ -324,13 +346,45 @@ this measurement.
 
 ### 10.6 What has to happen next (in order)
 
-1. **A GRUB boot of `IMAGE-618` + `INITRD-618.CPIO.GZ` + the PROD DTB**, because kexec is dead as a
-   method (10.4). This needs a manual `set default` flip (and revert) by the operator, or their
-   authorization to add a guarded one-shot block — the file header states `load_env`/grubenv is
-   **inert in this build**, so that is a boot-chain semantics change, not a tool-write. Serial on
-   `ttyAMA2` for that one boot converts the whole 10.4 silence into a log.
+1. **A GRUB boot of `IMAGE-618` + `INITRD-618.CPIO.GZ` + the PROD DTB, with a serial tap on
+   `ttyAMA2`.** It has to be a GRUB boot because that is the only way 6.18 gets the tree it is meant
+   to use: kexec cannot carry a DTB (10.4), and every kexec'd 6.18 attempt ran the **live 6.6 tree**.
+   Reaching an entry once, without a permanent `set default` edit, is `tools/boot/GRUB.CFG.oneshot`
+   + `tools/grub-env.py` — a `load_env`/`next_entry` block and a correct 1024-byte `grubenv`; the
+   block clears the variable while GRUB parses its config, so an instant panic still lands on NORMAL.
+   Until a human pastes those 9 lines and the dry run (`next_entry=0`) is proven, this step is a
+   person-at-the-console action, and the serial tap is what turns seven identical silences into one
+   named mechanism.
 2. Carry `sky1-wdt` to 6.18 (the 6.6 driver is small; as a built-in or initrd module) so the board
    has a watchdog *and* so the 30 s fuse is understood rather than tripped.
 3. Verify in order on a successful boot: `sky1-pcie` → `nvme0n1` → root mount → NICs (RTL8127 was
    flagged missing on 6.18.10 by Sky1-Linux #12) → `scaling_driver` (10.5) → GPU stays parked (§6).
 4. Rebuild our own `drivers/msr1-*` against `/usr/src/linux-6.18.71`, then DT `c8`.
+
+### 10.7 Config the next build must carry — measured state, not a wish list
+
+Applied to `/usr/src/linux-6.18.71/.config` with `scripts/config` + `make olddefconfig`; the previous
+config is kept as `.config.pre-cfg` in the same tree. All four stuck (verified in the written
+`.config`, not inferred from the command):
+
+| symbol | required | measured after `olddefconfig` | why it is not optional |
+|---|---|---|---|
+| `CONFIG_OF_OVERLAY` | `y` | **`y`** (`CONFIG_OF_DYNAMIC=y` was already set) | without it there is no `/sys/kernel/config/device-tree/overlays`, so a device-tree change cannot be applied to a running kernel and **every** tree iteration costs a boot. On the vendor 6.6 it is `# … is not set` and `/sys/kernel/config/` holds only `pci_ep usb_gadget` — measured, and the reason the DT pipeline has no live route today |
+| `CONFIG_DRM_PANTHOR` | `m` | **`m`** (`CONFIG_DRM_GEM_SHMEM_HELPER=m` selected itself) | with it off, 6.18 has **no GPU at all**: `mali_kbase` has no 6.18 line to build from (§6), so the scoreboard's Mali column could not be reproduced on the new kernel even in principle |
+| `CONFIG_RTW88_USB` | `m` | **`m`** | the USB rtw88 transport. The internal Wi-Fi is MediaTek (`mt7921e` loaded), so this is not the primary WLAN: it is the USB fallback path documented in [`wifi-usb.md`](wifi-usb.md), which matters because the wired NIC intermittently stops answering after a warm reboot and Wi-Fi is how this board has been reachable |
+| `CONFIG_RTW88_8822BU` | `m` | **`m`** | the chip driver for the RTL8822BU dongle (`0bda:b812`). The symbol spelling trap (`rtw88_` vs rtw89's `rtw_`) is in `wifi-usb.md` §"symbol trap" |
+
+Build state, measured: `make -j12 Image` on the board finished in **240 s, rc=0**, producing
+`arch/arm64/boot/Image` md5 `f2b953c8b9986ba09b31d6188f8618f5` (43,207,168 B). The previously proven
+Image (md5 `7d510f5a3de1c56110e79263b4d3642a`, 43,141,632 B) is kept at
+`/usr/src/msr1-backups/Image-6.18.71-7d510f5a.bin`. **`IMAGE-618` on the ESP is still the old
+`7d510f5a` build** — do not assume the ESP copy and the tree copy are the same bytes until one is
+deliberately overwritten and the md5 read back. `modules` has **not** been built, so no `panthor.ko`
+or `rtw88_8822bu.ko` exists yet.
+
+Starting that new Image is not progress by itself: `kexec -s -l arch/arm64/boot/Image
+--initrd=… --command-line="… panic=10 nokaslr msr1kexec=618b …"` at 09:39:41 died exactly like the
+six attempts before it — journald's last record 09:39:41, recovery boot's first record 09:40:09,
+`uname` back on 6.6. So `nokaslr` and the §10.7 config are **excluded as the difference**, and the
+variable that has never been tested is the tree: 6.18 needs the PROD DTB through GRUB, plus a serial
+tap to see what it says while dying.

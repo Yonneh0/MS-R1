@@ -159,6 +159,30 @@ measurement step is a graph whose MAC count is hand-computable.
   (the thread asks CIX and gets no answer). A single-core ceiling caps any such measurement at ~1/3 of
   the NPU, so that attribution must be stated whenever the number is quoted.
 
+**The ORT route, and the one library that is actually missing.** ONNX Runtime +
+`ZhouyiExecutionProvider` compiles at session creation, so `bench/npu/make-matmul.py` can generate a
+graph whose MAC count is shape arithmetic — which is exactly the vehicle §4 says the vendor `.cix`
+files are not. Every attempt through it fails in `PrepareGraphs` (error 29), and the failure is now
+decomposed to a single missing file rather than "the SDK cannot compile graphs":
+
+| step | what the runtime does | state on this board |
+|---|---|---|
+| 1 | `aipuold:` opens operator kernel blobs **by name** — `tpcc_transpose_i8u8_x2.bin`, `aiffcl_common_using_api_x2.bin`, … | **present, but packed**: `dpkg -S` gives `cix-npu-onnxruntime` → `/usr/share/cix/lib/onnxruntime/operator/tpccllib_x2.a` (8,809,526 B, 658 members, 623 `*_x2.bin`, including `tpcc_transpose_i8u8_x2.bin`, `tpcc_cast_fp_x2.bin`, `tpcc_eltwise_fp16_x2.bin`) and `aiffcllib_x2.a`. `find /` cannot see them because they are archive members, so "no `tpcc_*_x2.bin` anywhere" was **wrong** |
+| 2 | the search path for those blobs is **`AIPULIB_PATH`** | measured: with `AIPULIB_PATH=/usr/src/msr1-bench/operator-x2` (an extracted copy), `cannot open tpcc_transpose_i8u8_x2.bin` disappears and only the `aiffcl_*` names remain, which are in the other archive |
+| 3 | `libcompass_runtime_midware.so` `dlopen`s **`libaipu_operator.so`** under each entry of `./operator:./:./lib` (or `AIPULIB_PATH`) | **absent from the board**: no `*operator*.so*` anywhere in `/usr/share/cix`, `/usr/src/msr1-bench`, `/usr/lib/aarch64-linux-gnu`, `/opt`; it is not in any installed package. Then `init:145 Cannot find layerlib under path: …` → `Cannot get valid operators library!` → `Build Subgraph error!` → error 29 |
+| 4 | could `dsl_op_lib.a` be turned into it? | **no.** Its 223 members are ELF relocatable, **32-bit, machine `0x29a`** = AIPU-side device code, not an aarch64 host library |
+
+So the blocker is a host-side operator library that this image does not ship — **not** a wrong
+toolchain generation, **not** missing kernel blobs, and not something extractable from the archives
+that are present. Extraction artifacts kept for reuse: `/usr/src/msr1-bench/operator-x2/` (tpccllib)
+and `/usr/src/msr1-bench/aipu-op/` (`operator/` = 945 blobs from all three archives, plus
+`libaipu_layerlib.so` in `./`, `./operator/` and `./lib/` — none of which satisfies the `dlopen`, as
+measured). Public route: the Arm-China **Compass** stack (`Compass_Optimizer`, `Compass_Onnxruntime`,
+model zoo) is a different toolchain from CIX's `aipuold`/NOE path and does not supply
+`libaipu_operator.so`; nothing downloadable was found for it. **Until a source for that library
+exists, the only NPU execution path on this board is the vendor `.cix` graphs of §4, and the NPU
+column of the scoreboard stays "executes, no defensible peak".**
+
 ## 6. What the advertised numbers actually mean
 
 | Figure | Source | Dtype stated? |

@@ -58,10 +58,20 @@ ffff0000-ffffdfff    100000000-7f0ccffff  8000000000-887fffffff
 ```
 
 The last one is a **32 GiB bank at the 512 GiB offset** (`0x80_0000_0000`) — this is not a flat
-"RAM starts at 2 GiB" platform. The kernel learned all of this from the **UEFI memory map**, not from the
-device tree: the EFI stub re-creates the FDT it hands over using `get_memory_map()`
-(`update_fdt_memmap()`, `drivers/firmware/efi/libstub/fdt.c:147`, board copy at
-`/usr/src/linux-cix-6.6`). That is why 62.3 GiB is usable *despite* §3.
+"RAM starts at 2 GiB" platform.
+
+**The kernel did not learn this from the device tree, and the reason is still open.** Measured on the
+running system: the live tree exports exactly one memory node, `memory@80000000`, with `reg`
+`<0x00 0x80000000 0x01 0x00>` — §3's vendor 4 GiB node, **verbatim**, with no firmware-added ranges
+alongside it (`od -An -tx1 -v /proc/device-tree/memory*/reg`; also `ls -d /proc/device-tree/memory*`
+= one entry). So the widely-assumed mechanism — the EFI stub re-creating the FDT it hands over via
+`update_fdt_memmap()` — is **not what happens on this board**: nothing rewrote the node, and yet the
+kernel maps 64 GiB across those seven ranges and runs with `Memory: 64422748K/67098560K available`.
+Which code path actually populates `memblock` here is **UNVERIFIED**, and the honest statement is the
+dependency, not the mechanism: the map comes from a firmware-supplied route, so §3's node is never
+consulted on any boot path measured so far. The claim that matters for §3 is therefore narrower and
+stronger: *this* tree's memory node is dead weight today, and it stays dead weight only as long as that
+route exists — a loader that does not supply one (see §3) gets what the node says.
 
 ## 3. Defect, open — the DT `memory` node claims 4 GiB
 
@@ -118,8 +128,9 @@ a deployability result.
 Two things that follow from that, both structural rather than cosmetic. **(1) `c8` is three changes at
 once** — hardware cache topology, the binding fixes, and the memory spans — so a failure it produces
 cannot be attributed. The next artifact is one delta at a time: `msr1-c9.dts` = the *booted* `c5`
-plus the memory node alone, booted once by `kexec --dtb` (self-reverting, so a bad tree returns to
-NORMAL by construction); `c8`'s cache/binding changes are gated behind it. **(2) The span list itself
+plus the memory node alone. Booting it needs a person at entry 5 — kexec cannot carry a device tree
+(`recovery-runbook.md` Rung 1, `kernel-upgrade.md` §10.4) — so `c8`'s cache/binding changes stay gated
+behind it rather than being bundled again. **(2) The span list itself
 is derived from the wrong source.** §2's ranges are the *post-reservation* `System RAM` map, so they
 omit `0x80000000-0x84ffffff` entirely — real RAM that the vendor node covers and that
 `/reserved-memory` exists to carve piece by piece (the PROD tree carves `0x82500000+0xb00000` there,
@@ -130,6 +141,26 @@ cells are the real RAM extents with the holes left to `reserved-memory`, not `Sy
 node, and a frozen artifact cannot be fixed by a gate.
 **Re-read `/proc/iomem` after any firmware or kernel change before touching these cells** — the low
 ranges move with the UEFI layout, the 32 GiB upper bank does not.
+
+**The two spans, and why the low one stops where it does.** `msr1-c9.dts` (and `msr1-c8.dts`, which
+carries the identical node so the repo holds one answer) carries
+`reg = <0x00 0x80000000 0x07 0x70cd0000>, <0x80 0x00000000 0x08 0x80000000>`. The arithmetic is the
+part to check, because it is where a plausible-looking cell goes wrong: the low span runs from
+`0x80000000` to end-exclusive `0x7_f0cd_0000`, so its size is `0x7f0cd0000 - 0x80000000 = 0x7_70cd_0000`
+— writing the *end address* into the size cell (`<… 0x07 0xf0cd0000>`) silently makes the span
+4 GiB too long and reaches `0x8_70cd_0000`, inside nothing at all. The high bank is
+`0x80_0000_0000 + 0x8_8000_0000` = 34 GiB, which is exactly the observed `8000000000-887fffffff`.
+The low top is not a DRAM hole — the CIX DFD driver reserves `0x7f0cd0000-0x7fffffff` for the kernel
+dump **at runtime** (`<dst::kernel_dump_mem_reserve:309>` prints
+`mem [0x00000007f0cd0000-0x00000007fffffff]` at `0.000000`), which is why `System RAM` stops at
+`7f0ccffff` while the tree declares only `reserved-memory/mntndump@83de0000`: no node names that
+carve-out, so a DT-only consumer cannot know about it. Extending the span to `0x7fffffff` would
+therefore hand such a consumer RAM the platform is using as its dump buffer — the span stops at the
+observed top. `check_tree.py` asserts the end address, not just "above 4 GiB and ≥ 60 GiB", for that
+reason: the cell-width assertion alone (`Value out of range for 32-bit array element`) does not catch
+a size cell written as an end address. Read the map back with `grep 'System RAM' /proc/iomem`; on a
+kexec'd boot, where no EFI stub is in the path, the last two ranges are `100000000-7f0ccffff` and
+`8000000000-887fffffff`.
 
 ## 4. Defect, open — the DDR controller nodes
 

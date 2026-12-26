@@ -1,25 +1,43 @@
 #!/usr/bin/env python3
-"""Read and write a GRUB environment block (the 1024-byte grubenv file).
+"""Read and write a GRUB environment block (the 1024-byte `grubenv`) that GRUB really accepts.
 
-Why this exists: the MS-R1 ESP has no grubenv, so `next_entry`, `fallback` and
-`recordfail` are all inert on this machine - GRUB silently has nowhere to keep the
-variable. This tool creates/edits the block so the boot loader can be steered from
-Linux *before* a reboot, which is the only safe way to test anything that might not
-come back.
+Why this exists: the MS-R1 ESP carries no `grubenv` at all, and this GRUB build contains **no
+built-in `next_entry`** (measured: `strings -a EFI/BOOT/BOOTAA64.EFI | grep -c next_entry` = 0,
+while `load_env`, `save_env`, `list_env` and the block signature are each present once). So a
+one-shot boot is only possible when GRUB.CFG explicitly loads and clears the variable — see
+`tools/boot/GRUB.CFG.oneshot` and docs/platform/recovery-runbook.md Rung 1. This tool writes the
+block; the config block reads it.
 
-Format (as produced by grub-editenv, see GRUB docs "Environment block"):
-  * exactly 1024 bytes
-  * bytes 0..23  : "GRUB Environment Block" + NUL  (24 bytes)
-  * bytes 24..1023: `name=value` entries separated by NUL, remainder padded with '#'
-Rules enforced here: names are [A-Za-z_][A-Za-z0-9_]*, values contain no NUL and no
-newline, and the total must fit - a block that does not fit is refused rather than
-silently truncated, because a truncated env is how a machine becomes unbootable.
+FORMAT — the exact bytes GRUB parses (`grub-core/lib/envblk.c`, `include/grub/lib/envblk.h`):
 
-    grub-env.py show      [--path ESP/GRUB/grubenv]
-    grub-env.py create    [--path ...]
-    grub-env.py set       k=v [k=v ...]
-    grub-env.py delete    k [k ...]
-    grub-env.py wipe      (leaves a valid, empty block)
+    * exactly 1024 bytes (the size `grub-editenv create` writes; envblk.c itself accepts any
+      file >= 26 bytes, so match the convention rather than the minimum)
+    * bytes 0..24  : `# GRUB Environment Block\n`  -- 25 bytes, leading "# ", TRAILING LF
+    * bytes 25..   : one `name=value\n` record per variable, **LF-separated, no NULs anywhere**
+    * remainder    : `#` (0x23) padding, because grub_envblk_set() finds free space by scanning
+                     back over `#`
+    * escaping inside a value: `\\` -> `\\\\`, literal LF -> `\\` + LF
+    * **there is no checksum field.** `grub_envblk_open()` performs exactly two checks: size >= 26
+      and memcmp(buf, signature, 25). Anything else -> GRUB_ERR_BAD_FILE_TYPE ("invalid environment
+      block") and every variable in the file is ignored.
+
+This file previously used `MAGIC = b"GRUB Environment Block\\x00"` with NUL-separated records. That
+is not the format: the first byte alone differs (`G` vs `#`), so `grub_envblk_open` rejected every
+block this tool wrote and `next_entry` steered nothing, silently. If a `grubenv` on the ESP starts
+with `GRUB Environment Block` it is one of those dead files; `show` reports the signature it found.
+
+    grub-env.py show    --path ESP/GRUB/grubenv
+    grub-env.py verify  --path ESP/GRUB/grubenv          # re-parse + hexdump the head
+    grub-env.py create  --path ...                       # empty, valid block
+    grub-env.py set     --path ... next_entry=0          # repeatable k=v
+    grub-env.py delete  --path ... next_entry
+    grub-env.py wipe    --path ...                       # valid, empty block
+    grub-env.py selftest                                 # byte-exact check of this module
+
+ARMING A BOOT IS AN OPERATION ON THE ONLY COPY OF THE BOOT POLICY. `set next_entry=5` makes the
+NEXT boot entry 5 and the config block clears it during parsing, so it cannot persist — provided
+the block is present and the config block is installed. Prove the round trip with `next_entry=0`
+(NORMAL, harmless) before ever arming a test entry.
 """
 import argparse
 import os
@@ -27,42 +45,85 @@ import re
 import sys
 import tempfile
 
-MAGIC = b"GRUB Environment Block\x00"
+SIGNATURE = b"# GRUB Environment Block\n"   # 25 bytes exactly, as GRUB's memcmp expects
 SIZE = 1024
-DATA = SIZE - len(MAGIC)
+DEAD_MAGIC = b"GRUB Environment Block\x00"  # what this tool used to write; GRUB rejects it
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
+def encode(env):
+    """Serialize `env` to a 1024-byte block. Escaping follows grub_envblk_set()."""
+    body = b""
+    for k in sorted(env):
+        v = env[k]
+        if not NAME_RE.match(k):
+            raise SystemExit("bad variable name %r" % k)
+        if "\x00" in v:
+            raise SystemExit("bad value for %s: NUL not allowed" % k)
+        ev = v.replace("\\", "\\\\").replace("\n", "\\\n")
+        body += k.encode("utf-8") + b"=" + ev.encode("utf-8") + b"\n"
+    avail = SIZE - len(SIGNATURE)
+    if len(body) > avail:
+        raise SystemExit("env does not fit: %d bytes of records, %d available"
+                         % (len(body), avail))
+    blob = SIGNATURE + body + b"#" * (avail - len(body))
+    assert len(blob) == SIZE, "encoded %d != %d" % (len(blob), SIZE)
+    return blob
+
+
+def decode(raw, path="<?>"):
+    """Parse a block. Refuses anything GRUB would refuse, and says why."""
+    if len(raw) < len(SIGNATURE) + 1:
+        raise SystemExit("%s: short env block (%d < %d bytes) - GRUB would ignore it"
+                         % (path, len(raw), len(SIGNATURE) + 1))
+    if not raw.startswith(SIGNATURE):
+        hint = ""
+        if raw.startswith(DEAD_MAGIC):
+            hint = (" - this is the OLD tools/grub-env.py format, which GRUB rejects as "
+                    '"invalid environment block"; rewrite it with this tool')
+        raise SystemExit("%s: bad signature %r - not a GRUB environment block%s"
+                         % (path, raw[:len(SIGNATURE)], hint))
+    env = {}
+    # Records are LF-terminated, but an escaped newline inside a value is `\` + LF, so splitting on
+    # LF would slice such a value in half (GRUB's own iterator reads the escape). Walk the body a
+    # byte at a time instead: `#` only means padding when it appears where a record would start.
+    body = raw[len(SIGNATURE):]
+    i, n = 0, len(body)
+    while i < n:
+        if body[i:i + 1] == b"#":
+            break                                  # padding begins where a record would
+        chunk = bytearray()
+        esc = False
+        while i < n:
+            c = body[i]
+            if esc:
+                chunk += b"\n" if c == 0x0A else (b"\\" if c == 0x5C else bytes([c]))
+                esc = False
+                i += 1
+                continue
+            if c == 0x5C:                          # backslash: escape next byte
+                esc = True
+                i += 1
+                continue
+            if c == 0x0A:                          # record terminator
+                i += 1
+                break
+            chunk += bytes([c])
+            i += 1
+        if not chunk:
+            continue
+        name, sep, value = bytes(chunk).partition(b"=")
+        if sep:
+            env[name.decode("utf-8", "replace")] = value.decode("utf-8", "replace")
+    return env
+
+
 def read(path):
-    """Return dict of variables. Missing file -> {} (not an error)."""
     if not os.path.exists(path):
         return {}
     with open(path, "rb") as fh:
         raw = fh.read(SIZE)
-    if len(raw) < SIZE:
-        raise SystemExit(f"{path}: short env block ({len(raw)} < {SIZE} bytes) - refusing")
-    if not raw.startswith(MAGIC):
-        raise SystemExit(f"{path}: bad magic {raw[:26]!r} - refusing to touch this file")
-    out = {}
-    for chunk in raw[len(MAGIC):].split(b"\x00"):
-        if not chunk or chunk.startswith(b"#"):
-            continue
-        name, sep, value = chunk.partition(b"=")
-        if not sep:
-            continue
-        out[name.decode("utf-8", "replace")] = value.decode("utf-8", "replace")
-    return out
-
-
-def encode(env):
-    body = b"".join(
-        f"{k}={v}".encode("utf-8") + b"\x00" for k, v in sorted(env.items())
-    )
-    if len(body) > DATA:
-        raise SystemExit(
-            f"env does not fit: {len(body)} bytes of entries, {DATA} available"
-        )
-    return MAGIC + body + b"#" * (DATA - len(body))
+    return decode(raw, path)
 
 
 def write(path, env):
@@ -75,59 +136,98 @@ def write(path, env):
             fh.write(blob)
             fh.flush()
             os.fsync(fh.fileno())
-        os.replace(tmp, path)  # atomic on the same filesystem
-        dirfd = os.open(d, os.O_RDONLY)
+        os.replace(tmp, path)          # atomic on the same filesystem
         try:
-            os.fsync(dirfd)
-        finally:
-            os.close(dirfd)
+            dfd = os.open(d, os.O_RDONLY)
+            os.fsync(dfd)
+            os.close(dfd)
+        except OSError:
+            pass
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
     return blob
 
 
+def selftest():
+    """Byte-exact checks of the format, run offline, no ESP needed."""
+    blob = encode({"next_entry": "5"})
+    want = (SIGNATURE + b"next_entry=5\n" + b"#" * (SIZE - 25 - 13))
+    assert blob == want, "next_entry=5 encoding is not the documented 25+13+986 layout"
+    assert len(blob) == SIZE and blob.count(b"\x00") == 0, "NUL in block or wrong size"
+    assert decode(blob, "<selftest>") == {"next_entry": "5"}
+    assert decode(encode({"a": "x\\y", "b": "p\nq"}), "<selftest>") == {"a": "x\\y", "b": "p\nq"}
+    assert decode(encode({}), "<selftest>") == {}
+    try:
+        decode(DEAD_MAGIC + b"x" * (SIZE - 24), "<selftest>")
+    except SystemExit as exc:
+        assert "OLD tools/grub-env.py" in str(exc), "dead-format hint missing"
+    else:
+        raise AssertionError("old-format block was accepted")
+    print("selftest OK: signature %r, %d bytes, LF records, no NUL, no checksum field"
+          % (SIGNATURE.decode(), SIZE))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["show", "create", "set", "delete", "wipe"])
-    ap.add_argument("--path", required=True, help="path to grubenv (ESP .../GRUB/grubenv)")
+    ap.add_argument("cmd", choices=["show", "verify", "create", "set", "delete", "wipe",
+                                    "selftest"])
+    ap.add_argument("--path", help="path to grubenv (ESP .../GRUB/grubenv)")
     ap.add_argument("args", nargs="*")
     a = ap.parse_args()
+
+    if a.cmd == "selftest":
+        selftest()
+        return
+    if not a.path:
+        raise SystemExit("--path is required (the ESP block is .../GRUB/grubenv)")
 
     env = read(a.path)
     if a.cmd == "show":
         if not os.path.exists(a.path):
-            print(f"# {a.path}: absent (next_entry/recordfail/fallback are inert)")
+            print("# %s: absent (next_entry/fallback/recordfail are inert)" % a.path)
+            return
         for k, v in sorted(env.items()):
-            print(f"{k}={v}")
+            print("%s=%s" % (k, v))
+        return
+    if a.cmd == "verify":
+        with open(a.path, "rb") as fh:
+            raw = fh.read(SIZE + 64)
+        parsed = decode(raw, a.path)
+        print("# %s: %d bytes, signature OK, %d variable(s)"
+              % (a.path, len(raw), len(parsed)))
+        for k, v in sorted(parsed.items()):
+            print("#   %s=%r" % (k, v))
+        if len(raw) != SIZE:
+            print("# WARNING: %d bytes, not the %d-byte convention" % (len(raw), SIZE))
+        print("# head: " + " ".join("%02x" % b for b in raw[:48]))
+        print("verify OK")
         return
     if a.cmd == "create":
         if os.path.exists(a.path):
-            print(f"{a.path}: already present, leaving it alone")
+            print("%s: already present, leaving it alone (use verify)" % a.path)
             return
         write(a.path, {})
-        print(f"created {a.path}")
+        print("created %s (%d bytes)" % (a.path, SIZE))
         return
     if a.cmd == "wipe":
         write(a.path, {})
-        print(f"emptied {a.path}")
+        print("emptied %s" % a.path)
         return
     if a.cmd == "set":
         for kv in a.args:
             name, sep, value = kv.partition("=")
             if not sep or not NAME_RE.match(name):
-                raise SystemExit(f"bad assignment {kv!r} (want name=value)")
-            if "\x00" in value or "\n" in value:
-                raise SystemExit(f"bad value for {name}: NUL/newline not allowed")
+                raise SystemExit("bad assignment %r (want name=value)" % kv)
             env[name] = value
         write(a.path, env)
-        print("set:", " ".join(f"{k}={v}" for k, v in sorted(env.items())))
+        print("set: %s" % " ".join("%s=%s" % (k, env[k]) for k in sorted(env)))
         return
     if a.cmd == "delete":
         for name in a.args:
             env.pop(name, None)
         write(a.path, env)
-        print("after delete:", " ".join(f"{k}={v}" for k, v in sorted(env.items())))
+        print("after delete: %s" % " ".join("%s=%s" % (k, env[k]) for k in sorted(env)))
 
 
 if __name__ == "__main__":

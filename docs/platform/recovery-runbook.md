@@ -96,11 +96,23 @@ it also dies before `printk: console [ramoops-1] enabled` (~0.02 s), so it leave
 So `default` is the known-good policy and stays `0`. Boot a candidate exactly once, by a route that
 cannot persist:
 
-| boot a tree once | safe unattended | needs |
+| boot a **tree** once | safe unattended | measured |
 |---|---|---|
-| `kexec --dtb=<tree> --command-line="… panic=10 …"` from the running kernel | **yes** — a panic reboots into GRUB `default=0`, so it self-reverts by construction | prove kexec works on this SoC with a **known-good** tree as a control run first |
-| a person picks entry 5 at the console | only with someone at the box | operator present; a monitor, because a pre-ramoops panic is visible nowhere else |
-| `set default=5` | **no** | do not use it. If it ever is, revert it inside the same window, before anything else |
+| a person picks entry 5 at the console | only with someone at the box | operator present, and a monitor: a tree that dies before ramoops is visible nowhere else |
+| a `load_env`/`next_entry` block in `GRUB.CFG` + a hand-built `grub/grubenv` | **yes**, once it exists | the durable fix, not built yet. This board has **no GRUB userspace tooling** (`grub-editenv`, `grub-reboot`, `grub-script-check` all absent, nothing under `/usr/sbin/grub*`), so the 1024-byte environment block has to be written by hand |
+| `set default=5` | **no** | do not use it — this is what looped the board. If it ever is, revert it in the same window, before anything else |
+| `kexec --dtb=<tree>` | **no, and it never carried a tree** | `kexec -s` uses `kexec_file_load(2)`, which has **no DTB argument**: `--dtb=` is silently ignored (measured — the kexec'd kernel still reported `msr1-dtb-id: msr1-c5-pptt12` after being handed a stamped copy). The legacy `kexec -l --dtb=` handoff was entered and died before ramoops: a 77 s journal gap, `pstore` empty, and the recovery boot was a GRUB one |
+
+What kexec **is** good for, and is the verified unattended route: a one-shot **kernel command-line**
+test on the running board. `kexec -s -l <Image> --initrd=… --command-line="… panic=10 <token> …"` then
+`kexec -e` boots, the token shows up in `/proc/cmdline`, nothing persistent is touched, and a death
+comes back through firmware → GRUB `default=0` → NORMAL. That self-revert is exactly the property
+`panic=` combined with a persistent `set default` can never have. The four 6.18 attempts and the
+control runs: [`kernel-upgrade.md`](kernel-upgrade.md) §10.4.
+
+`# CONFIG_OF_OVERLAY is not set` on the vendor 6.6 and `/sys/kernel/config/device-tree/` is absent, so
+there is no live-overlay route either: a tree change cannot be applied to a running kernel here, which
+is why the GRUB one-shot above is worth building rather than working around.
 
 Power-cycle notes still apply: after AC loss the EC will NOT auto-start the SoC unless the power key
 is pressed or the internal auto-power-on switch is ON.

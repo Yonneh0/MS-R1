@@ -1,0 +1,57 @@
+# msr1 one-shot entry override — the block a HUMAN pastes into the ESP GRUB/GRUB.CFG.
+#
+# WHAT IT BUYS: the ability to boot one entry once, from Linux, before a reboot, with no way to
+# persist it. That is the property the boot policy never had here: `set default` is permanent, and
+# `panic=` reboots into the same default, so pointing default at an unproven tree loops the board
+# until a person catches the menu (docs/platform/recovery-runbook.md Rung 1 — measured the hard
+# way). kexec is the self-reverting route for kernel COMMAND LINES but cannot carry a device tree
+# (kernel-upgrade.md 10.4), so this block is what makes a TREE bootable once.
+#
+# WHY THE ORDER MATTERS: next_entry is cleared and saved back to the block during CONFIG PARSING,
+# before any linux/initrd is loaded. A kernel that panics at 0.001 s therefore reboots into the
+# frozen `set default` (0 = NORMAL), because the block was already rewritten. This is what makes
+# the arm safe unattended — the clearing is not in the guest, it is in GRUB.
+#
+# This build has no built-in next_entry (strings -a EFI/BOOT/BOOTAA64.EFI | grep -c next_entry = 0),
+# so the block is the whole mechanism. It needs load_env + save_env, which ARE present, and a block
+# written by tools/grub-env.py (the real signature `# GRUB Environment Block\n`; the older output of
+# that tool was rejected by GRUB silently — see the tool's docstring).
+#
+# WHERE: paste it after the `set initrdname=...` line and BEFORE the first `menuentry`, so the
+# override is resolved before the entries are defined. `set default` must stay where it is: the
+# frozen value is the fallback, and this block only shadows it for one boot.
+#
+# ARM / VERIFY (from Linux, ESP mounted rw inside a fsck-gated maintenance window):
+#   python3 tools/grub-env.py create --path /mnt/esp/GRUB/grubenv
+#   python3 tools/grub-env.py set    --path /mnt/esp/GRUB/grubenv next_entry=0
+#   python3 tools/grub-env.py verify --path /mnt/esp/GRUB/grubenv
+#   reboot            # boots entry 0 = NORMAL either way, so the dry run cannot hurt anything
+# Then, from the rebooted board:
+#   python3 tools/grub-env.py show --path /mnt/esp/GRUB/grubenv
+# `next_entry` GONE  -> load_env + save_env + the ${prefix} path all work; only then is
+#                      `next_entry=5` (TEST) a meaningful arm.
+# `next_entry` STILL THERE -> this block did not run or could not write the block. Nothing has
+#                      been gained: do not arm a test entry until that is fixed.
+# `next_entry` is a 0-BASED ENTRY INDEX (5 = "5  MSR1 TEST [TEST]"). Prefer the index over the
+# title: the titles contain double spaces and `[TEST]`, which is a quoting hazard inside GRUB.
+
+set msr1_grubenv="${prefix}/grubenv"
+if [ -e "$msr1_grubenv" ]; then
+    load_env -f "$msr1_grubenv" next_entry
+    if [ -n "${next_entry}" ]; then
+        set default="${next_entry}"
+        unset next_entry
+        save_env -f "$msr1_grubenv" next_entry
+    fi
+fi
+
+# Failure modes, all of which land on NORMAL rather than in a loop:
+#   * block absent            -> `if [ -e ]` false, default stays 0.
+#   * block too short (<26 B) -> load_env: GRUB_ERR_BAD_FILE_TYPE, nothing imported, default 0.
+#   * bad signature           -> same. This is what the OLD grub-env.py output was, permanently.
+#   * next_entry empty string -> the -n test is false, default 0.
+#   * next_entry garbage      -> GRUB falls back to its `default` handling (an out-of-range index
+#                                selects entry 0), and the record is cleared either way.
+# The only way to get stuck is to write `default=...` instead of `next_entry=...`: this block
+# imports ONLY next_entry, so no other variable in the block can steer the boot or clobber
+# baseargs.

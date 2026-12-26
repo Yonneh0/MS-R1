@@ -1,0 +1,146 @@
+# Memory subsystem — MS-R1 (CIX CD8180: 4 channels, 128-bit LPDDR5-6400, ECC on)
+
+> Geometry, how Linux actually learns about the RAM, and the two device-tree defects that follow from
+> it. The DRAM *rate* story (5500 ↔ 6400 overclock, the memconfig blob, the flash ledger) lives in
+> [`FACTS.md`](../../FACTS.md) §4 and is not repeated here; this file is about **what the memory looks
+> like to the kernel**.
+
+## 1. Geometry (measured)
+
+```sh
+dmidecode -t 16 | egrep 'Use|Error Correction|Number Of Devices'
+dmidecode -t 17 | egrep 'Size:|Total Width|Data Width|Configured Memory Speed'
+```
+
+| Field | Value (×4 devices) |
+|---|---|
+| `dmidecode -t 16` → Use | System Memory |
+| `dmidecode -t 16` → Error Correction Type | **Single-bit ECC** |
+| `dmidecode -t 16` → Number Of Devices | 4 |
+| `dmidecode -t 17` → Size | 16 GB each |
+| `dmidecode -t 17` → Total Width / Data Width | 32 bits / 32 bits |
+| `dmidecode -t 17` → Configured Memory Speed | 6400 MT/s |
+
+**4 × 32-bit = a 128-bit memory bus**, LPDDR5, ECC enabled by firmware. That matches the public spec —
+[SBCwiki MS-R1](https://sbcwiki.com/docs/soc-manufacturers/cix/cd8180-p1/boards/minisforum-ms-r1/) and the
+[SoC page](https://sbcwiki.com/docs/soc-manufacturers/cix/cd8180-p1/) both say "LPDDR5-6400, 128-bit, up to
+64 GB (4/8/16/32/64 GB configurations)", and the board table adds "ECC supported, reduces usable memory by
+one eighth when enabled". The wiki's board row lists LPDDR5-**5500**; that is the stock profile — this unit
+runs 6400 (FACTS §4, verified there from `clk_summary` independently of SMBIOS).
+
+Do **not** read `Total Width == Data Width == 32` as "no ECC": SMBIOS is counting the data width of each
+device here, and the ECC bits are not folded into that number. The field that states ECC is
+`Error Correction Type`, and it says Single-bit. The clock tree corroborates the channel count
+independently of SMBIOS: `ddrc0_apb … ddrc3_apb` and `ddr_phy0 … ddr_phy3` all exist in
+`/sys/kernel/debug/clk/clk_summary`, and FACTS §4 quotes `ddrc0..3_dficlk` — four of them.
+
+`MemTotal` = 65,328,628 kB, and there is **no `mem=` on the kernel cmdline**.
+
+## 2. How the kernel gets its RAM (so: why a wrong DT memory node is invisible)
+
+```sh
+grep "System RAM" /proc/iomem
+```
+
+Seven ranges, not one bank:
+
+```
+85000000-85efffff    86000000-bcdfffff    bde00000-cddfffff    d1000000-fffdffff
+ffff0000-ffffdfff    100000000-7f0ccffff  8000000000-887fffffff
+```
+
+The last one is a **32 GiB bank at the 512 GiB offset** (`0x80_0000_0000`) — this is not a flat
+"RAM starts at 2 GiB" platform. The kernel learned all of this from the **UEFI memory map**, not from the
+device tree: the EFI stub re-creates the FDT it hands over using `get_memory_map()`
+(`update_fdt_memmap()`, `drivers/firmware/efi/libstub/fdt.c:147`, board copy at
+`/usr/src/linux-cix-6.6`). That is why 62.3 GiB is usable *despite* §3.
+
+## 3. Defect, open — the DT `memory` node claims 4 GiB
+
+`dtb/msr1-c8.dts:541-546` (identical in `dtb/sky1-msr1.dts:670-673`, `dtb/msr1-c5.dts:555`,
+`dtb/msr1-c7.dts:521`, `dtb/factory/sky1-evb.dts:346` — it comes from the vendor blob):
+
+```
+memory@80000000 {
+        #address-cells = <0x02>;
+        #size-cells = <0x02>;
+        device_type = "memory";
+        reg = <0x00 0x80000000 0x01 0x00>;        /* 4 GiB */
+};
+```
+
+It is the **only** `device_type = "memory"` node in the live tree — `grep` for `memory@` also finds
+`/reserved-memory/memory@90000000`, which is a disabled `shared-dma-pool` and not RAM; don't confuse them.
+
+*Current effect: none.* The box runs with 62.3 GiB, which is proof the running kernel did not size itself
+from this node (§2).
+*Latent effect: severe.* Anything that honours the DTB — `kexec --devicetree`, a non-EFI loader, a direct/
+fastboot image, or a 6.18 bring-up that reads the tree earlier — would cripple the machine to 4 GiB, and
+the upper bank at `0x80_0000_0000` would not even be in the address map it builds.
+
+Fix belongs in **c8 (TEST slot)** — PROD `SKY1-MSR1-PROD.DTB` is frozen
+([`boot-chain.md`](boot-chain.md)). The honest values are the measured §2 ranges written verbatim
+(`reg = <0x00 0x85000000 0x00 0x0f000000>, …`), not a rounded single span: the holes are real
+(firmware, `dpu_gop@84800000`, `mali_protected@bce00000`, `vpu_private@bde00000` … see
+`dtb/msr1-c8.dts:548-660`) and reserved-memory nodes exist to carve them out — a span that swallows them is
+a different bug. Written into `dtb/msr1-c8.dts` (7 spans, 63.6 GiB total) and asserted by
+`dtb/check_tree.py`: a memory node must reach above 4 GiB and must cover >= 60 GiB, so a vendor-shaped
+4 GiB node fails the gate instead of shipping. `dtb/gate.py`, which runs on the compiled `.dtb` of every
+slot, does **not** assert it — `c5` and `c7` still carry the 4 GiB node, and a frozen artifact cannot be
+fixed by a gate.
+**Re-read `/proc/iomem` after any firmware or kernel change before touching these cells** — the low
+ranges move with the UEFI layout, the 32 GiB upper bank does not.
+
+## 4. Defect, open — the DDR controller nodes
+
+`dtb/msr1-c8.dts:5517-5547`: four controllers, matching the four hardware channels —
+
+| node | first `reg` | `channel_id` | `interrupts` |
+|---|---|---|---|
+| `ddr_ctrl@0C010000` | `0x0c010000` + `0x83c00000` len `0x1000` | 0 | `<0x00 0xcf 0x04>` |
+| `ddr_ctrl@0C030000` | `0x0c030000` + `0x83c00000` len `0x1000` | 1 | `<0x00 0xd2 0x04>` |
+| `ddr_ctrl@0C050000` | `0x0c050000` + `0x83c00000` len `0x1000` | 2 | `<0x00 0xd5 0x04>` |
+| `ddr_ctrl@0C070000` | `0x0c070000` + `0x83c00000` len `0x1000` | 3 | `<0x00 0xd8 0x04>` |
+
+**All four carry the *same* second window `0x83c00000`** — duplicated from the vendor blob. In a
+4-channel part that window cannot be the same address four times; the correct per-channel values are not
+in any artifact this repo holds, so they stay untouched rather than being guessed.
+
+They do bind, and that is easy to mis-measure. The platform device names are
+`c010000.ddr_ctrl … c070000.ddr_ctrl` (the kernel lowercases the unit-address and drops the leading zero),
+so `ls /sys/bus/platform/devices/ddr_ctrl@0C010000/driver` reports "No such file" for the **name**, not for
+the binding — checked the wrong way first. Correctly:
+
+```sh
+ls -d /sys/bus/platform/devices/*.ddr_ctrl                       # 4 devices
+ls -l /sys/bus/platform/drivers/"ddr exception"/ | grep -c ddr_ctrl   # 4 bound
+```
+
+The driver is `drivers/soc/cix/cix_dst/dst_ddr_exception.c` (`.name = "ddr exception"` :946,
+`of_match` on `"cadence,ddr_ctrl"` :939-940). It **reads no `reg` at all** — `grep -cE
+'platform_get_resource|devm_ioremap|of_address_to_resource'` → **0** — it takes `channel_id` (:898) and
+requests the shared IRQ (:917). So the duplicated window is inert today and latent for anything that does
+use `reg` (an EDAC driver, a DDR PMU). There is no DDR perf source:
+`ls /sys/bus/event_source/devices | grep -i ddr` is empty (the `hisi_ddrc_pmu` driver is present and
+unbound). `cix_ddr_lp { compatible = "cix,ddr-lp" }` (`dtb/msr1-c8.dts:5161`) is the low-power node,
+driver `drivers/soc/cix/cix-ddr-lp.c`.
+
+## 5. ECC is on, and Linux cannot see it (open)
+
+- No EDAC controller at all: `/sys/devices/system/edac/mc/` contains no `mc*`.
+- `/boot/config-$(uname -r)`: `CONFIG_EDAC=y`, `CONFIG_EDAC_GHES=y`, `# CONFIG_EDAC_SYNOPSYS is not set` —
+  and no CIX/Synopsys DDR EDAC driver anywhere in the tree.
+- `EDAC_GHES` is the **firmware-first** path: it reports errors handed up from ACPI GHES/HEST. Our cmdline
+  runs `acpi=off` (`tools/boot/GRUB.CFG:40`), so on the production boot path it has no source, ever.
+
+Consequence: single-bit corrections and uncorrected errors are reported **nowhere we can read** on this boot
+path, on a machine whose firmware says ECC is active. Ranked options, none of them free:
+(a) boot with ACPI (entry 4 of the menu) so `EDAC_GHES` has records to consume — not the production path;
+(b) write a real DDR EDAC driver against the `cadence,ddr_ctrl` nodes, which needs the per-channel register
+windows §4 says we do not have;
+(c) the vendor DFD path (`cix_dst`) — on 6.18 that is disabled for 26 missing symbols
+([`kernel-upgrade.md`](kernel-upgrade.md) §10.3), so it is not a durable answer either.
+
+Claims retired from this repo, in place, wherever they appeared: "SMBIOS reports Single-bit ECC on
+ECC-less LPDDR5" and "ECC off/no-op on LPDDR5". The board has ECC; our *observability* of it is what is
+missing.

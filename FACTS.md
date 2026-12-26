@@ -93,8 +93,9 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
 
 ## 1. The board — Minisforum MS-R1 (CIX CP8180 "Sky1", aarch64)
 
-- **What this is:** a Minisforum MS-R1 — a **USD 900-class production arm64 mini-PC** (12 cores, 62 GiB
-   LPDDR5, NVMe, 2×10GbE, OCuLink), not a development board and not expendable. The attached Tesla
+- **What this is:** a Minisforum MS-R1 — a **USD 900-class production arm64 mini-PC** (12 cores in three
+   SKUs, 64 GB LPDDR5-6400 on a 128-bit bus with ECC, NVMe, 2×10GbE, OCuLink), not a development board and
+   not expendable. The attached Tesla
    V100S 32 GB is **USD 1200-class** (`UNVERIFIED CLAIM - market estimate, no source in repo, no measurement`).
  - **Maintenance status:** Minisforum has **discontinued** the MS-R1 and support is effectively dead on
    their side (`docs/platform/community-intel.md`: CIX declines MGP1WSB BIOS support, Minisforum's
@@ -128,17 +129,35 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   gate PASS, booted+verified 2026-12-25) reproduces the **hardware**. Live read (state the booted
   `msr1-dtb-id` with any cache claim):
   `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,shared_cpu_list}`.
-- CPU frequency: 5 fused SCMI perf domains — {0,11} top 2600, {9,10} 2500, {5,6} 2300, {7,8}
-  2200 MHz, little quad 1800 MHz; common floor 800 MHz. `msr1-scmi` driver with built-in ladder
-  (`docs/platform/power-posture.md` §2). The SMBIOS `CIX P1 CP8180 CPU @ 1.9GHz` string is
-  nominal BIOS naming, not a cap.
-- Memory: 62 GiB LPDDR5, **no ECC**, no swap configured.
+- CPU: **three SKUs on one die** — `4× Cortex-A720 @ 2.6 GHz (big)` + `4× Cortex-A720 @ 2.4 GHz (medium)` +
+  `4× Cortex-A520 @ 1.8 GHz (LITTLE)`
+  ([SBCwiki CD8180/P1](https://sbcwiki.com/docs/soc-manufacturers/cix/cd8180-p1/)); "8×A720 + 4×A520" is the
+  core *count* and it hides the SKU split, so it is no longer the heading phrasing here. Fused into **5 SCMI
+  perf domains** — {0,11} 2600, {9,10} 2500, {5,6} 2300, {7,8} 2200 MHz, little {1,2,3,4} 1800; common floor
+  800 MHz (`cat /sys/devices/system/cpu/cpufreq/policy*/{affected_cpus,scaling_max_freq}`; `msr1-scmi` with
+  built-in ladder, `docs/platform/power-posture.md` §2). Big and medium are the same Cortex-A720 at different
+  ceilings, which is why cache topology treats them as one class (`docs/platform/cpu-cache.md` §1). The
+  SMBIOS `CIX P1 CP8180 CPU @ 1.9GHz` string is nominal BIOS naming, not a cap.
+- Memory: **4 channels × 32 bit = 128-bit LPDDR5**, four 16 GB rows @ 6400 MT/s, **ECC enabled**
+  (`dmidecode -t 16` → "Single-bit ECC"), 62.3 GiB visible (`MemTotal: 65328628 kB`), no swap configured.
+  Geometry, how the kernel learns the RAM map, the 4 GiB `memory` node in our device trees and the
+  ECC-visibility gap: [`docs/platform/memory-ddr.md`](docs/platform/memory-ddr.md).
 - GPU: **ARM Mali-G720 (Immortalis-G720) r0p0**, 10 CUs, ACPI `Device (GPU)` / `_HID
   "CIXH5000"` — vendor `mali_kbase` (CIX DDK r53p0, CSF firmware). The vendor module binds
   and enumerates it (`Probed as mali0`, OpenCL 3.0, 62.3 GiB unified) — for this SoC the
   driver of record is the vendor DDK; the kbase-vs-panthor question is settled. See §6.
-- NPU (AIPU / Zhouyi): SoC NPU = Arm China AIPU, Zhouyi **V3** (`arch=0 ver=5`), **1 partition, 1
-  cluster, 3 cores, 4 TEC/core**, 4 MiB GM0, behind IOMMU (group 5), `/dev/aipu` 10:115.
+- NPU (Arm **China Zhouyi** — 30 TOPS, INT4/INT8/INT16/FP16/TF32 per
+  [SBCwiki CD8180/P1](https://sbcwiki.com/docs/soc-manufacturers/cix/cd8180-p1/); the binding is
+  `compatible = "armchina,zhouyi"`, and the vendor kernel ships **no in-tree NPU driver** — `grep -rn
+  ARMCHINA_NPU /usr/src/linux-cix-6.6/drivers --include=Kconfig` is empty, so the KMD is out-of-tree DKMS
+  `cix-npu-driver`): Zhouyi **V3** (`arch=0 ver=5`), **1 partition, 1 cluster, 3 cores, 4 TEC/core**, 4 MiB
+  GM0, behind IOMMU (group 5), `/dev/aipu` 10:115. The node is `aipu@14260000`
+  (`reg = <0x0 0x14260000 0x0 0x10000>`, `core_mask = <0x03>`, `iommus = <… 0x1e>`, `gm-policy = <1>`,
+  `power-domains` = `pd_core0/pd_core1/pd_core2/perf`, `interrupts = <0 0x147 4>`), present in **every**
+  tracked tree — `dtb/msr1-c8.dts:3737-3748`, `dtb/sky1-msr1.dts:3869`, `dtb/msr1-c5.dts:3723`,
+  `dtb/msr1-c7.dts:3689`, `dtb/factory/sky1-evb.dts:3514` — with `status = "okay"`, while the stock firmware
+  blobs carry the same node `status = "disabled"` (`ref/dtbs/all_dtbs_dump.txt:2247`, UTF-16). It binds on
+  the **DT** boot, not only under ACPI; note it is named `aipu`, so a grep for `npu` misses it entirely.
   **ABI finding (controlled A/B, 2026-12-22):** the KMD's `AIPU_IOCTL_QUERY_CAP` **exists in the
   upstream 6.0.1 ABI but NOT in the shipping 5.11.0 ABI** — the same probe (`bench/npu/probe.c`,
   written against the 6.0.1 header) returns `en_core_cnt=3` on 6.0.1 and **`ENOTTY` (Inappropriate
@@ -156,8 +175,19 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   active vendor **5.11.0** KMD. The full runtime handshake (not just `open`) succeeds on the shipped
   pairing. The one remaining dependency for a real inference run is `noe_load_graph`, which needs an
   **AIPU-compiled graph binary** (`.bin`) produced by the AIPU/nndeploy compiler — none is on the
-  board. `libnoe` API is `noe_init_context → noe_load_graph → noe_job_infer_sync`; see
-  `/usr/share/cix/bin/npu/run_model.py` for the call order.
+   board. `libnoe` API is `noe_init_context → noe_load_graph → noe_job_infer_sync`; see
+   `/usr/share/cix/bin/npu/run_model.py` for the call order.
+   `[MEASURED 2026-12-26, DT boot msr1-c5-pptt12]` modules `aipu` + `memory_group_manager` loaded (refcount
+   0), `/dev/aipu` = 10:115, and the probe banner prints **`AIPU KMD (v5.11.0)`**, which corroborates the
+   decision above: `/lib/modules/$(uname -r)/extra/aipu.ko` md5 `1cfa9be58abe3bfdfbbf25882ec56e61` is **not**
+   the DKMS 6.0.1 artifact (`/var/lib/dkms/aipu/6.0.1/…/module/aipu.ko` md5 `3282ff23f0b47b80ab6140374a6a4c52`;
+   `dkms status` says `aipu/6.0.1 … : built`, not installed). UMD on disk: `/usr/share/cix/lib/libaipudrv.so.5.10.0`
+   and `libnoe.so.0.6.0` (packages `cix-npu-driver 2.0.2`, `cix-npu-umd 1.0.0`, `cix-npu-onnxruntime 1.0.0`);
+   a `libaipudrv.so` also sits in `/usr/lib/python3/dist-packages/`. **Open:** the same boot logs
+   `sky1_npu_probe: NPU core num is 3` and then `configure cluster #0 done: en_core_cnt 0 (0x1014)` — three
+   cores detected, none enabled at cluster-configure time, and the `0x1014` beside it is not identified.
+   Settle it by reading the cluster-configure path in `/usr/src/aipu-5.11.0` (on the board); lazy
+   enable-per-job and a genuine mis-configuration both look like this from userspace.
 - NICs: 2×RTL8127, driver **`r8127`** (r8169 is blacklisted), **2.5 GbE measured** — `ethtool` gives
   `Speed: 2500Mb/s` full-duplex with an advertising link partner; "10 GbE-class" in older notes is the
   part's marketing class, not this link. **Both ports enumerate since 2026-12-22**: `enP2p1s0` =
@@ -169,6 +199,15 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   Connectivity: wired SSH `root@10.255.0.2` (fleet LAN 10.255.0.0/24, no DHCP; X1 side is `10.255.0.3`),
   Wi-Fi `192.168.1.124` static (`SpectrumSetup-1ED4`) fallback; SSH key `id_ai`. The warm-reboot
   link-loss workaround did not reproduce on 2026-12-22 (`r8127: enP2p1s0: link up` at 9.4 s).
+- **USB Wi-Fi — a Realtek RTL8822BU (`0bda:b812`) enumerates and does nothing**: no netdev, no wiphy,
+  because the vendor kernel built rtw88 for **PCIe only** — `/boot/config-$(uname -r)` has `CONFIG_RTW88=m`
+  plus the PCI chip drivers, and every `RTW88_*U` symbol `is not set`, so there is no module to load. The
+  chip *is* in the in-tree table (`rtw88/rtw8822bu.c`:
+  `USB_DEVICE_AND_INTERFACE_INFO(0x0bda, 0xb812, 0xff, 0xff, 0xff)` → `rtw8822b_hw_spec`), its firmware
+  `rtw88/rtw8822b_fw.bin` is already installed, and stable backported the USB stack into 6.6.y — so this is
+  config, not a vendor blob. Route, the `rtw88_` vs `rtw_` symbol trap that silently defeats it, and the open
+  items: [docs/platform/wifi-usb.md](docs/platform/wifi-usb.md). The PCIe Wi-Fi is the MediaTek MT7921
+  (`0e8d:c616`, `wlP1p97s0`, mt7921e) and works; the two paths are unrelated.
 - Firmware/boot: UEFI EDK2 ships **ACPI**, but this board boots a **device tree** — `SKY1-MSR1-PROD.DTB`
   (`msr1-c5-pptt12`) on the ESP with `acpi=off efi=runtime` on the kernel cmdline — so the ACPI tables are
   not used on this boot. Entry `4 ACPI` boots the AML tables and is operator-proven
@@ -296,9 +335,13 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
 
 ## 4. Memory overclock (MS-R1 6400 MT/s achieved here)
 
-- **SMBIOS on this platform is not evidence.** `[MEASURED]` `dmidecode -t 16` reports
-  "Single-bit ECC" on ECC-less LPDDR5, so the SE populates fields it does not verify. Do not treat
-  any `dmidecode` field as proof of hardware state; cross-check elsewhere or mark it unconfirmed.
+- **SMBIOS is a starting point on this platform, not a verdict — and its ECC field is real.**
+  `[MEASURED]` `dmidecode -t 16` reports "Single-bit ECC" with `Number Of Devices: 4`, each device
+  `Total Width: 32 bits` / `Data Width: 32 bits` (`-t 17`) → a **128-bit bus with ECC enabled**. The width
+  fields do not count ECC bits, so `Total Width == Data Width` is *not* evidence against ECC. The rate claim
+  below is trusted only because the clock tree agrees with SMBIOS independently — that is the rule:
+  cross-check, never a single field. Geometry and the ECC-observability gap:
+  `docs/platform/memory-ddr.md`.
 - **DRAM rate: RESOLVED 2026-12-21, re-confirmed 2026-12-22.** The 6400 profile was live then; the
   2026-12-22 whole-SPI recovery re-flash reset memconfig to stock 5500 and 6400 was re-applied the same
   day (`FLASH-HISTORY.md` E18). `[MEASURED]` at the 6400 state, `dmidecode -t 17` read
@@ -349,7 +392,7 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   link or dated comparison backs them anywhere in this repo. What the artifacts DO support: this board
   trained and ran 6400 MT/s on stock cooling with a 49 °C sustained peak, and STREAM moved 42.68 →
   44.22 GB/s. If the priority claim is going to be published, it needs a dated survey with sources —
-  not a stronger adjective here. ECC off/no-op on LPDDR5.
+  not a stronger adjective here.
 - **Cross-check (2026-12-21, twice):** `clpeak` CPU-backend DRAM reads **43.5 / copy 42.9 / triad
   40.4 GB/s** (19:3x run, `evidence/mali/clpeak-full-20261221.txt`); the morning capture read
   43.5 / 43.2 / 40.7 (`evidence/mali/clpeak-cpu-dram-bw-20261221.txt`). Same ~44 GB/s fabric-limited figure this

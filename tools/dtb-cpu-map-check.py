@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """dtb-cpu-map-check.py — validate a Sky1 MS-R1 device tree's CPU<->SCMI-domain map.
 
-The CIX Sky1 EVB (Minisforum MS-R1) has 12 cores: 8x Cortex-A720 + 4x Cortex-A520,
-grouped into 5 SCMI frequency domains. CIX's own vendor DT assigns CPU *positions*
-ONE CORE EARLY (the "shifted layout"): it labels cpu0..cpu3 as domain 0x02, cpu4,5 as
-0x05, cpu6,7 as 0x06, cpu8,9 as 0x03, cpu10,11 as 0x04 — which does NOT match which
-physical core each logical id actually is. The MS-R1 master tree deliberately CORRECTS
-this so every cpu's `clocks` points at the domain its physical core lives in. Those
-corrections are load-bearing (wrong domain => wrong DVFS => wrong silicon behaviour).
+The CIX Sky1 / CD8180 (Minisforum MS-R1) has 12 cores in three SKUs - 4x Cortex-A720 big,
+4x Cortex-A720 medium, 4x Cortex-A520 LITTLE - grouped into 5 fused SCMI frequency domains.
 
-This tool encodes the MEASURED ground truth and checks a given .dts/.dtb against it.
-It exits non-zero, with a named reason per violation, on any tree that reproduces CIX's
-shifted layout (or otherwise mis-assigns a domain / capacity), so a regression that
-re-introduces the vendor mapping is caught before it can boot.
+Two numbering spaces, and the whole point of this tool is not to confuse them:
+  * the tree is written in DT `reg`/node order (`cpu0@0` ... `cpu11@b00`);
+  * the running kernel numbers logical CPUs in an order that is NOT node order (see
+    NODE_TO_LOGICAL below).
+The measured physical facts (core type per logical CPU, domain per logical CPU) therefore have
+to be converted before they can be compared with a tree. A tree whose nodes are labelled in
+logical order - which is what the vendor EVB blob and `dtb/sky1-msr1.dts` do - really is wrong:
+it puts the LITTLE profile on three real A520s plus one real A720, and gives the remaining real
+A520 the big profile and domain. The MS-R1 trees (c5/c7/c8) carry the corrected layout, so every
+cpu node's `clocks` points at the domain of the core that actually binds to it (wrong domain =>
+wrong DVFS => wrong silicon behaviour).
+
+This tool encodes the MEASURED ground truth and checks a given .dts/.dtb against it. It exits
+non-zero, with a named reason per violation, on any tree that carries the logical-order (vendor)
+layout or otherwise mis-assigns a domain / capacity, so a regression that re-introduces it is
+caught before it can boot.
 
 No board access and no network are used; every fact is hardcoded below with its
 provenance. Deliberately self-contained (its own small parser) so it does not depend on
@@ -55,6 +62,15 @@ DOM_CORES = {
 }
 # logical cpu -> its physical domain (inverse of DOM_CORES)
 CPU_DOM = {c: d for d, cs in DOM_CORES.items() for c in cs}
+
+# Node index -> the LOGICAL cpu the running kernel binds to it. Measured from
+# /sys/devices/system/cpu/cpuN/of_node (the same handle cacheinfo and arch_topology resolve) on
+# the booted tree, where logical -> node is 0->10 1->0 2->1 3->2 4->3 5->4 6->5 7->6 8->7 9->8
+# 10->9 11->11; this is that map inverted. Corroborated by `topology/core_id` (logical 0 reads
+# core_id 10) and by the fact that each node's capacity-dmips-mhz and cache cells read back on the
+# core whose hardware matches them.
+NODE_TO_LOGICAL = {n: c for c, n in {0: 10, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4,
+                                     6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 11}.items()}
 
 # capacity-dmips-mhz a core of each type must carry.
 #   A720 = 0x400 (1024), A520 = 0x193 (403): the values the corrected master tree uses
@@ -171,31 +187,34 @@ def check(nodes):
     # --- per-cpu: clocks domain + capacity ---
     for i in sorted(cpus):
         path, props = cpus[i]
-        want_dom = CPU_DOM.get(i)
-        is_a720 = i in A720
+        logical = NODE_TO_LOGICAL.get(i)          # the tree is node-space; the facts are logical
+        want_dom = CPU_DOM.get(logical)
+        is_a720 = logical in A720
 
         cells = _cells(props.get("clocks", "")) if "clocks" in props else None
         if cells is None or len(cells) < 2:
-            errors.append("cpu%d: missing/unparseable `clocks` (want domain 0x%02x)"
-                          % (i, want_dom if want_dom is not None else -1))
+            errors.append("node cpu%d (logical cpu%s): missing/unparseable `clocks` "
+                          "(want domain 0x%02x)"
+                          % (i, logical, want_dom if want_dom is not None else -1))
         else:
             got_dom = cells[1]
             if want_dom is not None and got_dom != want_dom:
                 errors.append(
-                    "cpu%d: `clocks` domain 0x%02x != physical domain 0x%02x "
-                    "(CIX shifted-layout signature; do not restore the vendor mapping)"
-                    % (i, got_dom, want_dom))
+                    "node cpu%d (logical cpu%s): `clocks` domain 0x%02x != physical domain "
+                    "0x%02x (logical-order layout signature; do not restore it)"
+                    % (i, logical, got_dom, want_dom))
 
         if "capacity-dmips-mhz" not in props:
-            errors.append("cpu%d: missing `capacity-dmips-mhz`" % i)
+            errors.append("node cpu%d (logical cpu%s): missing `capacity-dmips-mhz`"
+                          % (i, logical))
         else:
             cap = _cells(props["capacity-dmips-mhz"])
             got_cap = cap[0] if cap else None
             want_cap = CAP_A720 if is_a720 else CAP_A520
             if got_cap != want_cap:
                 errors.append(
-                    "cpu%d: `capacity-dmips-mhz` 0x%x != 0x%x expected for %s"
-                    % (i, got_cap if got_cap is not None else -1, want_cap,
+                    "node cpu%d (logical cpu%s): `capacity-dmips-mhz` 0x%x != 0x%x expected for %s"
+                    % (i, logical, got_cap if got_cap is not None else -1, want_cap,
                        "A720" if is_a720 else "A520"))
 
     # --- OPP ladder ceilings (only when opp tables are present) ---

@@ -17,8 +17,9 @@ nothing notices until a boot. This checks the properties that are checkable from
   2. the cache graph, as declared: 8 private L2 at 524288 B / 1024 sets -> one L3 at
      12582912 B / 16384 sets, little cores chained straight to the L3, big cores to distinct L2s,
      and no size-0 node (docs/platform/cpu-cache.md sec.1-2);
-  3. the CPU split, against what the running kernel reports rather than against any tree: 12 cpus,
-     cpu1-4 the A520 quad (32 KiB L1), cpu0 + cpu5-11 the A720s (64 KiB L1);
+  3. the CPU split, against the running kernel rather than any tree: 12 cpus, with the little
+     (32 KiB L1) description carried by the nodes that bind to the A520 quad - a different
+     numbering space from the kernel's logical cpu ids, so the two must be composed (LITTLE below);
   4. one dma-coherent, and it must sit on the enabled mmhub SMMU.
 
 Hand trees are decompiled-then-edited, so values are hex and node references are LABELS
@@ -42,17 +43,64 @@ CLIDR = {  # what the silicon measures; see docs/platform/cpu-cache.md
     "l3": {"count": 1, "size": 12582912, "sets": 16384},
 }
 ENABLED_SMMU = "iommu@0b1b0000"
-# Which logical CPU is which physical core, taken from the running kernel rather than from any tree:
+# Which cpu node must carry which core's description, taken from the running kernel:
 # evidence/boot-20261222/diag-full.txt shows the cpu-feature SANITY CHECK firing for CPU1-4 only -
 # four divergent cores, which is the whole A520 quad, since ID_AA64MMFR1_EL1[27:24] is what splits
 # A520 from A720 - and the cpuinfo block counts 4x "CPU part 0xd80" (A520) against 8x 0xd81 (A720).
-# The cpu nodes appear in ascending reg/affinity order, so DT order and logical order coincide.
-# See docs/platform/cpu-cache.md sec.6: c5/c7/c8 currently disagree with this and put the quad on
-# cpu0-3, which is why this check exists.
-LITTLE = ["1", "2", "3", "4"]
-BIG = ["0", "5", "6", "7", "8", "9", "10", "11"]
+# The two readings are in DIFFERENT numbering spaces and must be composed; comparing a node name
+# with a logical cpu id is the error this constant exists to prevent.
+# (1) Linux does not number logical CPUs in DT reg order on this platform. From
+#     /sys/devices/system/cpu/cpuN/of_node - the same handle cacheinfo and arch_topology resolve -
+#     logical -> node:
+LOGICAL_TO_NODE = {0: 10, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 11}
+# (2) the hardware per logical CPU, from midr_el1 (this kernel emits no "CPU part" line, so the
+#     /proc/cpuinfo form of that read silently returns nothing): the A520 quad (0xd80) is logical
+#     1-4; logical 0 and 5-11 are A720 (0xd81).
+LITTLE_LOGICAL = [1, 2, 3, 4]
+LITTLE = [str(LOGICAL_TO_NODE[c]) for c in LITTLE_LOGICAL]
+BIG = sorted((str(LOGICAL_TO_NODE[c]) for c in range(12) if c not in LITTLE_LOGICAL), key=int)
+# So the little description belongs on nodes reg 0-3, which is what c5/c7/c8 carry. The vendor
+# trees carry it on nodes 1-4: that binds it to logical 2-5, giving a real A720 the little
+# description and a real A520 the big one. Third and independent: each node's capacity-dmips-mhz
+# and [id]-cache-size cells read back on the core whose hardware matches them (logical 1-4 -> 279
+# and 32 KiB; logical 0 and 5-11 -> 866-1024 and 64 KiB). See docs/platform/cpu-cache.md sec.6.
 
 problems = []
+
+
+# The RAM the board actually has. Measured on the board and written up in
+# docs/platform/memory-ddr.md sec.1-3: 4 channels x 32-bit LPDDR5-6400 with ECC, and `/proc/iomem`
+# reports "System RAM" as SEVEN sparse ranges whose top bank sits at 0x8000000000. The vendor blob -
+# and every tree decompiled from it - declares `reg = <0x00 0x80000000 0x01 0x00>`, one 4 GiB span at
+# 2 GiB. On the EFI boot that node is inert because the stub hands the kernel the UEFI memory map,
+# which is exactly why the mistake survives contact with a running board; anything that honours the
+# DTB (kexec --devicetree, a non-EFI loader, an early 6.18 bring-up) caps the machine at 4 GiB and
+# does not see the upper bank at all. RAM_MIN is the floor, RAM_HIGH_BANK the structural fact.
+RAM_MIN = 60 * (1 << 30)          # measured 63.6 GiB in spans / 62.3 GiB after reservations
+RAM_HIGH_BANK = 0x8000000000      # 0x8000000000-0x887fffffff: 32 GiB at the 512 GiB offset
+
+
+def memory_ranges(text):
+    """[(base, size)] of the node that declares `device_type = "memory"`. A `memory@...` node under
+    /reserved-memory is a shared-dma-pool, not RAM, so matching on the node name alone is wrong.
+    A multi-range `reg` is written `<cells>, <cells>` across several lines, so collect the cells of
+    every angle group and chunk them in order: with #address-cells/#size-cells fixed at 2/2 the cell
+    sequence is linear across the commas, while a single `<...>` capture stops at the first range and
+    the node then reads as if it declared only that one."""
+    out = []
+    for name in sorted(set(re.findall(r"(?m)^\s*([A-Za-z0-9_@,.-]*memory@[0-9a-fA-F]+)\s*\{", text))):
+        body = dtutil.node_body(text, r"^\s*(?:[A-Za-z0-9_-]+:\s*)?%s\s*\{" % re.escape(name))
+        if 'device_type = "memory"' not in body:
+            continue
+        i = body.find("reg")
+        if i < 0:
+            continue
+        seg = body[i:]
+        seg = seg[:seg.index(";")] if ";" in seg else seg
+        cells = [int(t, 0) for g in re.findall(r"<([^>]*)>", seg) for t in g.split()]
+        for i in range(0, len(cells) - 3, 4):
+            out.append(((cells[i] << 32) | cells[i + 1], (cells[i + 2] << 32) | cells[i + 3]))
+    return out
 
 
 def check(ok, label, detail=""):
@@ -189,9 +237,9 @@ def main():
         l1 = prop(body, "i-cache-size")
         (lit if l1 == 32768 else big)[n] = prop(body, "next-level-cache")
     check(sorted(lit, key=int) == LITTLE,
-          "the 32 KiB-L1 nodes are the cores the kernel reports as A520 (cpu%s)"
+          "the 32 KiB-L1 nodes are the ones binding to the A520 quad (node cpu%s)"
           % ",cpu".join(LITTLE), "this tree says cpu%s" % ",cpu".join(sorted(lit, key=int)))
-    check(sorted(big, key=int) == BIG, "the 64 KiB-L1 nodes are cpu%s" % ",cpu".join(BIG),
+    check(sorted(big, key=int) == BIG, "the 64 KiB-L1 nodes are node cpu%s" % ",cpu".join(BIG),
           "this tree says cpu%s" % ",cpu".join(sorted(big, key=int)))
     check(all(ref(v, lab) == l3name for v in lit.values()),
           "A520 next-level-cache is the L3 directly (no L2 in HW)", sorted(lit.items()))
@@ -204,6 +252,16 @@ def main():
         host = re.findall(r"^\t([a-z0-9@_-]+) \{", text[:occ[0]], re.M)
         check(bool(host) and host[-1] == ENABLED_SMMU,
               "it is on the enabled mmhub SMMU (%s)" % ENABLED_SMMU, host[-1] if host else "none")
+
+    mem = memory_ranges(text)
+    check(len(mem) > 0, 'one device_type="memory" node', mem)
+    if mem:
+        total = sum(s for _, s in mem)
+        check(total >= RAM_MIN, "memory node covers the LPDDR5 the board has (>= %d GiB)"
+              % (RAM_MIN >> 30), "%d MiB declared as %d range(s)" % (total >> 20, len(mem)))
+        check(any(b >= RAM_HIGH_BANK for b, _ in mem),
+              "memory node includes the bank at 0x%x" % RAM_HIGH_BANK,
+              sorted("0x%x" % b for b, _ in mem))
 
     print("\n%s  (%d problem(s))" % ("ALL OK" if not problems else "PROBLEMS", len(problems)))
     return 1 if problems else 0

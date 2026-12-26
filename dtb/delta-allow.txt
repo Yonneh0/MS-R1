@@ -11,12 +11,19 @@
 # regression candidate and makes the target FAIL.
 #
 # --- physical-core correction ---------------------------------------------------------------
-# The vendor trees number CPU positions one core early. MIDR puts cpu0 and cpu5-11 on A720
-# (0xd81) and cpu1-4 on A520 (0xd80); runtime cpu_capacity (cpu0 1024, cpu1-4 403, cpu5-11 1024)
-# and the PMU-measured power-domain-to-core mapping (dom02=cpu1-4, dom05=5,6, dom06=7,8,
-# dom03=9,10, dom04=cpu0,11) agree with each other and disagree with the vendor tree.
-# These rows are that correction. They are load-bearing: tools/dtb-cpu-map-check.py fails a tree
-# that restores the vendor mapping, so never "restore" them to match factory.
+# The vendor EVB blob labels the cpu nodes in LOGICAL order, which is not the order this kernel
+# binds them: from /sys/devices/system/cpu/cpuN/of_node, logical -> node is 0->10, 1->0, 2->1,
+# 3->2, 4->3, 5->4, 6->5, 7->6, 8->7, 9->8, 10->9, 11->11 (corroborated by topology/core_id, where
+# logical 0 reads core_id 10). Hardware per logical CPU (midr_el1 -- /proc/cpuinfo on this kernel
+# emits no "CPU part" lines, so that form of the read silently returns nothing) puts the A520 quad
+# (0xd80) on logical 1-4, and the fused SCMI domains (dom02=cpu1-4, dom05=5,6, dom06=7,8,
+# dom03=9,10, dom04=cpu0,11) agree with it. The little profile -- capacity 0x193, clocks domain
+# 0x02 -- therefore belongs on nodes cpu0@0..cpu3@300, which is what these trees carry; the
+# vendor's nodes cpu1@100..cpu4@400 put it on three real A520s plus one real A720. These two rows
+# are that correction (node cpu0 and node cpu4 are its boundary cores). They are load-bearing:
+# tools/dtb-cpu-map-check.py and dtb/check_tree.py fail any tree that restores the vendor layout.
+# Do not quote "cpu1-4 403" as a runtime reading: 403 is the DT capacity-dmips-mhz value, while
+# cpu_capacity follows frequency (measured cpu0 1024, cpu1-4 279, cpu5-11 866-1024).
 /cpus/cpu0@0 capacity-dmips-mhz
 /cpus/cpu0@0 clocks
 /cpus/cpu0@0 cpu-idle-states

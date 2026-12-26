@@ -115,11 +115,11 @@ touched; no build or reflash was implied.
 
 ### 2026-12-25 — recheck against upstream
 
-Before comparing: three same-named refs live here (`temp/nvdriver`'s local `master`, its
+Before comparing: three same-named refs live here (a scratch nvdriver clone's local `master`, its
 `origin/master`, and the stale local mirror `C:\Projects\nvdriver`) — fetch, then compare
 against the newest; a stale ref yields a false "0 behind".
 
-After `git fetch --prune origin` in `temp/nvdriver` (`origin https://github.com/nvdriver/nvdriver`),
+After `git fetch --prune origin` in the scratch clone (`origin https://github.com/nvdriver/nvdriver`),
 upstream is `e7edb319` ("rmapi: do not report ECC counts that nobody read on Pascal", 2026-12-25
 19:32 +0100) and the R1 tree `rb2` **was 68 commits behind it** (`git rev-list --count
 rb2..refs/remotes/up/master` = 68, ahead 17) `[MEASURED]`. `rb2` has now been merged with `e7edb319`

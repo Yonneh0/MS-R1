@@ -6,14 +6,14 @@
 > used to live in [`known-issues.md`](known-issues.md): re-investigation is welcome here, but
 > against a cited mechanism, not against a label.
 >
-> **Status (2026-12-25).** Group **A (core platform): merged**, 8 classes, from
-> `temp/audit/dmesg-triage-A.md` (419 lines, every claim `file:line@version` + URL).
-> Group **B (SMMU / PCIe / storage / GPU timeouts): merged**, 7 classes, from
-> `temp/audit/dmesg-triage-B.md` (271 lines, same citation discipline; the CIX-tree and mainline
-> regions were diffed rather than assumed equal).
-> Group **C (audio / display / net / USB)**: research running, its entry below is marked **PENDING**
-> — it is *not* resolved, and nothing here should be read as if it were. Source log for all groups:
-> `temp/dmesg-warnerr.txt` (88 lines ≈ 30 classes), captured from a healthy NORMAL boot.
+> **Status (2026-12-25).** Group **A (core platform): merged**, 8 classes; group **B (SMMU /
+> PCIe / storage / GPU timeouts): merged**, 7 classes; the CIX-tree and mainline regions were
+> diffed rather than assumed equal. Group **C (audio / display / net / USB)**: research running,
+> its entry below is marked **PENDING** — it is *not* resolved, and nothing here should be read
+> as if it were. The per-class working notes behind these groups lived in untracked scratch under `temp/` (not versioned here, and purged periodically); the
+> entries below are the record, and each entry's own citations are the evidence. Source log for
+> all groups: a warn/err `dmesg` capture from a healthy NORMAL boot (working copy in purged
+> scratch).
 >
 > **What group B changed outside this file:** the GPT entry (B5) is a real on-disk defect with an
 > offline-only repair, and two standing claims in `known-issues.md` about the V100's IOMMU position
@@ -59,7 +59,7 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
   field is on **all** messages, so it identifies nothing about the caller — but the *absence* of a
   `device-name:` prefix still does mean a bare `pr_*` rather than `dev_*`, which several entries here
   rely on.
-- **The caller (settled 2026-12-25 by `dgd`, `temp/audit/dmesg-A1-caller.md`).** It is
+- **The caller (settled 2026-12-25 by `dgd`).** It is
   `drivers/dma-buf/heaps/vpu_heap.c:389`, `pr_err("of_reserved_mem_lookup() returned NULL\n")` inside
   `vpu_heap_create_single()`, which `vpu_heap_create()` calls once per name — first name
   `"vpu_private"` (`:437`) — and `module_init(vpu_heap_create)` (`:451`) puts it at device_initcall
@@ -119,9 +119,7 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
   observed window); `drivers/misc/cix` `scp_helper.c:142` (prints "unable to acquire memory-region");
   the `linlon-dp`/`ipbloq-HDA`/`dma350`/`sof` patch families use `of_reserved_mem_device_init()`, a
   different API that runs at probe time.
-- **Sources:** `temp/audit/dmesg-A1-caller.md` (evidence table + coverage list) and
-  `temp/audit/dmesg-triage-A.md` §1 for the capture inventory;
-  `drivers/dma-buf/heaps/{vpu_heap,dsp_heap}.c`, `drivers/of/{fdt.c,of_reserved_mem.c}`,
+- **Sources:** `drivers/dma-buf/heaps/{vpu_heap,dsp_heap}.c`, `drivers/of/{fdt.c,of_reserved_mem.c}`,
   `drivers/Makefile`, `drivers/block/loop.c`, `drivers/scsi/megaraid/megaraid_sas_base.c` @
   `cixtech/cix_opensource__linux @ cix_p1_k6.6_master (9c2c8c53a)`; `drivers/of/of_reserved_mem.c` and
   `drivers/soc/fsl/qbman/dpaa_sys.c` @ `linux-6.6.y`.
@@ -174,7 +172,7 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
 - **Verdict:** `ACCEPT-WITH-MECHANISM` for the flag. Removing it means in-tree placement or a
   signature policy, neither of which buys anything here.
 - **Verify:** `NEEDS-R1: cat /proc/sys/kernel/tainted`; `NEEDS-R1: lsmod -k | grep msr1`.
-- **Sources:** `temp/audit/dmesg-triage-A.md` §4; `kernel/params.c` (`add_taint` call sites).
+- **Sources:** `kernel/params.c` (`add_taint` call sites).
 
 ## A5. `arm-scmi firmware:scmi-smc: Malformed reply - real_sz:8 calc_sz:4 (loop_num_ret:1)`
 
@@ -284,7 +282,7 @@ X" must name which bit.
   `iommu@0b0e0000` / `iommu@0b010000` if they are ever enabled). Gate: recompile + TEST slot, and
   the check is simply that the warning is gone — a wrong `dma-coherent` would not warn, it would
   corrupt, so this one ships only behind the c8 boot verification.
-- **Sources:** `temp/audit/dmesg-triage-B.md` §1; `arm-smmu-v3.c@v6.6:3473,3518-3522,3530-3536,3719-3720`;
+- **Sources:** `arm-smmu-v3.c@v6.6:3473,3518-3522,3530-3536,3719-3720`;
   `arm-smmu-v3.h:36`; CIX-tree copy `:3714-3721` (same code); v6.18 still warns (`:4374`).
 
 ## B2. `arm-smmu-v3 b1b0000.iommu: 2-level strtab only covers 25/32 bits of SID` — **ACCEPT-WITH-MECHANISM**
@@ -305,7 +303,6 @@ X" must name which bit.
   fault/reject — the gap fails closed, never into bypass.
 - **Fix:** none, and it cannot be silenced short of a kernel patch (bare `dev_warn`, no gate). Do
   not re-open this; the number is a hardware declaration, not a configuration error.
-- **Sources:** `temp/audit/dmesg-triage-B.md` §2.
 
 ## B3. `iommu smmu3.0x…b1b0000: IOMMU driver was not able to establish FW requested direct mapping.` — **ACCEPT-WITH-MECHANISM** (and it falsifies a standing claim)
 
@@ -337,7 +334,7 @@ X" must name which bit.
   plus `ls /sys/kernel/iommu_groups/` settles it; do not rely on either version of the claim until it does.
 - **Fix:** none for the log line (moving the `dev_warn_once` after the retry would be an unowned
   local patch to `drivers/iommu/iommu.c`; not recommended). Doc fix applied to `known-issues.md`.
-- **Sources:** `temp/audit/dmesg-triage-B.md` §3; `iommu.c@v6.6:1052-1116,2944-3042`;
+- **Sources:** `iommu.c@v6.6:1052-1116,2944-3042`;
   `of_iommu.c@v6.6:22-51,183-203,219-281`; CIX `arm-smmu-v3.c:2340,2354,2554,2605-2613`.
 
 ## B4. `pci 0000:c1:00.0: BAR 1: assigned to efifb but device is disabled!` — **ACCEPT-WITH-MECHANISM** (firmware-side; carries a doc consequence)
@@ -361,7 +358,7 @@ X" must name which bit.
   (this is the `screen_info`/EFI path, not a DT node). Forcing MEM-enable via a quirk would paper
   over a firmware GOP misconfiguration. The clean options are UEFI setup (stop registering the
   headless V100's BAR as the GOP framebuffer) or accepting the line.
-- **Sources:** `temp/audit/dmesg-triage-B.md` §4; `efifb.c@v6.6:352,368,635-691`.
+- **Sources:** `efifb.c@v6.6:352,368,635-691`.
 
 ## B5. `GPT:partition_entry_array_crc32 values don't match: 0x6155aaa7 != 0xab54d286` — **FIX-USERSPACE** (the only true on-disk defect in groups A/B)
 
@@ -391,7 +388,7 @@ X" must name which bit.
   GPT, despite the kernel's hint; (4) verify `sgdisk -v` clean, same PARTUUID, reboot, `dmesg | grep GPT`;
   (5) abort rule — if the partitions do not look exactly as in step 1, restore the step-2 dumps and
   stop; never iterate on a live table.
-- **Sources:** `temp/audit/dmesg-triage-B.md` §5; `efi.c@v6.6:430-439,536-543,560-561,581-667`.
+- **Sources:** `efi.c@v6.6:430-439,536-543,560-561,581-667`.
 
 ## B6. `sky1-pcie …: local err0 int: LTSSTTRAN happend` + `ltssttran changed: DISABLE_LINK_6 -> DETECT_QUIET_ENTRY` — **FIX-VENDOR-PATCH** (log hygiene)
 
@@ -421,7 +418,6 @@ X" must name which bit.
   (`00305-PCI-sky1-Add-PCIe-host-support…`) has **no local-error IRQ handling at all**, so on a 6.18
   DT boot these lines cannot appear — and local-error/AER-local reporting is simply missing there.
   That absence is its own item for the 6.18 bring-up, not a reason to consider this resolved.
-- **Sources:** `temp/audit/dmesg-triage-B.md` §6.
 
 ## B7. `mali 15000000.gpu: … is capped from Xms to 4500ms` ×11, and `Clearing BASE_MEM_UNCACHED_GPU flag…` — **ACCEPT-WITH-MECHANISM** (with teeth)
 
@@ -447,7 +443,7 @@ X" must name which bit.
   when the buffer is CPU-cached, `dev_warn_once`, so the two sides agree on cacheability instead of
   presenting an MMA (memory-attribute) conflict. It over-warns (fires on any CPU-cached alloc), and
   the related `mma_wa_id` PBHA workaround is at `mali_kbase_native_mgm.c:132`.
-- **Sources:** `temp/audit/dmesg-triage-B.md` §7; `mali_kbase_time.c:41-72,180-204`;
+- **Sources:** `mali_kbase_time.c:41-72,180-204`;
   `mali_kbase_config_defaults.h:236-260,330`; `mali_kbase_mem_linux.c:325-329`.
 
 ## NEEDS-R1 — group B (exact commands, read-only)
@@ -472,9 +468,9 @@ ls /sys/module/mali_kbase/parameters/ ; modinfo $(modinfo -n mali_kbase) | head 
 
 # Group C — audio, display, net, USB, pinctrl
 
-Merged from `temp/audit/dmesg-triage-C1.md` (audio + pinctrl, `dgca`) and
-`temp/audit/dmesg-triage-C2.md` (display / net / USB, `dgcb`); the exhaustive per-class citation
-tables live there. Verdicts: **two real gaps** (C1 audio, C6 Type-C role switching), **two DT fixes**
+The per-class working notes behind this group (audio + pinctrl in one pass, display / net / USB in
+another) lived in untracked scratch under `temp/` (not versioned here, and purged periodically); the entries below are the record, and each entry's own citations
+are the evidence. Verdicts: **two real gaps** (C1 audio, C6 Type-C role switching), **two DT fixes**
 (C1, C10), **one held item** awaiting a schematic (C9), the rest noise-with-mechanism. Read **C0**
 first — boot mode changes three verdicts on its own.
 
@@ -530,7 +526,7 @@ one that matches the running image.
 ## C2. `cdns-i2s …: dmaengine component:-517` ×7 — **ACCEPT-WITH-MECHANISM**
 
 Transient `-EPROBE_DEFER` from `devm_snd_dmaengine_pcm_register` (`cdns_i2s_sc.c:1149-1155`) waiting
-on the DMA-350 provider; every enabled I2S controller does end up probed (`warnerr:53-59` shows the
+on the DMA-350 provider; every enabled I2S controller does end up probed (`evidence/boot-20261222/dmesg-full.txt:1467-1475` shows the
 "I2S-MC/SC driver probed" lines). Published 6.6.89 and 6.18 both wrap that message in
 `if (ret != -EPROBE_DEFER)`; the running 6.6.10 (built 2026-04-29) predates the guard — source skew,
 not a defect. Moot on `c8` anyway once C1 disables `7020000.i2s`.
@@ -579,8 +575,7 @@ PD chip, so DFP↔UFP data-role switching does not happen. **Do not invent a pha
 the cdns-usbssp does role-switch work internally but is not a DT provider, so a plausible-looking
 `usb-role-switch = <&something>` would create a binding that does not do what its name says. DP
 alt-mode *lane* switching is a different path (typec mux → usbdp-phy) and works; the two must not be
-conflated. Fix is either a real provider (vendor work) or our module exposing `usb_role_switch` — see
-`temp/audit/dmesg-triage-C2.md` class 1c.
+conflated. Fix is either a real provider (vendor work) or our module exposing `usb_role_switch`.
 
 ## C7. `genirq: Flags mismatch irq NNN` + `rts5453h …: Failed to register port` ×2 — **ACCEPT-WITH-MECHANISM**, and **do not add `IRQF_SHARED`**
 
@@ -608,8 +603,7 @@ order; the log is new `7-0031` vs old `7-0030`.)
   mainline). **Not data loss**: `VLF` is absent and the clock is set correctly immediately after.
 * Bluetooth `HCI Enhanced Setup Synchronous Connection … not supported` — the emitter is **not** in
   `net/bluetooth/hci_core.c` or `hci_event.c` at v6.6 (both grepped); it is a controller-advertises-
-  unsupported-command notice. Source UNVERIFIED; `temp/audit/dmesg-triage-C2.md` class 7a records the
-  coverage.
+  unsupported-command notice. Source UNVERIFIED.
 
 ## C9. `macb 9320000.ethernet: Could not attach PHY (-22)` — **HELD** (and it is not the working NIC)
 

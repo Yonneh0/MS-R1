@@ -3,7 +3,11 @@
 Facts and measurements for anyone attempting an NVIDIA discrete GPU on an aarch64 Linux host.
 Every claim is `[MEASURED]` (run on this board), `[SOURCE]` (read in the driver or tooling), or
 `[TRACED]` (from the stock V100 MMIO trace shipped in the driver repository). Artifact pointers are
-given instead of pasted output.
+given instead of pasted output. **Capture files named in this document live in untracked local
+scratch under `temp/` — present on the workstation, deliberately not versioned in this repo, and
+purged periodically.** A claim whose only backing is such a capture is marked `[UNVERIFIED]` above
+the line: it is real measurement, but it is not reproducible from a clone. The fix is to promote the
+capture into `evidence/`, not to re-run the analysis.
 
 Related: [driver-adapt.md](driver-adapt.md) (board artifact index) ·
 [upstream-issue-stuck-refcount.md](upstream-issue-stuck-refcount.md) ·
@@ -262,7 +266,7 @@ immediately after INIT (before any bootstrap request, notes `504d00a0/00a1`) so 
 gated on `v100_pmu_power||pmu_stopped` in `init_locked` — or `Vbios::new` failed to parse: both
 paths look alike in these two notes, and the existing `nv_rs_pmu_power_log` stage code
 disambiguates); `00a0=0xd6` is a non-zero RPC status from `runtime_pmu_therm_load`, i.e. THERM
-also did not return NV_OK. Tables were therefore never demonstrably posted before the internal
+also did not return NV_OK. [UNVERIFIED: backed only by untracked scratch under `temp/` (present on the workstation, absent from this repo) — promote the file to `evidence/` to make this checkable] Tables were therefore never demonstrably posted before the internal
 timer — the identical-halt result is **uninformative** about the tables-before-timer hypothesis,
 not a refutation of it.
 
@@ -284,7 +288,7 @@ halt → PMU never releases the ACR regions → `REGIONS_STILL_SET` alarm → EI
 also fails here (`RmInitAdapter 0x24:0x72:1589`), so the board/dock is hostile to this card by
 other paths too. Levers left: E2 on hardware (tables before the internal timer — ko ready,
 run pending boot), the ARGS-bit hunt in `gv100_pmu_tables.rs`, and decoding the halt span from
-the in-use pack (`temp/staging/gv100.fw`, sha `681b0cee…`; carve: `temp/staging/pmu-carve.md`).
+the in-use pack (sha `681b0cee…`).
 The golden control (§7) converts this from inference to measurement: the **identical rb2 build**
 opens the **same card** in 5.2 s on healthy x86, releasing the ACR regions (`41430073=0`) with no
 PMU exception (`504d0030=0`). `acr_skip_load=1` independently refuses at the pre-PMU contract
@@ -293,7 +297,7 @@ Remaining levers, in priority order: the BAR2 self-map read-back round-trip (§3
 early note that still diverges after the artifacts are removed, and the one that cannot be settled
 from existing notes); the ARGS-bit hunt in `gv100_pmu_tables.rs`; and the halt-span decode from the
 in-use pack (`temp/staging/gv100.fw`, sha `681b0cee…`; carve: `temp/staging/pmu-carve.md` — ucode
-record tag `0x23` is encrypted at rest, so no static disassembly). The platform-level R1 tests that
+record tag `0x23` is encrypted at rest, so no static disassembly). [UNVERIFIED: backed only by untracked scratch under `temp/` (present on the workstation, absent from this repo) — promote the file to `evidence/` to make this checkable] The platform-level R1 tests that
 were ranked first (ASPM, MPS/MRRS, Relaxed Ordering, cross-BAR barriers) have all since been run
 and are closed in §3; the "earliest divergence in the ordered note stream" framing that motivated
 them collapsed into `vram_limit_mb` artifacts (§7, §3a).
@@ -342,7 +346,7 @@ failed bring-up: the next person should not spend a day on any of them.
 | The device tree mis-states PCIe coherency | Closed | `dma-coherent` appears **nowhere** in the live device tree (`find … -name dma-coherent` → 0) and nowhere in the vendor `sky1.dtsi`, so the kernel takes the conservative non-coherent path and performs cache maintenance for streaming mappings. There is no DT property here that could have made window traffic invisible `[MEASURED]` |
 | The board-object power-group upload is what arms the PMU's fatal evaluation (the operational reading of SD-189) | Closed | Tested with `v100_pmu_power_groups=0`, which gates **both** upload call sites (`pmu_bringup.rs:5467-5471` runtime, `:7379-7380` F′ probe) and was confirmed active at runtime (`/sys/module/nvidia_rs/parameters/v100_pmu_power_groups = N`). No upload ever started — the run's only `stage=` line is the halt log itself (`stage=6 a=0x17b3a b=0x8dec c=0x530`) — and the PMU still halted at the same place with the same zero events: `504d0063 = 0x200`, `64 = 0x11`, `65 = 0`, `66 = 0x17b3a`, `62 = 0`, `504d0024 = 0x10016` unchanged, `41430001 = ffff0004`, open `EIO` at 1.1 s. Two further facts argue against a policy-timer mechanism at all: the halt was observed **~200 µs** after the probe's `b2` gate (103.517469 → 103.517675), not the 9–20 ms the PMU's evaluation tick needs, and the only therm-leg status changed (`504d00b6`: `0xc0` unsuppressed → `0xd6` suppressed) while the halt did not. So the power-group upload is **not** the trigger; SD-189's missing-clock-groups mechanism may still describe where the PMU ends up, but it is not armed by anything we send in this window `[MEASURED]` |
 
-| The absolute placement our `vram_limit_mb=4096` creates — PMU root page-table directory and instance block at the top of 4 GiB rather than the top of 32 GiB | Closed **without a reboot**, by a capture already held | Comparing R1 against golden's two unclamped runs makes this look causal: `504d0018` (PMU root directory in 4 KiB pages, `pmu_bringup.rs:1508`) is `0x007fdf7d` there and `0x000ff77d` here — the same relative layout (`root = instance − 1 page`, cf. `41430026`) sitting 28 GiB lower — and `504d0013` (`NOTE_BUFFER_BUS`) and `504d0014` (`NOTE_SECOND_BUS`) differ too. The third golden capture settles it: `temp/staging/golden-clamped.txt` is golden loaded **with `vram_limit_mb=4096`**, and it emits `504d0018 = 000ff77d` — **identical to R1** — with `15`/`16`/`17` (PMU-space surface / buffer / second VAs: `0x4000`, `0x4208`, `0x420a`) identical as well, and its PMU boots: `41430001 = 0x00080000` (`STAGE_COMPLETED`), `504d0063` absent, no `0x17b3a` anywhere in the run, `504d0062 = 1` (an event posted), `504d0024 = 0x10015`, `504d0021 = 2`. Only the two bus addresses remain different, and those are host-RAM DMA addresses of a KVM guest versus a physical board — not comparable, and §3b already shows the clamp moves `4232 0002/0003/0004` the same way on both hosts `[MEASURED]` |
+| The absolute placement our `vram_limit_mb=4096` creates — PMU root page-table directory and instance block at the top of 4 GiB rather than the top of 32 GiB | Closed **without a reboot**, by a capture already held | Comparing R1 against golden's two unclamped runs makes this look causal: `504d0018` (PMU root directory in 4 KiB pages, `pmu_bringup.rs:1508`) is `0x007fdf7d` there and `0x000ff77d` here — the same relative layout (`root = instance − 1 page`, cf. `41430026`) sitting 28 GiB lower — and `504d0013` (`NOTE_BUFFER_BUS`) and `504d0014` (`NOTE_SECOND_BUS`) differ too. The third golden capture settles it: `temp/staging/golden-clamped.txt` is golden loaded **with `vram_limit_mb=4096`**, and it emits `504d0018 = 000ff77d` — **identical to R1** — with `15`/`16`/`17` (PMU-space surface / buffer / second VAs: `0x4000`, `0x4208`, `0x420a`) identical as well, and its PMU boots: `41430001 = 0x00080000` (`STAGE_COMPLETED`), `504d0063` absent, no `0x17b3a` anywhere in the run, `504d0062 = 1` (an event posted), `504d0024 = 0x10015`, `504d0021 = 2`. [UNVERIFIED: backed only by untracked scratch under `temp/` (present on the workstation, absent from this repo) — promote the file to `evidence/` to make this checkable] Only the two bus addresses remain different, and those are host-RAM DMA addresses of a KVM guest versus a physical board — not comparable, and §3b already shows the clamp moves `4232 0002/0003/0004` the same way on both hosts `[MEASURED]` |
 
 | The PMU code image is corrupted in delivery to framebuffer (the `store_words` path the falcon images actually take) | Closed | `acr_load.rs:566` writes each falcon image with one `store_words` call; commit `2ed6e7c1` put the CRC readback on that branch and the run emitted five triples, every one with source CRC equal to readback CRC and verdict bit 0 clear — lengths 17,408 / 34,816 / 204,544 / 230,144 / **288,512** B, the last being the GV100 PMU ucode's size — while the halt stayed identical (`66 = 0x17b3a`, `62 = 0`). That run's probes covered only the first 8 KiB of each image; the whole-image verdict came later — the bound was raised to 512 KiB and all five images re-verified whole (§4) — so corruption beyond the prefix is excluded for the images themselves, while four of the five lengths remain unattributed to named clients `[MEASURED]` |
 | The argument block we build for the falcon carries wrong addresses | Closed | Its address-bearing words were unnoted until commit `416610fe`; measured on R1: `+0x1c` surface VA `0x04000000`, `+0x20` `0x00000000`, `+0x24` params `0x20207a00` (`surface_bytes` low half `0x207a00`, matching the traced board), instance `0x00000000ff77e000`, alongside frequency `0x202fbf00` and flags `0`, both byte-identical to golden. Every one of these was predicted from code plus the existing captures before the run and each prediction hit; the instance is this board's own placement (`41430026 << 12`), and `traced_v100()`'s constants are test-only (`pmu_ls_start.rs:180`), so no x86 address leaked into the production path `[MEASURED]` |
@@ -498,7 +502,7 @@ further until each is checked against a path that reaches a running PMU.
 ### 3b. The BAR2 block: what diverges, and what the notes cannot tell us `[MEASURED]`
 
 Full `4232 0001..0006` block, golden vs R1 (captures: `temp/staging/golden-open-x86.txt`,
-`golden-clamped.txt`, `r1-halt-gatecodes.txt`, `fprobe-barriers.txt`). `0003` is
+`golden-clamped.txt`, `r1-halt-gatecodes.txt`, `fprobe-barriers.txt`). [UNVERIFIED: backed only by untracked scratch under `temp/` (present on the workstation, absent from this repo) — promote the file to `evidence/` to make this checkable] `0003` is
 `NOTE_BAR2_SELF_MAP`, emitted **twice** by `bar2_diag_verify` (`adapter_start.rs:1068-1081`) as
 `bar2_read32(plan.page_levels_va())` and `+4`; `0004` is the same directory read through PRAMIN.
 
@@ -527,8 +531,7 @@ Full `4232 0001..0006` block, golden vs R1 (captures: `temp/staging/golden-open-
   populated on this platform" and "the aperture read returns stale data" are **not separable from
   these notes**, because the note that would separate them is the `NOT_SUPPORTED` above. The
   deciding experiment is a direct round-trip — write known words with `bar2_write32`, read them
-  back with `bar2_read32`, note a mismatch bitmask (`504d00c0..c4`); proposed as
-  `temp/staging/bar2-readback.patch`.
+  back with `bar2_read32`, note a mismatch bitmask (`504d00c0..c4`).
 * Not the EIO: `0006=0` teardown is identical on both hosts and the open-failure chain stays
   halt → `REGIONS_STILL_SET` → EIO.
 * Execution trap, found the same way: **the dock slot's PCI domain is not stable across boots**
@@ -593,7 +596,7 @@ ICD register file at `504d0080`–`504d0096` plus CPUCTL at `504d0098`; verbatim
 `84 00009ec4`, `85 a5a5a5a5`, `86 00000528`, `87 00009e44`, `88 a5a5a5a5`, `89 00000000`,
 `8a 00001854`, `8b 00000528`, `8c 00000000`, `8d 00000001`, `8e 00000530`, `8f 00000001`,
 `90 00001b57`, `91 00001b95`, `92 00000000`, `93 00001bad`, `94 00009dd0`, `95 00017b3a`,
-`96 00ff6c81`, `98 00000050` `[MEASURED]`. `94`/`95` are `SP`/`PC` and agree with `504d0066`, so the
+`96 00ff6c81`, `98 00000050` `[MEASURED]`. [UNVERIFIED: backed only by untracked scratch under `temp/` (present on the workstation, absent from this repo) — promote the file to `evidence/` to make this checkable] `94`/`95` are `SP`/`PC` and agree with `504d0066`, so the
 ICD indexing convention matches `halted()` (`pmu_bringup.rs:1459-1468`, index `0x15` → `0x1508` for
 PC); two indexes read the driver-visible pattern `0xa5a5a5a5`. The cold-POST admission inputs also
 landed for the first time — `504d00d0 = 00000000` (scratch-0 bit 0 **clear**), `504d00d1 = 00000002`,
@@ -834,7 +837,7 @@ host, not just the driver.
 
 **What the code citations in this file resolve against.** MS-R1 tracks **no** driver source: the
 `path:line` references through §3-§4 point at working copies that are gitignored here
-(`ops/nvdriver-msr1/`, `temp/nvdriver-*` — most recently `temp/nvdriver-rb-lead/`), whose authoritative
+(`ops/nvdriver-msr1/`), whose authoritative
 copy is the board's `/root/nvdriver/checkout`. So they are only as reproducible as that checkout, and
 line numbers drift the moment the fork moves: one such drift was found during this edit (`bar1_window_write32`
 cited at `pmu_bringup.rs:956`, actually `:970`). Read every citation as "that function, around that line,

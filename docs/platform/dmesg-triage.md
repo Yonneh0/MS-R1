@@ -12,9 +12,13 @@
 > its entry below is marked **PENDING** — it is *not* resolved, and nothing here should be read
 > as if it were. The per-class working notes behind these groups lived in untracked scratch under `temp/` (not versioned here, and purged periodically); the
 > entries below are the record, and each entry's own citations are the evidence. The source logs
-> are tracked: `evidence/boot-20261222/dmesg-full.txt` (healthy NORMAL boot, DT `acpi=off`, 1778
-> lines) and `evidence/variantC-readback-20261225.txt`. **Both are UTF-16** — a search without
-> `-Encoding unicode` (or Node `utf16le`) finds nothing and will silently reject a true citation.
+> are tracked: `evidence/boot-20261222/dmesg-full.txt` (healthy NORMAL boot, DT `acpi=off`, 1779 lines,
+> **UTF-16LE with BOM**) and `evidence/variantC-readback-20261225.txt` (3528 lines, **ASCII/UTF-8**, no
+> BOM). Encoding is per file and here it is measured from the bytes, not guessed, because guessing fails
+> **silently in both directions**: read the UTF-16 file as UTF-8, or the ASCII file as UTF-16, and the
+> search returns zero matches — which looks exactly like a citation being false. Checked the same way:
+> `ref/dtbs/all_dtbs_dump.txt` is **UTF-16LE** (7.9 MB), so a UTF-8 grep of it reports 0 occurrences of
+> every string in it, `compatible` included; the five logs in `evidence/v100/` are UTF-8.
 >
 > **Counting discipline (learned the hard way, 2026-12-25).** Every instance count below is a
 > **per-capture** count with line numbers. These two files are two *different boots*: summing them
@@ -657,6 +661,22 @@ So a citation like `dsdt.dsl:12586` is a citation to the **factory** table, and 
 used in [`mali-kbase.md`](mali-kbase.md) §2.1 belong to a Q3 disassembly that is not in this repo at all.
 State which generation a cited table came from; `NEEDS-R1: acpidump -b && iasl -d dsdt.dat` produces the
 one that matches the running image.
+
+**And the same discipline applies to the device trees — including one file in this repo that misleads.**
+The `2026-12-22` capture did **not** boot any tree in `dtb/`. It probes the `id = <2>`/`<3>` retimers on
+i2c bus 1 (`:586`, `:589`, `:916-918`), the ChromeOS EC at `6-0076` (`:644-646`, all three lines failing
+with `-6`), and `panel_edp0` (`:1020-1027`) — while every tree we hold disables the bus-1 retimer pair
+(`dtb/sky1-msr1.dts:1166,1201`; `msr1-c5.dts:1051,1086`; `msr1-c7.dts:1017,1052`; `msr1-c8.dts:1041,1076`)
+and disables `ec@76` (`msr1-c7.dts`, `msr1-c8.dts`). Together those exclude all four of our trees; the
+EVB-lineage firmware blob (per `ec-supply-chain.md` §5, `SKY1-EVB-NICFIX.DTB` or a derivative) is what
+matches, with the exact ESP file unresolved. Read C11 and the C entries with that stated: several describe
+the **firmware** tree, not the tree we deploy, and "our tree would also print this" needs its own check.
+
+Separately, and it matters to a lot of citations here: **`dtb/factory/sky1-evb.dts` is not a byte-faithful
+decompile of what the firmware ships.** Its `rts5453@30`/`@31` (ids 2/3) read `status = "disabled"`
+(`:848`, `:883`), whereas **all 76** retimer nodes across the stock blob dump are `okay`
+(`ref/dtbs/all_dtbs_dump.txt` — decoded UTF-16; a UTF-8 search finds none of them). So it is a cleaned and
+edited copy, and when the question is "what does the firmware ship", quote the blob, not that `.dts`.
 
 ## C1. `SKY1_IOMUXC_HDA_BITCLK already requested by 7020000.i2s` → `cix-ipbloq-hda … no codecs found!` — **FIX-DT** (onboard audio is dead)
 

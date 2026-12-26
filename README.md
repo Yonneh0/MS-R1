@@ -141,7 +141,7 @@ a table — same discipline as boot mode, [`docs/platform/dmesg-triage.md`](docs
 7. `sources.md` is the only place that tracks how stale our third-party trees are. Read it before
    building against `nvdriver` or any vendored upstream.
 8. **NORMAL (boot slot 0) is the frozen known-good.** DTB iteration writes only
-   `SKY1-MSR1-TEST.DTB` via `/root/msr1/tools/msr1-dt-deploy.py`; PROD/SAFE/`GRUB.CFG` change only by
+   `SKY1-MSR1-TEST.DTB` via `/usr/src/msr1/tools/msr1-dt-deploy.py`; PROD/SAFE/`GRUB.CFG` change only by
    manual operator edit inside an ESP maintenance window. Rules: [`docs/platform/boot-chain.md`](docs/platform/boot-chain.md).
 
 ---

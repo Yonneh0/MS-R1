@@ -56,11 +56,11 @@ when* (every path reports the tip commit). If provenance ever matters, `git fetc
 
 | path on R1 | what it is | used for |
 |---|---|---|
-| `/root/src/linux-cix-6.6/` | vendor kernel 6.6.89 (§1) | DTB authoring, `cix.config`, cpufreq/thermal/sched drivers |
+| `/usr/src/linux-cix-6.6/` | vendor kernel 6.6.89 (§1) | DTB authoring, `cix.config`, cpufreq/thermal/sched drivers |
 | `/usr/src/linux-headers-6.6.10-cix-build-generic/` | **build dir of the running kernel** (`Makefile`, `Module.symvers`, `scripts/`, `include/`) | out-of-tree modules against the live kernel |
 | `/usr/src/aipu-6.0.1/armchina-npu/` | NPU driver source matching the loaded `aipu` module (`aipu_job_manager.c`, `aipu_mm.c`, `zhouyi/v1..v3_2.c` = the AIPU generations) | NPU work |
 | `/usr/src/aipu-5.11.0/` | older NPU driver copy | history only |
-| `/root/npu-upstream/driver/armchina-npu/` | git clone of `cix_opensource__npu_driver` | NPU upstream diff |
+| `/usr/src/npu-upstream/driver/armchina-npu/` | git clone of `cix_opensource__npu_driver` | NPU upstream diff |
 | `/opt/cix/` | vendor userspace: `libnoe.so`, `libaipudrv.so`, `noe_llm`, `aipu_llm_test`, `sd_demo`, `cixgpu-pro`, `cixgpu-compat` | NPU/GPU userspace |
 | `/usr/share/cix/bin/` | vendor perf tooling (`perf` with the CIX PMU events) | measured clocks |
 | `/mnt/esp/` (`/dev/nvme0n1p1`) | the ESP: 28 `SKY1-*.DTB` blobs, `IMAGE`, `GRUB/GRUB.CFG`, `initrd.img-6.6.10-cix-build-generic`, `post6400.bin`, `tq3.bin` | DTB deployment |
@@ -134,7 +134,7 @@ against the stock blob shown before deploy — the procedure and the one propert
 
 ## 5. Kernel drivers that matter, by file, with their symbols
 
-All paths relative to `/root/src/linux-cix-6.6/` (vendor kernel) unless stated.
+All paths relative to `/usr/src/linux-cix-6.6/` (vendor kernel) unless stated.
 
 ### CPU frequency / scheduler
 
@@ -166,7 +166,7 @@ All paths relative to `/root/src/linux-cix-6.6/` (vendor kernel) unless stated.
 | path | what it is |
 |---|---|
 | `cixtech/cix_opensource__npu_driver` → on-machine `/usr/src/aipu-6.0.1/armchina-npu/` | the AIPU kernel driver: `aipu_job_manager.c`, `aipu_mm.c`, `aipu_io.c`, `aipu_tcb.c`, `aipu_irq.h`, `include/armchina_aipu_soc.h`, and `zhouyi/{v1,v2,v3,v3_2}*.c` — one file set per AIPU generation. Kbuild: `armchina-npu/Kconfig`, `default/default.c`. |
-| `/root/npu-upstream/` | the same driver as a git clone, for diffing against the installed version. |
+| `/usr/src/npu-upstream/` | the same driver as a git clone, for diffing against the installed version. |
 | `/opt/cix/` | `libnoe.so`, `libaipudrv.so`, `noe_llm`, `aipu_llm_test` — userspace above `/dev/aipu`. |
 | `arch/arm64/boot/dts/cix/sky1-evb-npu-resmem.dts` | the DTB variant that gives the NPU reserved memory. |
 

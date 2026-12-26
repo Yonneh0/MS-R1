@@ -43,7 +43,7 @@ is a *reference copy*, not the tree that produced the running kernel.
 
 ```sh
 NEEDS-R1: # apply + compile-check
-  cd /root/src/linux-cix-6.6 && patch -p1 --dry-run < 0001-pci-sky1-*.patch   # then drop --dry-run
+  cd /usr/src/linux-cix-6.6 && patch -p1 --dry-run < 0001-pci-sky1-*.patch   # then drop --dry-run
   make drivers/pci/controller/cadence/pci-sky1.o 2>&1 | tail -20
 NEEDS-R1: # after booting with it: the class is gone and nothing else was lost
   journalctl -b -p err | grep -c ltssttran     # expect 0

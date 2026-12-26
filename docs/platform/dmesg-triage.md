@@ -602,7 +602,7 @@ X" must name which bit.
   of them* collapse to 4.5 s.
 - **Real consequences, stated rather than waved through:** `CSF_GPU_RESET_TIMEOUT` 62 s→4.5 s means
   a genuinely slow CSF reset is declared failed and the GPU left in the failed state (this board has
-  GPU-hang forensics history: `forensics/crash-2026-12-19.md`); `KBASE_PRFCNT_ACTIVE_TIMEOUT`
+  GPU-hang forensics history: `mali-kbase.md` §2); `KBASE_PRFCNT_ACTIVE_TIMEOUT`
   120 s→4.5 s makes profiling sessions longer than 4.5 s impossible; suspend/stop waits abort
   earlier under load. Normal rendering and the long inference runs actually performed do not hit
   these paths (no reset messages observed) — the edges are where it bites.
@@ -840,7 +840,7 @@ attempt being withdrawn. In the log the mismatch is new `7-0031` against old `7-
 ## C8. Display / input / RTC / BT notices — **ACCEPT-WITH-MECHANISM** (bundle)
 
 * `[drm] Connect mmu without internal TBU!` — the linlon DPU noting its MMU has no CoreSight TBU
-  (`forensics/dec18-ramoops.md:49-50`). This is the **display** block; it is neither related to nor
+  (`evidence/pstore/dmesg-ramoops-dec18-2024.txt`). This is the **display** block; it is neither related to nor
   contradicting the platform-SMMU entries (B1-B3), which are a different hardware block.
 * `FLIP happened but no pending commit` — flip-completion vs pending-commit race at the mode-set
   handoff; warning only.

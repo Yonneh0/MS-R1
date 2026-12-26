@@ -6,10 +6,14 @@ reformat it.
 
 ## Directory inventory
 
-- `pstore/` — board pstore/ramoops captures: Dec-18 kbase oops, Dec-19 Q3 crash-loop console,
-  Dec-20 micro-boot storm console (568 lines), Dec-18 20:24 second-event dmesg, framebuffer
-  probe script + shot. Witnesses for the crash-class analyses in `docs/platform/forensics/`
-  and the flash ledger E1/E8.
+- `pstore/` — board pstore/ramoops captures: **Dec-18 `linlon_dp` rmmod oops** (`Comm: modprobe`,
+  `pc : __clk_put+0x12c/0x158` — read from the capture, not from a label: it is not a kbase oops,
+  though `kbase` appears in its module list), Dec-19 Q3 crash-loop console, **Dec-20 micro-boot storm
+  console** (568 lines; this is the kbase one — `kbase` ×20, `mali` ×18), Dec-18 20:24 second-event
+  dmesg, framebuffer probe script + shot. Witnesses for the crash-class analyses in
+  `docs/platform/mali-kbase.md` §2 and `docs/platform/dmesg-triage.md`, and for the flash ledger E1/E8.
+  Several of these are UTF-16 on disk (`mojibake-scan.py` reports them as such): read them as written,
+  do not reformat or "fix" the encoding.
 - `bench/` — 6400 OC bench1 transcripts + BENCH2 finals (pre-`bq` era; cited by MEM-6400/FACTS).
 - `boot-20261222/` — 2026-12-22 boot-diagnostic probes (`dmesg-full.txt`, `probe2.txt`,
   `probe3.txt`, `diag-full.txt`, `diag-live-1616Z.txt`, `neg-live-1616Z.txt`); source for the

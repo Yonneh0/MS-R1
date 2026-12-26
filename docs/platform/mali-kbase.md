@@ -7,9 +7,9 @@ The MS-R1's iGPU is an **ARM Mali-G720 (Immortalis-G720) r0p0**, 10 compute unit
 This file is the single source for: the crash class and its cause, the mitigation and every
 layer of it, the vendor switch, proven vs unproven, the module-recreation path, and the
 recovery path. Vendor-facing defect report: `docs/platform/upstream-cix-mali.md`. OpenCL
-userspace half: `docs/platform/opencl-mali-on-the-r1.md`. Line-cited crash decode:
-`docs/platform/forensics/oops-decode-dec20.md`; live layer audit:
-`docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
+userspace half: `docs/platform/opencl-mali-on-the-r1.md`. Raw crash captures (the decode behind §2):
+`evidence/pstore/console-ramoops-dec20-microboot.txt`,
+`evidence/pstore/pstore-oops-dec18.txt`.
 
 **Board-safety rule (read first):** the deterministic panic is an **ACPI-boot** defect, not a
 property of the module. On Q3 firmware an ACPI boot has no DT thermal zones, so kbase's `tzgt`
@@ -69,8 +69,9 @@ Linux registers every AML thermal zone with type `acpitz`; a by-name lookup for 
 therefore cannot resolve. Live-verified: the Q3 DSDT contains `tzgt` (2 hits; one visible
 as `thermal-zone\0 \x0d tzgt`), and all five registered zones
 (`/sys/class/thermal/thermal_zone0..4/type`) read `acpitz` — none is named `tzgt`.
-`[MEASURED]` — `evidence/mali/param-off-state-20261220.txt` (zone types); DSDT cites per
-`docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md` §7.
+`[MEASURED]` — `evidence/mali/param-off-state-20261220.txt` (zone types); the DSDT line
+cites are to the live Q3 table (board-local, not archived) and are reproduced in §2.1 and in
+`upstream-cix-mali.md` defect 1.
 
 The driver's own error, verbatim from the 2026-12-20 param-off probe:
 `Error -19 getting thermal zone 'tzgt', not yet ready?` →
@@ -81,7 +82,7 @@ The driver's own error, verbatim from the 2026-12-20 param-off probe:
 Pre-Q3 firmware binds the same property as `""`; with an empty name the driver takes the
 benign branch `No thermal zone specified, will use the default temperature value of 55000`
 and probes clean (factory `BIOS 1.0 10/25/2025`: 2 h 20 m uptime, no −517, no crash).
-`[MEASURED]` — `docs/platform/forensics/dec18-ramoops.md` §4.
+`[MEASURED]` — the factory-firmware capture `evidence/pstore/dmesg-ramoops-dec18-2024.txt`.
 
 Disambiguation for anyone grepping the raw table: `CLKT` appears adjacent to the `tzgt`
 string, but it is **not** part of the thermal binding. `CLKT` is a per-device clock table
@@ -137,13 +138,21 @@ fires into the object that was never built:
 executes `LDR x2,[x22,#0x10]` with **x22 = 0** → level-0 translation fault at VA `0x10` →
 Oops in kworker context → `panic()` → `dst` blackbox `reboot reason 0x61` → forced warm
 reset → **2–4 s micro-boot loop**. The hard-lockup detector is dead on this kernel (−19),
-so pstore/ramoops is the only witness. `[MEASURED]` — instruction-level decode, line-cited:
-`docs/platform/forensics/oops-decode-dec20.md`; raw captures `evidence/pstore/`.
+so pstore/ramoops is the only witness. `[MEASURED]` — instruction-level decode of
+`evidence/pstore/console-ramoops-dec20-microboot.txt`.
 
 The missing NULL/error guard is the actual bug; the firmware property is the trigger.
 The guard's absence is `[INFERRED]` (DDK source not on the box); the −517 preamble, the
 `LDR x2,[x22,#0x10]` with x22=0, and the forced reset are `[MEASURED]` in pstore and in the
 2026-12-20 driver log.
+
+The raw capture `console_flush_all → vt_ioctl` tail is an NMI-backtrace **bystander** (a CPU
+doing a normal console flush when the panic NMI arrived), not a second fault: the capture holds
+exactly one Oops, so this is **one bug class**, not a console deadlock plus the kbase deref.
+Verify on an **ACPI** boot of Q3 firmware:
+`dmesg | grep -E 'tzgt|-517|IPA initialization failed|Continuing without devfreq|kbase_get_real_power|sky1_power'`
+— a hit on the -517→NULL-deref chain confirms the defect is live on that image (on the DT boot
+the zone name comes from the DTB and the chain cannot start, §2.1a).
 
 ### 2.3 The thermal face — the same defect, second half
 
@@ -319,9 +328,9 @@ the `.ko` out of the module tree, load explicitly by path with the parameter, an
   −517 power-model recalc → IPA init failed → (param-on: NULL-deref at
   `kbase_get_real_power_locked+0xc8`; param-off: `Probed as mali0`). `[MEASURED]`
 - The NULL-deref instruction decode (VA 0x10, `LDR x2,[x22,#0x10]`, x22=0) and the `dst`
-  forced reset. `[MEASURED]` — `oops-decode-dec20.md`.
+  forced reset. `[MEASURED]` — `evidence/pstore/console-ramoops-dec20-microboot.txt`.
 - Pre-Q3 empty-string → benign default-55000 branch → clean probe (2 h 20 m factory uptime).
-  `[MEASURED]` — `dec18-ramoops.md`.
+  `[MEASURED]` — `evidence/pstore/dmesg-ramoops-dec18-2024.txt`.
 - The switch default (`0x01`, on) and the module-internal lookup/power-model. `[MEASURED]`
 - Param-off load: no panic, `/dev/mali0`, OpenCL enumerates, clean unload. `[MEASURED]`
 - The GPU thermal zone exists in AML **and is registered in Linux** (`thermal_zone4` =
@@ -596,12 +605,6 @@ evidence/field-report material, not competing reports.
   (run 2), captured by the per-line-synced console witness.
 - `evidence/usbdp/rts5453h-genirq-20261220.txt` — task-5 grab: RTS5453H IRQ-141
   contention + role-switch errors (lead's known-issues item).
-- `docs/platform/forensics/oops-decode-dec20.md` — line-cited crash decode (the param-on
-  case).
-- `docs/platform/forensics/dec18-ramoops.md` — factory-firmware control (benign branch).
-- `docs/platform/forensics/crash-2026-12-19.md` — journal-era crash-loop forensics.
-- `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md` — live layer audit
-  (note: its §3 "no loose copy of the `.ko`" predates the recovery recorded in §7).
 - `evidence/pstore/` — raw oops/ramoops captures.
 - board reads of 2026-12-20 not separately archived: `nm`/`objdump` symbol +
   default reads, kernel-config reads, hwmon/thermal-dir check (lead's session; corroborated

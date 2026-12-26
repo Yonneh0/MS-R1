@@ -112,8 +112,7 @@ the lookup succeeds, and the failure was never in the driver's use of the zone.
 2026-12-20); pre-Q3 benign-branch log (factory firmware, pstore capture); the registered-zone
 map (`thermal_zone4` = `\_SB_.TZGT`, live temp, both trips in sysfs) and the shim that closes
 the gap (our repo: `evidence/mali/thermal-zone-map-20261220.txt`, `bench/mali-tzgt-shim/`).
-Internal decode: `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`
-§7, `docs/platform/forensics/oops-decode-dec20.md`.
+Internal decode: `docs/platform/mali-kbase.md` §2 and the raw captures in `evidence/pstore/`.
 
 ---
 
@@ -176,8 +175,8 @@ boot. With `enable_sky1_power_model=0` the same boot completes (see above).
 
 **Evidence.** pstore console capture (instruction-level decode, register dump, call trace,
 `dst` blackbox); param-off probe log (our board, 2026-12-20); `nm`/`objdump` reads of the
-factory module. Internal: `docs/platform/forensics/oops-decode-dec20.md`,
-`docs/platform/mali-kbase.md` §5–6.
+factory module. Internal: `docs/platform/mali-kbase.md` §2, §5–6 and the raw capture
+`evidence/pstore/console-ramoops-dec20-microboot.txt`.
 
 ---
 

@@ -25,7 +25,7 @@ superseded text in place rather than appending.
 | Connectors / sockets | `connectors.md` |
 | NIC / device-tree fixes | `ec-supply-chain.md` |
 | Wi-Fi — PCIe MT7921 and the USB RTL8822BU driver route | [`wifi-usb.md`](wifi-usb.md) |
-| Known issues / forensics | `known-issues.md` (hardware faults only — log classes live in `dmesg-triage.md`), `forensics/` |
+| Known issues | `known-issues.md` (hardware faults only — log classes live in `dmesg-triage.md`) |
 | Community intel | `community-intel.md` |
 
 Live state is **not** here — see the fleet card `C:\Projects\docs\hardware\R1.md`.

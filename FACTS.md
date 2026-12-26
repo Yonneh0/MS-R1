@@ -538,8 +538,9 @@ contention); canary ladder first; ≤2-min arms.
 ## 7. Video / display (mostly: don't)
 
 - `rmmod linlon_dp` = **guaranteed oops** (`__clk_put` double-put in remove) → forced reboot
-  (pstore-proven 2026-12-18 20:24 CST = 12:24 UTC; the same event is dual-anchored in
-  forensics/dec18-ramoops.md:36). NEVER.
+  (pstore-proven 2026-12-18 20:24 CST = 12:24 UTC; capture `evidence/pstore/pstore-oops-dec18.txt`).
+  The mechanism, with what is measured versus inferred, is in
+  [`docs/platform/known-issues.md`](docs/platform/known-issues.md) Display. NEVER.
 - **Display works, verified unattended after a reboot (2026-12-22).** GNOME on **Wayland** via LightDM
   autologin (`yonneh`), `is-system-running=running`, 0 failed units, two outputs scanning out:
   `card1-DP-2` (rear Type-C, the Prechen, 1920x1080) and `card3-DP-3` (**HDMI**, HP OMEN 2560x1440),

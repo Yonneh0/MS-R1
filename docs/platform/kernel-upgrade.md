@@ -214,10 +214,19 @@ Boot-critical symbols confirmed `=y` in the built config: `PCI_SKY1_HOST`, `PCIE
 4. **No driver for `cix,sky1-wdt`.** Our live DT has `watchdog@16003000` `compatible =
    "cix,sky1-wdt"` `status = okay`, and 6.6 runs it (`sky1-wdt 16003000.watchdog: registeration
    successful`, `/sys/class/watchdog/watchdog0`: `state=active timeout=30`). `drivers/watchdog/` in
-   the patched 6.18 tree contains **no sky1/cix watchdog driver at all** — the series omits it.
-   Matters twice over: any 6.18 kernel inherits a 30-second armed fuse it cannot pet (the kernel
-   core's boot-enabled keepalive in 6.6 dies at the kexec jump), and 6.18 has no watchdog support for
-   the board's normal operation.
+   the patched 6.18 tree contains **no sky1/cix watchdog driver at all** — the series omits it, and
+   there is **nothing newer to cherry-pick**: verified at filename *and* content level across all
+   **290** patches of `cix-linux-main@main` (`patches-6.18` 105 + `patches-7.0` 96 + `patches-7.3`
+   89), the only watchdog patch anywhere is `0055-watchdog-sbsa`, an unrelated Arm SBSA IP. So a
+   hand-port is the only route, and one is prepared — **UNBUILT, R1 was down**:
+   `temp/audit/wdt/sky1_wdt.c` + `Makefile` + `Kconfig.snippet`, analysis in
+   `temp/audit/sky1-wdt-618-port.md`. Against `gregkh/linux@v6.18.71` it needs **zero API changes**
+   (every symbol it uses is identical — `struct watchdog_device`, `watchdog_ops` with `.owner` still
+   present, `watchdog_init_timeout`, `devm_watchdog_register_device`, `devm_regmap_init_mmio_clk`),
+   and it maps **its own two register regions** (`0x16003000` ctrl + `0x16008000` refresh, vendor
+   `sky1.dtsi:3198-3204`) with **no `syscon` dependency**, so the `cix,sky1-srcsyscon` non-binding
+   just below cannot block its probe. Until it lands (`=y`, or in the initrd), 6.18 has no watchdog
+   for normal operation.
 
 Also a binding-generation mismatch, **not** boot-blocking: 6.18 `reset-sky1.c` matches
 `cix,sky1-system-control` / `cix,sky1-s5-system-control` (6.6 matched `cix,sky1-src` /
@@ -229,27 +238,41 @@ reconciling in the DT work regardless.
 
 ### 10.4 kexec is NOT a valid test vehicle on this board — measured, control included
 
-Four attempts to start `6.18.71-msr1+` via kexec (legacy `kexec -l --dtb=`, then `kexec -s` with no
-initrd, then `kexec -s` with a proper 6.18 initrd, then `+clk_ignore_unused`) each ended with the
-board back on 6.6 within ~2 min and **no new pstore record** — `ramoops` registers at ~0.02 s on
-6.6 and our `cix_ramoops@0x83d00000` (`compatible="ramoops"`) backend is live, so the death was
-earlier than ramoops. The decisive measurement is the **control**: `kexec -s -l` of
-`/boot/vmlinuz-6.6.10-cix-build-generic` + *its own* initrd — the exact kernel that was running
-healthy — with the same cmdline (fired 23:44:57 UTC) **also failed to come back** (no SSH, no ICMP
-after 4+ min), leaving the board needing a physical power cycle. Therefore:
+Timeline, all measured. Every attempt carried `panic=20`. `ramoops` registers at ~0.02 s on 6.6 and
+our `cix_ramoops@0x83d00000` (`compatible="ramoops"`) backend is live, so "pstore empty" means
+nothing reached ramoops.
 
-- **kexec handoff itself does not work on this board/firmware**, so none of the four 6.18 deaths was
-  a verdict on the 6.18 kernel. The only valid next test is a **GRUB boot** of `IMAGE-618`, which is
-  the path that has to work anyway.
+| # | what was started | result |
+|---|---|---|
+| 1 | 6.18 Image, `kexec -l --dtb=PROD` (loader warned: no `/proc/kcore`, so "can't get VA_BITS") | back on NORMAL ~2 min, pstore empty, fw word `0x143` |
+| 2 | 6.18, `kexec -s` (kexec_file_load), no initrd | back ~2 min, pstore empty (word not recorded) |
+| 3 | 6.18, `kexec -s` + a proper 6.18 initrd | back ~2 min, pstore empty, fw word `0x143` |
+| 4 | 6.18, `kexec -s` + initrd + `clk_ignore_unused` | back ~2 min, pstore empty, fw word `0x10` |
+| ctrl | **self-kexec of 6.6** — the kernel that was running healthy + *its own* initrd, same cmdline, fired 23:44:57 UTC | **no SSH and no ICMP for 40+ min** → physical power cycle required |
+
+- **kexec cannot be used to test kernels on this board**, so none of the four 6.18 deaths was a
+  verdict on the 6.18 kernel: the control proves the failure is not specific to our Image, and the
+  attempt cost a physical power cycle.
+- The two shapes are *different*, which matters: a handoff that never entered the Image would just
+  **sit** — and that is what the control did for 40+ min — whereas the four 6.18 attempts ended in a
+  **reset** within ~2 min. With `panic=20` armed, the reading most consistent with that is the kernel
+  having been entered and something ending it early enough that ramoops never recorded anything.
+  **This is inference, not measurement**, and it does not restore kexec as a usable method: it cannot
+  be made safe (the control cost hands on the power button), so the only valid next test is a **GRUB
+  boot** of `IMAGE-618` — the path that has to work anyway.
 - The vendor reboot-reason word decodes (from `EXEC_TYPE_DEF` in
   `/usr/src/linux-cix-6.6/drivers/soc/cix/ap/platform/sky1/mntn_public_interface.h`) as
-  `0x10 COLDBOOT` / `0x43 AP_AWDT` / `0x46 AP_PANIC`-family `0x61 AP_PANIC` / hw `0x4 WARM RESET`,
-  laid out as `reason | sub_reason<<8`. `0x143` = **AP auxiliary-watchdog** timeout, sub 1 — i.e.
-  the 30 s `sky1-wdt` fuse of 10.3(4), not a kernel event. Two corrections that follow: an earlier
-  note here called `0x461` "a clean 6.6 reboot"; `0x61` is `AP_PANIC`, so that boot ended in a
-  panic. And because our 6.18 config has the whole `dst`/reboot-reason driver off (10.3(2)), that
-  word **can never describe the 6.18 kernel** — 6.18 writes nothing, so the value only ever reflects
-  what 6.6 or firmware recorded.
+  `0x10 COLDBOOT` / `0x43 AP_AWDT` / `0x61 AP_PANIC` / hw `0x4 WARM RESET`, laid out as
+  `reason | sub_reason<<8`. **An earlier revision of this section asserted `0x143` was "the 30 s
+  `sky1-wdt` fuse" — that claim is withdrawn.** It failed on two counts. (i) The control experiment
+  showed no 30-second reset happening on a kexec'd kernel at all: 6.6's `sky1_wdt_shutdown()` *does*
+  run on the kexec path (`kernel_kexec` → `kernel_restart_prepare` → device_shutdown → platform
+  shutdown), and it reprograms the counter to its maximum (~3.26 days, `sky1_wdt.c:338-352`) before
+  jumping — and (ii) it was never established that `sky1-wdt` at `0x16003000` is the same block the
+  firmware names `AP_AWDT` (**UNVERIFIED**). What survives about the word is only the structural
+  point: because our 6.18 config has the whole `dst` / reboot-reason writer off (10.3(2)), it **can
+  never describe the 6.18 kernel** — it reflects whatever 6.6 or firmware recorded. Also corrected
+  here: an earlier note called `0x461` "a clean 6.6 reboot"; `0x61` is `AP_PANIC`.
 - `earlycon=pl011,0x040d0000` is the correct mechanism for pre-ramoops output on arm64
   (`OF_EARLYCON_DECLARE(pl011, "arm,pl011", …)` is present in 6.18 `amba-pl011.c`; `CONFIG_DEBUG_LL`
   is ARM32-only), so there is **no software path** to see output before ramoops — only a physical

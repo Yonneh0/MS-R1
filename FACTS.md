@@ -741,10 +741,14 @@ contention); canary ladder first; ≤2-min arms.
     `docs/platform/kernel-upgrade.md` §10): **kexec is not a usable test vehicle on this board** —
     four `6.18.71-msr1+` starts died silently, and the control (kexec of the *running, known-good*
     6.6 kernel with its own initrd) failed identically and needed a physical power cycle, so a GRUB
-    boot is the only valid first-boot method; and `patches-6.18` **ships no `cix,sky1-wdt` driver**,
-    while 6.6 leaves `/sys/class/watchdog/watchdog0` `state=active timeout=30` (kernel-held, not
-    magic-closable from userspace) — so any kernel lacking that driver inherits a 30-second fuse,
-    which is exactly the `AP_AWDT` (`0x43`) the firmware recorded after two of the attempts.
+    boot is the only valid first-boot method; and `patches-6.18` **ships no `cix,sky1-wdt` driver**
+    (0 of 290 patches in any `cix-linux-main` set adds one, so there is nothing to cherry-pick) while
+    6.6 leaves `/sys/class/watchdog/watchdog0` `state=active timeout=30` (kernel-held, not
+    magic-closable from userspace) — so a 6.18 kernel has no watchdog support at all. **Do not read
+    the firmware's `AP_AWDT` (`0x43`) as that watchdog firing**: 6.6's `sky1_wdt_shutdown()` runs on
+    the kexec path and reprograms the counter to ~3.26 days before jumping, and the self-kexec control
+    proved no 30-second reset fired, so the identity of the `AP_AWDT` block is **UNVERIFIED**. Record:
+    `docs/platform/kernel-upgrade.md` §10.3(4) + §10.4.
 - Link trains at **Gen3 8 GT/s × 4**. The board's x8 OCuLink feeds a **2-port splitter** that presents
   each half as x4; **both halves were measured carrying a working 4-lane link** (AER `CESta`/`UESta`
   clear), so x4 is the splitter half-width — not a dock/cable/latch/slot unknown (an earlier note

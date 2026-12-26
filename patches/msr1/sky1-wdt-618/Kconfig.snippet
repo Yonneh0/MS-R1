@@ -1,0 +1,35 @@
+# Kconfig snippet — SKY1 watchdog driver (in-tree form).
+#
+# Placement: insert into drivers/watchdog/Kconfig (the vendor 6.6 tree
+# keeps it between SUNPLUS_WATCHDOG and the X86 section, at
+# drivers/watchdog/Kconfig:1050-1063 of cix_opensource__linux branch
+# cix_p1_k6.6_master), and add to drivers/watchdog/Makefile:
+#
+#     obj-$(CONFIG_SKY1_WATCHDOG) += sky1_wdt.o
+#
+# Verbatim from the vendor tree except for the note below.
+# NOTE: "depends on ARCH_CIX" — verify this symbol exists in the 6.18
+# tree; if it does not, relax the dependency (e.g. "depends on
+# COMPILE_TEST || ARCH_CIX"). Out-of-tree builds ignore Kconfig
+# entirely, so this only matters for the in-tree form.
+#
+# Required companion config (see sky1-wdt-618-port.md section 4):
+#   CONFIG_WATCHDOG=y, CONFIG_WATCHDOG_CORE=y (or m),
+#   CONFIG_WATCHDOG_HANDLE_BOOT_ENABLED=y (default y),
+#   CONFIG_WATCHDOG_NOWAYOUT=n (default),
+#   CONFIG_WATCHDOG_OPEN_TIMEOUT=0 (default; cmdline watchdog.open_timeout),
+#   CONFIG_WATCHDOG_SYSFS=y (as in CIX config-6.18.defconfig).
+
+config SKY1_WATCHDOG
+	tristate "SKY1 Watchdog"
+	depends on ARCH_CIX
+	depends on OF
+	select WATCHDOG_CORE
+	help
+	  This is the driver for the hardware watchdog
+	  on the Cixtech SKY1 and later processors.
+	  If you have one of these processors and wish to have
+	  watchdog support enabled, say Y, otherwise say N.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called sky1_wdt.

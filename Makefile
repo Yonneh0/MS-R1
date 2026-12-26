@@ -230,8 +230,13 @@ WATCH_EVERY ?= 5
 WATCH_SECS ?= 120
 pcie-watch:
 	@bash tools/pcie-watch.sh "$(WATCH_DEVS)" "$(WATCH_EVERY)" "$(WATCH_SECS)"
-promote-%:
-	$(PY) $(DEPLOY) promote --variant $*
+# NO promote target, and do not add one. msr1-dt-deploy.py implements exactly three verbs -
+# status / stage / boot-check (see its subparser block) - and a `promote-%` target calling a fourth
+# survived here after the rest of the v1 one-shot chain was deleted, so `make promote-c7` failed
+# inside argparse while looking like a supported workflow. TEST -> PROD is a manual operator act:
+# read `make status`, then flip `set default` in the frozen GRUB.CFG by hand (docs/platform/
+# boot-chain.md). Note tools/boot/GRUB.CFG still carries a comment claiming this verb exists; that
+# file is frozen, so the comment stays until the operator strikes it.
 
 status:
 	$(PY) $(DEPLOY) status

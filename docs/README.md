@@ -80,13 +80,25 @@ script **has never existed**, do not go looking for it):
 | ESP → boot | **manual** `set default=5` in `GRUB.CFG` (no grubenv in this build, so no one-shot); `make select-note-V` prints the sequence | `boot-check` proves *which* blob ran from `/proc/device-tree/msr1-dtb-id` |
 | semantic diff | `make delta-V` → `tools/dtb-delta.py` vs the bootable production blob | fails on anything not in `dtb/delta-allow.txt` |
 
-Promotion to PROD/SAFE is a manual operator action; no tool has a `promote` verb (the `Makefile`
-targets that appeared to offer `arm`/`probe`/`promote`/`disarm`/`revert` called subcommands that
-were never implemented and have been deleted). No diary/log files are kept; history lives in
-`FACTS.md` and `firmware/FLASH-HISTORY.md`.
+Promotion to PROD/SAFE is a manual operator action; no tool has a `promote` verb. The `Makefile`
+targets that appeared to offer `arm`/`probe`/`promote`/`disarm`/`revert` called subcommands that were
+never implemented — four were deleted earlier, and a fifth, `promote-%`, survived until it was removed
+in this commit (it died inside argparse while looking like a supported workflow). `msr1-dt-deploy.py`
+implements exactly three verbs: `status`, `stage`, `boot-check`. One stale claim is left in the frozen
+`tools/boot/GRUB.CFG:85`, which still describes a `promote` copy step that does not exist — that file is
+edited by the operator only, so the contradiction is recorded here instead of patched. No diary/log files
+are kept; history lives in `FACTS.md` and `firmware/FLASH-HISTORY.md`.
 
 **Encoding hazard, learned the hard way here:** PowerShell `Get-Content` + `Set-Content` does NOT
 round-trip these files — it decodes UTF-8 as the console codepage and writes back a BOM, so every
 `—`, `§` and `→` in the file silently changes (a one-line edit once produced a 54-line diff). Edit
-with a UTF-8-safe tool, and prove it with `python tools/mojibake-scan.py` (silent = clean) before
-committing; `tools/repair-mojibake.py` fixes a tree that already got mangled.
+with a UTF-8-safe tool, and prove it with `python3 tools/mojibake-scan.py`: with no arguments it scans
+every tracked text file, prints `file:line` for each suspect run, and **exits non-zero** if it finds one
+(`--all` also dumps benign non-ASCII; naming files checks exactly those). A line that documents the
+signature on purpose carries a `mojibake-allow` marker and is listed, never silently skipped.
+`tools/repair-mojibake.py` fixes a tree that already got mangled. Two things about this check belong on
+the record: it replaces a version that read only the files named on its command line and always exited 0,
+so the bare command this file used to document opened **nothing** and returned success for any tree — any
+"encoding clean" reading recorded before that rewrite is void, re-run it; and a cp1252 console renders
+correct UTF-8 as `â€"`, which is a display artifact, not corruption. Trust this tool's verdict, not the
+terminal's.

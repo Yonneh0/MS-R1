@@ -195,8 +195,14 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
   refuses if it disagrees with `build/V.id`, rather than trusting the gate marker file.
   The v1 one-shot chain (BootNext → startup.nsh → ONESHOT.CFG, GRUB.CFG swap, promote verb) is
   removed, not deprecated; the `Makefile` targets that still *named* those verbs (`arm`, `probe`,
-  `promote`, `disarm`, `revert`) called argparse choices that were never implemented and have been
-  deleted, with `make select-note-V` printing the manual sequence instead.
+  `promote`, `disarm`, `revert`) called argparse choices that were never implemented. Four were deleted
+  in that pass; **`promote-%` survived it** and was deleted later — a target that fails inside argparse
+  is still a target a reader will try, which is why the surviving-verb check is part of reading this
+  rule, not just the deletion itself. `make select-note-V` prints the manual sequence instead.
+  Still open, and NOT fixable by a tool: `tools/boot/GRUB.CFG:85` asserts that "bytes of this file are
+  copied into SKY1-MSR1-PROD.DTB by `msr1-dt-deploy.py promote`" — false, and contradicted by the same
+  file's own line 25 ("no automated promote, ever"). The file is frozen and operator-written, so the
+  correction is this note plus an operator strike, not a patch.
   NEEDS-R1: the checkout path itself — `ls -d /root/msr1 /usr/src/msr1` and then make this line and
   the `Makefile` header agree (they currently disagree).
 

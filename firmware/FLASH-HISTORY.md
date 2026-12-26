@@ -77,7 +77,9 @@ corrupt-flash brick: the SPI image always survived** (a `dump` + `backup.bin` re
 existed before each apply). The bricks were NVRAM/boot-variable and OS-level — recoverable
 only by hands on the console.
 
-**Corrections to agent prose you may still find in diaries (`evidence/diaries/`):**
+**Corrections to agent prose from the per-boot diaries.** Those files (`evidence/diaries/`, 4 of them)
+were deleted in `5a3ef3c`; they are not in the tree, and the corrections below are what survives. Read
+any one of them back with `git show 5a3ef3c^:evidence/diaries/<name>`:
 - impl10's "intentional BIOS cycles, NOT crashes" is **wrong as a characterization** — they were
   crash-loop/micro-boot events; some reboots during the campaign were intentional, they were not the majority.
 - "failed harmlessly" (E7) was only harmless to the SPI image; it **boot-bricked NVRAM** and cost a
@@ -164,7 +166,7 @@ side-erased by the E6/E7 `-f` events; restored the same day by the same flow - s
 | Claim (where) | Status | Correction |
 |---|---|---|
 | "Re-flashing a bricked MS-R1 is routine, no hardware work on board" (older README framing) | **POISON** | Reflashing is *possible* with the §2 kit, but this board was bricks-and-manual-recovered ~14×; every flash is an attended console event. |
-| "not bricked" / "intentional BIOS cycles, NOT crashes" (evidence/diaries/impl10_state.md) | **POISON** | Mischaracterized crash-loops; see E4/E5. Diaries kept for provenance with this banner. |
+| "not bricked" / "intentional BIOS cycles, NOT crashes" (the deleted `evidence/diaries/impl10_state.md`, read it with `git show 5a3ef3c^:evidence/diaries/impl10_state.md`) | **POISON** | Mischaracterized crash-loops; see E4/E5. The diaries were deleted in `5a3ef3c`, so this table row and git history are the only provenance left. |
 | 0429 event "failed harmlessly" (early prose) | **HALF-POISON** | Harmless to SPI; destroyed boot vars → needed recovery (E7). |
 | "the vendor 'shell' apparently accepts arguments after all, contrary to our read" raw log §RESOLUTION, deleted 2026-12-21 (see §7) | **UNVERIFIED INFERENCE** | the factory image was restored in a console session; what was actually typed was never recorded. The console path remains `[UNDOCUMENTED]`. |
 | boot-survival-kit §0 "PRC0 is SKU-gated OFF" paragraph | **RETRACTED** | `0xFFFE000D` is a link-STATUS table, not a SKU byte; Port0 is default-ENABLED. Authority: docs/v100/enable-options.md (source-verified correction, commit fa386e0). Banner added. |

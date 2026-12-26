@@ -8,15 +8,18 @@
 
 ## The open TODO (what unblocks this shelf)
 
-1. **PCIe bifurcation on R1** — the blocking item. See [`../pcie/bifurcation.md`](../pcie/bifurcation.md)
-   and [`../pcie/bifurcation-impl.md`](../pcie/bifurcation-impl.md) (the 2nd-V100 / width plan).
-2. **Re-attach** — the card needs Q3 firmware to host its 32 GiB BAR1, and Q3 is now installed
-   (**PMCF v3.1 / 3532**, restored by the 2026-12-22 recovery re-flash); the remaining blockers are PCIe
-   bifurcation and re-seating the card. See [`q3-playbook.md`](q3-playbook.md) and
+1. **Driver bring-up — the blocking item.** The card is enumerated and `nvidia` is bound, so the wall
+   is inside the driver: `RmInitAdapter failed!` after the stage-8 ACR, with the PMU halt as the
+   deepest established cause. See [`arm64-nvidia-bringup.md`](arm64-nvidia-bringup.md) §2–§4 (esp. §3a).
+   No CUDA run has ever happened on this card.
+2. **PCIe width / bifurcation — an option, not a blocker.** This list used to name bifurcation *and*
+   re-seating as "the blocking item" / "remaining blockers", which contradicted this file's own header
+   and the measured link state: the card is on the bus. Nothing in the current failure depends on
+   width, re-seating, or the Q3 BAR1 work (Q3 = **PMCF v3.1 / 3532**, installed by the 2026-12-22
+   recovery re-flash). Kept open only as the 2nd-V100 / width plan —
+   [`../pcie/bifurcation.md`](../pcie/bifurcation.md),
+   [`../pcie/bifurcation-impl.md`](../pcie/bifurcation-impl.md), [`q3-playbook.md`](q3-playbook.md),
    [`enable-options.md`](enable-options.md).
-3. **Driver bring-up** — once connected: the stage-8 ACR / **BAR2 aperture data path** is the known
-   failure locus; no CUDA run has ever happened on this card. See
-   [`arm64-nvidia-bringup.md`](arm64-nvidia-bringup.md) §2–§4.
 
 ## What is here (by subject)
 

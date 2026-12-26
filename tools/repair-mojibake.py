@@ -1,7 +1,7 @@
 # repair-mojibake.py - mechanical double-encoding repair (audit follow-up 2026-12-20).
 #
 # A double-encoded run is UTF-8 bytes that were read as cp1252 and re-encoded as UTF-8
-# (the classic "â€“" for "–"). Repair = for each maximal run of non-ASCII chars: try
+# (the classic "â€“" for "–"). Repair = for each maximal run of non-ASCII chars: try  # mojibake-allow
 # run.encode('cp1252').decode('utf-8'); if it succeeds and differs, the run is mojibake
 # and the decoded text is the repair. Correct unicode text does NOT survive this round
 # trip (e.g. U+2014 -> 0x97 -> invalid utf-8), so the transform is self-selecting.

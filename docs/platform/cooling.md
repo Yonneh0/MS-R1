@@ -111,23 +111,42 @@ throttling kernel-driven.
 
 ## 3. Measurements: is the shipped curve adequate at machine level?
 
-These readings were captured while the CPU was pinned at **1.900 GHz** (before cpufreq bound), so the
-thermal load was fixed by the clock ceiling; with DVFS live the profile now follows the governor and
-would need re-measuring. Sustained all-core inference load (llama-bench on MiniCPM5-1B,
+The **12-core row at the bottom of the table is the strongest reading here** and was taken 2026-12-26
+with DVFS live at the full ladder (`bench/sustained-thermal.sh`, capture
+[`bench/sustained-thermal-20261226.txt`](../../bench/sustained-thermal-20261226.txt)). The two rows
+above it predate cpufreq binding: they were captured with the CPU pinned at **1.900 GHz**, so their
+thermal load was fixed by that clock ceiling. They are kept as the low end, not folded into the new
+row. Sustained all-core inference load (llama-bench on MiniCPM5-1B,
 see `C:\Projects\llama\docs\bench-minicpm5-1b.md`), zones read during the run:
 
 | Condition | loadavg(1m) | cpu-b0 | cpu-b1 | cpu-m0 | cpu-m1 | ddr0 | verdict |
 |---|---|---|---|---|---|---|---|
 | 4 threads, pp512→pp1024 | 4.18 | 41 °C | 43 °C | 41 °C | 41 °C | 41 °C | far below any trip |
 | 4 threads, sustained | 4.61 | 42 °C | 41 °C | 41 °C | 41 °C | — | no trend over minutes |
+| 12 workers, 55 s, full ladder | 12 held | 42 °C | 42 °C | 41 °C | 40 °C | — | no clock lost; 18 °C margin |
+
+The 12-worker row is not just a temperature reading, and the difference matters for what it licenses:
+with the `performance` governor, any drop in `scaling_cur_freq` or `scaling_max_freq` under load could
+only have come from the thermal core. Across all eleven samples every policy sat at its
+`cpuinfo_max_freq` (2600/1800/2300/2200/2500 MHz), the **minimum** `scaling_max_freq` seen during the
+load equals `cpuinfo_max` for all five policies, every cooling device stayed at `cur_state` 0, the fan
+never left `normal`, and the hottest zone reached 42 °C — **18 °C below the 60 °C CPU trip**. The
+per-sample worker count is in the capture for a reason: an earlier long run of this script looked like a
+cooling trend because its load had been killed mid-run, and nothing in the temperature columns could
+say so.
+
+What this does **not** settle is the true steady state. 55 s is short against the box's ~1 min thermal
+time constant, and §6's plateau figures (48-49 °C in `normal` with fanctl stopped, 46 °C falling to
+38 °C in `performance`) are the better estimate of where a long load lands — still 11-14 °C under the
+first trip. It also loaded CPU only; the GPU and NPU have their own zones and were not exercised.
 
 2026-12-22 15:08 UTC, 8 threads pinned to 0,5-11, MiniCPM5-1B Q4_K_M llama-bench pp512/tg128: **127.80 +/- 0.13 / 58.35 +/- 0.04 t/s** (run `20261222T150803Z-minicpm5-1b-final-8t`); all thirteen thermal zones held 42-43 C at loadavg 3.24 — the shipped NORMAL curve is adequate with wide margin at this clock ceiling.
 
 Full 12-thread rows and the long-run soak are appended to
 `C:\Projects\llama\docs\bench-minicpm5-1b.md`; the thermal ceiling that matters
 here is the AML's own passive trip, 85 °C (`_PSV = 3582` dK in `Dsdt-Thermal.asl`, critical `_CRT = 3712`
-= 98 °C). At ≤ 43 °C with the fan in firmware-auto, the shipped NORMAL curve is **not** the constraint —
-the clock ceiling is.
+= 98 °C). At ≤ 43 °C with the fan in firmware-auto — and now ≤ 42 °C at the full ladder under 12-core
+load — the shipped NORMAL curve is **not** the constraint; the clock ceiling is.
 
 Two trip-point sources, scoped differently (both correct): the `_PSV`/`_CRT` above are the **ACPI/AML** thresholds; on the current **Device-Tree boot** the thermal-zone trip points live in sysfs — `cat /sys/class/thermal/thermal_zone{8,9,10,11}/trip_point_0_temp` reads **60000** (60 °C) for the `cpu-m1`/`cpu-b1`/`cpu-m0`/`cpu-b0` zones, while every non-CPU zone reads 85000-95000.
 

@@ -1,0 +1,43 @@
+# sustained-thermal: 55s of 12x sha256sum /dev/zero, kernel 6.6.10-cix-build-generic
+# dtb=msr1-c5-pptt12
+# fan mode=normal fanctl=active guard=active
+# governor=performance
+# cdev cpufreq-cpu0 max=6 start=0
+# cdev cpufreq-cpu1 max=1 start=0
+# cdev cpufreq-cpu5 max=6 start=0
+# cdev cpufreq-cpu7 max=5 start=0
+# cdev cpufreq-cpu9 max=6 start=0
+# cdev devfreq-15000000.gpu max=5 start=0
+# policy0 cpus=[0 11] cpuinfo_max=2600000 opps=7
+# policy1 cpus=[1 2 3 4] cpuinfo_max=1800000 opps=2
+# policy5 cpus=[5 6] cpuinfo_max=2300000 opps=7
+# policy7 cpus=[7 8] cpuinfo_max=2200000 opps=6
+# policy9 cpus=[9 10] cpuinfo_max=2500000 opps=7
+# columns: elapsed load(n) cpu-b0 cpu-m0 cpu-b1 cpu-m1 gpu1 ci700 | cur_freq per policy | cooled-by(cdev cur_state)
+   0s 12  37 37 37 36 34 34 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+   5s 12  38 38 38 37 34 35 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  11s 12  39 38 39 37 35 36 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  16s 12  39 39 40 38 35 36 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  22s 12  40 39 40 38 36 37 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  27s 12  40 40 41 39 36 37 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  33s 12  41 40 41 39 37 37 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  38s 12  41 40 41 40 37 38 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  44s 12  41 41 42 40 37 38 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  50s 12  42 41 42 40 38 38 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+  55s 12  42 41 42 40 38 38 | policy0=2600 policy1=1800 policy5=2300 policy7=2200 policy9=2500 | none
+
+== verdict
+hottest sample: 42C at cpu-b1; margin to the 60C cpu trip: 18C
+first-trip crossings seen: no - the cpufreq trips were never reached
+  cpu-b0: now=42C trips=60/85C links=2
+  cpu-m0: now=41C trips=60/85C links=2
+  cpu-b1: now=42C trips=60/85C links=2
+  cpu-m1: now=41C trips=60/85C links=2
+  policy0 min scaling_max_freq seen during load: 2600MHz vs cpuinfo_max 2600MHz
+  policy1 min scaling_max_freq seen during load: 1800MHz vs cpuinfo_max 1800MHz
+  policy5 min scaling_max_freq seen during load: 2300MHz vs cpuinfo_max 2300MHz
+  policy7 min scaling_max_freq seen during load: 2200MHz vs cpuinfo_max 2200MHz
+  policy9 min scaling_max_freq seen during load: 2500MHz vs cpuinfo_max 2500MHz
+  cooling devices that acted: NONE (every cur_state stayed 0 throughout)
+  fan mode at end: normal
+capture: /tmp/sustained-thermal-skckDDEZ.txt

@@ -150,10 +150,19 @@ applies here, any GEMM measurement is capped near 1/3 of the NPU and must be quo
 - **Clocks are not the limiter.** CPU at 2.6 GHz policy tops (`performance` governor, 5 policies),
   Mali pinned at its 1.0 GHz devfreq maximum, NPU at its 1.2 GHz maximum, VPU at 1.2 GHz. Nothing here
   is left on the table by DVFS.
-- **Thermal headroom is large at idle** (all zones ~41 °C), and the only throttle in the tree is
-  `msr1-guard` at 60/85 °C — the vendor IPA path is inert under `acpi=off` because `CIX_THERMAL`
-  `depends on ACPI_CPPC_CPUFREQ`, so sustained-clock behaviour is bounded by the fan module
-  (`docs/platform/power-posture.md`), not by the kernel's IPA.
+- **What can take clocks away, inventoried.** Five of thirteen thermal zones bind a cooling device
+  (four CPU zones and `gpu1` → the devfreq GPU), all at 60 °C and 85 °C, governor `step_wise`; the
+  vendor IPA path is inert under `acpi=off` because `CIX_THERMAL` `depends on ACPI_CPPC_CPUFREQ`; and
+  `msr1-guard` is a userspace backstop set above the trips (WARN 55, CRIT 70, PARK 80 at 800 MHz). The
+  earlier claim here that "the only throttle in the tree is `msr1-guard`" understated it: the kernel's
+  DT cooling maps are live. Table and mechanism in `docs/platform/cooling.md` §6.
+- **Thermal is not costing clocks today (measured under load, not inferred from idle).** 55 s of
+  12-core load (`bench/sustained-thermal-20261226.txt`, `msr1-c5-pptt12`): all five policies pinned at
+  `cpuinfo_max_freq` in every sample, minimum `scaling_max_freq` during load equal to `cpuinfo_max` for
+  every policy, every cooling device `cur_state` 0 throughout, fan still `normal`, peak 42 °C — 18 °C
+  under the first trip. With the `performance` governor that is a direct measurement, not an
+  extrapolation: a thermal action would have shown up as a lowered ceiling. Caveats stated where they
+  belong (`cooling.md` §3): 55 s is short of steady state, and GPU/NPU were not loaded.
 - **Bandwidth is the real shared cap**: ~44 GB/s fabric for CPU/GPU, ~24 GB/s for the NPU port. Mali is
   compute-rich and memory-starved (8 TOPS against 46-50 GB/s), so its value is compute-dense work
   (prefill), as is the NPU's; neither raises a weight-streaming decode ceiling.
@@ -175,5 +184,10 @@ applies here, any GEMM measurement is capped near 1/3 of the NPU and must be quo
    `SUCCESS` — a harness that reuses a job cannot tell that from real work.
 2. **Fan/thermal module** — replaces the script, and is what makes sustained clocks safe at the
    ceilings above (`docs/platform/power-posture.md`, `drivers/msr1-fan/`).
-3. **Then** re-measure CPU/GPU under sustained load with the thermal path fixed, so the scoreboard
-   numbers are steady-state rather than short-burst.
+3. **Sustained re-measurement — CPU half done, 2026-12-26.** §4 now carries a measured answer for CPU:
+   all-core load at the full ladder loses no clocks, so today's CPU figures are not silently
+   burst-optimistic. Still open: (a) the steady state, past the ~1 min time constant, under a workload
+   that actually drives the box toward §6's 48-49 °C plateau; (b) the same test driven on GPU and NPU,
+   whose zones (`gpu1`, `npu`) bind devices this run never pushed; (c) re-running it after
+   `drivers/msr1-fan` is booted, where the fan answers a 46 °C trip instead of 60 °C and should show the
+   same clocks with more acoustic cost — that is the point of the swap, and it needs proving.

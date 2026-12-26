@@ -103,7 +103,9 @@ with a UTF-8-safe tool, and prove it with `python3 tools/mojibake-scan.py`: with
 every tracked text file, prints `file:line` for each suspect run, and **exits non-zero** if it finds one
 (`--all` also dumps benign non-ASCII; naming files checks exactly those). A line that documents the
 signature on purpose carries a `mojibake-allow` marker and is listed, never silently skipped.
-`tools/repair-mojibake.py` fixes a tree that already got mangled. Two things about this check belong on
+`tools/repair-mojibake.py` fixes a tree that already got mangled. Same trap, smaller scale: write
+multi-line commit messages with a UTF-8 tool, not `Set-Content` — here it has no `utf8NoBOM` and
+`-Encoding utf8` adds a BOM, which lands a stray `ï»¿` in the commit subject. <!-- mojibake-allow --> Two things about this check belong on
 the record: it replaces a version that read only the files named on its command line and always exited 0,
 so the bare command this file used to document opened **nothing** and returned success for any tree — any
 "encoding clean" reading recorded before that rewrite is void, re-run it; and a cp1252 console renders

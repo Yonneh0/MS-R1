@@ -109,13 +109,22 @@ the slot files `SKY1-MSR1-{PROD,SAFE,TEST}.DTB`, the untouched vendor `SKY1-MSR1
 Rules that do not change:
 
  - Any GRUB edit takes a dated `GRUB.CFG.bak-<utc>` copy beside the live file, is re-read after `sync`,
-   and is never rebooted into without that read-back. `next_entry`/`grubenv` is inert here (no
-   `load_env` block), so GRUB has no working one-shot.
+   and is never rebooted into without that read-back.
+ - **A one-shot is available but the shipped config does not enable it, and that difference is the whole
+   mechanism.** `BOOTAA64.EFI` (720,896 B) contains `load_env`, `save_env`, `list_env` and the command
+   signature, so the GRUB build can read an environment block; `GRUB/GRUB.CFG` never calls `load_env`
+   and the ESP holds no `grubenv`, so `next_entry` is a string the EFI image never sees and the board as
+   flashed has no one-shot. `tools/boot/GRUB.CFG.oneshot` (9 lines, pasted after `set initrdname=`) plus
+   a 1024-byte block from `tools/grub-env.py` is what creates one: it consumes `next_entry` and clears it
+   while GRUB is still parsing its config — before any kernel loads — so a candidate that panics
+   instantly still lands on NORMAL. `next_entry` is a 0-based index (`5` = TEST). Until a human pastes
+   those lines and proves the dry run (`create` + `set next_entry=0` + reboot + `show` reports it gone),
+   every candidate boot is entry-picked by hand.
   - **No tooling writes `GRUB.CFG`.** Menu edits are manual, inside a maintenance window, with the
     backup + md5 read-back above; the slot tool (`msr1-dt-deploy.py` v2) has no code path that
     touches the config. Older builds of the DT tooling re-emitted the live config — that path is
     removed, and the canonical copy lives only in `tools/boot/GRUB.CFG` + the ESP.
-- **Nothing automatic ever deletes a boot.** No script in `boot/` or `/root/msr1` removes a menu entry,
+- **Nothing automatic ever deletes a boot.** No script in `boot/` or `/usr/src/msr1` removes a menu entry,
   a `GRUB.CFG.bak-*`, or an attic file, and no boot-count/`recordfail`/pruning logic exists. The
   recovery entry and its files are excluded from every cleanup. Removing an entry is a human edit to
   `GRUB/GRUB.CFG` on the ESP (canonical copy in the repo: `tools/boot/GRUB.CFG`), made while reading
@@ -148,16 +157,23 @@ Rules that do not change:
   `"cix,sky1-ipbloq-hda\0ipbloq,hda"` (36 diff lines).
 - **Iteration happens in the TEST entry, and `set default` is never pointed at it unattended.** The
   reasoning that made it look safe — `panic=20` reboots the box, so a failed tree returns to NORMAL —
-  is false: `panic=` reboots into the *same* persistent default, and `grubenv`/`next_entry` is inert
-  here (no `load_env` block), so `set default=5` re-selects the dead tree forever. Measured
+  is false: `panic=` reboots into the *same* persistent default, and the flashed config never consumes
+  an environment block (`load_env` is not called; there is no `grubenv` on the ESP), so `set default=5`
+  re-selects the dead tree forever. Measured
   2026-12-26: an unattended `set default=5` with a tree that dies early produced an infinite loop with
   **no log anywhere** (the tree died before `printk: console [ramoops-1] enabled` at ~0.02 s, so the
   640 KiB `cix_ramoops@83d00000` region stayed empty, and the wired NIC never answers on a boot that
   dies before it). Only a person catching the 4-second menu ends it. A flag file the OS deletes is
   likewise useless (same reason), which cost a recovery boot on 2026-12-22.
-  Boot a candidate **once**, through a path that cannot persist: `kexec --dtb=<tree>
-  --command-line="… panic=10 …"` from the running kernel self-reverts by construction (a panic reboots
-  to `default=0`), or a person selects the TEST entry at the console. `BootNext` is the other genuinely
+   Boot a candidate **once**, through a path that cannot persist: the `next_entry` one-shot above (a
+   pasted 9-line block + `tools/grub-env.py`, consumed during config parsing), or a person selects the
+   TEST entry at the console. **kexec is not such a path for a device-tree candidate.**
+   `kexec -s -l Image --initrd=… --command-line="… panic=10 …"` honours the kernel, the initrd and the
+   command line, and self-reverts (it never survives a panic or a reset), but it **cannot carry a DTB**:
+   `kexec -s` uses `kexec_file_load(2)`, which has no DTB argument, so `--dtb=` is silently ignored and
+   the kexec'd kernel runs the tree already in RAM — measured, the new kernel still reported the running
+   tree's `msr1-dtb-id`. A tree built in `build/` can therefore only be tested through GRUB.
+   `BootNext` is the other genuinely
   self-consuming mechanism on paper and is **UNPROVEN on this firmware**: writing `BootNext=3` then
   cold-rebooting left the menu on `default=0` (`efibootmgr` reports `BootNext` only if it exists, and
   it was gone with no observed effect). Do not plan a recovery around it
@@ -212,8 +228,10 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
   copied into SKY1-MSR1-PROD.DTB by `msr1-dt-deploy.py promote`" — false, and contradicted by the same
   file's own line 25 ("no automated promote, ever"). The file is frozen and operator-written, so the
   correction is this note plus an operator strike, not a patch.
-  NEEDS-R1: the checkout path itself — `ls -d /root/msr1 /usr/src/msr1` and then make this line and
-  the `Makefile` header agree (they currently disagree).
+  The board home is `/usr/src/msr1`: `/root/msr1` does not exist (verified 2026-12-26), the live
+  `build/` artifacts are in `/usr/src/msr1/build/`, and the root `Makefile` — now carried in the repo at
+  the same relative position it occupies on the board — says the same in its header and in `BOARD_DIR`.
+  A doc that names `/root/msr1` as a working directory points at a path that is not there.
 
 ## 6. Open items
 

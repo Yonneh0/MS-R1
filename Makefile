@@ -1,7 +1,10 @@
 # MS-R1 device-tree build system. One file, one entry point; run it on the board (dtc,
-# efibootmgr) in the repo checkout:  make status        (NEEDS-R1: the checkout path on the board -
-# /root/msr1 here and in docs/platform/boot-chain.md, /usr/src/msr1 in recent notes; settle it with
-# `ls -d /root/msr1 /usr/src/msr1` rather than assuming, then fix both places.)
+# efibootmgr) in the repo checkout:  make status
+# The board home is /usr/src/msr1 and nothing in this file or the docs may point anywhere else:
+# /root/msr1 does not exist on the board (verified 2026-12-26, `ls -d /root/msr1` -> no such file),
+# and /usr/src/msr1 is what holds the live build/ tree with the last gated artifacts. The Makefile
+# is at the repo ROOT because its paths are relative (dtb/, tools/), so the same invocation works
+# from a checkout on any machine: the ones without dtc or the ESP simply cannot run the board stages.
 #
 # Every stage produces a file, so a stage's existence IS its status and make decides what is
 # stale. Nothing here remembers state.
@@ -61,7 +64,7 @@
 VARIANTS     := identity cache full
 CAP          ?= 0
 BOARD        ?= r1
-BOARD_DIR    ?= /root/msr1
+BOARD_DIR    ?= /usr/src/msr1
 PY           ?= python3
 DTC          ?= dtc
 BUILD        := build
@@ -150,7 +153,10 @@ endef
 # --cache-model states which truth the tree reproduces, because c5 and c7 disagree on purpose
 # (PPTT vs CLIDR); see dtb/gate.py and docs/platform/cpu-cache.md.
 define HAND_GATE # $(1) = tree name  $(2) = cache model (hw|pptt)
-$(BUILD)/$(1).gate: $(BUILD)/$(1).dtb dtb/gate.py | $(FACTORY_LOG) $(BASE_LOG)
+# The .id is a real prerequisite, not decoration: gate.py reads --id-file and refuses a tree whose id
+# is absent ("artifact was not derived by derive.py"), and without this the gate would fail that way
+# while the .dtb sat there perfectly good - a message that points at the wrong stage.
+$(BUILD)/$(1).gate: $(BUILD)/$(1).dtb $(BUILD)/$(1).id dtb/gate.py | $(FACTORY_LOG) $(BASE_LOG)
 	$$(PY) dtb/gate.py --dtb $$< --variant cache --cache-model $(2) \
 	  --dtc-log $$(BUILD)/$(1).dtc.log --factory-log $$(FACTORY_LOG) \
 	  --id-file $$(BUILD)/$(1).id --base-log $$(BASE_LOG) \
@@ -184,23 +190,36 @@ $(BUILD)/%.staged: $(BUILD)/%.gate
 stage-%: $(BUILD)/%.staged
 	@echo "STAGED  $* -> make select-note-$*"
 
-# SELECTING A BOOT IS NOT A TOOL OPERATION. This build of GRUB has no load_env/grubenv, so there is
-# no one-shot: `set default=N` is permanent until a human edits it back, and a default pointing at a
-# tree that hangs leaves the board unreachable. msr1-dt-deploy.py implements status/stage/boot-check
-# and NOTHING that writes GRUB.CFG - the arm/probe/promote/disarm/revert targets listed here until
-# now called subcommands that were never implemented, so every one of them died on argparse.
-# They are deleted rather than stubbed; the manual edit is printed instead so the correct sequence is
-# never remembered from a chat log. (docs/platform/boot-chain.md sec.5 is the canonical rule.)
+# SELECTING A BOOT IS NOT A TOOL OPERATION. msr1-dt-deploy.py implements status/stage/boot-check and
+# NOTHING that writes GRUB.CFG, and that stays true: `set default` is permanent in this GRUB build,
+# `panic=` reboots into the SAME default, so a default pointing at an unproven tree loops the board
+# until a person intervenes (measured 2026-12-26; docs/platform/recovery-runbook.md Rung 1). No tool
+# or unattended step moves it, ever.
+# A ONE-SHOT does exist, and it is a pasted config block rather than a make target: BOOTAA64.EFI
+# (720,896 B) carries `load_env`, `save_env`, `list_env` and their command signature, so the 9-line
+# block in tools/boot/GRUB.CFG.oneshot + a correct 1024-byte grubenv from tools/grub-env.py gives
+# `next_entry` semantics (0-based: 5 = TEST). The block clears the variable while GRUB is still
+# parsing its config, i.e. before any kernel loads, so an instant panic lands on NORMAL - which is
+# the only property that makes arming a candidate safe. Writing the env block is a tool operation;
+# putting those 9 lines into the ESP's GRUB.CFG is not, and until a human pastes them and proves the
+# `next_entry=0` dry run, step 1 below is a person-at-the-console action. (docs/platform/boot-chain.md
+# sec.5 is the canonical rule; tools/grub-env.py selftest proves the block format.)
+# The arm/probe/promote/disarm/revert targets listed here until now called subcommands that were
+# never implemented, so every one of them died on argparse. They are deleted rather than stubbed; the
+# procedure is printed instead so the correct sequence is never remembered from a chat log.
 select-note-%:
-	@echo "BOOT THE CANDIDATE ONCE. Do NOT edit 'set default': it is permanent in this GRUB build and"
-	@echo "panic= reboots into the SAME default, so an unproven tree there loops the board until a"
-	@echo "person intervenes (measured 2026-12-26; docs/platform/recovery-runbook.md Rung 1)."
-	@echo "  1. sudo kexec --load /Image --initrd=/initrd.img-<v> --dtb=build/$*.dtb \\"
-	@echo "       --command-line=\"<entry-0 args> panic=10\"  ;  sudo kexec -e"
-	@echo "     (self-reverting: a panic reboots into GRUB default=0 = NORMAL). Prove kexec with a"
-	@echo "     known-good tree as a control run before trusting it on a candidate."
-	@echo "  2. or a person picks entry 5 at the console - required if the tree dies before ramoops."
-	@echo "  then, on the board: make boot-check-$*   (proves WHICH blob ran)"
+	@echo "BOOT THE CANDIDATE ONCE, through GRUB. There is no kexec route for a DTB candidate:"
+	@echo "kexec_file_load ignores --dtb=, so every kexec'd kernel runs the ALREADY-LIVE tree and the"
+	@echo "test proves nothing about build/$*.dtb (the attempt that came back reported the live tree's"
+	@echo "stamp; the others died before ramoops registered, so they proved even less)."
+	@echo "  1. one-shot, no permanent edit: python3 tools/grub-env.py create, then set next_entry=<n>,"
+	@echo "     where <n> is the 0-based GRUB index (5 = TEST); the pasted block consumes and clears it"
+	@echo "     before any kernel loads, so a panic still lands on NORMAL. Prove it with next_entry=0"
+	@echo "     and a reboot, and confirm `show` reports it gone, BEFORE arming a candidate."
+	@echo "  2. or a person picks entry 5 at the console, with a tap on ttyAMA2 - required for any tree"
+	@echo "     that can die before `ramoops-1` registers, because then pstore holds nothing at all."
+	@echo "  never: `set default=<n>` for an unproven tree (permanent, and panic= loops on it)."
+	@echo "  then, on the board: make boot-check-$*   (proves WHICH blob ran, by the running tree's stamp)"
 	@echo "Staged artifact: build/$*.staged ; expected id: $$(cat $(BUILD)/$*.id 2>/dev/null || echo '?')"
 boot-check-%:
 	$(PY) $(DEPLOY) boot-check --variant $*

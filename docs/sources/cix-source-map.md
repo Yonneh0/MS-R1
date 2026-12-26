@@ -185,4 +185,9 @@ All paths relative to `/root/src/linux-cix-6.6/` (vendor kernel) unless stated.
 `cixtech/cix-developer-docs`, `ai_model_hub`, `cix_p1_ubuntu_adaption_debs`,
 `cix_opensource__thermal_hal`, `cix_opensource__power_hal`, `linux_repo__cix_debian12`,
 `linux_repo__cix_build_scripts`. The two HALs are the most likely to contain the intended fan/thermal
-policy in userspace form; read them before writing any policy of our own.
+policy in userspace form; read them before writing any policy of our own. Two of them — `ai_model_hub`
+and `cix_p1_ubuntu_adaption_debs`, both **unread** — are the only places in the org an AIPU
+compile/link toolchain (`cixbuild`/`aipuold`) or generation-matched operator libraries could plausibly
+come from; nothing on this image supplies either, which is why the `QLinearMatMul` device link cannot be
+closed board-side ([`../platform/npu-link-analysis.md`](../platform/npu-link-analysis.md) §5–6). Reading
+them is a request for the operator, not a board measurement.

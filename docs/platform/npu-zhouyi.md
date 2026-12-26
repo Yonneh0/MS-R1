@@ -195,6 +195,18 @@ by stage (each stage verified, and it corrected an earlier wrong claim of mine i
 first, and the operator-library message follows it. Both facts stand (the library is absent, the link
 line is incomplete); which one the vendor considers the defect is not knowable from the board.
 
+**Is the link solvable here? No, and the mechanism is settled.** [`npu-link-analysis.md`](npu-link-analysis.md)
+maps the symbol across all 722 extracted kernel blobs (exactly **1** definer —
+`aiffcl_common_x2.bin`, a member of `aiffcllib_x2.a`'s 64 — against **30** referencers), proves with
+`strace` that the definer is *never opened* while the referencer is, shows the same result at 64³ and
+64×4096×4096, enumerates every environment knob the runtime exposes (all search/output/debug paths —
+none can add a member to a link line), and establishes that the standalone toolchain that performs a
+complete self-contained link (`cixbuild` / `aipuold`) is absent and supplied by no installed or apt
+package. Closing it needs a vendor artifact, not a board change. `bench/npu/ep-probe.py` is the durable
+version of the probe: five single-node forms, each run end to end with its `aipu` IRQ delta — `MatMul`
+and `Gemm` fp32 prepare and run with `maxdiff=0` and IRQ **0**, `Add` fp32, `Conv` fp32-1×1 and
+`QLinearMatMul` int8 die in `PrepareGraphs` error 29, also IRQ 0.
+
 **`MatMulInteger` compiles — and that is a trap, not a result.** `make-matmul.py --op MatMulInteger`
 (int8 in, int32 out) is accepted by the EP, runs, and its output matches the numpy golden
 byte-exactly: `(64,4096) int32, mismatches=0, maxdiff=0`, at `median 10.125 ms` = **0.212 TOPS**.
@@ -206,13 +218,73 @@ for the same graph forced to `CPUExecutionProvider` (median `10.120 ms`, **0.212
 EP accepted it because it never had to compile it. `bench/npu/ort-infer.py` compares the two EPs for
 exactly this reason; the comparison must be *quoted with the number* or the number is meaningless.
 
+**All nine vendor ORT models, attested.** Reasoning about one op is weak evidence; the board ships nine
+int8/QDQ models under `/usr/share/cix/testdata/npu/onnxruntime/` *for this EP*, so the question
+"can the ORT route yield a defensible NPU figure on this image?" is answered by running every one of
+them. `bench/npu/ort-models-attest.sh` does exactly that — each model through the vendor
+`/usr/share/cix/bin/npu/run_model.py -e ZHOUYI`, wrapped in `device-attest.sh`:
+
+| model | exit | `aipu` IRQ delta | real s / user s (user÷real) |
+|---|---|---|---|
+| `QLinearAdd_uint8` | **0** | **0** | 0.550 / 2.379 (4.33) |
+| `bvlcalexnet-12-int8` | 1 | 0 | 1.831 / 4.113 (2.25) |
+| `bvlcalexnet-12-qdq` | 1 | 0 | 2.042 / 4.223 (2.07) |
+| `caffenet-12-int8` | 1 | 0 | 1.873 / 4.129 (2.20) |
+| `caffenet-12-qdq` | 1 | 0 | 2.031 / 4.309 (2.12) |
+| `mnist-12-int8` | 1 | 0 | 0.548 / 2.496 (4.55) |
+| `mobilenetv2-12-int8` | 1 | 0 | 1.119 / 3.434 (3.07) |
+| `resnet50-v1-12-int8` | 1 | 0 | 1.851 / 4.133 (2.23) |
+| `vgg16-12-int8` | 1 | 0 | 4.212 / 6.308 (1.50) |
+
+**9 for 9: zero interrupts.** Not one of the vendor's own demo models raises the `aipu` line. The eight
+failures die *later than* the link above — they clear `PrepareGraphs` and die inside
+`ort_session.run`, at `sequential_executor.cc:516 ExecuteKernel` with
+`[UMD ERR] …/umd/src/device/aipu/aipu.cpp:206` followed by
+`[ERROR][aipu_finish_job_umd:113][UMD].This API call here is invalid.` — a rejected job submission.
+The one that exits **0** (`QLinearAdd_uint8`, printing `Total errors: 0`) computes on 4.33 cores with
+IRQ 0: a pass on the host. So the ORT route has *two* failure modes here (prepare-time link failure for
+`QLinearMatMul`-style graphs, run-time UMD job rejection for the shipped models) plus one success that
+is not on the device, and no arrangement of them produces a device number.
+
+**Node support is not execution.** The EP's verbose log is the trap: for `QLinearAdd` it prints
+`IsZhouyiNodeSupport: QLinearAdd` (`zhouyi_model_wrapper.cc:137`) and
+`Node supported: [1] index: [0] name: [node_QLinearA…]` (`zhouyi_execution_provider.cc:166`), which is
+exactly what a person reads as "running on the NPU". What that log line licenses is *placement*, and
+placement plus a byte-exact output is still compatible with the host having done everything (§5b). Read
+the interrupt line, never the placement log.
+
+**The failure stage is not stable; the interrupt count is.** Re-running one of these model files
+occasionally reaches execution where the run before it reported the `undefined symbol` link error, and
+the `strace` of that run opens **zero** `.bin` — so a diagnosis that quotes one error string from one
+run will not reproduce for the next person. The invariant across every attempt above is IRQ 245
+delta = 0, which is why §5b makes the interrupt line, not the message text, the thing a figure must be
+quoted with.
+
+**Launch gotcha that makes the vendor examples look broken.** `/usr/share/cix/bin/npu/run_model.py`
+cannot be run as documented: `python3 -c "import onnxruntime"` fails with `ModuleNotFoundError`, because
+the EP ships as **wheels** in `/usr/share/cix/pypi/` (`onnxruntime_zhouyi-1.19.0-cp311-cp311-linux_aarch64.whl`,
+`ZhouyiOperators_x2-24.12.16-py3-none-any.whl`) and nothing installs them. Use an unpacked copy on
+`PYTHONPATH` (`/usr/src/msr1-bench/ort`, holding `onnxruntime/` + `ZhouyiOperators/`); the C++
+`libonnxruntime.so.1.19.0` under `/usr/share/cix/lib/onnxruntime/` is a separate, already-installed copy
+and does not help the python import.
+
 ### 5b. Device attestation — the two tests every NPU figure must pass
 
-`bench/npu/device-attest.sh WRAPPER… -- cmd` measures both, for any command:
+`bench/npu/device-attest.sh [-n NCORES] -- CMD…` measures both, for any command:
 
 1. **`/proc/interrupts` IRQ `aipu` summed over all CPUs**, before and after the timed loop.
 2. **`user` ÷ `real`** across the loop. Device execution parks in `ioctl`/`poll`, so ≪ 1 core-second
    per wall second is expected; ≈ the core count means the host did the work.
+   `-n` overrides `nproc` for that band when the command is deliberately single- or few-threaded.
+
+Both numbers come from one shell (`bash` where present) and every value is validated before a verdict
+is printed, because the obvious implementations are wrong here in ways that *look* plausible:
+`/proc/stat` totals include idle, so their delta is ≈ `nproc × real` for every command; `/usr/bin/time`
+is not installed; and under `dash` `TIMEFORMAT` is ignored, so `time` prints `real 0m11.000s` and a
+three-number parser returns `real=0.000 user=11.000` — self-consistent nonsense that once got read as
+"consistent with device execution" for a process that had died in 0 s. A measurement that does not
+parse prints **`NOT MEASURED`**, never a verdict. The child's stderr is kept off the timing channel
+(FD 3), or a traceback's last line becomes the timing line.
 
 Applied, both sides measured (`bench/npu/device-attest.sh`, board):
 

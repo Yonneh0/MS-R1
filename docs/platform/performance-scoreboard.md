@@ -71,7 +71,7 @@ three contradictions, and the fact that execution ignores `graph.json` entirely,
 [`npu-zhouyi.md`](npu-zhouyi.md) §4. Publishing any of these as "NPU TOPS" would be a fabricated number.
 
 The device is **attested**, not merely assumed to be working: 2,050 back-to-back `noe_job_infer_sync`
-calls raise **+10,251 `aipu` interrupts** (~5 each) while the client burns 0.051 s of CPU in 0.314 s of
+calls raise **+10,251 `aipu` interrupts** (~5 each) while the client burns 0.053 s of CPU in 0.327 s of
 wall — `bench/npu/device-attest.sh`, whose two tests and results are §5b of the NPU doc. That also
 fixes the floor of any measurement here: **~0.1 ms per submitted inference**, host-side included, so a
 graph whose device work is shorter than that measures the submission path, not the tensor cores.
@@ -84,8 +84,19 @@ link** on this image (`aipuold: undefined symbol: start_and_wait_aiff`, defined 
 archive that ships, which the link line omits) — `npu-zhouyi.md` §5, stages 1-5. It does accept
 `MatMulInteger`, runs it at `median 10.1 ms` = **0.212 TOPS** with an exact-match golden, and that
 number is **a CPU result**: the same graph on `CPUExecutionProvider` takes the same time, the client
-uses 11.8 cores, and zero `aipu` interrupts fire. Quoting it as NPU TOPS is precisely the failure this
+uses 11.0 cores, and zero `aipu` interrupts fire. Quoting it as NPU TOPS is precisely the failure this
 section exists to prevent.
+
+That verdict is now mechanism, not inference — see
+[`npu-link-analysis.md`](npu-link-analysis.md): across the 722 shipped kernel blobs exactly one member
+defines `start_and_wait_aiff` and thirty reference it, `strace` shows the definer is never opened while
+the referencer is (same at 64³ and 64×4096×4096), every environment knob the runtime exposes is a
+search/output path rather than a link-line addition, and the standalone toolchain that could do a
+complete link is absent and supplied by no package. Nor is the ORT route rescued by picking a different
+model: all **9** vendor int8/QDQ models run through the EP raise **zero** `aipu` interrupts — 8 fail
+inside `session.run` (`aipu_finish_job_umd:113`) and the one that exits 0 runs on 4.33 cores
+(`bench/npu/ort-models-attest.sh`, `npu-zhouyi.md` §5). Closing this needs a **vendor artifact**, so the
+actionable items below are the ones that do not wait on one.
 
 Corroborating community data, from a *different* driver generation, on the same SoC: an INT8 MatMul of
 exactly that shape measured **0.82 TOPS** with `soms_scheduler not found!` at inference and all work on
@@ -110,9 +121,11 @@ applies here, any GEMM measurement is capped near 1/3 of the NPU and must be quo
 
 ## 5. Closing the gap, in order
 
-1. **NPU peak** — the only term large enough to matter. Needs `cixbuild` of the matching generation
-   (**download: needs operator approval**), then the dense INT8 MatMul above, then attribute whatever
-   `soms_scheduler`/single-core behaviour shows up rather than reporting the fallback as a peak.
+1. **NPU peak** — the only term large enough to matter, and **no longer a board task**: the link
+   mechanism is settled (`npu-link-analysis.md`), so what is needed is a generation-matched
+   `cixbuild`/`aipuold` toolchain or a corrected EP build (**download: needs operator approval**).
+   Then the dense INT8 MatMul above, then attribute whatever `soms_scheduler`/single-core behaviour
+   shows up rather than reporting the fallback as a peak.
 2. **Fan/thermal module** — replaces the script, and is what makes sustained clocks safe at the
    ceilings above (`docs/platform/power-posture.md`, `drivers/msr1-fan/`).
 3. **Then** re-measure CPU/GPU under sustained load with the thermal path fixed, so the scoreboard

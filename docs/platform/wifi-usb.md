@@ -156,6 +156,24 @@ it on 6.6.10 means replacing mac80211, which is a larger risk than a non-working
   rtw88_8822bu) without a boot. What remains is the boot itself and reading the adapter bind. The two
   structural risks this route carried — the mac80211 export and the firmware filename — are closed
   above by source measurement, so a failure will be an enumeration or binding surprise, not an API one.
+
+- **Durable across kernels, measured 2026-12-26.** The two symbols are no longer only a hand-edit
+  in the board's `.config`: `patches/msr1/config-6.18/6.18-required.fragment` pins them and
+  `tools/kconfig-check.py` (`make check-kconfig`) asserts them - 9/9 OK against
+  `/usr/src/linux-6.18.71/.config`, 5/5 on its own selftest. Installed state re-read the same day:
+  `rtw88_usb.ko` 30,736 B and `rtw88_8822bu.ko` 13,024 B both present under
+  `/lib/modules/6.18.71-msr1+/kernel/drivers/net/wireless/realtek/rtw88/`, and
+  `modprobe --show-depends --set-version 6.18.71-msr1+ rtw88_8822bu` still resolves the full chain.
+  The dongle is enumerated right now (`lsusb`: `0bda:b812` on bus 1), so the port question below is
+  not in play today. Running the checker against the **running** vendor kernel reports 5 problems,
+  which is route 2 being dead expressed as an exit code rather than as prose.
+
+  **Do not verify this with `grep CONFIG_RTW88_USB /boot/config-$(uname -r)`.** Measured today:
+  `/boot/config-6.18.71-msr1+` (dated 2026-12-25 23:27, written by a `make install` that predates the
+  symbols) says `# CONFIG_RTW88_8822BU is not set` and has no `RTW88_USB` at all, while the module
+  built from the current config sits installed next to it. That file records the last install; the
+  tree's `.config` records the last configure. Checking the wrong one is how a working driver gets
+  reported missing, which is the failure this section is about.
 - Whether the adapter is on a port that stays powered: it is on USB bus 1 (`ls -d /sys/bus/usb/devices/1-1*`),
   and the operator noted it may have been unplugged before the last reboot. If a future boot shows the
   device absent from `lsusb` entirely, that is the port/seat, not the driver — check enumeration first,
@@ -173,5 +191,9 @@ ls /sys/bus/usb/devices/1-*/idVendor 2>/dev/null | while read f; do printf "%s %
 # module + firmware request, in the order the kernel will hit them
 modprobe rtw88_8822bu; dmesg | tail -20; iw dev
 # on a freshly built kernel: did the symbols make it in?
-grep -E 'CONFIG_RTW88_USB|CONFIG_RTW88_8822BU' /boot/config-$(uname -r)
+# on a freshly built kernel: did the symbols make it in? CHECK THE TREE, NOT /boot -
+# /boot/config-<ver> is written by `make install` and can predate the config that built the
+# modules that are actually installed (measured 2026-12-26; see sec.4).
+cd /usr/src/msr1 && make check-kconfig
+grep -E 'CONFIG_RTW88_USB|CONFIG_RTW88_8822BU' /usr/src/linux-6.18.71/.config
 ```

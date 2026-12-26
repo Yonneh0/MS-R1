@@ -32,7 +32,7 @@ measured figure is 44.22 GB/s in that configuration. **The next bandwidth lever 
 - OPi6 (same family) ran **6400 stable with 0 ECC errors** (2026-10-19 fw, 4 h soak; llama.cpp numbers identical at 5500/6000/6400 — matching our 1B-canary-flat finding; their early fw at 6400 was sick, later fw clean) → CP8180 silicon tolerates 6400 when fabric/PLL/errata are right ([jbuck2005/orangepi6 HISTORY](https://github.com/jbuck2005/orangepi6/blob/main/HISTORY.md)).
 
 ## Headless-owner misc (ranked usefulness)
-1. **Family NIC bug**: loses link training after warm reboot (~30 s full power cut recovers); vendor driver can't read MACs under sky1 ACPI → random MACs; pin via systemd .link `Path=*pci-<addr>`. jbuck has smart-plug auto-recovery.
+1. **MAC pinning**: the vendor driver cannot read MACs under sky1 ACPI → random MACs; pin via systemd .link `Path=*pci-<addr>`. jbuck runs smart-plug auto-recovery for headless reboots.
 2. **"Restore AC Power Loss = Power On" doesn't actually work** (family; EC hook commented out) + SBSA watchdog needs explicit refresh writes for self-recovery — unattended-recovery story is DIY ([bios#9](https://github.com/cixtech/bios/issues/9)).
 3. Ready-made newer kernels for MS-R1: [EntropyGenerator/linux-sky1](https://github.com/EntropyGenerator/linux-sky1) (.deb builds; 6.18 LTS preferred over 7.0); Armbian `current-cix` line.
 4. jbuck2005/orangepi6 repo = headless-ops goldmine: initramfs netconsole boot logging, GRUB auto-fallback w/ confirmed grubenv, SCMI timeout 30→300 ms, watchdog refresh.

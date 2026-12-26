@@ -37,6 +37,8 @@
 #   make pcie-strap             the DT lane strap per root port (what the tree ASKS the PHY for)
 #   make factory-live           decompile the fdt the running board was given (new baseline)
 #   make factory-gate-log       rebuild the dtc warning baseline from the factory tree
+#   make check-kconfig          assert the kernel build tree still carries the symbols in $(KFRAGMENT);
+#                               not a DT stage - a silently dropped symbol costs a device, not a build error
 #   make master-regen           refuses unless FORCE=1 (see the warning it prints)
 #   make push                   copy this tree to the board (needs ssh+tar on the caller)
 #   make clean
@@ -70,6 +72,8 @@ BOARD_DIR    ?= /usr/src/msr1
 PY           ?= python3
 DTC          ?= dtc
 BUILD        := build
+KDIR         ?= /usr/src/linux-6.18.71
+KFRAGMENT    ?= patches/msr1/config-6.18/6.18-required.fragment
 MASTER       := dtb/sky1-msr1.dts
 
 # Without this, make treats build/V.dts and build/V.dtb as throwaway intermediates and DELETES
@@ -239,6 +243,26 @@ boot-check-%:
 # in $(DELTA_ALLOW).
 delta-%: $(BUILD)/%.dtb
 	$(PY) tools/dtb-delta.py --a $(FACTORY_BLOB) --b $(BUILD)/$*.dtb --dtc $(DTC) --allow $(DELTA_ALLOW)
+
+# Not a DT stage, and it changes nothing. The symbols in $(KFRAGMENT) are hand-applied to the kernel
+# tree's .config, and `make olddefconfig` drops the ones with no prompt without printing a word: the
+# result is a kernel that builds fine and a device that never appears. Why the tree and not /boot:
+# measured 2026-12-26, this check passes on $(KDIR) (9/9) and FAILS on /boot/config-6.18.71-msr1+
+# (4/9, dated 2026-12-25 23:27, before the symbols were applied) - /boot/config-<ver> records the last
+# `make install`, not the last configure, so it is evidence about the wrong thing.
+# docs/platform/kernel-upgrade.md sec.10.7, patches/msr1/config-6.18/README.md.
+check-kconfig:
+	@$(PY) tools/kconfig-check.py --fragment $(KFRAGMENT) --tree $(KDIR)
+
+# Every GRUB entry loads its kernel, initrd and DTB off the ESP FAT, so a payload nobody has hashed
+# is a boot nobody verified - and entry 0 is what `panic=` and `fallback 0` reboot into. Record the
+# set from a boot you have proved healthy, then run this before arming anything. Read-only on the
+# ESP; the manifest is tools/boot/PAYLOAD.sha256, tracked here.
+esp-verify:
+	@$(PY) tools/esp-verify.py check
+
+esp-record:
+	@$(PY) tools/esp-verify.py record
 
 pstore:
 	@mount -t pstore pstore /sys/fs/pstore 2>/dev/null || true

@@ -1,4 +1,4 @@
-# msr1 one-shot entry override — the block a HUMAN pastes into the ESP GRUB/GRUB.CFG.
+# msr1 one-shot entry override - the block installed in the ESP GRUB/GRUB.CFG.
 #
 # WHAT IT BUYS: the ability to boot one entry once, from Linux, before a reboot, with no way to
 # persist it. That is the property the boot policy never had here: `set default` is permanent, and

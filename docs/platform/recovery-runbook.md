@@ -15,10 +15,18 @@ the steps.
   (`/Image.safe` + `SKY1-MSR1-SAFE.DTB`, `rescue.target`) · `3 RECOVERY` (safe files, multi-user
   tty) · `4 ACPI` (`acpi=force module_blacklist=mali_kbase`) · `5 TEST` (`panic=20`). Canonical
   map and slot rules: [boot-chain.md](boot-chain.md). Verify: `grep -a '^set default' /mnt/esp/GRUB/GRUB.CFG`.
-- **There is no GRUB-level one-shot.** This build has no `load_env` block: `grubenv`,
-  `next_entry`, and `grub-reboot` are inert — they change nothing. Selection is a manual
-  `set default` edit (permanent until changed, recoverable from Linux) or by hand at the console.
-  The firmware's `BootNext` is the only self-consuming mechanism (Rung 0b).
+- **One-shot selection.** The ESP `GRUB.CFG` carries the `load_env`/`next_entry` block from
+  `tools/boot/GRUB.CFG.oneshot` (after `set initrdname`, before the first `menuentry`) and the ESP
+  holds a 1024-byte `GRUB/grubenv` written by `tools/grub-env.py`. `next_entry=<0-based index>`
+  selects once and is meant to be cleared during config parsing, so a panic lands on the frozen
+  `set default=0`. Status: installed, and the board booted NORMAL through it; the clear-on-boot
+  has not been read back, and the `load_env` file option (`-r` vs `-f`) is unverified against the
+  EFI binary. `grub-editenv`/`grub-reboot`/`grub-script-check` are not installed here.
+- **Every menu entry reads its payload from the ESP.** All six do `devicetree /<slot>.DTB` and a
+  `linux /Image*` off the FAT, so FAT damage disables the whole menu, not just the default entry;
+  Rungs 2 and 4 are the only routes that do not depend on it.
+- `set default` is permanent until changed and stays `0`. The firmware's `BootNext` is the other
+  self-consuming mechanism (Rung 0b).
 - The ESP is not in fstab and is normally unmounted. Writes happen only inside a maintenance
   window: `fsck.vfat -n /dev/nvme0n1p1` gate → mount rw → timestamped `GRUB.CFG.bak-*` beside the
   live file → tmp+rename with md5 read-back → `sync` → umount → fsck again. The
@@ -87,7 +95,9 @@ so a runtime negative is weaker evidence than a boot-parameter negative.
 
 Measured 2026-12-26 after this was gotten wrong: pointing `set default` at the TEST entry and
 rebooting unattended put the box in an **infinite boot loop**. `panic=20` reboots the machine; it
-does not change GRUB's default, and `next_entry`/`grubenv` is inert in this build (no `load_env`
+does not change GRUB's default, so a persistent `set default` aimed at a bad entry loops it. A
+person ends the loop by catching the 4-second menu: with a healthy ESP pick `0 MSR1 NORMAL`; if
+the ESP itself is the suspect, pick `3 MSR1 RECOVERY` or go to Rung 1b. A tree
 block). Nothing ends it but a person catching the 4-second menu and picking `0 MSR1 NORMAL`: a tree
 that dies early never brings up `enP2p1s0`, so the box is silent on `10.255.0.2` while alive, and
 it also dies before `printk: console [ramoops-1] enabled` (~0.02 s), so it leaves **no log at all** —
@@ -99,7 +109,7 @@ cannot persist:
 | boot a **tree** once | safe unattended | measured |
 |---|---|---|
 | a person picks entry 5 at the console | only with someone at the box | operator present, and a monitor: a tree that dies before ramoops is visible nowhere else |
-| a `load_env`/`next_entry` block in `GRUB.CFG` + a hand-built `grub/grubenv` | **yes**, once it exists | the durable fix, not built yet. This board has **no GRUB userspace tooling** (`grub-editenv`, `grub-reboot`, `grub-script-check` all absent, nothing under `/usr/sbin/grub*`), so the 1024-byte environment block has to be written by hand |
+| a `load_env`/`next_entry` block in `GRUB.CFG` + `tools/grub-env.py`'s `grubenv` | **yes**, once the clear is read back | installed. Two things must be proved before it is trusted: that `next_entry` is actually consumed (read the block back after a boot), and the exact `load_env` file option (`-r` vs `-f`) against the strings in `EFI/BOOT/BOOTAA64.EFI`. `grub-editenv`/`grub-reboot`/`grub-script-check` are not installed, so the block is hand-written by the tool and checked by reading it back |
 | `set default=5` | **no** | do not use it — this is what looped the board. If it ever is, revert it in the same window, before anything else |
 | `kexec --dtb=<tree>` | **no, and it never carried a tree** | `kexec -s` uses `kexec_file_load(2)`, which has **no DTB argument**: `--dtb=` is silently ignored (measured — the kexec'd kernel still reported `msr1-dtb-id: msr1-c5-pptt12` after being handed a stamped copy). The legacy `kexec -l --dtb=` handoff was entered and died before ramoops: a 77 s journal gap, `pstore` empty, and the recovery boot was a GRUB one |
 
@@ -116,6 +126,34 @@ is why the GRUB one-shot above is worth building rather than working around.
 
 Power-cycle notes still apply: after AC loss the EC will NOT auto-start the SoC unless the power key
 is pressed or the internal auto-power-on switch is ON.
+
+## Rung 1b — the machine does not come back, and SAFE freezes too
+
+Symptoms that mean "stop choosing menu entries": no video at POST, a reset cycle that never reaches
+userspace, or `2 SAFE` / `3 RECOVERY` failing the same way NORMAL does. All six entries load kernel,
+initrd **and** DTB off the ESP FAT, so those symptoms point at the ESP or the SPI firmware rather
+than at one kernel image - every entry is affected at once.
+
+1. **AC off for 30 s, back on, power key.** A warm cycle does not clear the EC, and after AC loss
+   the EC will not start the SoC by itself unless the internal auto-power-on switch is ON.
+2. **Firmware UEFI Shell** (`Boot0003`, `LOAD_OPTION_ACTIVE`): it reads nothing until told. `map -r`,
+   then `fs0:` and `ls \` / `ls \GRUB`. Intact means you see `IMAGE`, `IMAGE.SAFE`,
+   `SKY1-MSR1-*.DTB`, `GRUB/GRUB.CFG`, and `cat \GRUB\GRUB.CFG` prints cleanly. If `fs0:` is missing
+   or the listing errors, the FAT is the problem - do not fight GRUB, go to step 4.
+3. **Rescue media** (X1 thumb drive; inventory at the head of this file). Boot its `vendor/GRUB.CFG`
+   with `vendor/IMAGE` + `vendor/initrd.img-6.6.10-cix-build-generic` and
+   `root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw` on the internal NVMe. That
+   reaches the rootfs without trusting the ESP. Then `fsck.vfat /dev/nvme0n1p1`, restore payloads
+   from the stick, and `python3 /usr/src/msr1/tools/esp-verify.py record` - commit the output.
+4. **SPI restore** for no video at POST, or a shell that cannot see the NVMe: `ms-r1_2026Q3.bin`
+   with `FlashUpdate-Q3.efi` from the stick. Procedure:
+   [`APPLY-ONE-SHOT-UEFI-SHELL.md`](../../firmware/APPLY-ONE-SHOT-UEFI-SHELL.md); constraints:
+   [`FLASH-SPEC.md`](../../firmware/FLASH-SPEC.md), [`FLASH-HISTORY.md`](../../firmware/FLASH-HISTORY.md).
+   Q3 is the firmware this machine's objectives need (the 0429 PCIe window cannot host the V100 BAR).
+
+Before arming any unattended boot, treat this as a hard stop if it fails:
+`python3 /usr/src/msr1/tools/esp-verify.py pre-reboot`. Entry 0 is what a panic reboots into, so an
+entry-0 payload nobody has hashed is a loop waiting to happen.
 
 ## Rung 2 — EFI shell manual boot
 The firmware has a built-in UEFI Shell in the boot order. From it:

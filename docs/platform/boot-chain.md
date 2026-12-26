@@ -110,16 +110,15 @@ Rules that do not change:
 
  - Any GRUB edit takes a dated `GRUB.CFG.bak-<utc>` copy beside the live file, is re-read after `sync`,
    and is never rebooted into without that read-back.
- - **A one-shot is available but the shipped config does not enable it, and that difference is the whole
-   mechanism.** `BOOTAA64.EFI` (720,896 B) contains `load_env`, `save_env`, `list_env` and the command
-   signature, so the GRUB build can read an environment block; `GRUB/GRUB.CFG` never calls `load_env`
-   and the ESP holds no `grubenv`, so `next_entry` is a string the EFI image never sees and the board as
-   flashed has no one-shot. `tools/boot/GRUB.CFG.oneshot` (9 lines, pasted after `set initrdname=`) plus
-   a 1024-byte block from `tools/grub-env.py` is what creates one: it consumes `next_entry` and clears it
-   while GRUB is still parsing its config — before any kernel loads — so a candidate that panics
-   instantly still lands on NORMAL. `next_entry` is a 0-based index (`5` = TEST). Until a human pastes
-   those lines and proves the dry run (`create` + `set next_entry=0` + reboot + `show` reports it gone),
-   every candidate boot is entry-picked by hand.
+  - **One-shot selection is installed.** `BOOTAA64.EFI` (720,896 B) contains `load_env`, `save_env`,
+    `list_env` and the block signature; `GRUB/GRUB.CFG` now calls them (the 9-line block from
+    `tools/boot/GRUB.CFG.oneshot`, pasted after `set initrdname=`) and the ESP holds a 1024-byte
+    `GRUB/grubenv` from `tools/grub-env.py`. `next_entry` is a 0-based index (`5` = TEST): the block
+    sets `default` from it and clears it while GRUB is still parsing its config - before any kernel
+    loads - so a candidate that panics instantly lands on NORMAL. Two things are still unproven and
+    both are cheap: that a written `next_entry` is consumed (`set next_entry=0`, reboot, `show` must
+    report it gone), and the file option `load_env` wants here (`-r` vs `-f`), to be read off the
+    strings in `BOOTAA64.EFI`. Until those pass, an armed `next_entry` may simply be ignored.
   - **No tooling writes `GRUB.CFG`.** Menu edits are manual, inside a maintenance window, with the
     backup + md5 read-back above; the slot tool (`msr1-dt-deploy.py` v2) has no code path that
     touches the config. Older builds of the DT tooling re-emitted the live config — that path is
@@ -203,11 +202,11 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
   explicit maintenance window (fsck.vfat -n gate → rw → temp+rename+md5 → clean umount → fsck
   again). Recovery from a bad GRUB level: boot entry 2 or 3 at the console (safe files), or read
   `GRUB/GRUB.CFG.bak-*` from Linux.
-  The flashed configuration is identified, from a read-only mount:
-  `GRUB/GRUB.CFG` md5 `edca698c99472bd863a72bc3c87825f4` (6,053 B), `set default=0`, `set timeout=4`,
-  entries 0-5 exactly as listed above, `module_blacklist=mali_kbase` on entry 4 only, and **no
-  `grubenv`** — the only `load_env` text in it is the comment declaring the mechanism inert, which is
-  why the one-shot is a config change and not a build limitation (`tools/boot/GRUB.CFG.oneshot`).
+   The flashed configuration is identified, from a read-only mount:
+   `GRUB/GRUB.CFG` md5 `76856d37dde501a7696f52ac86ace232`, `set default=0`, `set timeout=4`, entries
+   0-5 as listed above, `module_blacklist=mali_kbase` on entry 4 only, the `next_entry` block above
+   the first `menuentry`, and a 1024-byte `GRUB/grubenv`. Payload hashes come from `make esp-verify`
+   (`tools/esp-verify.py`), never from a remembered number.
   A read-only mount is not a maintenance window (`mount -o ro` + `find`/`md5sum` + `umount`), so
   verifying any of this costs nothing; do it before trusting an entry number. `evidence/GRUB.CFG.espsnap-20261224`
   is an **older, superseded 8-entry layout** (NORMAL/SAFE/VERBOSE/RESCUE/EFI-RUNTIME/ALT-ROOT/ACPI/SHELL,

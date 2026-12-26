@@ -72,10 +72,10 @@ Verified before deploying: the diff is that single line; the `pcie@0a0d0000` nod
 `num-lanes = <0x01>`, `resets` and its `pcie_reset` name; the blob is 31 bytes smaller.
 
 Deployed as a **new** DTB (`/SKY1-EVB-NICFIX.DTB`) with its own menu entry — never in place;
-`SKY1-EVB.DTB` was untouched. The first attempt to boot it exactly once via a hand-written
-`GRUB/grubenv` (`next_entry=2`; `grub-editenv` absent) was silently ignored: the vendor `GRUB.CFG`
-is hand-written with no `load_env` block, so **nothing on this board ever reads `next_entry`** —
-`grubenv` was removed, and the rule is recorded in [boot-chain.md](boot-chain.md). The fixed tree
+The first attempt to boot it exactly once via a hand-written `GRUB/grubenv` (`next_entry=2`;
+`grub-editenv` absent) did nothing: at that time `GRUB.CFG` had no `load_env` block, so nothing read
+the variable, and the `grubenv` was removed. `GRUB.CFG` carries the block now
+([boot-chain.md](boot-chain.md)); a `grubenv` on its own still steers nothing. The fixed tree
 then became the standing default by hand. That lineage is what the PROD slot ships today
 (`SKY1-MSR1-PROD.DTB`); slot rules: [boot-chain.md](boot-chain.md).
 

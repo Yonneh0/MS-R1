@@ -70,10 +70,10 @@ experiment.
    - Copy the live `GRUB.CFG` to `GRUB.CFG.bak-<stamp>` beside it; record md5 of both copies.
    - `grep -a '^menuentry' /mnt/esp/GRUB/GRUB.CFG` — confirm the six-slot layout is intact.
 2. **Make the experiment non-default**: put the §2 options on the TEST entry (`5`, which already
-   carries `panic=20`) and select it with `set default=5`; revert that one line when done. If the
-   experimental boot hangs, `panic=20` returns the board to NORMAL with **no interaction** — that is
-   the blind-revert property we need. (`grub-reboot`/grubenv are inert in this build; there is no
-   GRUB-level one-shot.)
+   carries `panic=20`) and reach it with `next_entry=5`: `python3 tools/grub-env.py set --path
+   /mnt/esp/GRUB/grubenv next_entry=5`. If the experimental boot hangs, `panic=20` returns the box to
+   NORMAL with **no interaction**, and the block clears `next_entry` while GRUB parses its config, so
+   the experiment cannot persist into the next boot.
 3. **Never edit the default entry in place.** TEST slot only.
 4. Physical revert always exists: unplug the OCuLink card → board boots clean (proven baseline).
 

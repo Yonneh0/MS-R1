@@ -174,7 +174,14 @@ def main():
                                     "selftest"])
     ap.add_argument("--path", help="path to grubenv (ESP .../GRUB/grubenv)")
     ap.add_argument("args", nargs="*")
-    a = ap.parse_args()
+    a, extra = ap.parse_known_args()
+    # argparse cannot interleave an option with a `nargs="*"` positional: `set --path P k=v` would
+    # leave `k=v` unrecognised, which is the opposite of what the usage block above says. Collect the
+    # leftovers as the operand list, but never let a mistyped option hide inside it.
+    for tok in extra:
+        if tok.startswith("-"):
+            raise SystemExit("unrecognised option %r (options go before the command's operands)" % tok)
+    a.args = list(a.args) + extra
 
     if a.cmd == "selftest":
         selftest()

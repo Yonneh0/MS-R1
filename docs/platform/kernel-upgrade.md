@@ -150,9 +150,9 @@ NPU must stay off or the kernel crashes, Sky1-Linux issue #12). Enables `DRM_PAN
 
 - The board boots the kernel **from the ESP** (GRUB.CFG loads `/Image` + initrd), **not** rootfs
   `/boot`. `update-grub` inside the rootfs does nothing for boot. Stage `Image` + initrd on the
-  ESP; run the one-shot test from the TEST entry (`set default=5` in a maintenance window;
-  `panic=20` returns to NORMAL, which is never repointed away from — `grub-reboot`/grubenv are
-  inert in this build, see [boot-chain.md](boot-chain.md)).
+  ESP; reach the TEST entry once by arming `next_entry=5` - the block in `GRUB.CFG` consumes and
+  clears it, and entry 5 carries `panic=20`. Never repoint `set default`: that is what loops the
+  box ([recovery-runbook.md](recovery-runbook.md) Rung 1).
 - **Verify the initrd is non-zero bytes before rebooting** — that is exactly what killed the
   2026-12-17 attempt.
 - **Keep the kernel out of apt:** the current 6.6.10 kernel *is* dpkg-managed
@@ -306,19 +306,19 @@ What the vehicle is and is not, read off those rows rather than asserted:
   command-line shape**, which is the closest this machine has yet come to isolating the 6.18 image as
   the variable. Still not proof: 6.18 has `CONFIG_RANDOMIZE_BASE=y` and rows 2-4 + 5 all ran the live
   6.6 FDT, so `nokaslr` and a tree 6.18 is meant to use are both untried.
-- The vendor reboot-reason word decodes (from `EXEC_TYPE_DEF` in
-  `/usr/src/linux-cix-6.6/drivers/soc/cix/ap/platform/sky1/mntn_public_interface.h`) as
-  `0x10 COLDBOOT` / `0x43 AP_AWDT` / `0x61 AP_PANIC` / hw `0x4 WARM RESET`, laid out as
-  `reason | sub_reason<<8`. **An earlier revision of this section asserted `0x143` was "the 30 s
-  `sky1-wdt` fuse" — that claim is withdrawn.** It failed on two counts. (i) The control experiment
-  showed no 30-second reset happening on a kexec'd kernel at all: 6.6's `sky1_wdt_shutdown()` *does*
-  run on the kexec path (`kernel_kexec` → `kernel_restart_prepare` → device_shutdown → platform
-  shutdown), and it reprograms the counter to its maximum (~3.26 days, `sky1_wdt.c:338-352`) before
-  jumping — and (ii) it was never established that `sky1-wdt` at `0x16003000` is the same block the
-  firmware names `AP_AWDT` (**UNVERIFIED**). What survives about the word is only the structural
-  point: because our 6.18 config has the whole `dst` / reboot-reason writer off (10.3(2)), it **can
-  never describe the 6.18 kernel** — it reflects whatever 6.6 or firmware recorded. Also corrected
-  here: an earlier note called `0x461` "a clean 6.6 reboot"; `0x61` is `AP_PANIC`.
+- The vendor reboot-reason word is laid out `reason | sub_reason<<8`, decoded from `EXEC_TYPE_DEF`
+  in `/usr/src/linux-cix-6.6/drivers/soc/cix/ap/platform/sky1/mntn_public_interface.h`:
+  reason `0x10 COLDBOOT`, `0x43 AP_AWDT`, `0x61 AP_PANIC`, with sub_reasons like hw `0x4 WARM
+  RESET`. So `0x143` is an `AP_AWDT` record with sub_reason `0x01`, and `0x461` is an `AP_PANIC`
+  with sub_reason `0x04` - a panic, not a clean reboot.
+- `AP_AWDT` is the firmware's own watchdog word and there is **no 30-second fuse on the kexec
+  path**: 6.6's `sky1_wdt_shutdown()` runs there (`kernel_kexec` -> `kernel_restart_prepare` ->
+  device_shutdown -> platform shutdown) and reprograms the counter to its maximum (~3.26 days,
+  `sky1_wdt.c:338-352`) before jumping. Whether `AP_AWDT` names the same block as DT
+  `sky1-wdt@16003000` is **UNVERIFIED**, so a `0x43` word is evidence of a firmware watchdog
+  record and nothing more.
+- The word cannot describe a 6.18 boot: our 6.18 config has the whole `dst` / reboot-reason writer
+  off (10.3(2)), so whatever it shows was recorded by 6.6 or by firmware.
 - `earlycon=pl011,0x040d0000` is the correct mechanism for pre-ramoops output on arm64
   (`OF_EARLYCON_DECLARE(pl011, "arm,pl011", …)` is present in 6.18 `amba-pl011.c`; `CONFIG_DEBUG_LL`
   is ARM32-only), so there is **no software path** to see output before ramoops — only a physical
@@ -357,9 +357,10 @@ this measurement.
    Reaching an entry once, without a permanent `set default` edit, is `tools/boot/GRUB.CFG.oneshot`
    + `tools/grub-env.py` — a `load_env`/`next_entry` block and a correct 1024-byte `grubenv`; the
    block clears the variable while GRUB parses its config, so an instant panic still lands on NORMAL.
-   Until a human pastes those 9 lines and the dry run (`next_entry=0`) is proven, this step is a
-   person-at-the-console action, and the serial tap is what turns seven identical silences into one
-   named mechanism.
+   The block is installed and the round trip is proven: a written `next_entry` was consumed and the
+   block emptied itself during config parsing (`grub-env.py verify` reported 0 variables after the
+   boot), so an entry can be reached once from Linux. The serial tap remains the missing instrument:
+   it is what turns several identical silences into one named mechanism.
 3. Carry `sky1-wdt` to 6.18 (the 6.6 driver is small; as a built-in or initrd module) so the board
    has a watchdog *and* so the 30 s fuse is understood rather than tripped.
 4. Verify in order on a successful boot: `sky1-pcie` → `nvme0n1` → root mount → NICs (RTL8127 was
@@ -368,15 +369,20 @@ this measurement.
 
 ### 10.7 Config the next build must carry — measured state, not a wish list
 
-Applied to `/usr/src/linux-6.18.71/.config` with `scripts/config` + `make olddefconfig`; the previous
-config is kept as `.config.pre-cfg` in the same tree. All four stuck (verified in the written
-`.config`, not inferred from the command):
+The requirement is now a tracked artifact rather than a hand-edit: `[patches/msr1/config-6.18/](../../patches/msr1/config-6.18/)`
+carries a `merge_config.sh`-compatible fragment and `tools/kconfig-check.py` (`make check-kconfig`)
+asserts it. That matters because the hand-edit form does not survive a reconfigure - `olddefconfig`
+deletes an assignment for any symbol with no prompt, silently - and two of these four have no prompt.
+They were originally applied with `scripts/config` + `make olddefconfig` to `/usr/src/linux-6.18.71/.config`
+(previous config kept there as `.config.pre-cfg`). Re-measured 2026-12-26 with the checker: **9/9 OK on
+the tree**, which is the tree plus five prerequisites the fragment also pins. The table below is the
+'why', and the fragment is the 'what':
 
 | symbol | required | measured after `olddefconfig` | why it is not optional |
 |---|---|---|---|
 | `CONFIG_OF_OVERLAY` | `y` | **`y`** (`CONFIG_OF_DYNAMIC=y` was already set) | without it there is no `/sys/kernel/config/device-tree/overlays`, so a device-tree change cannot be applied to a running kernel and **every** tree iteration costs a boot. On the vendor 6.6 it is `# … is not set` and `/sys/kernel/config/` holds only `pci_ep usb_gadget` — measured, and the reason the DT pipeline has no live route today |
 | `CONFIG_DRM_PANTHOR` | `m` | **`m`** (`CONFIG_DRM_GEM_SHMEM_HELPER=m` selected itself) | with it off, 6.18 has **no GPU at all**: `mali_kbase` has no 6.18 line to build from (§6), so the scoreboard's Mali column could not be reproduced on the new kernel even in principle |
-| `CONFIG_RTW88_USB` | `m` | **`m`** | the USB rtw88 transport. The internal Wi-Fi is MediaTek (`mt7921e` loaded), so this is not the primary WLAN: it is the USB fallback path documented in [`wifi-usb.md`](wifi-usb.md), which matters because the wired NIC intermittently stops answering after a warm reboot and Wi-Fi is how this board has been reachable |
+| `CONFIG_RTW88_USB` | `m` | **`m`** | the USB rtw88 transport. The internal Wi-Fi is MediaTek (`mt7921e` loaded), so this is not the primary WLAN: it is the USB fallback path documented in [`wifi-usb.md`](wifi-usb.md), kept as a console fallback for a box whose primary WLAN is the internal MediaTek card |
 | `CONFIG_RTW88_8822BU` | `m` | **`m`** | the chip driver for the RTL8822BU dongle (`0bda:b812`). The symbol spelling trap (`rtw88_` vs rtw89's `rtw_`) is in `wifi-usb.md` §"symbol trap" |
 
 Build state, measured: `make -j12 Image` on the board finished in **240 s, rc=0**, producing
@@ -404,7 +410,20 @@ rtw88_core, rtw88_usb — so dependency resolution is proven offline, without sp
 previous contents of that directory (1,064 `.ko`, installed 2026-12-25 from the config before §10.7's
 symbols were added) were moved, not deleted:
 `/usr/src/msr1-backups/modules-6.18.71-msr1+-pre-20261226T105233Z`. The running kernel's tree is
-untouched. What still does not follow from any of this: a module that loads is not a device that works
+untouched.
+
+**`/boot/config-6.18.71-msr1+` does not describe this build, and the reason is worth stating because
+it inverts an obvious verification command.** Measured 2026-12-26: that file is dated 2026-12-25 23:27
+and fails four of the nine symbols (`OF_OVERLAY=n`, `DRM_PANTHOR=n`, `RTW88_USB` absent, `RTW88_8822BU=n`),
+while the tree's `.config` (2026-12-26 09:28) passes all nine and the installed `rtw88_8822bu.ko` is
+dated 2026-12-26 10:52. `make install` is what writes `/boot/config-<ver>`, and it has not run since the
+symbols were added - there is no `/boot/Image-6.18.71-msr1+` at all, and the ESP still carries the
+`7d510f5a` build, as recorded above. So the ESP-vs-tree trap named two paragraphs back has a twin in
+`/boot`: a `grep CONFIG_RTW88_USB /boot/config-$(uname -r)` on a booted 6.18 kernel can report the
+driver missing while its module loads without complaint. Check the tree; refreshing `/boot` is a
+boot-window action (it is a write to the boot partition), not a documentation fix.
+
+What still does not follow from any of this: a module that loads is not a device that works
 — the GPU row of the scoreboard is a DT-boot `mali_kbase` result (§6), and the Wi-Fi row needs the
 dongle to actually bind. Note also the trap the table records: `modinfo -F firmware
 rtw88_8822bu.ko` is **empty**, because the firmware string lives in the chip module — checking the bus

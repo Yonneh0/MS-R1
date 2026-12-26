@@ -1,0 +1,40 @@
+# MS-R1: symbols the 6.18 build MUST carry. Mergeable with the kernel's own tool:
+#
+#   cd /usr/src/linux-6.18.71
+#   cp .config .config.pre-cfg
+#   ./scripts/kconfig/merge_config.sh -m .config /usr/src/msr1/patches/msr1/config-6.18/6.18-required.fragment
+#   make ARCH=arm64 olddefconfig
+#   python3 /usr/src/msr1/tools/kconfig-check.py --tree . --fragment \
+#       /usr/src/msr1/patches/msr1/config-6.18/6.18-required.fragment
+#
+# Verify, do not assume: `olddefconfig` is what silently drops the ones without a prompt, and the
+# spelling trap is real - a name that exists in no Kconfig of the tree disappears with no message
+# (writing CONFIG_RTW_8822BU instead of CONFIG_RTW88_8822BU produces a config that looks enabled and
+# a radio that stays dead). kconfig-check.py reports that case as ABSENT, not as a value mismatch.
+#
+# Why these nine and no others: docs/platform/kernel-upgrade.md sec.10.7. Four are the board's own
+# requirements; the other five are the prerequisites that make those four reachable, listed so a
+# stripped-down base config cannot quietly break them.
+
+# --- required for their own sake ---------------------------------------------------------------
+# Device-tree overlays at runtime: without /sys/kernel/config/device-tree/overlays every device-tree
+# iteration costs a boot, and the whole DT pipeline has no live route (vendor 6.6 has neither).
+CONFIG_OF_OVERLAY=y
+# The 6.18 GPU. mali_kbase has no 6.18 line to build from, so with panthor off the scoreboard's Mali
+# column cannot be reproduced on the new kernel even in principle.
+CONFIG_DRM_PANTHOR=m
+# USB Wi-Fi: the RTL8822BU dongle (0bda:b812). Two symbols, both needed, and the transport one has no
+# prompt, which is exactly why the vendor defconfig never enables it. docs/platform/wifi-usb.md.
+CONFIG_RTW88_USB=m
+CONFIG_RTW88_8822BU=m
+
+# --- prerequisites, so the four above survive a different base config --------------------------
+# OF_OVERLAY depends on OF_DYNAMIC.
+CONFIG_OF_DYNAMIC=y
+# PANTHOR selects DRM_GEM_SHMEM_HELPER.
+CONFIG_DRM_GEM_SHMEM_HELPER=m
+# RTW88_8822BU depends on RTW88_USB, which depends on RTW88 + the 8822B chip module for the firmware
+# string (the bus module's own `modinfo -F firmware` is empty by design).
+CONFIG_RTW88=m
+CONFIG_RTW88_CORE=m
+CONFIG_RTW88_8822B=m

@@ -899,7 +899,7 @@ contention); canary ladder first; ≤2-min arms.
 `docs/platform/known-issues.md` is the catalog; headline items: RAM byte-18 corruption saga
 (other units; **this unit screened clean**; ipbloq RSVL-DMA fix merged Armbian; bios#5/#81),
 bios#7 A720 voltage margins, #70 panthor PM stray DMA, AER storm PR#103 (LTSSM latch
-unmasked), #106 NVMe handoff, NIC link loss after warm reboot, CPPC AE_NOT_FOUND (governors
+unmasked), #106 NVMe handoff, CPPC AE_NOT_FOUND (governors
 decorative), no vendor BIOS updates coming. The two **board-safety** items: kbase crash class
 (§6) and `rmmod linlon_dp` (§7) — plus the entire flashing doctrine (§3 pointer). OpenCL note:
 the vendor `libOpenCL` **segfaults** when the Mali kernel driver is absent (open defect, not a

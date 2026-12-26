@@ -33,6 +33,24 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
 ## A1. `of_reserved_mem_lookup() returned NULL` — **UNVERIFIED**
 
 - **Instances:** 1, early boot, no device prefix (so a bare `pr_err`, not `dev_err`).
+- **Narrowed from the archived captures (2026-12-25, no board needed).** The line appears in **five**
+  independent captures — `evidence/boot-20261222/{diag-full,diag-live-1616Z,neg-live-1616Z,dmesg-full}`,
+  `evidence/variantC-readback-20261225.txt:499`, `evidence/video-audit/audit3.out:249`,
+  `evidence/pstore/dmesg-ramoops-dec20.txt:481`, `evidence/usbdp/dmesg-now.txt:483` — always once, always
+  `pid:1`, comm `swapper/0` (i.e. PID 1 before it execs `/sbin/init`), always `CPU<n>` of whichever core
+  ran init that day, and `pstore` shows the level as `<3>` = KERN_ERR. Two of the captures bracket it
+  tightly inside the initcall sequence: `loop: module loaded` → **ours** → `megasas: 07.725…`
+  (`variantC:497-500`, `ramoops:479-482`). So it is a **built-in** driver's initcall, not a module
+  insertion and not a late probe — which also means it cannot be a DT-`late_initcall` consumer of the
+  region we might have edited away, since c5 and c7 (different cache topology, same reserved-memory
+  set) both produce it at the same slot.
+- **Reading note for every other entry here:** every line in these captures carries a
+  `[pid:<n>,cpu<n>,<comm>]` field between the timestamp and the message text — that is not mainline
+  `printk` formatting, so the running build patches it (UNVERIFIED which patch does it; settle with
+  `NEEDS-R1: grep -rn "pid:%d,cpu" /usr/src/linux-cix-6.6/kernel/printk/`). Practical effect: the
+  field is on **all** messages, so it identifies nothing about the caller — but the *absence* of a
+  `device-name:` prefix still does mean a bare `pr_*` rather than `dev_*`, which several entries here
+  rely on.
 - **What is established:** the string is **not in upstream v6.6** `drivers/of/of_reserved_mem.c`, and
   the CIX copy of that file is byte-identical (13607 B). The only in-tree occurrence of that exact
   text in v6.6 is NXP DPAA (`drivers/soc/fsl/qbman/dpaa_sys.c:56`), which is `dev_err`-prefixed and
@@ -44,9 +62,11 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
 - **Correction to the old note:** `known-issues.md` explained this as "an OF-only helper on an ACPI
   boot". Wrong on both counts — this board boots **DT** (`acpi=off`) and the line appears in the
   DT-boot log, so the ACPI explanation could not have applied.
-- **How to settle it (cheapest first):**
-  1. `NEEDS-R1: grep -rn "of_reserved_mem_lookup" /usr/src/linux-cix-6.6/drivers /usr/src/linux-cix-6.6/sound 2>/dev/null`
-     — enumerate callers; each looks a region up **by name**, which is the useful part.
+- **How to settle it (cheapest first).** The board has the vendor tree, which makes this a one-minute
+  job rather than a research project:
+  1. `NEEDS-R1: grep -rn "of_reserved_mem_lookup" /usr/src/linux-cix-6.6/drivers /usr/src/linux-cix-6.6/sound /usr/src/linux-cix-6.6/arch 2>/dev/null`
+     — enumerate callers; each looks a region up **by name**, which is the useful part. Prefer the
+     ones with an `init`-level entry point, since that is where the log puts it.
   2. Compare those names with the names actually present in the booted tree:
      `NEEDS-R1: for n in /proc/device-tree/reserved-memory/*; do tr -d '\0' < $n/name 2>/dev/null; echo; done`
      (the committed inventory is `dtb/msr1-c7.dts:528-674`). A caller asking for a name the tree does

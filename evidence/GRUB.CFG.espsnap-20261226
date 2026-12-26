@@ -1,0 +1,90 @@
+# Minisforum MS-R1 (CIX Sky1) GRUB configuration
+# Canonical copy: MS-R1 repo tools/boot/GRUB.CFG -> installed at ESP \GRUB\GRUB.CFG.
+# Chain and its rules: docs/platform/boot-chain.md.  Flash one-shot: firmware/APPLY-ONE-SHOT-UEFI-SHELL.md
+#
+# Rules enforced by this layout (each traces to a measured failure, not to taste):
+#  * default is ALWAYS an entry this board has booted successfully. Promoting an unbooted entry to
+#    default is the loop that cost a recovery boot on 2026-12-22 (boot-chain.md sec.5).
+#  * grubenv / next_entry is inert in this build (no load_env block) -- there is no GRUB one-shot.
+#    Entries are selected by editing `set default` (permanent, recoverable from Linux) or by hand at
+#    the console -- never by a flag file the OS deletes.
+#  * Experimental entries carry panic=20 so an oops reboots into the untouched default instead of
+#    stranding a headless board. Production/safe entries carry no panic=: a hang must stay readable.
+#  * NOTHING here, and no script in /root/msr1 or boot/, ever removes a menu entry, a backup, or an
+#    attic file. Entry 2 (SAFE), entry 3 (RECOVERY) and their files (/Image.safe,
+#    SKY1-MSR1-SAFE.DTB) are excluded from every cleanup and every automated write: an automatic
+#    pruner must never be able to delete a working boot or the recovery boot. Deleting an entry is a
+#    human edit to this file, made while reading it.
+#  * Each entry names the DTB it uses. Which DTB an entry names is a functional property (the second
+#    RTL8127 needs the 4c6ee82 NIC fix in THAT file), so never judge an entry by its number.
+#
+# Slot policy (the tooling contract, enforced by /root/msr1/tools/msr1-dt-deploy.py):
+#  * SKY1-MSR1-TEST.DTB is the ONLY file tooling may ever write. A candidate is staged there, booted
+#    via `set default=5`, and boot-checked. That is where iteration ends.
+#  * NORMAL (SKY1-MSR1-PROD.DTB) is the frozen known-good boot (operator rule 2026-12-24): no
+#    automated promote, ever. Moving PROD (or SAFE) to a proven TEST blob is a manual operator
+#    action, by hand: mount rw, byte-copy TEST->PROD with md5 verify, clean umount.
+#  * NORMAL/CONSOLE boot PROD; SAFE/RECOVERY boot the safe files; nothing automated writes PROD, SAFE,
+#    GRUB.CFG, /Image.safe, or the vendor SKY1-MSR1.DTB. Updating those is a human action: mount rw,
+#    copy, verify with SAFE.MANIFEST, clean umount.
+#  * The ESP is not in /etc/fstab: it is mounted only inside an explicit maintenance window.
+#
+# Boot0003 (firmware UEFI Shell) is LOAD_OPTION_ACTIVE (firmware/FLASH-HISTORY.md E18 residue).
+# Consequence: keep \startup.nsh ABSENT from the ESP root, because a shell boot auto-runs it and that
+# is an unplanned firmware write. Disable it from any efi=runtime boot: efibootmgr -b 0003 -A
+
+set default=0
+set timeout=4
+fallback 0
+set rootpart='PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f'
+set baseargs='console=tty0 console=ttyAMA2,115200 efi=noruntime earlycon=pl011,0x040d0000 arm-smmu-v3.disable_bypass=0 acpi=off splash loglevel=4'
+set initrdname='/initrd.img-6.6.10-cix-build-generic'
+
+# Production boot, graphical (systemd default target). Read back the live cmdline with `cat /proc/cmdline`.
+menuentry '0  MSR1 NORMAL  /Image + SKY1-MSR1-PROD.DTB  gui' {
+    devicetree /SKY1-MSR1-PROD.DTB
+    linux /Image $baseargs efi=runtime root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}
+
+# Same production blob, tty only: multi-user.target (lightdm belongs to graphical, not here).
+menuentry '1  MSR1 CONSOLE  /Image + SKY1-MSR1-PROD.DTB  multi-user tty' {
+    devicetree /SKY1-MSR1-PROD.DTB
+    linux /Image $baseargs efi=runtime root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw systemd.unit=multi-user.target
+    initrd $initrdname
+}
+
+# THE RECOVERY ENTRY. Safe-set files under names nothing in automated operation writes, so overwriting
+# or deleting /Image or the PROD/TEST slots cannot stop this board booting. rescue.target = console
+# shell, NO network; use RECOVERY (3) to work over SSH.
+# Content proof: (cd /mnt/esp && sha256sum -c SAFE.MANIFEST)
+# Rebuild the safe set ONLY from a boot you have verified: bash /root/msr1/make-safe-set.sh
+menuentry '2  MSR1 SAFE  /Image.safe + SKY1-MSR1-SAFE.DTB  rescue.target console' {
+    devicetree /SKY1-MSR1-SAFE.DTB
+    linux /Image.safe $baseargs efi=runtime loglevel=8 root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw systemd.unit=rescue.target
+    initrd $initrdname
+}
+
+# Expanded safe: safe-set files, full multi-user (net + sshd) without the graphical session.
+menuentry '3  MSR1 RECOVERY  /Image.safe + SKY1-MSR1-SAFE.DTB  multi-user tty' {
+    devicetree /SKY1-MSR1-SAFE.DTB
+    linux /Image.safe $baseargs efi=runtime loglevel=8 root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw systemd.unit=multi-user.target
+    initrd $initrdname
+}
+
+# No device tree at all; everything from ACPI tables. Booted and captured by the operator (console +
+# dmesg/lspci/lsusb, evidence/r1-acpi-boot-20261224/). mali_kbase blacklisted per operator rule;
+# multi-user so the graphical stack is not on this path.
+menuentry '4  MSR1 ACPI  acpi=force  module_blacklist=mali_kbase  multi-user tty' {
+    linux /Image console=tty0 console=ttyAMA2,115200 efi=noruntime earlycon=pl011,0x040d0000 arm-smmu-v3.disable_bypass=0 acpi=force cma=640M splash loglevel=8 panic=20 module_blacklist=mali_kbase systemd.unit=multi-user.target root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}
+
+# Static test slot. THE ONLY slot tooling may write. Select by editing `set default=5` (then back to 0);
+# panic=20 returns the board to NORMAL on an oops. After a successful boot + boot-check, the exact
+# bytes of this file are copied into SKY1-MSR1-PROD.DTB by `msr1-dt-deploy.py promote`.
+menuentry '5  MSR1 TEST [TEST]  /Image + SKY1-MSR1-TEST.DTB  panic=20' {
+    devicetree /SKY1-MSR1-TEST.DTB
+    linux /Image $baseargs efi=runtime panic=20 root=PARTUUID=9b09cd6c-f03a-44f3-8b56-a9ef965e825f rootwait rw
+    initrd $initrdname
+}

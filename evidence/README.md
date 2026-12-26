@@ -41,7 +41,11 @@ reformat it.
   `acr-image-readback-20261220.txt`, `display-check.png`, `display-reverted.png`,
   `display-solidroot.png`, `GRUB.CFG.espsnap-20261224` (a **superseded** 8-entry layout — entry 5 is
   ALT-ROOT and entry 6 is ACPI there; the flashed config's entry map is
-  [`docs/platform/boot-chain.md`](../docs/platform/boot-chain.md) §5), `mmiosnap-*` / `mmiotrace*`
+  [`docs/platform/boot-chain.md`](../docs/platform/boot-chain.md) §5), `GRUB.CFG.espsnap-20261226`
+  (the **currently flashed** config, `md5 edca698c99472bd863a72bc3c87825f4`, 6,053 B, taken from a
+  read-only mount on 2026-12-26 — entries 0–5, `set default=0`, `module_blacklist=mali_kbase` on
+  entry 4 only, no `grubenv`; this is the file to compare against when an entry number matters),
+  `mmiosnap-*` / `mmiotrace*`
   (MMIO trace snapshots), `variantC-falcon-regs-20261225.txt`, `variantC-pmu-notes-20261225.txt`,
   `variantC-readback-20261225.txt`.
 

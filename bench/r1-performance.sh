@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # r1-performance.sh — MS-R1 performance posture, applied idempotently and at every boot.
 #
-# WHY THIS EXISTS (measured 2026-12-22, kernel 6.6.10-cix-build-generic, DT boot / acpi=off):
-#   * CPU DVFS is DEAD. dmesg: "scmi-cpufreq scmi_dev.9: registering cpufreq failed, err: -19"
-#     -> no /sys/devices/system/cpu/cpufreq/policy*, no governors, and the live DT carries no
-#     operating-points-v2 table, so nothing else can drive core clocks either.
+# WHY THIS EXISTS (kernel 6.6.10-cix-build-generic, DT boot / acpi=off):
+#   * CPU DVFS works: `msr1-scmi-cpufreq` binds and 5 cpufreq policies exist (tops 2600/2500/2300/
+#     2200/1800 kHz), so the `performance`-governor path below is live, not a no-op. It was dead
+#     before that driver ("scmi-cpufreq … registering cpufreq failed, err: -19", no policy*), which
+#     is why the fallback branch is still here.
 #   * Measured core clocks under load (perf stat -e cycles,task-clock): cpu0 (A720) = 1.900 GHz
 #     pinned, cpu2 (A520) = 1.747 GHz. The firmware DMI string also says "CPU @ 1.9GHz".
 #   * Consequence for the desktop: power-profiles-daemon has no backend (no /sys/firmware/acpi/*,

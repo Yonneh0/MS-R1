@@ -1,9 +1,11 @@
-# Zhouyi NPU (AIPU) — state, why it enables zero cores, and what the advertised TOPS means
+# Zhouyi NPU (AIPU) — measured state, how to drive it, and what the advertised TOPS means
 
 > The NPU is the single largest performance item on this board: the vendor markets **45 TOPS combined,
 > 28.8 TOPS from the NPU alone** ([Minisforum MS-R1 product page](https://www.minisforum.com/products/ms-r1),
-> verbatim `45 TOPS (NPU 28.8 TOPS)`). **The NPU currently contributes zero.** This file is the current
-> state, the mechanism that blocks it, and the metric basis for the target number.
+> verbatim `45 TOPS (NPU 28.8 TOPS)`). **It executes inference here today** — shipped graphs load, run,
+> and return outputs that match their golden files (§3). What is missing is a measurement vehicle whose
+> work is hand-computable, so **no NPU TOPS number is defensible yet** (§4). This file is the measured
+> state, the driver-side mechanism, the working call path, and the metric basis for the target.
 
 ## 1. Board-safety rule — read before touching NPU registers
 
@@ -21,95 +23,152 @@ timeout=30`) reset the board. `pstore` stays empty and `CONFIG_HARDLOCKUP_DETECT
 (`dmesg-triage.md`), so there is no stack to read afterwards.
 
 **Read a register inside a driver**, where it runs under the driver's own power state, ordering and
-timeout. There is no safe userspace offset set in these vendor regions.
+timeout. There is no safe userspace offset set in these vendor regions. Everything in §2-§3 below was
+obtained through the driver's own ABI (`ioctl`) or through `libnoe`, never by MMIO from userspace.
 
-## 2. What is loaded and what it says
+## 2. Loaded stack, and what the driver itself reports
 
 ```sh
 lsmod | grep -E '^aipu|memory_group'          # aipu 98304 0 ; memory_group_manager 20480 1
 ls -l /dev/aipu                                # 10:115
 dmesg | grep 14260000.aipu                     # the whole probe transcript
 cat /sys/class/devfreq/14260000.aipu/{governor,cur_freq,max_freq,available_frequencies}
+cd /usr/src/msr1-npucap && ./msr1-npucap       # the capability read below (source: bench/npu/probe.c)
 ```
 
 | Fact | Value |
 |---|---|
 | DT node | `aipu@14260000`, `compatible = "armchina,zhouyi"`, `status = "okay"` in every tracked tree (`dtb/msr1-c8.dts:3737`, and c5/c7/master/factory-EVB); the same node is `status="disabled"` in the stock firmware blobs |
-| KMD | `AIPU KMD (v5.11.0)`, loaded from `/lib/modules/…/extra/aipu.ko` (md5 `1cfa9be5…`); the DKMS 6.0.1 build (`3282ff23…`) is `built`, **not installed** |
-| UMD | `/usr/share/cix/lib/libaipudrv.so.5.10.0`, `libnoe.so.0.6.0`; pkgs `cix-npu-driver 2.0.2`, `cix-npu-umd 1.0.0`, `cix-npu-onnxruntime 1.0.0` |
-| Clock | devfreq `14260000.aipu`, `gov=userspace`, `cur=max=1200000000`, available `400/600/800/1200 MHz` — **already at the ceiling**, so clock is not the blocker |
-| Probe transcript | `Adding to iommu group 5` → `sky1_npu_probe: NPU core num is 3` → `GM policy is shared` → `AIPU is behind an IOMMU` → 6× `init MEMORY region done: iova [0…` → `set ASID 0 done` → **`configure cluster #0 done: en_core_cnt 0 (0x1014)`** |
-| Power domains | `npu_top_pd` / `npu_core0_pd` / `npu_core1_pd` / `npu_core2_pd` exist in genpd, all `off-0`; `/sys/bus/platform/devices/14260000.aipu/power_domain` **does not exist** — nothing attached the device to them |
+| KMD | `AIPU KMD (v5.11.0)`, loaded from `/lib/modules/…/extra/aipu.ko` (md5 `1cfa9be5…`); the DKMS 6.0.1 build (`3282ff23…`) is `built`, **not installed**. `v3.h` is byte-identical between the two trees |
+| UMD / pkgs | `libaipudrv.so.5.10.0`, `libnoe.so.0.6.0`, `libnoe` python binding `…/python3.11/dist-packages/libnoe/`; installed set is the **25Q3 generation**: `cix-noe-umd 2.0.4`, `cix-npu-driver 2.0.2`, `cix-npu-umd 1.0.0`, `cix-npu-onnxruntime 1.0.0`, `cix-llama-cpp 1.0.0` |
+| Clock | devfreq `14260000.aipu`, `gov=userspace`, `cur=max=1200000000`, available `400/600/800/1200 MHz` — **already at the ceiling**, so clock is not the limiter |
+| Capability (`AIPU_IOCTL_QUERY_CAP` on `/dev/aipu`) | `partitions=1 asid_cnt=32 is_homogeneous=1 gm0=4194304 gm1=0 dtcm_size=0`; `partition id=0 arch=0 isa_version=5 config=0 reg_base=0x14260000 cluster_cnt=1`; **`cluster0 core_cnt=3 en_core_cnt=3 tec_cnt=4`** |
+| Probe transcript | `Adding to iommu group 5` → `sky1_npu_probe: NPU core num is 3` → `AIPU KMD (v5.11.0) probe start...` → `GM policy is shared` → `AIPU is behind an IOMMU` → 6× `init MEMORY region done: iova [0…` → `set ASID 0..5 done` → `configure cluster #0 done: en_core_cnt 0 (0x1014)`. That last line is a device open/release artifact (§3), **not** the device's core count |
+| Power domains | `npu_top_pd` / `npu_core0_pd` / `npu_core1_pd` / `npu_core2_pd` exist in genpd, all `off-0`; `/sys/bus/platform/devices/14260000.aipu/power_domain` **does not exist** — nothing attached the device to them. Jobs still execute, so these domains are not on the inference path |
 
-## 3. The zero-core mechanism (from the vendor KMD source, `/usr/src/aipu-5.11.0`)
+## 3. `en_core_cnt 0` is not the blocker — read it correctly
 
-`configure cluster #0 done: en_core_cnt 0 (0x1014)` is printed by
-`armchina-npu/zhouyi/v3.c:38` (`zhouyi_v3_enable_core_cnt`). Decoding the printed `0x1014` against the
-register layout documented in `zhouyi/v3.h:39-45`:
+`configure cluster #0 done: en_core_cnt N (0x…)`, printed by `armchina-npu/zhouyi/v3.c:38`
+(`zhouyi_v3_enable_core_cnt`), reports the **argument the job manager passed**, not a hardware readout
+of capability. Decoding `0x1014` against the *control* register layout in `zhouyi/v3.h:39-45`
+(`[17:16] partition | [12] enable | [11:8] cores enabled | [7:4] AIFF | [3:0] TEC`) gives
+`enable=1, cores=0, AIFF=1, TEC=4, partition=0`.
 
+Three facts make the zero harmless:
+
+- **The capability field is a different register.** `v3.h:23-26` documents `CLUSTER_CONFIG_REG`
+  (+0x0) as *"A1.1.1 Cluster Configuration Register (**Read-Only**) … [11:8] number of **available**
+  AIPU cores"*; the `"[11:8] number of cores enabled (should be > 0)"` text at `v3.h:43` belongs to
+  `CLUSTER_CONTROL_REG` (+0x4), which is what `CONFIG_CLUSTER` writes. `v3_priv.c:48-51` reads the
+  **Read-Only** register and seeds `core_cnt` and `en_core_cnt` from it — that read says **3**.
+- **The line fires on device open and release.** Opening `/dev/aipu` and issuing one `QUERY_CAP`
+  produced two more `configure cluster … en_core_cnt 0` lines with my own pid beside them, so a
+  client coming and going without submitting work writes 0 into the control field
+  (`aipu_job_manager.c:1636-1652` → `enable_core_cnt(partition, idx, cfg->clusters[idx].en_core_cnt)`
+  on a default cfg, then `atomic_set(&manager->is_suspend, !en_count)`).
+- `aipu_priv.c:202` answers the ioctl from `atomic_read(&…en_core_cnt)`, and it returns **3**.
+
+Things that *look* like the core count and are not:
+
+- **`sky1_npu_probe: NPU core num is 3` is a compile-time constant** — `sky1.c:346` prints
+  `CIX_NPU_PD_NUM`, not a hardware read. It is *right* here, but by construction.
+- DT `core_mask = <0x03>` feeds the partition↔cluster pairing and power-domain count
+  (`sky1.c:335-344`), never a core count.
+- The `[7:4] AIFF=1`, `[3:0] TEC=4` in the printed word come from `GET_AIFF_NUM`/`GET_TEC_NUM` of the
+  Read-Only config register (`v3.c:25-27`), i.e. they are capability values: **4 TECs per core**,
+  consistent with the compiler target `X2_1204MP3`.
+
+**Driver dispatch, settled:** the compatible string selects nothing — `sky1.c:518-534` has no `.data`.
+Version comes from a hardware revision-ID register (`aipu_priv.c:79` → `zhouyi.c:107-134`) and picks
+ops under `CONFIG_ARMCHINA_NPU_ARCH_V3`/`_V3_2`. ISA 5 = `AIPU_ISA_VERSION_ZHOUYI_V3` → v3 ops, which
+is correct for this part. v3 and v3_2 place the cluster register at the *same* offset
+(`0xC00 + 0x20*id`), so no mis-dispatch could move the core-count field; a bad revision instead fails
+probe loudly (`"unidentified hardware version number"`).
+
+## 4. Inference works here; the shipped graphs are not a valid TOPS vehicle
+
+Working call path (this binding; the vendor script `/usr/share/cix/bin/npu/noe_sanity.py` is stale
+against it and cannot run — it indexes tuples as dicts, passes a third argument to `noe_create_job`
+and a fourth to `noe_get_tensor`):
+
+```python
+npu = libnoe.NPU(); npu.noe_init_context()            # -> 0
+gid = npu.noe_load_graph("…/noe.cix")[1]              # -> (0, graph_id)
+cfg = libnoe.noe_create_job_cfg_t()                    # dict -> cast error; omitted -> SIGSEGV
+job = npu.noe_create_job(gid, cfg)[1]
+npu.noe_load_tensor_from_file(job, 0, "input0.bin")
+npu.noe_job_infer_sync(job, -1)                        # -> 0
+out = npu.noe_get_tensor(job, libnoe.NOE_TENSOR_TYPE_OUTPUT, 0)[1]
 ```
-Cluster Control Register: [17:16] partition ID | [12] cluster enable | [11:8] cores enabled
-                          [7:4] AIFF enabled per core | [3:0] TEC enabled per core
-0x1014 → enable=1, cores=0, AIFF=1, TEC=4, partition=0
-```
 
-The vendor comment on that field is `"[11:8] number of cores enabled (**should be > 0**)"`. So the
-driver enabled the cluster with **zero cores** — and it did so because it got that zero from the
-hardware:
+Harness: **`bench/npu/noe-tops.py`** (board copy `/usr/src/msr1-bench/`); it takes the op basis as an
+argument or from `graph.json`, and `--dump-out` writes output tensor 0 for comparison against the
+shipped golden `output.bin`.
 
-```c
-/* zhouyi/v3.c:24-26 — the AIFF and TEC counts come from the device's own config register */
-u32 nums = GET_NUMS(aipu_read32(partition->reg, CLUSTER_CONFIG_REG(cluster_id)));
-u32 en_aiff_cnt = GET_AIFF_NUM(nums);   /* -> 1 */
-u32 en_tec_cnt  = GET_TEC_NUM(nums);    /* -> 4 */
-u32 config = CONFIG_CLUSTER(partition->id, en_core_cnt, en_aiff_cnt, en_tec_cnt);
-```
+Measured, `/usr/share/cix/testdata/npu/`, kernel `6.6.10-cix-build-generic`, DT boot, NPU at 1.2 GHz:
 
-and the value it passed for `en_core_cnt` is `partition->clusters[...].core_cnt`, which is assigned in
-exactly one place, `zhouyi/v3_priv.c:49`:
+| Graph | compiler target | convs | batch | median ms | output vs golden |
+|---|---|---|---|---|---|
+| `tflite_resnet50_1core` | `X2_1204` | 54 | 1 | **0.120** | byte-exact MATCH |
+| `onnx_resnet50_3core` | `X2_1204MP3` | 90 | 1 | **3.322** | byte-exact MATCH |
+| `tflite_resnet50_3core_3batch` | `X2_1204MP3` | 162 | 3 | **4.319** (1.44/img) | byte-exact MATCH |
+| `tflite_alexnet_1core` | `X2_1204` | — | 28×28 input (784 B) | 0.127 | not checked |
+| `tflite_alexnet_3core` | `X2_1204MP3` | — | 28×28 input (784 B) | 1.327 | not checked |
 
-```c
-val = aipu_read32(partition->reg, CLUSTER_CONFIG_REG(clusters[2*iter]));
-partition->clusters[cluster_cnt - 1].core_cnt = GET_AIPU_CORE_NUM(val);   /* (val >> 8) & 0xF */
-atomic_set(&partition->clusters[cluster_cnt - 1].en_core_cnt, GET_AIPU_CORE_NUM(val));
-```
+Correctness was checked two ways: the output for the shipped `input0.bin` is byte-identical to the
+vendor's `output.bin`, **and** the output changes when the input is replaced with random or zero data
+(so the job computes rather than replaying a canned buffer). Results are deterministic across repeats,
+and reading the output 300 ms after `noe_job_infer_sync` returns identical bytes, so the sync call is
+not returning before the write lands.
 
-**`[11:8]` is a control field, not a capability field.** Reading it back at probe time therefore
-reports what is enabled (reset value 0), not what exists — and the only writer of a non-zero core count
-is `zhouyi_v3_enable_core_cnt` itself, whose input is that same read-back. Through this driver's
-own paths the count can never become non-zero: it is a closed loop that starts at 0. The AIFF=1/TEC=4
-values prove the register is answering, so this is not a dead bus read.
+**None of these may be converted into a TOPS claim**, for two independent reasons:
 
-Two things that *look* like the core count and are not:
+- **The compiler's `ops_count` is not work.** Summing per-node `ops_count` gives 14.83 G for
+  `onnx_resnet50_3core` and 13.97 G for `tflite_resnet50_1core`, i.e. **~7× the canonical ResNet-50
+  224² MAC count (~2.05 GMAC)** — it counts lowered/tiled ops, and `profile.freq` in that file says
+  1000 MHz, not the 1.2 GHz the device runs at.
+- **The same model in two builds differs 27× in time** (0.120 ms vs 3.322 ms). Taken at face value the
+  faster one implies ~34 TOPS on *one* core — above the whole-NPU advertised 28.8 — while the batch-3
+  build implies 2.85 TOPS. A set that self-inconsistent cannot calibrate a peak. The 90-conv `MP3`
+  build also carries 42 `Crop` nodes and per-H tiling, i.e. layout/shipping overhead the 54-conv build
+  does not, which is where the gap lives; which of the two is representative is **unresolved**.
 
-- **`sky1_npu_probe: NPU core num is 3` is a compile-time constant.** It is
-  `armchina-npu/sky1/sky1.c:346` printing `CIX_NPU_PD_NUM`, not a hardware read. Do not quote it as
-  evidence that three cores were detected.
-- The DT `core_mask = <0x03>` and `cluster-partition = <0x00 0x00>` cells feed the **partition↔cluster
-  pairing** loop (`v3_priv.c:43`, `partition->id == clusters[2*iter+1]`), not a core count.
+So the NPU row of the scoreboard stays **"executes, no defensible peak figure"**, and the next
+measurement step is a graph whose MAC count is hand-computable.
 
-**What has to supply a non-zero count, and is not doing so:** something must set `[11:8]` before this
-read — firmware/SCP powering the cluster, or a KMD that writes the count from a real capability source
-(the power-domain list, `ID_AA64…`, an eFuse, or DT). Given all four `npu_*_pd` domains sit `off-0` and
-the device has no `power_domain` attachment, the strong candidate is **cluster power/management
-ownership**: the domain is never turned on, so the cluster's own state never advertises its cores.
-That is the line to work, and it must be done **in the driver** (§1), not with `devmem`.
+## 5. Getting a real peak number: the graph, the compiler, and the version trap
 
-Still open, in order: (a) find any writer of the control field in the newer 6.0.1 KMD
-(`/usr/src/aipu-6.0.1`) — if 6.0.1 has a capability source, installing the already-built 6.0.1 module
-is the cheap test; (b) determine who owns `npu_top_pd`/`npu_core*_pd` (SCMI `protocol@11`, phandle
-`0x5e`) and what the vendor expects to power the cluster; (c) only then measure.
+`noe_load_graph` needs a `.cix` from the vendor compiler **`cixbuild`** (ONNX + `build.cfg`).
 
-## 4. What the advertised numbers actually mean
+- **`.cix` files do exist on the board** (§4 table, `/usr/share/cix/testdata/npu/*/noe.cix`) — earlier
+  notes claiming otherwise were wrong.
+- **`cixbuild` itself is not installed**: `command -v cixbuild` is empty, and
+  `dpkg -L cix-npu-onnxruntime` ships `libaiputoolchain.so` + `libaiputoolchain_core.so` in
+  `/usr/share/cix/lib/onnxruntime/` but no `cixbuild` binary.
+- **Generation trap.** The community's working triple is KMD 6.1.0 / `libnoe 3.1.0` /
+  `cix-noe-umd 3.1.2` / `cixbuild 6.1.3753` (`cixtech/cix-linux-main#34`), while this board is the
+  25Q3 generation (`libnoe 0.6.0`, KMD 5.11.0, `cix-noe-umd 2.0.4`). A `.cix` built by 6.1.x is
+  **unverified** against this runtime — mixing generations is a silent-wrong-answer risk, so acquire
+  the 25Q3-era compiler or move the whole stack (KMD+UMD+compiler) together.
+- **The dense-GEMM recipe** (from `cix-linux#34`, verbatim cfg): ONNX
+  `torch.nn.Linear(4096, 4096, bias=False)` with input `[64,4096]`, `[Optimizer]`
+  `activation_bits = 8`, `weight_bits = 8`, `bias_bits = 32`, `[GBuilder] target = X2_1204MP3`.
+  MACs = M·K·N = 64·4096·4096 = **1,073,741,824**, so TOPS = 2·MACs/time is exact. Their measured
+  INT8 was 2.63 ms → 0.82 TOPS, with `soms_scheduler not found!` at inference time and all work
+  landing on one core — a **single-core fallback**, unresolved as compiler-side vs KMD/UMD-side
+  (the thread asks CIX and gets no answer). A single-core ceiling caps any such measurement at ~1/3 of
+  the NPU, so that attribution must be stated whenever the number is quoted.
+
+## 6. What the advertised numbers actually mean
 
 | Figure | Source | Dtype stated? |
 |---|---|---|
-| `45 TOPS (NPU 28.8 TOPS)` | Minisforum MS-R1 product page | **No** — no INT8/INT4/INT2, no dense/sparse qualifier anywhere on the page |
+| `45 TOPS (NPU 28.8 TOPS)` | Minisforum MS-R1 product page | **No** — no INT8/INT4/INT2, no dense/sparse qualifier anywhere on the page, and **no decomposition of the 45** |
 | `Arm-China Zhouyi, 30 TOPS — Supports INT4/INT8/INT16/FP16/TF32` | [SBCwiki CD8180/P1](https://sbcwiki.com/docs/soc-manufacturers/cix/cd8180-p1/) | **No** — the dtype list is what the NPU *supports*, not the basis of the 30 |
 
 No reachable source decomposes the 45, and none states the dtype or sparsity of either figure.
 The figure shapes are consistent with the board's measured clock, which is the only arithmetic
-justification available (`TOPS = cores × MACs/cycle × 2 ops × clock`, NPU at 1.2 GHz, 3 domains):
+justification available (`TOPS = cores × MACs/cycle × 2 ops × clock`, NPU at 1.2 GHz, 3 cores):
 
 | Claim | implied MACs/cycle/core (3 cores @ 1.2 GHz) | per TEC (4 TEC/core) |
 |---|---|---|
@@ -121,35 +180,13 @@ dtype: if 28.8 were INT4 or 2:4-sparse, INT8 dense would be ≈14.4 TOPS; if it 
 ≈57.6. Until a real INT8 dense GEMM runs on the device, the dtype of the vendor number is
 **unresolved** and no scoreboard line may attribute one. (Data point, not proof of the marketing basis:
 CIX's own model zoo deploys INT8 — every `build.cfg` in `cixtech/ai_model_hub` sets
-`activation_bits = 8`.)
+`activation_bits = 8`.) Independent corroboration of the geometry, not of the dtype: the compiler target
+`X2_1204MP3` in every shipped `graph.json`, decoded as 3 cores × 4 TECs, matching the driver's
+`core_cnt=3 tec_cnt=4`.
 
-**Measurement requires a compiled graph.** The runtime path is `libnoe`
-(`noe_init_context → noe_load_graph → noe_job_infer_sync`), and `noe_load_graph` takes a `.cix` binary
-produced by the vendor compiler **`cixbuild`** from an ONNX model + `build.cfg` (per
-`cixtech/ai_model_hub`, e.g. `cixbuild cfg/build.cfg`). No `.cix` is on the board, and no published
-AIPU/Sky1 TOPS or latency figures were found in that zoo (its `## Performance` sections are empty), so
-there is nothing external to sanity-check against yet. Whether the SDK ships a synthetic
-GEMM/conv self-test is unverified — settle with:
+## 7. Bandwidth that bounds what any engine can sustain
 
-```sh
-ls /usr/share/cix/bin/npu/; ls /usr/share/cix/lib/ | grep -i -E 'bench|gemm'
-python3 -c "import libnoe; print([x for x in dir(libnoe) if 'bench' in x.lower() or 'gemm' in x.lower()])"
-```
-
-## 5. The rest of the scoreboard (measured, same 2-ops basis)
-
-| Engine | Measured | Ceiling/basis |
-|---|---|---|
-| CPU | **21.4 TOPS int8** (SVE2 `SMMLA`, MT); 2.66 ST; fp32 SVE2 345 GFLOPS MT | 1024 int8 ops/cycle/core on A720 (derived from 2.66 TOPS ÷ 2.6 GHz); aggregate core-clock 4×2.6 + 4×2.4 + 4×1.8 = 27.2 GHz → 27.9 TOPS bound ⇒ **21.4 is ~77 %**. A520 SMMLA rate assumed equal — unverified |
-| Mali Immortalis-G720 MC10 | **8.04 TOPS int8** (`int8_dp`), **4.49 TFLOPS fp16** (OpenCL) / 4.93 TFLOPS (Vulkan `half4`), fp32 2.3 TFLOPS | 10 shader cores @ **1.0 GHz** (devfreq ceiling; `clpeak` capture `evidence/gpu/clpeak-20261222.txt`) ⇒ ~804 int8 ops/cycle/core |
-| NPU | **0** | see §2-§3 |
-
-So the demonstrated machine total today is **≈29 TOPS**, and the operator's benchmark of "4.9" is the
-**Mali fp16 TFLOPS** figure — which is a different unit from TOPS int8 and not the machine's best
-number. Closing to the advertised 45 means enabling the NPU, not tuning the CPU or GPU.
-
-**Bandwidth caps that bound what any of these engines can sustain** (do not confuse with peak TOPS):
-the `ci700_gclk0` fabric is fixed at 1.5 GHz → ~44 GB/s CPU↔DRAM (`community-intel.md`, cixtech/bios#3;
-1.7 GHz → 48 GB/s, ≥1.8 GHz → watchdog resets under GPU load), and the NPU's own memory port is
-~23-24 GB/s (`npu_memclk` 750 MHz). The NPU's value is therefore compute-dense work (prefill), not
-weight-streaming decode.
+Do not confuse these with peak TOPS: the `ci700_gclk0` fabric is fixed at 1.5 GHz → ~44 GB/s CPU↔DRAM
+(`community-intel.md`, cixtech/bios#3; 1.7 GHz → 48 GB/s, ≥1.8 GHz → watchdog resets under GPU load),
+and the NPU's own memory port is ~23-24 GB/s (`npu_memclk` 750 MHz). The NPU's value is therefore
+compute-dense work (prefill), not weight-streaming decode.

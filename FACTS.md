@@ -157,36 +157,37 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   `dtb/msr1-c7.dts:3689`, `dtb/factory/sky1-evb.dts:3514` — with `status = "okay"`, while the stock firmware
   blobs carry the same node `status = "disabled"` (`ref/dtbs/all_dtbs_dump.txt:2247`, UTF-16). It binds on
   the **DT** boot, not only under ACPI; note it is named `aipu`, so a grep for `npu` misses it entirely.
-  **ABI finding (controlled A/B, 2026-12-22):** the KMD's `AIPU_IOCTL_QUERY_CAP` **exists in the
-  upstream 6.0.1 ABI but NOT in the shipping 5.11.0 ABI** — the same probe (`bench/npu/probe.c`,
-  written against the 6.0.1 header) returns `en_core_cnt=3` on 6.0.1 and **`ENOTTY` (Inappropriate
-  ioctl)** on 5.11.0. The on-board UMD is `libaipudrv 5.10.0` + `libnoe 2.0.2`, built for the
-  **5.10-era ABI**, and carries a hard version gate (`ENABLE/DISABLE_VER_CHECK`, `get kmd version`,
-  "not supported on UMD"). Therefore **5.11.0 (KMD) ↔ 5.10.0 (UMD) is the matching pair this rootfs
-  ships** and is what must stay active; a newer KMD requires the matching UMD **together**, not a
-  KMD swap alone. **Decision: reverted to vendor 5.11.0 as the active module.** 6.0.1 is built and
-  kept in dkms (`…/extra/` = 5.11.0 active; 6.0.1 uninstalled from the modules path but buildable via
-  `dkms`), old ko in `/root/backups/20261222-npu/`.
-  **Still NOT proven:** a completed NPU *job* (a model compiled for AIPU, run through the 5.10.0
-  UMD). Device enumeration ≠ inference — that is the next gate.
-  **Verified 2026-12-22 — the UMD↔KMD backend DOES come up:** `libnoe` 2.0.2 (the 5.10-era Python
-  UMD bindings, `libnoe.NPU`) → `noe_init_context()` returns **`NOE_STATUS_SUCCESS`** against the
-  active vendor **5.11.0** KMD. The full runtime handshake (not just `open`) succeeds on the shipped
-  pairing. The one remaining dependency for a real inference run is `noe_load_graph`, which needs an
-  **AIPU-compiled graph binary** (`.bin`) produced by the AIPU/nndeploy compiler — none is on the
-   board. `libnoe` API is `noe_init_context → noe_load_graph → noe_job_infer_sync`; see
-   `/usr/share/cix/bin/npu/run_model.py` for the call order.
+   **Capability, read through the driver's own ABI** (`AIPU_IOCTL_QUERY_CAP` on `/dev/aipu`, via
+   `bench/npu/probe.c`, measured on the active 5.11.0 KMD): the ioctl **is served by 5.11.0**. The
+   `ENOTTY` recorded here earlier was an artifact of building against a mismatched header — `_IOR`
+   encodes the struct size, and the public 6.0.1 header declares `asid_base[4]` while the board's 5.11.0
+   header declares `[32]` (`sizeof(struct aipu_cap)=424` confirms the board's). Answer: `partitions=1
+   asid_cnt=32 gm0=4194304 gm1=0`, `id=0 arch=0 isa_version=5 cluster_cnt=1`, **`cluster0 core_cnt=3
+   en_core_cnt=3 tec_cnt=4`** — obtained without touching MMIO (`docs/platform/npu-zhouyi.md` §1).
+   The on-board UMD is `libaipudrv 5.10.0` + `libnoe 0.6.0` and carries a hard version gate
+   (`ENABLE/DISABLE_VER_CHECK`), so **5.11.0 (KMD) ↔ 5.10.0 (UMD) is the matching pair this rootfs ships**
+   and is what stays active; the DKMS 6.0.1 build stays uninstalled.
+   **A completed NPU job is proven.** `libnoe`: `noe_init_context → noe_load_graph → noe_create_job →
+   noe_load_tensor_from_file → noe_job_infer_sync` runs shipped `.cix` graphs to completion, and the
+   output tensor is byte-identical to the vendor golden while *changing* when the input data changes —
+   so the job computes rather than replaying a buffer. **`.cix` graphs are on the board**
+   (`/usr/share/cix/testdata/npu/*/noe.cix`: resnet50 at 1-core, 3-core, and 3-core/3-batch; alexnet ×2),
+   which an earlier note here got wrong. What is **not** installed is the compiler `cixbuild`
+   The UMD↔KMD backend comes up on the shipped pairing: `libnoe.NPU` (python bindings, package
+   `cix-noe-umd 2.0.4`) → `noe_init_context()` returns `NOE_STATUS_SUCCESS` against the active **5.11.0**
+   KMD. Call-order reference: `/usr/share/cix/bin/npu/run_model.py`.
    `[MEASURED 2026-12-26, DT boot msr1-c5-pptt12]` modules `aipu` + `memory_group_manager` loaded (refcount
    0), `/dev/aipu` = 10:115, and the probe banner prints **`AIPU KMD (v5.11.0)`**, which corroborates the
    decision above: `/lib/modules/$(uname -r)/extra/aipu.ko` md5 `1cfa9be58abe3bfdfbbf25882ec56e61` is **not**
    the DKMS 6.0.1 artifact (`/var/lib/dkms/aipu/6.0.1/…/module/aipu.ko` md5 `3282ff23f0b47b80ab6140374a6a4c52`;
    `dkms status` says `aipu/6.0.1 … : built`, not installed). UMD on disk: `/usr/share/cix/lib/libaipudrv.so.5.10.0`
    and `libnoe.so.0.6.0` (packages `cix-npu-driver 2.0.2`, `cix-npu-umd 1.0.0`, `cix-npu-onnxruntime 1.0.0`);
-   a `libaipudrv.so` also sits in `/usr/lib/python3/dist-packages/`. **Open:** the same boot logs
-   `sky1_npu_probe: NPU core num is 3` and then `configure cluster #0 done: en_core_cnt 0 (0x1014)` — three
-   cores detected, none enabled at cluster-configure time, and the `0x1014` beside it is not identified.
-   Settle it by reading the cluster-configure path in `/usr/src/aipu-5.11.0` (on the board); lazy
-   enable-per-job and a genuine mis-configuration both look like this from userspace.
+   a `libaipudrv.so` also sits in `/usr/lib/python3/dist-packages/`. `configure cluster #0 done:
+   en_core_cnt 0 (0x1014)` is **not** a capability failure: that line reports `[11:8]` of
+   `CLUSTER_CONTROL_REG` (+0x4), while the driver seeds its core count from the separate **Read-Only**
+   `CLUSTER_CONFIG_REG` (+0x0, `v3.h:23-26`, "number of **available** AIPU cores") which says 3; the line
+   also re-fires whenever a client opens and releases `/dev/aipu` without submitting work, including for
+   the probe itself. Mechanism and evidence: [`docs/platform/npu-zhouyi.md`](docs/platform/npu-zhouyi.md).
 - NICs: 2×RTL8127, driver **`r8127`** (r8169 is blacklisted), **2.5 GbE measured** — `ethtool` gives
   `Speed: 2500Mb/s` full-duplex with an advertising link partner; "10 GbE-class" in older notes is the
   part's marketing class, not this link. **Both ports enumerate since 2026-12-22**: `enP2p1s0` =

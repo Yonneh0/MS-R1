@@ -1,0 +1,103 @@
+From: lead <lead@msr1>
+Subject: [PATCH] pci: sky1: stop reporting normal link bring-up as KERN_ERR
+
+Every healthy PCIe port on MS-R1 logs a pair of KERN_ERR lines at boot, the largest single
+source of error-level noise on this board (docs/platform/dmesg-triage.md B4). It is not a
+fault. sky1_pcie_enable_indicatbit_int() (pci-sky1.c:247-290) programs seven LTSSM edges as
+reported transitions, and that set includes DISABLE_LINK_6 -> DETECT_QUIET_ENTRY: the port
+leaving link-disable and entering Detect, which is what the driver does to itself during probe
+when it enables the link. sky1_pcie_local_irq_handler() then prints every set bit of
+I_LOCAL_ERR_STS_REG0 with dev_err (:526-527), bit 31 being LOCAL_ERR_LTSSTTRAN (:96), and
+sky1_pcie_ltssttran_clear() prints one more dev_err per set bit of
+LTSSM_TRANS_DEBUG_CTRL_STATUS (:509-510). Successful training is not in the reported set, so
+the single line per port is the whole boot story: the driver bringing its own link up.
+
+This patch changes log levels only. No message text is altered, so every existing grep, monitor
+and documentation citation keeps working, and no interrupt is masked - the indication bits are
+left exactly as the vendor programs them, so a port that flaps after boot still logs.
+
+LOCAL_ERR_LTSSTTRAN is demoted per bit rather than by silencing the loop, so every other local
+error (LOCAL_ERR_PHYER, LOCAL_ERR_MLTLRX, LOCAL_ERR_FCERR and the rest) keeps KERN_ERR
+unchanged. The register readbacks (:486, :490, :501) and the two __LINE__ debug leftovers
+(:523, :537) become dev_dbg. The transition lines use dev_info_ratelimited rather than dev_dbg
+so that post-boot link changes stay visible without a dynamic-debug re-enable.
+
+UNBUILT. Verified against the tracked reference copy ops/aer-port/refs/6.6-pci-sky1.c (2759
+lines, whose line numbers match the behaviour recorded in B4): the pre-image below matches that
+file exactly and applying it reproduces the intended post-image. It has not been compiled, has
+not been applied to a kernel tree, and has not been run. README.md in this directory lists the
+board-side checks, including the 6.18 counterpart, which cannot be authored offline because
+patches-6.18 is not in this repo.
+
+---
+
+diff --git a/drivers/pci/controller/cadence/pci-sky1.c b/drivers/pci/controller/cadence/pci-sky1.c
+--- a/drivers/pci/controller/cadence/pci-sky1.c
++++ b/drivers/pci/controller/cadence/pci-sky1.c
+@@ -483,11 +483,11 @@
+ 	u32 val;
+ 
+ 	val = cdns_pcie_readl(pcie->cdns_pcie, AXI_SLAVE_CTRL);
+-	dev_info(dev, "AXI_SLAVE_CTRL = 0x%08x\n", val);
+-	val &= ~BIT(0);
+-	cdns_pcie_writel(pcie->cdns_pcie, AXI_SLAVE_CTRL, val);
+-	val = cdns_pcie_readl(pcie->cdns_pcie, AXI_SLAVE_CTRL);
+-	dev_info(dev, "AXI_SLAVE_CTRL = 0x%08x\n", val);
++	dev_dbg(dev, "AXI_SLAVE_CTRL = 0x%08x\n", val);
++	val &= ~BIT(0);
++	cdns_pcie_writel(pcie->cdns_pcie, AXI_SLAVE_CTRL, val);
++	val = cdns_pcie_readl(pcie->cdns_pcie, AXI_SLAVE_CTRL);
++	dev_dbg(dev, "AXI_SLAVE_CTRL = 0x%08x\n", val);
+ }
+ 
+ static void sky1_pcie_ltssttran_clear(struct sky1_pcie *pcie)
+@@ -498,7 +498,7 @@
+ 	sky1_pcie_clear_indication_bit(pcie);
+ 	/* clear ltssm changed status */
+ 	val = sky1_pcie_ctrl_readl_reg(pcie, LTSSM_TRANS_DEBUG_CTRL_STATUS);
+-	dev_info(pcie->dev, "LTSSM_TRANS_DEBUG_CTRL_STATUS = 0x%08x\n", val);
++	dev_dbg(pcie->dev, "LTSSM_TRANS_DEBUG_CTRL_STATUS = 0x%08x\n", val);
+ 	ltssttran = val;
+ 	val |= 0xff;
+ 	sky1_pcie_ctrl_writel_reg(pcie, LTSSM_TRANS_DEBUG_CTRL_STATUS, val);
+@@ -506,7 +506,7 @@
+ 	ltssttran &= 0xff;
+ 	for (i = 0; i < LTSSTTRAN_MSG_LEN; i++) {
+ 		if (ltssttran & BIT(i))
+-			dev_err(pcie->dev, "ltssttran changed: %s\n",
++			dev_info_ratelimited(pcie->dev, "ltssttran changed: %s\n",
+ 				sky1_ltssttran_msg(i));
+ 	}
+ }
+@@ -520,9 +520,19 @@
+ 
+ 	reg_base = pcie->reg_base + CDNS_PCIE_RP_BASE;
+ 	sta = readl(reg_base + I_LOCAL_ERR_STS_REG0);
+-	dev_info(pcie->dev, "line = %d sta = 0x%08x \n", __LINE__, sta);
+-	for (i = 0; i < 32; i++) {
+-		if (sta & BIT(i)) {
++	dev_dbg(pcie->dev, "line = %d sta = 0x%08x \n", __LINE__, sta);
++	for (i = 0; i < 32; i++) {
++		if (sta & BIT(i)) {
++			/* LOCAL_ERR_LTSSTTRAN is not a fault: sky1_pcie_enable_indicatbit_int() programs
++			 * DISABLE_LINK_6 -> DETECT_QUIET_ENTRY as a reported edge, so every healthy port
++			 * raises it once while the driver brings the link up at probe. Keep the line -
++			 * link state changes must stay visible and a port flapping after boot re-logs it -
++			 * but stop claiming KERN_ERR for a normal bring-up transition.
++			 */
++			if (i == LOCAL_ERR_LTSSTTRAN)
++			dev_info_ratelimited(pcie->dev, "local err0 int: %s happend\n",
++				sky1_local_err_msg(PCIE_LOCAL_ERR0, i));
++			else
+ 			dev_err(pcie->dev, "local err0 int: %s happend\n",
+ 				sky1_local_err_msg(PCIE_LOCAL_ERR0, i));
+ 			/* ltssm changed */
+@@ -534,7 +544,7 @@
+ 	writel(sta, reg_base + I_LOCAL_ERR_STS_REG0);
+ 
+ 	sta = readl(reg_base + I_LOCAL_ERR_STS_REG1);
+-	dev_info(pcie->dev, "line = %d sta = 0x%08x \n", __LINE__, sta);
++	dev_dbg(pcie->dev, "line = %d sta = 0x%08x \n", __LINE__, sta);
+ 	for (i = 0; i < 32; i++) {
+ 		if (sta & BIT(i)) {
+ 			dev_err(pcie->dev, "local err1 int: %s happend\n",

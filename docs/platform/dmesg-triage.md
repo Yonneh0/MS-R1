@@ -413,7 +413,11 @@ X" must name which bit.
   and the `AXI_SLAVE_CTRL` prints (`:486,:490`).
 - **Where the patch must land:** 6.6 `drivers/pci/controller/cadence/pci-sky1.c` **and**
   `patches-6.18/0031-add-cix-vendor-pci-driver.patch` (its `pci-sky1-cix.c` carries byte-identical
-  code, patch lines 459-496, 2996-3012). Separately noted gap: the 6.18 **DT** driver
+  code, patch lines 459-496, 2996-3012). A draft for the 6.6 side is in
+  [`patches/msr1/pci-sky1-loglevel/`](../../patches/msr1/pci-sky1-loglevel/) — log levels only, no
+  message text changed, no interrupt masked, and every non-LTSSTTRAN local error keeps `dev_err`;
+  verified against the tracked reference copy `ops/aer-port/refs/6.6-pci-sky1.c` by pre-image and by
+  applying it, **UNBUILT** (see that README for the board-side checks it still needs). Separately noted gap: the 6.18 **DT** driver
   (`00305-PCI-sky1-Add-PCIe-host-support…`) has **no local-error IRQ handling at all**, so on a 6.18
   DT boot these lines cannot appear — and local-error/AER-local reporting is simply missing there.
   That absence is its own item for the 6.18 bring-up, not a reason to consider this resolved.

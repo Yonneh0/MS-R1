@@ -67,7 +67,8 @@ firmware download is needed on the 6.6 route.
 (`pci.c` only, no `usb.c`) — the USB layer arrived with the same release. Four kernel generations of
 upstream history behind it, so on a 6.6 base there is nothing to backport, only something to enable.
 
-Two naming traps, both live:
+Two naming traps. The first is live for any tree; the second is closed for the one this board builds,
+by reading that tree:
 
 - The module is **`rtw88_8822bu.ko`** and the Kconfig symbols are **`CONFIG_RTW88_USB`** and
   **`CONFIG_RTW88_8822BU`** — verified in the `Makefile` of both `gregkh/linux@linux-6.6.y` and
@@ -78,11 +79,15 @@ Two naming traps, both live:
   `olddefconfig`, and the radio stays dead with everything looking enabled.
   (This is the same `rtw_` vs `rtw88_` rule already recorded for the 6.18 Wi-Fi stack in `FACTS.md` §"kernel
   upgrade".)
-- **Firmware naming moved on mainline.** 6.6.y asks for `rtw88/rtw8822b_fw.bin`; current mainline names
-  rtw88 firmware per bus (`<bus>/rtw8822bu firmware-N.bin`-style, split into `rtw88/` and `rtw88/usb/`,
-  which is why `linux-firmware` gained USB files in the 2026 cycle). Do not carry the 6.6 filename into
-  the 6.18 build by assumption — check `modinfo -F firmware rtw88_8822bu.ko` and the `dmesg` request line
-  on the kernel actually being booted.
+- **Firmware naming moved on mainline** — but **not in the tree this board builds**, and that is measured,
+   not assumed. 6.6.y asks for `rtw88/rtw8822b_fw.bin`; current mainline names rtw88 firmware per bus
+   (`<bus>/rtw8822bu firmware-N.bin`-style, split into `rtw88/` and `rtw88/usb/`, which is why
+   `linux-firmware` gained USB files in the 2026 cycle). `/usr/src/linux-6.18.71` is on the **old** naming:
+   the only firmware filename anywhere in `rtw8822bu.c`, `rtw8822b.c` or `rtw8822be.c` is
+   `"rtw88/rtw8822b_fw.bin"`, and that file is already on the board (`/lib/firmware/rtw88/`, 150,984 B).
+   The rule still stands for any *other* tree — check `modinfo -F firmware rtw88_8822bu.ko` and the `dmesg`
+   request line on the kernel actually being booted, because the filename is a property of the source, not
+   of the chip.
 
 ## 3. Routes, ranked
 
@@ -93,6 +98,18 @@ Two naming traps, both live:
    **they will not appear by themselves**, they must be written into the explicit-enable list. Also put the
    firmware file that build actually asks for into `/lib/firmware` (see the trap above). This is the
    durable fix and it rides the kernel work rather than adding a second one.
+   **Now checked against the tree that will actually build, so the two ways this route was expected to
+   fail are both gone** (measured 2026-12-26, `/usr/src/linux-6.18.71`): the sources are there
+   (`drivers/net/wireless/realtek/rtw88/usb.c` 35,906 B, `rtw8822bu.c` 6,111 B), `.config` carries
+   `RTW88=m` / `RTW88_USB=m` / `RTW88_8822BU=m` (verified in the written file, §10.7 of the kernel doc),
+   and — decisively — **6.18's own mac80211 exports the symbol route 2 died on**:
+   `net/mac80211/status.c:1308 EXPORT_SYMBOL(ieee80211_purge_tx_queue)`, called from `usb.c:465,494`.
+   On 6.6.10 that symbol is local (`t` in `/proc/kallsyms`), which is why no modules-only build can work
+   there; a full 6.18 build compiles mac80211 from that source, so the defect cannot recur. The firmware
+   name the driver asks for is `"rtw88/rtw8822b_fw.bin"` (the only firmware filename in `rtw8822bu.c`,
+   `rtw8822b.c`, `rtw8822be.c`) and that file is on disk (150,984 B) — the naming trap below does **not**
+   apply to this tree. What remains on this route is mechanical: `make modules` in the 6.18 tree (the
+   rtw88 `.ko`s are not built yet — only `Image` is) and the boot itself.
 2. **On the running 6.6.10: dead end, measured.** The CIX tree carries the USB stack itself —
    `/usr/src/linux-cix-6.6/drivers/net/wireless/realtek/rtw88/` holds 71 files including `usb.c`,
    `usb.h`, `rtw8822bu.c`, `rtw8821cu.c` (same vintage as `gregkh/linux@linux-6.6.y`; stable did
@@ -127,7 +144,10 @@ calls (route 2). The adapter therefore comes up on the 6.18 build via route 1 or
 it on 6.6.10 means replacing mac80211, which is a larger risk than a non-working USB dongle.
 
 **Open:**
-- Which firmware file the **6.18** build requests (§2 trap).
+- Building the rtw88 modules against 6.18 (`make modules` — not yet run; `Image` is) and reading the
+  adapter up on that boot. The two structural risks this route carried — the mac80211 export and the
+  firmware filename — are closed above by source measurement, so a failure there will be a build error,
+  not an API or firmware surprise.
 - Whether the adapter is on a port that stays powered: it is on USB bus 1 (`ls -d /sys/bus/usb/devices/1-1*`),
   and the operator noted it may have been unplugged before the last reboot. If a future boot shows the
   device absent from `lsusb` entirely, that is the port/seat, not the driver — check enumeration first,

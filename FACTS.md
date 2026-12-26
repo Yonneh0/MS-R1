@@ -427,7 +427,8 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   bandwidth-derived figure; measured tg128 **56 t/s** (7–8 threads). **Conditions: broken rootfs, no
   CPU DVFS (clocks uncontrolled)** — a *before* number for comparison, **not** a healthy-machine
   ceiling and **not** a target. Measured decode sat within ~5% of that figure, so under *these*
-  conditions decode has little headroom for scheduling or prefetch ideas; the 21.4 TOPS SVE-SMMLA sits
+  conditions decode has little headroom for scheduling or prefetch ideas; the machine's int8 ceiling
+   (21.2 TOPS MT, `docs/platform/performance-scoreboard.md` §2, now accounted for per core class) sits
   idle because the step is waiting on DRAM, not on compute. Decode recovery on CPU = fewer bytes/token
   (Q2_K/Q3_K) or a smaller model. Accelerators do not raise the decode ceiling: the NPU's own memory
   port is ~23–24 GB/s (bullet above), below the CPU fabric, so accelerator value here is prefill.

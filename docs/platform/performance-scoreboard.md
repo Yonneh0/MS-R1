@@ -22,12 +22,13 @@
 |---|---|---|---|
 | **CPU int8** | **21.2 TOPS** MT (`SVE SMMLA`), 2.66 ST | 12 cores, `SVE2 VL=128b`, i8mm+bf16 present on all 12; big cluster pinned 2.6 GHz | `clpeak` capture `bench/clpeak-c5-20261224.txt:227-229` (earlier capture 21.4) |
 | CPU int8, other paths | `SMMLA` (NEON form) 2.88 MT; `int8_dp` SVE2 10.7 MT; NEON 1.37 MT | same | same, lines 205-225 |
+| **CPU int8 per core class** | A720 **2.66 TOPS** @2.6 GHz (=1.023 TOPS/GHz), 2.35 @2.3; A520 **0.459 TOPS** @1.8 GHz (=0.255 TOPS/GHz). NEON `SMMLA`: A720 332 GOPS @2.6 / 294 @2.3 (127.8 ops/cycle), A520 115 GOPS @1.8 (63.9) | one core at a time (`taskset -c N clpeak --cpu`; `int8 ST == int8 MT` in every pinned run, which is the proof the pinning held), so no memory or scheduling contention in the number. Clocks read from `scaling_max_freq` per core | `/usr/src/msr1-bench/clpeak-percore-20261226T094113Z.txt` (cpu0/cpu11=2600, cpu5=2300, cpu2=1800 MHz; cpu11 reproduced cpu0 to 0.3 % — 333 vs 332 GOPS NEON, both 2.66 TOPS SVE) |
 | **CPU fp32** | **341 GFLOPS** MT (`SVE2`), 236 MT NEON | same | same, lines 143-149 |
 | CPU fp16 / bf16 | 634 / 640 GFLOPS MT | same | same, lines 151-173 |
 | **Mali Immortalis-G720 MC10 int8** | **8.02 TOPS** (`int8_dp`) | 10 shader cores @ **1.0 GHz** (devfreq `cur=max`, ceiling of `72/216/350/600/800/1000 MHz`), vendor DDK r53p0 `libmali` | same, lines 105-110 |
 | **Mali fp16** | **4.49 TFLOPS** OpenCL / **4.93 TFLOPS** Vulkan | same | `evidence/gpu/` captures |
 | Mali fp32 | 2.3 TFLOPS | same | same |
-| **NPU Zhouyi (AIPU)** | **executes; no defensible peak figure** | 3 cores × 4 TECs, 1.2 GHz ceiling (devfreq `cur=max`); `QUERY_CAP` = `core_cnt=3 en_core_cnt=3 tec_cnt=4` | [`npu-zhouyi.md`](npu-zhouyi.md) §2-§5 |
+| **NPU Zhouyi (AIPU)** | **executes (attested); no defensible peak figure** | 3 cores × 4 TECs, 1.2 GHz ceiling (devfreq `cur=max`); `QUERY_CAP` = `core_cnt=3 en_core_cnt=3 tec_cnt=4`; per-submission floor ~0.1 ms | [`npu-zhouyi.md`](npu-zhouyi.md) §2-§5, attestation §5b |
 | **DRAM bandwidth** | ~**44 GB/s** (STREAM-class); clpeak GPU-side `float4` 50.2 GB/s | 4×32-bit LPDDR5-6400 = **128-bit → 102.4 GB/s theoretical** (88 at 5500). The measured ~44 is a *fabric-clock* result (`ci700_gclk0` 1.5 GHz), not a bus limit | [`memory-ddr.md`](memory-ddr.md), `firmware/MEM-6400.md` |
 | NPU memory port | ~23-24 GB/s | `npu_memclk` 750 MHz | [`npu-zhouyi.md`](npu-zhouyi.md) §7 |
 | Cache read (MT) | L1 687 / L2 397 / L3 241 GB/s | geometry measured from `CCSIDR_EL1` (`drivers/msr1-clidr`): A720 64 KiB I+D + 512 KiB L2 each, A520 32 KiB I+D no L2, shared 12 MiB L3 | [`cpu-cache.md`](cpu-cache.md) §1 |
@@ -37,10 +38,18 @@ TOPS-at-clock and no max clock for G720 in any reachable source, so there is no 
 derived per-core figures (fp32 230 FLOP/cycle/core, fp16 449, int8 ~802 ops/cycle/core) describe this
 measurement, not a spec.
 
-**The CPU ceiling is a back-calculation, not a spec.** 1024 int8 ops/cycle/core comes from
-2.66 TOPS ÷ 2.6 GHz; Arm publishes no SMMLA/SDOT issue rate for Cortex-A720 or A520, and the A520
-(in-order) is **assumed** to match the A720 — that assumption is what makes the derived ~27.9 TOPS
-bound look like 77 % utilisation. Treat both numbers as measured-relative, not as hardware limits.
+**The CPU MT figure is now accounted for, so there is no "utilisation" to chase.** The earlier
+framing here assumed the A520s matched the A720 and derived a ~27.9 TOPS bound, then reported 77 %
+utilisation. The assumption is **falsified by measurement**: pinned per-core runs give A720
+1.023 TOPS/GHz and A520 0.255 TOPS/GHz on `SVE SMMLA` (exactly 4× apart; the NEON `SMMLA` path is
+127.8 vs 63.9 ops/cycle, exactly 2×). Summing the classes at their own policy clocks — big clusters
+`{0,11}=2600, {9,10}/{7,8}=2500/2200, {5,6}=2300` MHz and the little quad at 1800 MHz — predicts
+19.6 + 1.84 ≈ **21.5 TOPS**, against **21.2 TOPS** measured multi-threaded: 1.4 % apart, which is
+the run-to-run spread of the harness. The MT number is therefore the eight big cores plus a small
+little-core tail, and the remaining CPU headroom is a **per-clock/per-core-class question, not a
+scheduling or thermal loss**. What stays unmeasured is any hardware peak to compare against: Arm
+publishes no SMMLA/SDOT issue rate for Cortex-A720 or A520, so the per-GHz rates above are measured
+facts and not spec comparisons.
 
 ## 3. Why the NPU row is not a number
 
@@ -54,13 +63,29 @@ input data changes), so the device is not dead — but none can be converted int
 | `tflite_resnet50_3core_3batch` | `X2_1204MP3` | 162 | 3 | 4.319 (1.44/img) | 2.85 TOPS |
 
 Two builds of the same model differing **27×** cannot both be right, and the compiler's own
-`ops_count` is ~7× canonical ResNet-50 MACs (it counts lowered/tiled ops, at a `profile.freq` of
-1000 MHz rather than the 1.2 GHz the part runs at). Publishing any of these as "NPU TOPS" would be a
-fabricated number. The peak vehicle has to be a graph whose MAC count is hand-computable — an INT8
-dense MatMul, e.g. `[64,4096]×[4096,4096]` = 1.0737 GMAC, where `TOPS = 2·MACs/time` is exact — and
-that needs **`cixbuild`, which is not installed** (only `libaiputoolchain*.so` ship). It must come from
-this board's SDK generation (`cix-noe-umd 2.0.4` / `libnoe 0.6.0` / KMD 5.11.0), not the 6.1.x
-generation the community uses, or the graph/UMD/KMD mismatch is a silent-wrong-answer risk.
+`ops_count` is not usable at all: in one and the same `graph.json` the graph-level figure
+(13,967,713,232) is exactly **2×** the sum of its own per-node `ops_count` (6,983,856,616), the
+AlexNet build's per-layer figures sit 7× to 111× off the MACs implied by its own tensor shapes, and the
+shapes in that file describe a 784-byte input while the runtime is handed a 150,528-byte one. All
+three contradictions, and the fact that execution ignores `graph.json` entirely, are in
+[`npu-zhouyi.md`](npu-zhouyi.md) §4. Publishing any of these as "NPU TOPS" would be a fabricated number.
+
+The device is **attested**, not merely assumed to be working: 2,050 back-to-back `noe_job_infer_sync`
+calls raise **+10,251 `aipu` interrupts** (~5 each) while the client burns 0.051 s of CPU in 0.314 s of
+wall — `bench/npu/device-attest.sh`, whose two tests and results are §5b of the NPU doc. That also
+fixes the floor of any measurement here: **~0.1 ms per submitted inference**, host-side included, so a
+graph whose device work is shorter than that measures the submission path, not the tensor cores.
+
+The peak vehicle has to be a graph whose MAC count is hand-computable — an INT8 dense MatMul, e.g.
+`[64,4096]×[4096,4096]` = 1.0737 GMAC, where `TOPS = 2·MACs/time` is exact. Two routes to it are now
+closed by measurement: **`cixbuild` is not installed** (only `libaiputoolchain*.so` ship), and the ONNX
+Runtime `ZhouyiExecutionProvider`, which compiles at session creation, **cannot complete the device
+link** on this image (`aipuold: undefined symbol: start_and_wait_aiff`, defined in a member of the very
+archive that ships, which the link line omits) — `npu-zhouyi.md` §5, stages 1-5. It does accept
+`MatMulInteger`, runs it at `median 10.1 ms` = **0.212 TOPS** with an exact-match golden, and that
+number is **a CPU result**: the same graph on `CPUExecutionProvider` takes the same time, the client
+uses 11.8 cores, and zero `aipu` interrupts fire. Quoting it as NPU TOPS is precisely the failure this
+section exists to prevent.
 
 Corroborating community data, from a *different* driver generation, on the same SoC: an INT8 MatMul of
 exactly that shape measured **0.82 TOPS** with `soms_scheduler not found!` at inference and all work on

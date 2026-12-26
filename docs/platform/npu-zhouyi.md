@@ -132,9 +132,26 @@ not returning before the write lands.
   build implies 2.85 TOPS. A set that self-inconsistent cannot calibrate a peak. The 90-conv `MP3`
   build also carries 42 `Crop` nodes and per-H tiling, i.e. layout/shipping overhead the 54-conv build
   does not, which is where the gap lives; which of the two is representative is **unresolved**.
+- **The two op-count fields in one `graph.json` disagree by exactly 2×, and its shapes belong to a
+   different model.** For `tflite_resnet50_1core`: `noe-tops.py --macs 0` takes the graph-level figure
+   **13,967,713,232**, while summing `nodes[0].internal_nodes[].ops_count` in the same file gives
+   **6,983,856,616** — exactly half, so the graph total is an "ops = 2 × MAC"-style convention applied
+   to a number whose own unit is undefined. For `tflite_alexnet_1core` the internal sum is
+   **227,867,744** against ~824 M MACs from first principles on a 224²×3 input (which is what its
+   `input0.bin` is: 150,528 B = 1·224·224·3), and the per-layer ratios are not even constant (conv1
+   111×, conv2 7×, fc8 31×) — so it is not a scaled MAC count in any unit. The same file names tensors
+   `alexnet_v2/conv3/Relu_0` while giving them shapes like `[1,12,5,5,32]` and declares
+   `Placeholder_0` as `[1,28,28,1]` (784 B), which is not the input the runtime accepts. **`graph.json`
+   is not the metadata of the executed graph** — the layout comes from the `.cix` itself — so an op count
+   taken from it is decoration, and `--macs 0` must never feed a published figure.
 
 So the NPU row of the scoreboard stays **"executes, no defensible peak figure"**, and the next
-measurement step is a graph whose MAC count is hand-computable.
+measurement step is a graph whose MAC count is hand-computable (§5 is why the obvious route is blocked).
+What §4 *does* establish, now with device attestation (§5b), is the **submission floor**: 2000 back-to-back
+`noe_job_infer_sync` calls of the 25 MB `tflite_resnet50_1core` graph run at `best 0.096 / median 0.116 ms`
+with **57 ms of host CPU for the whole 2050 submissions** (~28 µs host-side each) and **+10,251 `aipu`
+interrupts** over the run (~5 per inference). Any device work completing in under ~0.1 ms is therefore
+overhead-bound on the submission path, not on the tensor cores — a bound no TOPS figure may ignore.
 
 ## 5. Getting a real peak number: the graph, the compiler, and the version trap
 
@@ -159,29 +176,58 @@ measurement step is a graph whose MAC count is hand-computable.
   (the thread asks CIX and gets no answer). A single-core ceiling caps any such measurement at ~1/3 of
   the NPU, so that attribution must be stated whenever the number is quoted.
 
-**The ORT route, and the one library that is actually missing.** ONNX Runtime +
+**The ORT route: how far the compile gets, and where it stops.** ONNX Runtime +
 `ZhouyiExecutionProvider` compiles at session creation, so `bench/npu/make-matmul.py` can generate a
 graph whose MAC count is shape arithmetic — which is exactly the vehicle §4 says the vendor `.cix`
-files are not. Every attempt through it fails in `PrepareGraphs` (error 29), and the failure is now
-decomposed to a single missing file rather than "the SDK cannot compile graphs":
+files are not. `QLinearMatMul` fails in `PrepareGraphs` (error 29). Driving that failure down stage
+by stage (each stage verified, and it corrected an earlier wrong claim of mine in this section):
 
 | step | what the runtime does | state on this board |
 |---|---|---|
 | 1 | `aipuold:` opens operator kernel blobs **by name** — `tpcc_transpose_i8u8_x2.bin`, `aiffcl_common_using_api_x2.bin`, … | **present, but packed**: `dpkg -S` gives `cix-npu-onnxruntime` → `/usr/share/cix/lib/onnxruntime/operator/tpccllib_x2.a` (8,809,526 B, 658 members, 623 `*_x2.bin`, including `tpcc_transpose_i8u8_x2.bin`, `tpcc_cast_fp_x2.bin`, `tpcc_eltwise_fp16_x2.bin`) and `aiffcllib_x2.a`. `find /` cannot see them because they are archive members, so "no `tpcc_*_x2.bin` anywhere" was **wrong** |
-| 2 | the search path for those blobs is **`AIPULIB_PATH`** | measured: with `AIPULIB_PATH=/usr/src/msr1-bench/operator-x2` (an extracted copy), `cannot open tpcc_transpose_i8u8_x2.bin` disappears and only the `aiffcl_*` names remain, which are in the other archive |
-| 3 | `libcompass_runtime_midware.so` `dlopen`s **`libaipu_operator.so`** under each entry of `./operator:./:./lib` (or `AIPULIB_PATH`) | **absent from the board**: no `*operator*.so*` anywhere in `/usr/share/cix`, `/usr/src/msr1-bench`, `/usr/lib/aarch64-linux-gnu`, `/opt`; it is not in any installed package. Then `init:145 Cannot find layerlib under path: …` → `Cannot get valid operators library!` → `Build Subgraph error!` → error 29 |
-| 4 | could `dsl_op_lib.a` be turned into it? | **no.** Its 223 members are ELF relocatable, **32-bit, machine `0x29a`** = AIPU-side device code, not an aarch64 host library |
+| 2 | the search path for those blobs is **`AIPULIB_PATH`**; with it unset the `openat` is **bare-relative to cwd** (`openat(AT_FDCWD, "tpcc_transpose_i8u8_x2.bin")`, seen under `strace -f`) | measured: extract both archives into one dir (`/usr/src/msr1-bench/aipu-lib/`, 722 `.bin`) and set `AIPULIB_PATH` there → **zero failed `.bin` opens remain** |
+| 3 | the AIPU **device link** then runs, and fails on one symbol | `aipuold: error: undefined symbol: start_and_wait_aiff` / `>>> referenced by aiffcl_common_using_api_z5.cl` / `>>> aiffcl_common_using_api_x2.bin:(aiff_common_kernel)`. The symbol **is** shipped: `readelf -sW` on the extracted members shows `aiffcl_common_x2.bin` defining it (`00000040 288 FUNC GLOBAL DEFAULT 2`) while ~20 other `aiffcl_*` members list it `UND`. So the member that defines it is simply **not on the subgraph link line** |
+| 4 | everything after that is downstream of the failed link | `init:145 Cannot find layerlib under path: ./operator:./:./lib` → `compass_runtime_midware_init:34 Cannot get valid operators library!` → `linker_v2.cpp:174 Build Subgraph error!` → error 29. The `libaipu_operator.so` that `libcompass_runtime_midware.so` `dlopen`s is genuinely **absent** (no `*operator*.so*` under `/usr/share/cix`, `/usr/src/msr1-bench`, `/usr/lib/aarch64-linux-gnu`, `/opt`), and `dpkg -V cix-npu-onnxruntime cix-npu-umd cix-noe-umd cix-npu-driver` is **clean** — so nothing was lost; the image as shipped cannot complete the link. `libaipu_layerlib.so` *is* shipped and copying it into `./`, `./operator/`, `./lib/` changes nothing |
+| 5 | could `dsl_op_lib.a` be turned into it? | **no.** Its 223 members are ELF relocatable, **32-bit, machine `0x29a`** = AIPU-side device code, not an aarch64 host library |
 
-So the blocker is a host-side operator library that this image does not ship — **not** a wrong
-toolchain generation, **not** missing kernel blobs, and not something extractable from the archives
-that are present. Extraction artifacts kept for reuse: `/usr/src/msr1-bench/operator-x2/` (tpccllib)
-and `/usr/src/msr1-bench/aipu-op/` (`operator/` = 945 blobs from all three archives, plus
-`libaipu_layerlib.so` in `./`, `./operator/` and `./lib/` — none of which satisfies the `dlopen`, as
-measured). Public route: the Arm-China **Compass** stack (`Compass_Optimizer`, `Compass_Onnxruntime`,
-model zoo) is a different toolchain from CIX's `aipuold`/NOE path and does not supply
-`libaipu_operator.so`; nothing downloadable was found for it. **Until a source for that library
-exists, the only NPU execution path on this board is the vendor `.cix` graphs of §4, and the NPU
-column of the scoreboard stays "executes, no defensible peak".**
+**Correction of an earlier claim in this section.** It previously asserted that the missing
+`libaipu_operator.so` was *the* blocker. The measured order says otherwise: the device link fails
+first, and the operator-library message follows it. Both facts stand (the library is absent, the link
+line is incomplete); which one the vendor considers the defect is not knowable from the board.
+
+**`MatMulInteger` compiles — and that is a trap, not a result.** `make-matmul.py --op MatMulInteger`
+(int8 in, int32 out) is accepted by the EP, runs, and its output matches the numpy golden
+byte-exactly: `(64,4096) int32, mismatches=0, maxdiff=0`, at `median 10.125 ms` = **0.212 TOPS**.
+That number is **not** an NPU figure, and correctness could never have told us: the CPU computes the
+same model exactly. The instrument that does is the process's own CPU time —
+`real 2.469 user 27.254` for the Zhouyi run = **11.0 cores busy**, against `real 2.456 user 27.260`
+for the same graph forced to `CPUExecutionProvider` (median `10.120 ms`, **0.212 TOPS**), with IRQ 245
+(`PDCv1 … aipu`) counting **0 on all twelve CPUs** before and after. The graph never left the CPU: the
+EP accepted it because it never had to compile it. `bench/npu/ort-infer.py` compares the two EPs for
+exactly this reason; the comparison must be *quoted with the number* or the number is meaningless.
+
+### 5b. Device attestation — the two tests every NPU figure must pass
+
+`bench/npu/device-attest.sh WRAPPER… -- cmd` measures both, for any command:
+
+1. **`/proc/interrupts` IRQ `aipu` summed over all CPUs**, before and after the timed loop.
+2. **`user` ÷ `real`** across the loop. Device execution parks in `ioctl`/`poll`, so ≪ 1 core-second
+   per wall second is expected; ≈ the core count means the host did the work.
+
+Applied, both sides measured (`bench/npu/device-attest.sh`, board):
+
+| run | `real` | host `user` | ratio | IRQ `aipu` delta | verdict |
+|---|---|---|---|---|---|
+| ORT `MatMulInteger`, 2000 iters | 20.970 s | 247.186 s | **11.79** (nproc 12) | 0 | **host** |
+| `.cix` `tflite_resnet50_1core`, 2050 infer | 0.293 s | 0.057 s | **0.19** | **+10,251** | **device** |
+
+The IRQ line therefore moves for real device work (~5 per inference on the `.cix` path), which is what
+makes IRQ 0 during the ORT run affirmative evidence that nothing reached the device. Note what does
+**not** distinguish them: `strace -f` shows the ORT path opens `/dev/aipu` exactly like the `noe` path
+does (one `openat("/dev/aipu…") = fd` in each) — **opening the device is not submitting to it.** Never
+quote an NPU TOPS figure that has not passed the CPU-time test, and never call the IRQ test a
+*refutation* on a machine where the driver may poll: on this one it is decisive only because the same
+line is measured to move for known device work.
 
 ## 6. What the advertised numbers actually mean
 

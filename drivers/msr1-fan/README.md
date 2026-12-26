@@ -13,13 +13,18 @@ performance — no shell loop, no polling thread, no read-back re-assert dance.
 | Incumbent | Why it goes away |
 |---|---|
 | `tools/msr1-fanctl/msr1-fanctl.sh` + `msr1-fanctl.service` | A userspace loop reimplementing a thermal governor: poll zones, compare thresholds, write the mode node, read it back, re-assert, plus a 90 s `DWELL` for hysteresis. All four jobs belong to the thermal framework (trips + `hysteresis` in DT, `step_wise` governor). `docs/platform/cooling.md` doctrine is "no OS poller"; this is how that finally holds. |
-| vendor `cix_sysctl_drv` (compatible `cix,pm-fan-mode`) | Same MMIO frame, but it registers **no cooling device** (`thermal_cooling_device_register()` appears nowhere in its 355 lines), so the fan was invisible to thermal. Two writers of one mailbox + one MMIO window is unsafe → **blacklist it** (§Load). |
+| `drivers/msr1-pm-fan/` — our rehomed copy of the vendor `cix_sysctl_drv` (module name `cix_sysctl_drv`, compatible `cix,pm-fan-mode`, exposes `/sys/cix_scmi_fan/mode`) | Same MMIO frame, but it registers **no cooling device** (`thermal_cooling_device_register()` appears nowhere in its 355 lines), so the fan is invisible to thermal — which is precisely why the shell loop had to exist. Two writers of one mailbox + one MMIO window is unsafe, so it must be off when this loads (§Load). Retiring it also **removes `/sys/cix_scmi_fan/mode`**, which is a userspace ABI — see the dependency below. |
+| the fan write inside `tools/msr1-guard/msr1-guard.sh` | `docs/platform/cooling.md` §5 records that guard forces `performance` on its warn/crit thermal paths (its former *unconditional* startup `fan_perf` was the "fan pinned at boot" bug). Once map-fan is bound, an in-kernel hot/passive trip does exactly that: the 85 °C passive trip + cooling-map **is** the emergency boost, with no poller. Until binding is proven, guard's write path stays — so the retirement order below is not optional. |
+
+So: **two writers today** (`msr1-fanctl` steady state, `msr1-guard` warn/crit), both onto a
+write-cache sysfs node; after this lands, **one owner** — the thermal core.
 
 "the jky fan script" (objective wording) — **identification open**: nothing in this repo is
-named `jky`; the in-repo incumbent is `msr1-fanctl`. If a vendor `jky*` fan daemon exists on
-the board (`ls /usr/lib*/jky* /usr/bin/jky*; systemctl list-unit-files | grep -i jky`), it
-must be disabled by the same §Load step, and its behaviour folded into the trip table. Do
-not assume it is the same thing as `msr1-fanctl`.
+named `jky`; the in-repo incumbents are `msr1-fanctl` + `msr1-guard`'s fan write onto
+`msr1-pm-fan`'s node. If a vendor `jky*` fan daemon also exists on the board
+(`ls /usr/lib*/jky* /usr/bin/jky* 2>/dev/null; systemctl list-unit-files | grep -i jky`), it
+must be disabled by the same §Load step and its curve folded into the trip table. Do **not**
+assume it is the same thing as `msr1-fanctl`.
 
 ## Hardware path (this is **not** SCMI)
 
@@ -78,21 +83,39 @@ Zone/trip node names and phandles (`cpu-*-thermal` trips `0xd8/0xda/0xdc/0xde`) 
 No new sensor or zone is needed — the fan hangs off the existing CPU zones, and the
 governor needs no DT entry (`step_wise` is the compiled default).
 
-## Load (order matters — read before retiring the shell service)
+## Load / retire order (the order is not optional)
 
 ```sh
 make                                      # KDIR defaults to the running kernel
 modinfo -F vermagic msr1_fan.ko           # must match `uname -r` exactly
-# 1. blacklist the vendor driver so there is ONE writer of the mailbox:
-printf 'blacklist cix_sysctl_drv\n' > /etc/modprobe.d/msr1-fan.conf
-# 2. install + load, then PROVE the binding before retiring anything:
-cp msr1_fan.ko /lib/modules/$(uname -r)/extra/ && depmod -a && modprobe msr1-fan
-ls -l /sys/class/thermal/cooling_device*/    # find the "msr1-fan" device
-cat  /sys/class/thermal/cooling_device*/type # expect: msr1-fan
-cat  /sys/class/thermal/thermal_zone*/cdev*/cur_state 2>/dev/null || echo "NOT BOUND - stop here"
-# 3. only after the binding is proven:
+
+# 0. PROVE the DT carries the binding BEFORE touching any service. Without
+#    #cooling-cells this module loads happily, registers a cooling device, and binds
+#    nothing - then the fan has NO controller once the services are off.
+find /sys/firmware/devicetree/base -path '*fan*' -name '#cooling-cells'   # must print one
+
+# 1. install + load; confirm it is the only owner
+cp msr1_fan.ko /lib/modules/$(uname -r)/extra/ && depmod -a
+printf 'blacklist cix_sysctl_drv\n' > /etc/modprobe.d/msr1-fan.conf       # one writer only
+modprobe msr1-fan
+cat /sys/class/thermal/cooling_device*/type        # expect a line: msr1-fan
+cat /sys/class/thermal/thermal_zone*/cdev*/cur_state   # must exist, else NOT BOUND - stop
+
+# 2. retire the userspace steady-state loop, then re-verify the ramp under load (§Verify 3)
 systemctl disable --now msr1-fanctl.service
+
+# 3. retire guard's fan override ONLY now, and only because the hot/passive trip does it
+#    in-kernel: comment the fan write in /usr/local/bin/msr1-guard.sh (leave every other
+#    duty of the guard alone). Verify first by heating to the hot trip and watching
+#    cur_state go to 1 without any userspace write.
 ```
+
+`msr1-pm-fan`'s `/sys/cix_scmi_fan/mode` **disappears** with the blacklist: anything scripted
+against it (including `msr1-guard`, and any operator habit) must move to
+`/sys/class/thermal/cooling_deviceN/cur_state` — `0` = normal, `1` = performance. There is no
+`mute` (see state model), so the escape hatch the old node gave an operator ("shut the fan
+off") is intentionally gone; if that capability is genuinely wanted it should be a separate,
+clearly-labelled interface, not a governor state.
 
 Never retire `msr1-fanctl.service` on a kernel whose DT lacks `#cooling-cells`: the module
 loads happily, registers a cooling device, and **binds nothing** — the fan would then sit in

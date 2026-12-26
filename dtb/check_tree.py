@@ -3,6 +3,9 @@
 
     python3 dtb/check_tree.py --tree dtb/msr1-c8.dts --parent dtb/msr1-c7.dts
 
+Flipping a property counts as removing the parent's line: pass `--allow-removed N` with N equal to the
+flips you intended (the checker then lists them, so a reviewer sees what was acknowledged).
+
 Why this exists next to gate.py: gate.py reads the COMPILED artifact (dtc drops labels and rewrites
 phandles), and dtc does not exist on the Windows workstation - so between "someone edited a hand
 tree" and "make check-<v> runs on the board" there was no automated step at all. That is the window
@@ -29,6 +32,7 @@ import argparse
 import os
 import re
 import sys
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dtutil  # noqa: E402
@@ -103,6 +107,9 @@ def main():
     ap.add_argument("--parent", help="the tree this one was derived from (delta check)")
     ap.add_argument("--allow-added", type=int, default=None,
                     help="fail if more than this many lines were added vs --parent")
+    ap.add_argument("--allow-removed", type=int, default=0,
+                    help="how many parent lines you intentionally changed away (property flips); "
+                         "anything beyond this is treated as a lost line")
     a = ap.parse_args()
 
     text = open(a.tree, encoding="utf-8").read()
@@ -111,14 +118,42 @@ def main():
     if a.parent:
         ptext = open(a.parent, encoding="utf-8").read()
         p, c = tree_body(ptext).splitlines(), tree_body(text).splitlines()
-        lost = [l for l in p if l not in c and "msr1-dtb-id" not in l]
-        added = [l for l in c if l not in p and "msr1-dtb-id" not in l]
-        check(not lost, "no parent line lost", [l.strip() for l in lost[:4]])
-        code = [l for l in added if not l.strip().startswith(("/*", "*", "*/"))]
-        check(a.allow_added is None or len(added) <= a.allow_added,
+        # MULTISET diff, not membership. A membership test cannot see the single most common edit to
+        # a hand tree: `status = "okay";` -> `status = "disabled";` vanishes from one node and the
+        # same two strings both exist elsewhere in the parent and the child, so "no parent line lost"
+        # passes while a property has silently flipped. Counted per line, a flip is exactly one
+        # removal plus one addition. Found the hard way on c8 (2026-12-25): three status flips went
+        # unnoticed and the delta had to be proved afterwards by hand with `git diff --no-index`.
+        cp, cc = Counter(p), Counter(c)
+        removed, added = cp - cc, cc - cp
+        stamp = {l: n for l, n in removed.items() if "msr1-dtb-id" in l}
+        stamp_out = {l: n for l, n in added.items() if "msr1-dtb-id" in l}
+        rem = {l: n for l, n in removed.items() if "msr1-dtb-id" not in l}
+        add = {l: n for l, n in added.items() if "msr1-dtb-id" not in l}
+        n_rem, n_add = sum(rem.values()), sum(add.values())
+        check(sum(stamp.values()) <= 1 and sum(stamp_out.values()) <= 1,
+              "variant stamp changed at most once",
+              "%s -> %s" % ([l.strip() for l in stamp], [l.strip() for l in stamp_out]))
+        def by_text(d):
+            """Aggregate by stripped text: the same property at two indentations (`panel_edp0`'s
+            2 tabs vs a soc child's 3) is one kind of change, and a reviewer should see it once."""
+            out = Counter()
+            for l, n in d.items():
+                out[l.strip()] += n
+            return out
+
+        check(n_rem <= a.allow_removed,
+              "no parent line lost beyond the %d allowed" % a.allow_removed,
+              sorted(by_text(rem).items())[:8])
+        code = {l: n for l, n in add.items() if not l.strip().startswith(("/*", "*", "*/"))}
+        check(a.allow_added is None or n_add <= a.allow_added,
               "delta vs parent is small and comment-only where expected",
               "%d added, %d of them not comment: %s"
-              % (len(added), len(code), [l.strip() for l in code if l.strip()]))
+              % (n_add, sum(code.values()), sorted(l.strip() for l in code if l.strip())[:8]))
+        if n_rem:
+            print("   reviewed removals (parent lines that changed away):")
+            for l, n in sorted(by_text(rem).items()):
+                print("     x%d  %s" % (n, l.strip()))
 
     nodes = cache_nodes(text)
     lab = labels(text)

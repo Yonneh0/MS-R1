@@ -459,6 +459,11 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
 
 ## 5. llama.cpp performance on the R1 (CPU side) — the numbers that matter
 
+**Per-engine compute scoreboard** — CPU / Mali / NPU / DRAM measured against the advertised
+`45 TOPS (NPU 28.8 TOPS)` on one 2-ops-per-MAC basis:
+[`docs/platform/performance-scoreboard.md`](docs/platform/performance-scoreboard.md). This section
+is llama.cpp token throughput, which is bandwidth-bound; it is not a peak-rate figure.
+
 Canonical unit: `qwen4exp-35B-A3B IQ4_XS`, big8 taskset, t8, batch 1, KleidiAI OFF, b13501
 build line. Policy: every number = `bq` run-id + `status=valid` (valid ⇔ exit 0 + no
 contention); canary ladder first; ≤2-min arms.

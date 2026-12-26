@@ -45,7 +45,9 @@
 #           cache    (+ cache topology, still no OPP)
 #           full     (+ the measured OPP ladders, uncapped - the promotion candidate)
 # Hand trees (dtb/msr1-<v>.dts, one explicit block each): c5 (PPTT-faithful, PRODUCTION),
-#           c7 (hardware-true, TEST).
+#           c7 (hardware-true, TEST), c8 (c7 + binding fixes), c9 (c5 + corrected memory node),
+#           c10 (c5 + fan cooling wiring). Each block's comment states its one delta and the cache
+#           model it therefore gates against; that pairing is the whole point of keeping them separate.
 #
 # The master's cache nodes are gated against the geometry measured from the cores
 # (drivers/msr1-clidr, CCSIDR_EL1): 8x(524288 B / 1024 sets) + 1x(12582912 / 16384 sets).
@@ -182,6 +184,14 @@ $(eval $(call HAND_GATE,c8,hw))
 $(eval $(call HAND_ID,c9))
 $(eval $(call HAND_DTB,c9))
 $(eval $(call HAND_GATE,c9,pptt))
+# c10 = c5 + the fan cooling wiring and NOTHING ELSE (drivers/msr1-fan/README.md): #cooling-cells on
+# the PM fan node, and one trip+map per CPU zone at the measured live 46 C fanctl threshold. Cache
+# topology is c5's, so it gates `pptt`. It is staged-ready and NOT BOOTED - like c9, booting it needs
+# the grubenv one-shot or a person at entry 5, and it also needs msr1-fan loaded with the vendor
+# cix_sysctl_drv blacklisted, because two writers on one MMIO window is the defect, not the feature.
+$(eval $(call HAND_ID,c10))
+$(eval $(call HAND_DTB,c10))
+$(eval $(call HAND_GATE,c10,pptt))
 
 # ---------------------------------------------------------------- stages: board operations
 $(BUILD)/%.staged: $(BUILD)/%.gate

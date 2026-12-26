@@ -36,6 +36,52 @@ def warn_kinds(path):
     return collections.Counter(re.findall(r"Warning \(([^)]+)\)", txt))
 
 
+def fdt_parse(text):
+    """Parse `dtc -I dtb -O dts` output into {path: {"label","props","kids","parent"}}.
+
+    Line-oriented, and that is exact rather than a shortcut for this input: dtc writes one node
+    header per line with its "{" at end of line, closes every node with "};", and no property
+    value in its output contains a brace. Labels are kept because the hand trees address their
+    thermal trips by label (`fan_on_m0:`) and a check that could not see labels could not follow
+    the reference the way the kernel does - the kernel follows the phandle dtc allocated for it,
+    and this resolves the same way.
+    """
+    root = {"label": "", "props": {}, "kids": [], "parent": None}
+    nodes = {"/": root}
+    stack = ["/"]
+    buf = ""
+    for raw in text.splitlines():
+        s = raw.strip()
+        if not s or s.startswith("/*") or s.startswith("*") or s.startswith("*/"):
+            continue
+        if s.endswith("{"):
+            head = s[:-1].strip()
+            label = ""
+            if head != "/" and ":" in head:
+                label, _, head = head.partition(":")
+                label, head = label.strip(), head.strip()
+            parent = stack[-1]
+            path = "/" if head == "/" else (parent if parent == "/" else parent + "/") + head
+            node = {"label": label, "props": {}, "kids": [], "parent": parent}
+            nodes[path] = node
+            nodes[parent]["kids"].append(path)
+            stack.append(path)
+            continue
+        # "};" closes the node we are inside. Skipping this is not cosmetic: without the pop, the
+        # next sibling takes the previous sibling as its parent and every path below it is wrong.
+        if s.startswith("}"):
+            if len(stack) > 1:
+                stack.pop()
+            continue
+        buf = (buf + " " + s).strip()
+        if not buf.endswith(";"):
+            continue
+        name, _, val = buf[:-1].partition("=")
+        nodes[stack[-1]]["props"][name.strip()] = val.strip()
+        buf = ""
+    return nodes
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dtb", required=True)
@@ -347,6 +393,116 @@ def main():
     else:
         verdict(True, "memreserve", "%s (no --base-dts given)" % (sorted(mine_res) or "NONE"),
                 hard=False)
+
+    # 7. Cooling wiring. Nothing here used to look at cooling at all, which is how the vendor tree
+    #    shipped thermal-zones with cooling-maps for years: a map naming a provider that never
+    #    registers, and a provider no map names, both compile clean and do nothing - measured on the
+    #    running board as 13 thermal zones with 0 cooling links against 6 registered cooling devices.
+    #    dtc already proves every phandle here resolves; what dtc cannot see, and what this asserts,
+    #    is that a map's trip lives in the zone that maps it, and that the fan has one writer.
+    #    Trees without a fan provider (c5-c9) are unaffected by design: the fan is theirs by script.
+    tree = fdt_parse(src)
+    ph2path = {}
+    for path, node in tree.items():
+        if "phandle" in node["props"]:
+            ph = dtutil.cells(node["props"]["phandle"])
+            if ph:
+                ph2path[ph[0]] = path
+
+    def compatible(path):
+        return re.findall(r'"([^"]*)"', tree[path]["props"].get("compatible", ""))
+
+    def names_fan(mpath, node):
+        """Does this cooling-map's `cooling-device` resolve to `node`? Match on the resolved
+        path, not the map's name: the name is the author's choice, the resolution is the fact."""
+        spec = dtutil.cells(tree[mpath]["props"].get("cooling-device", ""))
+        return len(spec) >= 3 and ph2path.get(spec[0]) == node
+
+    def maps(path):
+        return [k for k in tree if tree[k]["parent"] == path + "/cooling-maps"]
+
+    fannodes = sorted(p for p in tree if p.startswith("/cix-pm-fan@"))
+    providers = [p for p in fannodes if "#cooling-cells" in tree[p]["props"]]
+    if not fannodes:
+        verdict(True, "fan-cooling", "no PM fan node in this tree", hard=False)
+    elif not providers:
+        # The vendor shape, and the measured reason it matters: cix_sysctl_drv binds this node and
+        # exposes a bare sysfs mode switch without registering a cooling device, which is why the
+        # running board has 6 cooling devices and 0 cooling links across all 13 zones. Keeping the
+        # fan with userspace fanctl is a legitimate choice, so it is not a failure - but a
+        # cooling-map pointing HERE is, because without #cooling-cells thermal_of.c's
+        # of_parse_phandle_with_args() fails and the kernel drops that map in silence, leaving a
+        # tree that reads as wired and cools with nothing.
+        p = fannodes[0]
+        dangling = sorted(m for m in maps(p) if names_fan(m, p))
+        for zone in sorted(k for k in tree if k.startswith("/thermal-zones/")
+                           and k.count("/") == 2):
+            dangling += [m for m in maps(zone) if names_fan(m, p)]
+        dangling = sorted(set(dangling))
+        verdict(not dangling, "fan-cooling",
+                "no cooling provider on %s: userspace fanctl owns the fan here (see "
+                "docs/platform/cooling.md)" % p if not dangling
+                else "cooling-maps name %s but it has no #cooling-cells, so the kernel discards "
+                      "every one of them: %s" % (p, dangling),
+                hard=bool(dangling))
+    else:
+        p = providers[0]
+        # One provider node only: two would mean two writers on one MMIO window again, which is the
+        # defect this path removes rather than a feature to duplicate.
+        verdict(len(providers) == 1, "fan-provider",
+                "%s compatible=%s" % (providers, compatible(providers[0])))
+        cells = dtutil.cells(tree[p]["props"]["#cooling-cells"])
+        # #cooling-cells = <2> is what makes `cooling-device = <&fan state max>` parse at all:
+        # drivers/thermal/thermal_of.c parses that property with of_parse_phandle_with_args(map_np,
+        # "cooling-device", "#cooling-cells", ...), so an absent or wrong cell count silently drops
+        # every map that names the fan.
+        verdict(cells == [2], "fan-cooling-cells", "%s (want [2])" % (cells or "unparseable"))
+        # The single-writer rule, asserted as a fact about the tree rather than as a load-time
+        # hope: the vendor module matches the "cix,pm-fan-mode" alias, so if any node still carries
+        # it the vendor driver binds the same device msr1-fan is trying to own.
+        stolen = sorted(q for q in tree if "cix,pm-fan-mode" in compatible(q))
+        verdict(not stolen, "fan-single-writer",
+                "no node claims cix,pm-fan-mode -> cix_sysctl_drv cannot bind"
+                if not stolen else "vendor alias still present on %s" % stolen)
+
+        max_state = 1  # drivers/msr1-fan registers states 0 (normal) and 1 (performance)
+        zones, offenders, scopes = [], [], []
+        for path, node in tree.items():
+            if not path.startswith("/thermal-zones/") or path.count("/") != 2:
+                continue
+            for cmap in node["kids"]:
+                if not cmap.endswith("/cooling-maps"):
+                    continue
+                for mpath in tree[cmap]["kids"]:
+                    name = mpath.split("/")[-1]
+                    spec = dtutil.cells(tree[mpath]["props"].get("cooling-device", ""))
+                    # Match on where the phandle RESOLVES, not on the map's name: the name is the
+                    # author's choice, the resolved node is the fact.
+                    if len(spec) < 3 or ph2path.get(spec[0]) != p:
+                        continue
+                    zones.append(path.split("/")[-1])
+                    tp = dtutil.cells(tree[mpath]["props"].get("trip", ""))
+                    dest = ph2path.get(tp[0]) if tp else None
+                    # The trip must belong to THIS zone - a phandle that resolves to another zone's
+                    # trip compiles, and then the fan here answers a trip whose temperature nothing
+                    # in this zone polls. dtc cannot see this; it only checks the phandle exists.
+                    if dest is None or tree[dest]["parent"] != path + "/trips":
+                        offenders.append("%s:%s trip->%s" % (path.split("/")[-1], name, dest))
+                        continue
+                    scopes.append("%s=%s" % (path.split("/")[-1],
+                                             dtutil.cells(tree[dest]["props"].get("temperature", ""))))
+                    lo, hi = spec[1], spec[2]
+                    if not (0 <= lo <= max_state and (hi == 0xffffffff or hi <= max_state)):
+                        offenders.append("%s states %d..%d outside 0..%d" % (name, lo, hi, max_state))
+
+        # A provider that no zone maps is precisely the dead cooling device this work exists to fix,
+        # so silence here is a failure, not an absence of evidence.
+        verdict(bool(zones), "fan-mapped",
+                "%d zone(s) map the fan: %s" % (len(zones), sorted(zones)) if zones
+                else "NO cooling-map names the fan: provider would register and never be commanded")
+        verdict(not offenders, "fan-trip-scope",
+                "trip phandles resolve inside their own zone; thresholds %s" % ", ".join(sorted(scopes))
+                if not offenders else "; ".join(sorted(offenders)))
 
     print("-" * 62)
     if FAILS:

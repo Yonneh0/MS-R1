@@ -273,14 +273,18 @@ Read from the tree actually in memory (`/proc/device-tree/msr1-dtb-id` = `msr1-c
   | `gpu1-thermal` | `devfreq-15000000.gpu` | - | 6 |
   | *(none)* | `cpufreq-cpu1` | **1, 2, 3, 4** | 2 |
 
-  Six cooling devices are registered; five are in use. **The unbound one is the little cluster**:
+  Six cooling devices are registered; five are in use. (Both the device suffix and `affected_cpus` are
+  kernel **logical** cpu numbers, not node indices - see the numbering note two bullets below, which is
+  not pedantry: it is what made this section wrong once today.) **The unbound one is the little cluster**:
   cpus 1-4 sit in the 2-OP domain whose device nobody names, so four of twelve cores have no thermal
   frequency ceiling at all - `max_state 1` is why it was easy to miss. The fan is still the more
   interesting gap, but it is not the only one, and `map-fan` does not fix this one.
 - **Correcting a conclusion this file carried from the DT alone:** the ten existing CPU/GPU maps are
-  *not* dead, and CPU/GPU frequency throttling is live today. They also cannot be judged from their
-  phandles - the DT names `cpu4@400`-style nodes while the cooling device is registered under its
-  policy head (`cpufreq-cpu5` for the same pair) - and the links themselves are only visible as
+  *not* dead, and CPU/GPU frequency throttling is live today. Their DT phandles are also fine, but only once the numbering spaces are composed: `thermal_of`
+binds a map where the node its phandle names IS the node the device registered under
+(`thermal_of.c:310,343` of this 6.6.10 kernel), and the device registers under its policy head, so
+`&cpu4@400` correctly reaches `cpufreq-cpu5` (the of_node of logical 5) and `&cpu10@a00` correctly
+reaches `cpufreq-cpu0` (logical 0, the boot core). Judged without composing, all four look wrong. - and the links themselves are only visible as
   `cdev0`, `cdev1`, ... in each zone directory. **A survey done with a `cooling_device*` glob under
   `/sys/class/thermal/thermal_zone*` returns nothing and reads exactly like "nothing is bound"**; that
   misread is what this section previously asserted, and it was corrected by listing the `cdev*` links.
@@ -290,17 +294,23 @@ Read from the tree actually in memory (`/proc/device-tree/msr1-dtb-id` = `msr1-c
   nothing about our node - its I2C parent `ec@76` (`google,cros-ec-i2c`) is `status = "disabled"`, so
   neither the `google,cros-ec-pwm` provider nor `pwm-fan` ever probes. Query the specific node
   (command in §Load).
-- **The booted tree's per-CPU class cells do not match the silicon, and the cooling table above is how
-  it shows.** MIDR on this boot is `0x410FD801` on cpus **1,2,3,4** and `0x410FD811` on cpus
-  **0,5,6,7,8,9,10,11** - four of one class, eight of the other, in the same split as the DVFS
-  policies and their ladder tops (2-OP domain capped at 1800 MHz; the four 6/7-OP domains run
-  2200-2600). The DT instead gives cpu0 `capacity-dmips-mhz = <0x193>` with 32 KiB i-cache (the little
-  set's cells) and cpu4 `<0x400>` with 64 KiB (the big set's), i.e. its little set is {0,1,2,3}. Two
-  consequences, both performance-shaped rather than cosmetic: EAS sees a 2.6 GHz core as a 403/1024
-  core and a 1.8 GHz core as a 1024 one, and this repo's own `cpu-groups` gate check cannot see it,
-  because it derives the grouping from the same DT `i-cache-size` cells it is grading - a check that
-  validates the tree against itself. Recorded here and in `docs/platform/cooling.md` §6; not resolved
-  by this driver, and the fix belongs to the CPU nodes, not to cooling.
+- **Withdrawing a claim this section made the same day.** It said the booted tree's per-CPU class
+  cells contradict the silicon: that cpu0 is logically first and an A720 by MIDR, so giving it
+  `capacity-dmips-mhz <0x193>` + 32 KiB i-cache puts a big core in the little set while cpu4, an
+  A520, carries the big cells - EAS allegedly seeing a 2.6 GHz core as a 403/1024 one. **False, and
+  it was the numbering again.** The kernel puts the core it booted on at logical 0 (`dmesg` prints
+  `Booting Linux on physical CPU 0x0000000a00 [0x410fd811]`, i.e. node `cpu10@a00`) and fills 1-11
+  by ascending `reg`. In node space - the space a tree is written in - the little set
+  `cpu@0`-`cpu@300` is exactly logical 1-4 and the big set `cpu@400`-`cpu@b00` is exactly logical
+  {0,5,6,7,8,9,10,11}, so every cell lands on the core that actually has that hardware, and this
+  driver's binding is unaffected either way. `docs/platform/cpu-cache.md` §5 is canonical for the map
+  and already carried the warning; this file should have cited it instead of re-deriving from MIDR.
+
+  What the error did expose, and is worth keeping: `gate.py`'s `cpu-groups` grades capacity against
+  the tree's own `i-cache-size` cells, so a genuine class swap would pass it. The checks that could
+  catch one are `dtb/check_tree.py` and `tools/dtb-cpu-map-check.py` - both carry the permutation as a
+  named constant - and neither runs in the `make %.gate` path. That gap is real; it belongs to the
+  tree pipeline, not to this driver.
 
 ## Load / retire order (the order is not optional)
 

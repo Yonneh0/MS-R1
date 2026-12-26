@@ -74,15 +74,31 @@ static bool writability_tested;
 /*
  * Built-in core->perf-domain map and frequency ladder.
  *
- * The booted production tree carries no operating-points-v2 tables, and its cpu
- * `clocks` phandles use the vendor's incorrect core/domain pairing (it places the
- * A720 cpu0 in the LITTLE domain). These tables carry the two facts established
- * independently of any DTB, so cpufreq can bind on the stock tree:
+ * The booted production tree carries no operating-points-v2 tables, and its OPP
+ * lookup defers rather than failing (docs/platform/power-posture.md sec.2), so the
+ * map and ladder below are built in and cpufreq binds on the stock DTB with no
+ * reboot.
  *
- *  - Domain map [MEASURED]: MIDR puts cpu1-4 on Cortex-A520 (part 0xd80) and cpu0
- *    + cpu5-11 on Cortex-A720 (part 0xd81). The pairing below never mixes the two
- *    micro-architectures in one domain: lit=cpu1-4, mid0=cpu5,6, mid1=cpu7,8,
- *    big0=cpu9,10, big1=cpu0,11. Matches /sys/kernel/msr1_perf dom names.
+ * These tables are NOT a correction of the device tree. The tree's `clocks` domain
+ * cells, read in node order and converted through the logical/node map, reproduce
+ * the domains below exactly on all twelve cpus (nodes 0-3 -> 0x02; nodes 4-11 ->
+ * 05 05 06 06 03 03 04 04, which is lit / mid0 / mid1 / big0 / big1 under the
+ * permutation of docs/platform/cpu-cache.md sec.5). The DT was checked against the
+ * silicon, not the other way round, and it is right.
+ *
+ * What the built-in table does carry is an assumption: this array is indexed by
+ * LOGICAL cpu id because that is what cpufreq calls us with, and logical ids on this
+ * board depend on which core booted first - dmesg says `Booting Linux on physical
+ * CPU 0x0000000a00`, i.e. node cpu10@a00, which becomes logical 0. Correct for every
+ * tree this board has ever booted; if a different core ever becomes the boot core,
+ * this array mis-assigns silently until re-derived from docs/platform/cpu-cache.md
+ * sec.5.
+ *
+ *  - Domain map [MEASURED], indexed by LOGICAL cpu id: MIDR puts cpu1-4 on
+ *    Cortex-A520 (part 0xd80) and cpu0 + cpu5-11 on Cortex-A720 (part 0xd81). The
+ *    pairing below never mixes the two micro-architectures in one domain:
+ *    lit=cpu1-4, mid0=cpu5,6, mid1=cpu7,8, big0=cpu9,10, big1=cpu0,11. Matches
+ *    /sys/kernel/msr1_perf dom names.
  *  - Ladder [SOURCE]: CIX opp_config_custom.h, full vendor ladder (etc/msr1/
  *    cpu-ladder.tsv). Measured 2026-12-23: the PM firmware accepts the whole ladder
  *    over SCMI - a freq_set of 2500/2600 MHz on big0/big1 lands cpu_pll0/cpu_pll1 at
@@ -92,8 +108,7 @@ static bool writability_tested;
  *    domain stays firmware-capped at 1200 MHz; that does not bound these CPU domains.
  *
  * When a tree WITH operating-points-v2 is booted, dev_pm_opp_of_add_table() in
- * msr1_init() succeeds and these tables are not consulted.
- */
+ * msr1_init() succeeds and these tables are not consulted. */
 static const int msr1_cpu_domain[12] = {
 	[0] = 4, [1] = 2, [2] = 2, [3] = 2, [4] = 2, [5] = 5,
 	[6] = 5, [7] = 6, [8] = 6, [9] = 3, [10] = 3, [11] = 4,
@@ -141,9 +156,11 @@ struct msr1_policy {
 };
 
 /*
- * Perf domain of a cpu. The booted tree's `clocks` phandles are the vendor's
- * (incorrect) pairing, so the PMU-verified table above is the source of truth,
- * not the device tree.
+ * Perf domain of a LOGICAL cpu (cpufreq hands us logical ids). The table above is
+ * the DT's own `clocks` pairing expressed in logical space and agrees with it cell
+ * for cell; it is consulted instead of the tree only because there is no OPP table
+ * to drive the lookup from. The logical index is the assumption to revisit if the
+ * boot core ever changes - see docs/platform/cpu-cache.md sec.5.
  */
 static int msr1_domain_of(int cpu)
 {

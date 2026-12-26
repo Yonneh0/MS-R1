@@ -183,8 +183,15 @@ def main():
         dom = dtutil.scmi_domain(re.search(r"clocks = <[^>]*>", body).group(0)) \
             if re.search(r"clocks = <[^>]*>", body) else None
         (lit if icache == 32768 else bign if icache == 65536 else []).append((n, cap, dom))
+    # What this CANNOT do, stated where someone might otherwise trust it too much: the split above is
+    # derived from the same `i-cache-size` cells the capacity check below grades, so cpu-groups can only
+    # confirm a tree against itself. Whether the little set sits on the cores that are actually little is
+    # hardware, and only dtb/check_tree.py and tools/dtb-cpu-map-check.py carry that (as the named
+    # constant LOGICAL_TO_NODE); neither runs in the make gate path. `n` here is a NODE index, not a
+    # kernel logical cpu id - the two differ on this board, see docs/platform/cpu-cache.md sec.5.
     verdict(len(lit) == 4 and len(bign) == 8, "cpu-groups",
-            "A520 %s A720 %s (want 4 + 8 by L1 size)" % ([c[0] for c in lit], [c[0] for c in bign]))
+            "A520 nodes %s / A720 nodes %s (want 4+8 by L1 size; NODE ids)"
+            % ([c[0] for c in lit], [c[0] for c in bign]))
     badcap = [c for c in lit + bign if c[1] != (403 if c in lit else 1024)]
     verdict(not badcap, "cpu-capacity",
             "A520 403 / A720 1024 (measured PMU ratios); offenders: %s" % badcap if badcap
@@ -351,7 +358,7 @@ def main():
         if a.cache_model == "hw":
             verdict(not wrong_lit, "lit-chain",
                     "A520 next-level must be the L3 directly (no private L2 in HW): %s" % wrong_lit
-                    if wrong_lit else "cpu0-3 chain L1 -> L3")
+                    if wrong_lit else "nodes 0-3 (logical 1-4) chain L1 -> L3")
         else:
             # Under the PPTT model the little cores point at their size-0 slot, so this is reported
             # and not asserted: asserting it would reject c5 for being c5.

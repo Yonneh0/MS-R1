@@ -26,6 +26,21 @@ Hand trees are decompiled-then-edited, so values are hex and node references are
 (`<&l3_cache>`) rather than phandles; that is expected and handled here precisely because gate.py,
 which reads the compiled form, must not be assumed to accept it.
 
+**Which tree should print what.** The cache-graph and memory blocks assert HARDWARE truth - CLIDR
+geometry, and the two-span memory layout of docs/platform/memory-ddr.md sec.3 - not "whatever this
+variant set out to claim". gate.py has `--cache-model hw|pptt` for that distinction; this tool does not,
+and a run is only meaningful once you know which tree it was aimed at (measured 2026-12-26):
+
+    c7, c8     clean on content. These are the hw-geometry trees and they carry the corrected memory.
+    c9         fails ONLY the four cache-graph lines: it inherits c5's PPTT-shaped cache deliberately
+               (its delta is the memory node), so those four are expected, not defects.
+    c5, c10    fail those same four PLUS the three memory lines: c5 predates the memory fix c9 carries.
+               c10 was reviewed this way and its fan delta introduced no new failure of any kind.
+
+Pass `--allow-removed N` for the parent lines a variant rewrites on purpose (measured: c8 = 4, the
+binding fixes; c9 = 1, the memory reg; c10 = 2, the fan node and its compatible). Without it the very
+first line of output is a delta complaint and reads like the tree is broken.
+
 Exit code 0 = every check passed.
 """
 
@@ -59,8 +74,9 @@ LOGICAL_TO_NODE = {0: 10, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 
 LITTLE_LOGICAL = [1, 2, 3, 4]
 LITTLE = [str(LOGICAL_TO_NODE[c]) for c in LITTLE_LOGICAL]
 BIG = sorted((str(LOGICAL_TO_NODE[c]) for c in range(12) if c not in LITTLE_LOGICAL), key=int)
-# So the little description belongs on nodes reg 0-3, which is what c5/c7/c8 carry. The vendor
-# trees carry it on nodes 1-4: that binds it to logical 2-5, giving a real A720 the little
+# So the little description belongs on nodes reg 0-3, which is what c5/c7/c8 and the factory EVB blob
+# (dtb/factory/sky1-evb.dts, little on 0-3) carry. The master dtb/sky1-msr1.dts carries it on nodes
+# 1-4 instead: that binds it to logical 2-5, giving a real A720 the little
 # description and a real A520 the big one. Third and independent: each node's capacity-dmips-mhz
 # and [id]-cache-size cells read back on the core whose hardware matches them (logical 1-4 -> 279
 # and 32 KiB; logical 0 and 5-11 -> 866-1024 and 64 KiB). See docs/platform/cpu-cache.md sec.5.

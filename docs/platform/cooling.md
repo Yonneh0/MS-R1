@@ -304,9 +304,9 @@ device per zone —
 | `cpu-m1-thermal` | `cpufreq-cpu7` | | | |
 
 and eight zones have none: `vpu`, `gpu0`, `trc`, `brc`, `ddr0`, `ddr1`, `ci700`, `npu`. Six cooling
-devices are registered and five are in use; `cpufreq-cpu1` is bound to nothing (and is also the odd
-one out on ladder depth — `max_state` 1 against 5-6 for the others, unexplained and recorded rather
-than reasoned about). Every `cur_state` read 0 at idle, so nothing was being throttled while these
+devices are registered and five are in use; `cpufreq-cpu1` is bound to nothing (`max_state` 1 against 5-6 for the others is not an anomaly but a
+ clue: it is the little quad's device, whose ladder has two OPPs, so it offers exactly one throttle
+ step - which is also why it read as uninteresting)`. Every `cur_state` read 0 at idle, so nothing was being throttled while these
 figures were taken. Two things follow. CPU and GPU frequency throttling are **live today** — the
 vendor maps are not dead, which an earlier reading of this doc implied — and the fan is the one
 actuator in the whole tree with no in-kernel controller, which is the gap §4 item 4 closes. It is
@@ -319,16 +319,51 @@ read as uninteresting), and no thermal zone names it — so four of the twelve c
 frequency ceiling at all on the production tree. `map-fan` does not change that; it is a separate gap in
 the vendor maps, recorded here rather than silently absorbed into the fan work.
 
-**Same measurement, bigger finding, other people's file:** the class cells in the booted tree do not
-match the silicon. MIDR on this boot is `0x410FD801` on cpus **1,2,3,4** and `0x410FD811` on
-**0,5,6,7,8,9,10,11** — 4 and 8, splitting exactly with the DVFS policies and their ladder tops (the
-2-OP domain caps at 1.8 GHz, the 6/7-OP domains run 2.2–2.6 GHz). The DT's little set is instead
-`{0,1,2,3}`: cpu0 gets `capacity-dmips-mhz = <0x193>` with 32 KiB i-cache and cpu4 gets `<0x400>` with
-64 KiB. EAS therefore sees one 2.6 GHz core as a 403/1024 core and one 1.8 GHz core as a 1024 core. The
-`cpu-groups` gate check cannot catch this because it derives the grouping from the same
-`i-cache-size` cells it is grading — it validates the tree against the tree. Not this section's fix;
-recorded in [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md) §What-the-booted-DT-says
-with the commands, and it belongs to the CPU nodes.
+**The numbering trap those columns sit in, and a claim of mine that fell into it.** The cpu columns in
+the table are kernel **logical** ids, while a device tree is written in **node** (`reg`) order, and on
+this board the two are not the same order: the kernel numbers the core it booted on as logical 0
+(`dmesg`: `Booting Linux on physical CPU 0x0000000a00 [0x410fd811]` - node `cpu10@a00`) and then fills
+1-11 by ascending `reg`. `readlink /sys/devices/system/cpu/cpuN/of_node` publishes the result:
+logical 1-4 are nodes `cpu@0`-`cpu@300`, and logical {0,5,6,7,8,9,10,11} are nodes `cpu@400`-`cpu@b00`.
+The tree's little set is therefore the four A520s, its big set the eight A720s, and the MIDR sweep
+agrees with it cell for cell. `docs/platform/cpu-cache.md` §5 is canonical on the two spaces; it already
+carried the map, the four independent channels that confirm it, and the warning this section ignored.
+
+An earlier version of this section, written today from a MIDR table alone, said the opposite: that the
+booted tree gives cpu0 the little cells because cpu0 is logically first, that a real A720 therefore
+carries a 403/1024 capacity while a real A520 carries 1024, and that EAS is misled. **That was wrong and
+is withdrawn.** It compared a logical id with a node name - exactly the error the canonical section
+exists to prevent. Nothing in the deployed trees' CPU cells needs changing, and rewriting them to match
+a logical-id reading would break `lit-chain`, `big-chained` and the SCMI domain checks, which agree with
+each other and with the silicon. EAS on this boot is healthy: `sched_energy_aware=1`, per-logical
+capacities 279/866/905/984/1024 in the right order, and no deployed userspace configuration pins by cpu
+number (the `/etc/msr1/*.conf` files key on zone and domain names).
+
+What does survive from that paragraph is about tooling, not silicon, and it is why the mistake was easy
+to make:
+
+* `gate.py`'s `cpu-groups` grades `capacity-dmips-mhz` against the tree's own `i-cache-size` cells, so
+  it can only ever confirm a tree against itself. Hardware truth lives in `dtb/check_tree.py` and
+  `tools/dtb-cpu-map-check.py`, which carry the permutation as a named constant and convert before
+  comparing - and neither runs in the `make %.gate` path. A hand tree therefore reaches a boot candidate
+  without ever being asked whether its little set sits on the right *cores*.
+* `gate.py`'s output spells node ids as if they were logical ids (`"cpu0-3 chain L1 -> L3"`).
+  It now prints `nodes 0-3 (logical 1-4)`, because that string is where a reader crosses the spaces.
+* `drivers/msr1-scmi-cpufreq` carried the same misreading in two comments, accusing the booted tree of
+  "placing the A720 cpu0 in the LITTLE domain". Its built-in domain table is not a correction of the
+  DT: it is the DT's own `clocks` pairing with the permutation applied, keyed by logical index because
+  that is what cpufreq hands it. Correct today, and silently wrong if a different core ever boots first -
+  which the comments now say instead of blaming the tree.
+
+**How the existing CPU maps actually bind, now that the phandles are readable.** `thermal_of` accepts a
+map only where the node its phandle names is the node the cooling device registered under
+(`drivers/thermal/thermal_of.c:310,343` in the 6.6.10 tree this board boots), and each cpufreq device
+registers under its own policy head. Composed with the permutation, all four vendor CPU maps are right,
+one per mid/big domain, and the pairing was verified in both directions on this boot: `&cpu4@400` is the
+of_node of logical 5, throttled by `cpufreq-cpu5` (policy 5,6); `&cpu6@600` ↔ policy7 (7,8);
+`&cpu8@800` ↔ policy9 (9,10); `&cpu10@a00` ↔ policy0 (0,11). Read from the DT alone, without composing,
+they name the wrong cores - which is how this file came to call them dead. The little quad is the domain
+nobody mapped: its policy head is node `cpu@0`, and no map names it.
 
 ## 7. The guard's sensor credibility self-test had been running no load at all (fixed 2026-12-26)
 

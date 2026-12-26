@@ -137,6 +137,21 @@ omit `0x80000000-0x84ffffff` entirely — real RAM that the vendor node covers a
 among others). A DT-only consumer handed my spans loses that RAM outright instead of getting RAM with
 carve-outs, which is the same class of defect §3 exists to fix, in the opposite direction. The correct
 cells are the real RAM extents with the holes left to `reserved-memory`, not `System RAM` fragments.
+`msr1-c9.dts` (stamp `msr1-c9-memfix`) is that single-delta artifact, and it passes both board gates.
+`make check-c9 BASE_BLOB=/usr/src/msr1/ref/SKY1-MSR1.dtb` → **20 PASS / 0 FAIL**,
+`GATE: PASS cache id=msr1-c9-memfix`, rc=0, under `--cache-model pptt`: c9's cache topology *is* c5's,
+so rating it against `hw` would grade a claim the tree never makes. `check_tree.py --tree
+dtb/msr1-c9.dts` asserts the cells directly and returns `ok` on every memory claim — one
+`device_type="memory"` node with ranges `(0x80000000, 0x770cd0000)` + `(0x8000000000, 0x880000000)`,
+65,292 MiB as 2 ranges, the upper bank present, and
+`ok memory spans end where the platform actually reserves them (low 0x80000000-0x7f0cd0000, high
+0x8000000000-0x8880000000)`. Those are END addresses on purpose: the trap in a 3-cell `reg` is writing
+the end into the SIZE cell (`…, 0x07 0xf0cd0000`), which compiles cleanly and hands the kernel RAM it
+does not physically have. The 4 remaining `check_tree.py` failures are the CLIDR-vs-PPTT cache claims
+(`8 L2 + 1 L3`, `524288 B / 1024 sets`, no size-0 node, `A520 → L3 directly`) and are the point of the
+tree, not defects in it — under `pptt` the gate rates them correct. Neither tool says anything about
+bootability: **c9 has never been booted**, and that requires a person (entry 5, or the pasted
+one-shot) with a tap on `ttyAMA2`.
 `gate.py` does **not** assert the memory spans for other slots — `c5` and `c7` still carry the 4 GiB
 node, and a frozen artifact cannot be fixed by a gate.
 **Re-read `/proc/iomem` after any firmware or kernel change before touching these cells** — the low

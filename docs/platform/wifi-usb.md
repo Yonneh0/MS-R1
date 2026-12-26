@@ -144,10 +144,16 @@ calls (route 2). The adapter therefore comes up on the 6.18 build via route 1 or
 it on 6.6.10 means replacing mac80211, which is a larger risk than a non-working USB dongle.
 
 **Open:**
-- Building the rtw88 modules against 6.18 (`make modules` — not yet run; `Image` is) and reading the
-  adapter up on that boot. The two structural risks this route carried — the mac80211 export and the
-  firmware filename — are closed above by source measurement, so a failure there will be a build error,
-  not an API or firmware surprise.
+- **Built.** `make -j12 modules` on `/usr/src/linux-6.18.71` finished in 240 s with rc=0 and no error
+  lines, producing `rtw88_usb.ko` (30,736 B, `depends rtw88_core,mac80211`) and `rtw88_8822bu.ko`
+  (13,024 B, `depends rtw88_usb,rtw88_8822b`), both `vermagic 6.18.71-msr1+ SMP preempt mod_unload
+  modversions aarch64`. `modinfo -F firmware rtw88_8822bu.ko` is **empty** — the firmware name is
+  declared by the chip module it pulls in (`rtw88_8822b.ko` → `rtw88/rtw8822b_fw.bin`), which is the
+  file already on disk. So a firmware check aimed at the bus module proves nothing; aim it at the chip
+  module or at the `dmesg` request line. Remaining here: `make modules_install` so the first boot can
+  actually find them, and reading the adapter come up on that boot. The two structural risks this route
+  carried — the mac80211 export and the firmware filename — are closed above by source measurement, so
+  a failure will be an enumeration or binding surprise, not an API one.
 - Whether the adapter is on a port that stays powered: it is on USB bus 1 (`ls -d /sys/bus/usb/devices/1-1*`),
   and the operator noted it may have been unplugged before the last reboot. If a future boot shows the
   device absent from `lsusb` entirely, that is the port/seat, not the driver — check enumeration first,

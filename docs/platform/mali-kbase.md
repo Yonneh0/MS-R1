@@ -7,9 +7,8 @@ The MS-R1's iGPU is an **ARM Mali-G720 (Immortalis-G720) r0p0**, 10 compute unit
 This file is the single source for: the crash class and its cause, the mitigation and every
 layer of it, the vendor switch, proven vs unproven, the module-recreation path, and the
 recovery path. Vendor-facing defect report: `docs/platform/upstream-cix-mali.md`. OpenCL
-userspace half: `docs/platform/opencl-mali-on-the-r1.md`. Raw crash captures (the decode behind §2):
-`evidence/pstore/console-ramoops-dec20-microboot.txt`,
-`evidence/pstore/pstore-oops-dec18.txt`.
+userspace half: `docs/platform/opencl-mali-on-the-r1.md`. Raw crash capture behind §2:
+`evidence/pstore/console-ramoops-dec20-microboot.txt`.
 
 **Board-safety rule (read first):** the deterministic panic is an **ACPI-boot** defect, not a
 property of the module. On Q3 firmware an ACPI boot has no DT thermal zones, so kbase's `tzgt`

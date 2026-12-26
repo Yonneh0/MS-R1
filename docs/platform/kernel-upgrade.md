@@ -346,7 +346,11 @@ this measurement.
 
 ### 10.6 What has to happen next (in order)
 
-1. **A GRUB boot of `IMAGE-618` + `INITRD-618.CPIO.GZ` + the PROD DTB, with a serial tap on
+1. **`make modules_install` + `depmod` for 6.18.** Mechanical and boot-free: the `.ko`s exist (§10.7)
+   but `/lib/modules/6.18.71-msr1+/` does not carry them, so a first boot that reaches userspace would
+   find no `panthor`, no `rtw88_usb`, and no `rtw88_8822bu` to modprobe. Nothing in `/usr/share` or
+   `/lib/firmware` needs to move — the firmwares those modules ask for are already on disk.
+2. **A GRUB boot of `IMAGE-618` + `INITRD-618.CPIO.GZ` + the PROD DTB, with a serial tap on
    `ttyAMA2`.** It has to be a GRUB boot because that is the only way 6.18 gets the tree it is meant
    to use: kexec cannot carry a DTB (10.4), and every kexec'd 6.18 attempt ran the **live 6.6 tree**.
    Reaching an entry once, without a permanent `set default` edit, is `tools/boot/GRUB.CFG.oneshot`
@@ -355,11 +359,11 @@ this measurement.
    Until a human pastes those 9 lines and the dry run (`next_entry=0`) is proven, this step is a
    person-at-the-console action, and the serial tap is what turns seven identical silences into one
    named mechanism.
-2. Carry `sky1-wdt` to 6.18 (the 6.6 driver is small; as a built-in or initrd module) so the board
+3. Carry `sky1-wdt` to 6.18 (the 6.6 driver is small; as a built-in or initrd module) so the board
    has a watchdog *and* so the 30 s fuse is understood rather than tripped.
-3. Verify in order on a successful boot: `sky1-pcie` → `nvme0n1` → root mount → NICs (RTL8127 was
+4. Verify in order on a successful boot: `sky1-pcie` → `nvme0n1` → root mount → NICs (RTL8127 was
    flagged missing on 6.18.10 by Sky1-Linux #12) → `scaling_driver` (10.5) → GPU stays parked (§6).
-4. Rebuild our own `drivers/msr1-*` against `/usr/src/linux-6.18.71`, then DT `c8`.
+5. Rebuild our own `drivers/msr1-*` against `/usr/src/linux-6.18.71`, then DT `c8`.
 
 ### 10.7 Config the next build must carry — measured state, not a wish list
 
@@ -379,8 +383,25 @@ Build state, measured: `make -j12 Image` on the board finished in **240 s, rc=0*
 Image (md5 `7d510f5a3de1c56110e79263b4d3642a`, 43,141,632 B) is kept at
 `/usr/src/msr1-backups/Image-6.18.71-7d510f5a.bin`. **`IMAGE-618` on the ESP is still the old
 `7d510f5a` build** — do not assume the ESP copy and the tree copy are the same bytes until one is
-deliberately overwritten and the md5 read back. `modules` has **not** been built, so no `panthor.ko`
-or `rtw88_8822bu.ko` exists yet.
+deliberately overwritten and the md5 read back. `make -j12 modules` has since finished: **240 s, rc=0,
+no error lines**. What that build produced for the work this kernel is for:
+
+| module | size | `depends` | firmware it declares |
+|---|---|---|---|
+| `rtw88_usb.ko` | 30,736 B | `rtw88_core,mac80211` | none |
+| `rtw88_8822bu.ko` | 13,024 B | `rtw88_usb,rtw88_8822b` | **none** — the name comes from the chip module |
+| `rtw88_8822b.ko` | — | `rtw88_core` | `rtw88/rtw8822b_fw.bin` → present, 150,984 B |
+| `panthor.ko` | 249,744 B | `gpu-sched,drm_gpuvm,drm_shmem_helper,drm_exec` | six Mali CSF paths `arm/mali/arch*/mali_csffw.bin`, **all six on disk** (282,624 B for arch10.8/10.10/10.12/11.8/12.8, 311,296 B for arch13.8) |
+
+All three carry `vermagic = 6.18.71-msr1+ SMP preempt mod_unload modversions aarch64`, and panthor's
+four imports exist as `.ko` files in the same tree (`drivers/gpu/drm/scheduler/gpu-sched.ko`,
+`drivers/gpu/drm/drm_{gpuvm,exec}.ko`, `drivers/gpu/drm/drm_shmem_helper.ko`), so `modprobe` has
+nothing to fail on. Two things this does **not** mean: `make modules_install` has not been run, so
+`/lib/modules/6.18.71-msr1+/` does not contain them yet; and a module that loads is not a device that
+works — the GPU row of the scoreboard is a DT-boot `mali_kbase` result (§6), and the Wi-Fi row needs
+the dongle to actually bind. Note also the trap the table records: `modinfo -F firmware
+rtw88_8822bu.ko` is **empty**, because the firmware string lives in the chip module — checking the bus
+module alone tells you nothing.
 
 Starting that new Image is not progress by itself: `kexec -s -l arch/arm64/boot/Image
 --initrd=… --command-line="… panic=10 nokaslr msr1kexec=618b …"` at 09:39:41 died exactly like the

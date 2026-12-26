@@ -203,6 +203,21 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
   explicit maintenance window (fsck.vfat -n gate → rw → temp+rename+md5 → clean umount → fsck
   again). Recovery from a bad GRUB level: boot entry 2 or 3 at the console (safe files), or read
   `GRUB/GRUB.CFG.bak-*` from Linux.
+  The flashed configuration is identified, from a read-only mount:
+  `GRUB/GRUB.CFG` md5 `edca698c99472bd863a72bc3c87825f4` (6,053 B), `set default=0`, `set timeout=4`,
+  entries 0-5 exactly as listed above, `module_blacklist=mali_kbase` on entry 4 only, and **no
+  `grubenv`** — the only `load_env` text in it is the comment declaring the mechanism inert, which is
+  why the one-shot is a config change and not a build limitation (`tools/boot/GRUB.CFG.oneshot`).
+  A read-only mount is not a maintenance window (`mount -o ro` + `find`/`md5sum` + `umount`), so
+  verifying any of this costs nothing; do it before trusting an entry number. `evidence/GRUB.CFG.espsnap-20261224`
+  is an **older, superseded 8-entry layout** (NORMAL/SAFE/VERBOSE/RESCUE/EFI-RUNTIME/ALT-ROOT/ACPI/SHELL,
+  cache-series DTBs) — in it entry 5 is ALT-ROOT and entry 6 is ACPI. Read the flashed file, not that
+  snapshot, for what a number means today.
+  **The TEST slot is not currently a neutral target:** `SKY1-MSR1-TEST.DTB` is
+  `b0d3b2ebdade953369f482c649f1870d` (110,309 B) = `msr1-c8`, the tree that dies before `ramoops-1`
+  registers ([`memory-ddr.md`](memory-ddr.md) §3). Arming entry 5 right now boots a known-dead
+  artifact; stage the single-delta candidate first (`make stage-V` / `msr1-dt-deploy.py stage`) and
+  read its md5 back.
 * **Firmware does not touch the GRUB-passed DTB** (complete EDK2 audit): `DtbUpdateDxeSi` is the
   only firmware driver that opens an ESP `SKY1-*.DTB` read-write and rewrites it at ReadyToBoot,
   and it is `#INF`-commented-out only in MGP1WSB.fdf — shipped in no firmware volume for this

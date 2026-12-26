@@ -30,8 +30,11 @@ verified, is the one exception — it makes the default-parameter load safe on t
 > boot-looping `tzgt`/power-model NULL-deref is the **ACPI** path, where the DT thermal zones do
 > not exist (§2) — the unfixed vendor defect, not a reason the iGPU is unusable on this board.
 > GRUB side: `module_blacklist=mali_kbase` rides **only on entry 4 (ACPI)** in the frozen
-> `tools/boot/GRUB.CFG`; the DT entries never carried it. Backup of the pre-change GRUB.CFG:
-> `/root/GRUB.CFG.pre-mali-unblacklist` on the board.
+> `tools/boot/GRUB.CFG`, and it is still there on the machine — read from a read-only ESP mount,
+> `GRUB/GRUB.CFG` md5 `edca698c…` has `module_blacklist=mali_kbase` on entry 4 and nowhere else, and the
+> DT entries never carried it (`boot-chain.md` §5 records the full flashed entry map). The on-board
+> backup of the pre-change config (`/root/GRUB.CFG.pre-mali-unblacklist`) no longer exists; the durable
+> record of that change is the repo copy and its history, not a file on the board.
 
 ## 1. Hardware identity
 

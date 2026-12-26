@@ -39,8 +39,10 @@ reformat it.
 - `video/` — display-path captures (`no-sink-and-gop-path-20261221.txt`).
 - Top level: `acpi-tables-20261224.tgz`, `acr-e4-run-dmesg-20261220.txt`,
   `acr-image-readback-20261220.txt`, `display-check.png`, `display-reverted.png`,
-  `display-solidroot.png`, `GRUB.CFG.espsnap-20261224`, `mmiosnap-*` / `mmiotrace*` (MMIO trace
-  snapshots), `variantC-falcon-regs-20261225.txt`, `variantC-pmu-notes-20261225.txt`,
+  `display-solidroot.png`, `GRUB.CFG.espsnap-20261224` (a **superseded** 8-entry layout — entry 5 is
+  ALT-ROOT and entry 6 is ACPI there; the flashed config's entry map is
+  [`docs/platform/boot-chain.md`](../docs/platform/boot-chain.md) §5), `mmiosnap-*` / `mmiotrace*`
+  (MMIO trace snapshots), `variantC-falcon-regs-20261225.txt`, `variantC-pmu-notes-20261225.txt`,
   `variantC-readback-20261225.txt`.
 
 ## `r1-acpi-boot-20261224/` — the proven `acpi=force` capture

@@ -35,19 +35,31 @@
  * LIMITATIONS THAT ARE THE HARDWARE'S, NOT THE DRIVER'S
  *   - There is NO mode readback from the PM: "get_cur_state" returns the last mode this
  *     driver wrote. The vendor ABI is a write-cache for the same reason. Documented here
- *     so nobody reads cur_state later and calls it hardware state.
- *   - There is NO duty/PWM/tach interface. The PM firmware owns the RPM curve per mode;
- *     what the host chooses is the mode. Hence max_state = 1 (see state model below).
+ *     so nobody reads cur_state later and calls it hardware state. Because of that, probe
+ *     ASSERTS the idle mode instead of guessing it - see msr1_fan_probe().
+ *   - There is NO duty/PWM/tach interface reachable from the AP. PM firmware owns the RPM
+ *     curve per mode and reads tach itself (its image contains "FAN[..] ... rpm[..]" and a
+ *     "fan <mask> get_stat" console command), but no tach controller node exists in any of
+ *     the 26 stock DTBs, so from the AP what the host chooses is the mode only. Hence
+ *     max_state = 1 (see state model below).
  *   - set_cur_state may poll the channel for up to TIMEOUT_MS. Legal because every
  *     caller of set_cur_state (governor work, zone update, binding at probe) is
  *     process-context and sleepable; the vendor driver has the same constraint.
  *
  * STATE MODEL
- *   PM modes are 0 = mute, 1 = normal, 2 = performance. This driver exposes only
- *   0 -> normal and 1 -> performance. MUTE is deliberately unreachable from the
- *   governor: docs/platform/cooling.md measures the mute curve holding ~0 rpm until
- *   90 C, which is ABOVE this board's 85 C passive trip - handing it to a thermal
- *   governor would be a hazard, not a feature.
+ *   The AP-visible sources agree on the wire numbering: 0 = mute, 1 = normal, 2 =
+ *   performance. The shipped AML passes Zero/One/0x02 from SPFM/SPFA/SPFP
+ *   (ref/acpi/dsdt.dsl:2023-2035, into SFMD at :2663) and the vendor ACPI driver's enum
+ *   agrees. This driver exposes only 0 -> normal and 1 -> performance. MUTE is
+ *   deliberately unreachable from the governor: docs/platform/cooling.md measures the mute
+ *   curve holding ~0 rpm until 90 C, which is ABOVE this board's 85 C passive trip -
+ *   handing it to a thermal governor would be a hazard, not a feature.
+ *   CAUTION (unresolved offline, board-testable): PM firmware's own fan_mode_t is
+ *   NORMAL=0, PERFORMANCE=1, QUIET=2 (pm_export_config.h:91-95), a different numbering from
+ *   the wire. Its 0x802 handler is not in any source we hold, so if that handler passed the
+ *   byte through unchanged, writing 2 would request QUIET - i.e. the mapping would be wrong
+ *   in the dangerous direction. README.md gives the 30-second discriminator; do not treat
+ *   these numbers as settled until it has been run on the board.
  *
  * STATUS: written against the vendor source and the 6.6 thermal API; NOT COMPILED and
  * NOT RUN (the build host was unavailable when it was written). See README.md for the
@@ -90,6 +102,14 @@
 #define MSRFAN_MODE_NORMAL		1
 #define MSRFAN_MODE_PERFORMANCE	2
 
+/*
+ * mode_cache value meaning "we genuinely do not know what the PM is doing". It matches no
+ * real mode, so msr1_fan_set_mode() cannot short-circuit on it: a state we could not
+ * establish is always re-asserted on the next governor write rather than skipped. Used when
+ * a forced write fails at probe or at resume - the only two moments the cache can be a lie.
+ */
+#define MSRFAN_MODE_UNKNOWN		0xff
+
 #define MSRFAN_TIMEOUT_MS		2000
 #define MSRFAN_POLL_US_MIN		100
 #define MSRFAN_POLL_US_MAX		200
@@ -103,7 +123,7 @@ struct msr1_fan {
 	 * on the shared PM mailbox.
 	 */
 	struct mutex	lock;
-	u8		mode_cache;
+	u8		mode_cache;	/* written WRITE_ONCE under lock; read lockless with READ_ONCE */
 	unsigned int	timeouts;
 };
 
@@ -229,7 +249,7 @@ static int msr1_fan_set_mode(struct msr1_fan *fan, u8 mode)
 	if (!ret) {
 		dev_info(fan->dev, "mode %u -> %u (timeouts=%u)\n",
 			 fan->mode_cache, mode, fan->timeouts);
-		fan->mode_cache = mode;
+		WRITE_ONCE(fan->mode_cache, mode);
 	}
 	mutex_unlock(&fan->lock);
 
@@ -252,8 +272,14 @@ static int msr1_fan_get_cur_state(struct thermal_cooling_device *cdev, unsigned 
 	 * NOT a hardware read: the PM ABI has no get-mode command, so this is the last
 	 * mode this driver wrote. See the header comment; this is the honest limit of
 	 * the interface, not a TODO.
+	 *
+	 * READ_ONCE because this path takes no lock - the thermal core may call it from
+	 * any context, while every writer holds fan->lock. An unknown state (a forced
+	 * write that failed at probe or resume) reports 0 = normal, the least-committal
+	 * answer there is: the governor must then raise cooling explicitly, and
+	 * set_mode() cannot skip that write because the cache behind it is UNKNOWN.
 	 */
-	*state = (fan->mode_cache == MSRFAN_MODE_PERFORMANCE) ? 1 : 0;
+	*state = (READ_ONCE(fan->mode_cache) == MSRFAN_MODE_PERFORMANCE) ? 1 : 0;
 	return 0;
 }
 
@@ -282,25 +308,33 @@ static const struct thermal_cooling_device_ops msr1_fan_cooling_ops = {
 static int __maybe_unused msr1_fan_resume(struct device *dev)
 {
 	struct msr1_fan *fan = dev_get_drvdata(dev);
+	u8 want;
 	int ret;
 
 	/*
 	 * No mode readback exists, so after a sleep state we cannot learn what the PM
-	 * thinks the fan mode is - re-assert what we last wrote. Cheap insurance;
-	 * whether this board even enters S3/S4 is an open question (always-on mini-PC).
-	 * A failure here is not fatal to resume: log it, do not fail the transition.
+	 * thinks the fan mode is - re-assert unconditionally. That is both cheaper and
+	 * more honest than comparing against a cache the PM never agreed to: if the PM
+	 * reset its own mode during suspend while the cache already said NORMAL, a
+	 * conditional version would skip the write and leave the box in a mode we know
+	 * nothing about. Whether this board even enters S3/S4 is an open question
+	 * (always-on mini-PC), so the unconditional form costs at most one transaction.
+	 * A failure here is not fatal to resume: log it, mark the cache unknown so the
+	 * next governor write cannot be short-circuited by it, and do not fail the
+	 * transition.
 	 */
 	mutex_lock(&fan->lock);
-	if (fan->mode_cache != MSRFAN_MODE_NORMAL) {
-		u8 want = fan->mode_cache;
+	want = fan->mode_cache;
+	if (want == MSRFAN_MODE_UNKNOWN || want == MSRFAN_MODE_MUTE)
+		want = MSRFAN_MODE_NORMAL;
 
-		fan->mode_cache = MSRFAN_MODE_NORMAL;	/* force the xfer */
-		ret = msr1_fan_xfer(fan, want);
-		if (!ret)
-			fan->mode_cache = want;
-		else
-			dev_warn_ratelimited(dev, "resume re-assert of mode %u failed (%pe)\n",
-					     want, ERR_PTR(ret));
+	ret = msr1_fan_xfer(fan, want);
+	if (ret) {
+		WRITE_ONCE(fan->mode_cache, MSRFAN_MODE_UNKNOWN);
+		dev_warn_ratelimited(dev, "resume re-assert of mode %u failed (%pe)\n",
+				     want, ERR_PTR(ret));
+	} else {
+		WRITE_ONCE(fan->mode_cache, want);
 	}
 	mutex_unlock(&fan->lock);
 
@@ -319,6 +353,7 @@ static int msr1_fan_probe(struct platform_device *pdev)
 	struct resource *res;
 	struct thermal_cooling_device *cdev;
 	struct msr1_fan *fan;
+	int ret;
 
 	fan = devm_kzalloc(dev, sizeof(*fan), GFP_KERNEL);
 	if (!fan)
@@ -347,19 +382,46 @@ static int msr1_fan_probe(struct platform_device *pdev)
 
 	mutex_init(&fan->lock);
 	fan->dev = dev;
+
 	/*
-	 * The PM's own mode at boot is unknown (no readback). Assume NORMAL, which is
-	 * also what the firmware default and the retired shell script's idle state are,
-	 * so the first governor write is only sent when a trip actually crosses.
+	 * Establish the state rather than assume it. There is no mode readback, so the
+	 * alternative - cache NORMAL because that is the firmware default and the retired
+	 * shell script's idle state - is a guess that fails silently and permanently:
+	 * msr1_fan_set_mode() short-circuits when the cache already matches, so if the PM
+	 * came up in some other mode (its own default on other configs, or whatever a
+	 * previous kernel left behind, since a kexec restarts the AP without resetting the
+	 * PM) the first governor write of NORMAL would be skipped and nothing would ever
+	 * correct it. Asserting once costs one mailbox transaction, is idempotent if the
+	 * PM is already in NORMAL, and turns the cache into a measurement.
+	 *
+	 * Before the cooling device is registered, so the thermal core never reads
+	 * cur_state from a cache it should not trust. If the transaction fails, the cache
+	 * becomes MSRFAN_MODE_UNKNOWN (which logs as 255) - it matches no real mode, so
+	 * the next governor write cannot be skipped on its account.
 	 */
-	fan->mode_cache = MSRFAN_MODE_NORMAL;
+	mutex_lock(&fan->lock);
+	ret = msr1_fan_xfer(fan, MSRFAN_MODE_NORMAL);
+	WRITE_ONCE(fan->mode_cache,
+		   ret ? MSRFAN_MODE_UNKNOWN : MSRFAN_MODE_NORMAL);
+	mutex_unlock(&fan->lock);
+	if (ret)
+		dev_warn(dev,
+			 "cannot assert NORMAL at probe (%pe); mode is unknown, the next governor write will re-assert it\n",
+			 ERR_PTR(ret));
+
 	platform_set_drvdata(pdev, fan);
 
 	/*
 	 * DT-node-bound registration is mandatory, not stylistic: 6.6 thermal_of binds a
-	 * cooling-map entry by comparing cooling_spec.np == cdev->np, so a cooling device
-	 * registered without a node can never be bound by the DT maps - which is exactly
-	 * why the board's existing cooling-maps are dead.
+	 * cooling-map entry by comparing cooling_spec.np == cdev->np (vendor tree
+	 * thermal_of.c:310 and :343), so a cooling device registered without a node can
+	 * never be bound by a DT map. That is a fact about this registration path, not a
+	 * diagnosis of the board's other maps: the cpu-m1/cpu-b1/cpu-m0/cpu-b0 maps name
+	 * cpu4/cpu6/cpu8/cpu10 and gpu1-thermal names gpu@15010000, and those providers do
+	 * carry a node (cpufreq_cooling.c:590 calls thermal_of_cooling_device_register).
+	 * They are unbound for other reasons - cpufreq never registers on this kernel (the
+	 * SCMI domain-id defect) and mali is blacklisted. No existing map names a fan, so
+	 * the fan map must be added, not reused.
 	 */
 	cdev = devm_thermal_of_cooling_device_register(dev, dev->of_node, msr1_fan_cdev_type,
 						       fan, &msr1_fan_cooling_ops);

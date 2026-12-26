@@ -4,14 +4,22 @@ Kernel **thermal cooling device** for the MS-R1 chassis fan. It owns the CIX PM 
 IPC transaction directly and lets the thermal framework decide when the fan goes to
 performance — no shell loop, no polling thread, no read-back re-assert dance.
 
-> **Status: written and API-reviewed, NOT COMPILED, NOT RUN.** The build host (R1) was down while this was
-> written, so nothing below is verified on hardware. Treat the code as a reviewed design
-> until the gate in §Verify has passed once.
+> **Status: written, API-reviewed, frame-audited against the firmware. NOT COMPILED, NOT RUN.**
+> The build host (R1) was down while this was written, so nothing below is verified on hardware.
+> 2026-12-25: both sides of the mailbox contract were read (`§Frame checked…`) — the frame and
+> handshake match what the shipped AML and UEFI use, but **which window and which mode numbering
+> the PM's fan service honours are unproven**, and two code defects found by that review are
+> fixed in-tree (probe now asserts the idle mode; `mode_cache` is read with `READ_ONCE`). Treat
+> the code as a reviewed design until `§Verify 0` and the build have passed once.
 
 ## API review (by reading, not building)
 
-Checked against the 6.6 API table in `temp/audit/fan-driver-research.md` §4/§7.5 and the vendor
-driver source. Three findings, all fixed in the file as it stands:
+Checked against the 6.6 thermal headers (repo convention `path@version:line`, vendor branch
+`cix_p1_k6.6_master` of `cixtech/cix_opensource__linux`, fetched 2026-12-25):
+`include/linux/thermal.h@6.6-cix:349-352` (the `devm_thermal_of_cooling_device_register`
+signature), `drivers/thermal/thermal_core.c@6.6-cix:1013` (it exists on this tree),
+`drivers/thermal/thermal_of.c@6.6-cix:310,343` (the `cooling_spec.np == cdev->np` bind rule)
+and the vendor driver source. Three findings, all fixed in the file as it stands:
 
 - **`devm_ioremap`, not `devm_ioremap_resource`.** The fan window overlaps the SCMI shared-memory
   reservation, so `request_mem_region()` inside `ioremap_resource` would fail the probe outright;
@@ -50,15 +58,92 @@ assume it is the same thing as `msr1-fanctl`.
 The fan is a raw CIX PM mailbox transaction at `0x06590000` (attr `0xc7f`, header `0x802`,
 payload = mode, `FAN_ID=0`, doorbell at `+0x80`), sequenced claim → fill → **verify by
 read-back** → `wmb` → doorbell → wait-free, with release-on-every-failure so the shared
-channel never stays wedged. Provenance and the full register table:
-[`temp/audit/fan-driver-research.md`](../../temp/audit/fan-driver-research.md) §2.4 — the
-sequence is ported from the vendor `cix_pm_fan_set_mode()`, including its theft check.
+channel never stays wedged. The sequence is ported from the vendor driver in this repo
+([`drivers/msr1-pm-fan/cix_sysctl_drv.c`](../msr1-pm-fan/cix_sysctl_drv.c), 355 lines,
+`cix_pm_fan_set_mode()` including its theft check); its field table is
+[`drivers/msr1-pm-fan/README.md`](../msr1-pm-fan/README.md) §wire.
 The SCMI core enumerates protocols `0x10/0x11/0x13/0x14/0x15/0x81` on this board and **none
-of them is the fan** (measured, same file §5) — so there is no `scmi_protocol.h` here.
+of them is the fan** (measured, same README) — so there is no `scmi_protocol.h` here.
+
+## Frame checked against the firmware that speaks this mailbox (2026-12-25)
+
+A frame that is merely *shaped* like the vendor's is not evidence the fan moves: the failure
+mode here is a transaction that returns success while nothing changes. So both sides of the
+contract were read. Verdict: **shape and handshake verified; the window and the mode numbers
+are not**, and those are the two that matter.
+
+**Verified** — `PMMX.SFMD` (`ref/acpi/dsdt.dsl:2663-2725`, factory-generation AML; see
+[`docs/platform/dmesg-triage.md`](../../docs/platform/dmesg-triage.md) C0 for the generation
+rule) writes the same fields we do, in the same order: mutex → clear `CERR` → wait `CFRE==1`
+→ set attr (`MSGA`) → payload → `LENG=8` → `MHED=0x802` → clear `CFRE` → `BEEL=1` → wait
+`CFRE==1` → read response → restore attr. `CFRE` bit 0 / `CERR` bit 1 (`:2172-2173`) match
+`MSRFAN_CHAN_FREE`/`_ERROR`; `LENG` at `+0x14`, `MHED` at `+0x18`, payload at `+0x1c`,
+`BEEL` at `+0x80` (`:2177-2186`) match our offsets; `attr 0xc7f` is the same word the AML
+saves and restores. UEFI agrees on the layout: `MTL_MAILBOX` in
+`ref/q3-research/edk2-cix-sky1/.../CixMtlLib.h:21-35` is 1:1 with our offsets, and its PCD
+puts the doorbell at `0x06590080` (`CixPkg.dec:86`) — i.e. `+0x80` on a `0x6590000` base.
+Completion is "the PM sets FREE again"; there is no separate ACK word, and we do not read the
+response buffer (neither does the vendor driver).
+
+**Not verified — which window the PM's fan service listens on.** Our node, the vendor DT
+driver, the UEFI MTL PCD and the SCMI shmem all use **`0x06590000`**, and the AML uses that
+address too — but only for the *other* two devices: `MBX6` (`_CRS` `0x06590000` len `0x10000`,
+`:1322`) and `SHM0` (`_CRS` `0x06590000` len `0x80`, `:2048`). The AML's **fan** method targets
+`PMMX` (`_HID "CIXHA000"`) with `OperationRegion (MBXO, SystemMemory, 0x065D0000, 0xA0)`
+(`:2168`) — a **different base**, identical register layout. Both generations carry both
+addresses (`0x065D0000` is present as a LE dword in the Q3 table too,
+`evidence/acpi-tables-20261224.tgz`, DSDT at file offset `0x9118`), and the PM firmware image
+references both (`0x6590000` ×2, `0x65A0000` ×2, `0x65D0000` ×3 in
+`ref/cix_proprietary__cix_firmware/release/pm_fw/Release/csupm_sky1`), which reads as several
+channel instances rather than one of them being wrong. **Nothing in the corpus says which
+channel the `0x802` handler is bound to.** Under `acpi=off` the AML path never runs, so the
+question is whether any AP-side code has ever moved this fan on our boot mode at all — and the
+honest answer is that nobody has measured it (see §Verify item 0).
+
+**Not verified — the mode numbers may be off in the dangerous direction.** Every AP-visible
+source says `0 = mute, 1 = normal, 2 = performance`: the AML calls `PMMX.SFMD(Zero)` from
+`SPFM`, `(One)` from `SPFA`, `(0x02)` from `SPFP` (`dsdt.dsl:2023-2035`), and the vendor ACPI
+driver's enum agrees. The PM firmware's own `fan_mode_t` is
+**`NORMAL=0, PERFORMANCE=1, QUIET=2`** (`pm_export_config.h:91-95`, in all three copies in the
+corpus including the MGP1WSB = MS-R1 one). Its `0x802` handler is not in any source we hold
+(the PM corpus is binaries + `pm_config` only; `dev_fan.c`/`tsk_scmi.c` appear in the image's
+own file map but the source is absent), so if that handler passed the byte through unchanged,
+our `1` would select PERFORMANCE and our **`2` would select QUIET** — asking for silence
+exactly when the governor wants maximum cooling. Three AP-side sources agreeing on the wire
+labels makes pass-through unlikely, not impossible. This is settled by §Verify item 0, not by
+further reading.
+
+**Tach exists — on the PM side only.** The PM image contains a status format string
+`"FAN[%1d]: policy[%1d] temp[%.1f], rpm[%5d], duty[%2d], pwm_freq[%d] pwm_id[%d-%d]"`, a
+console CLI (`fan <mask> set_rpm|set_pwm|set_temp_normal/perf/quiet|get_stat|reinit`), and the
+names `cpu_fan0_rpm`/`cpu_fan1_rpm`/`cpu_fan2_rpm`. But **no tach controller node exists in any
+of the 26 stock DTBs** — the only fan-named nodes are `pwm-fan` (dead, §DT below),
+`cix,cix-ec-fan` (behind the non-ACKing EC) and the `pinctrl_fch_fan0/1/2` *pinmux groups*
+(`sky1,pins` only, no controller). So RPM telemetry is real but unreachable from the AP, which
+is why mode selection has to be verified by ear and by temperature trend, not by a counter.
+
+**Provenance of our DT node.** `cix-pm-fan@6590000` appears in **none** of the 26 stock
+firmware DTBs; the node in `dtb/sky1-msr1.dts:5101` and its successors is byte-for-byte the
+vendor `sky1.dtsi:3734-3738` node — which ships **`status = "disabled"`** there, with no board
+`.dts` overriding it (`sky1-evb.dts`, `sky1-orangepi-6-plus.dtsi`, `sky1-orion-o6.dts`,
+`sky1-cloudbook.dts` checked). So the enablement is **ours**, not Minisforum's, and "the vendor
+driver probes at boot" is a property of the trees we stage, not evidence about stock firmware.
+
+**Deliberate divergences from the AML handshake**, each a choice rather than an oversight:
+
+| item | AML `SFMD` | this driver | why |
+|---|---|---|---|
+| wait for free | ~400 ms (400 × `Sleep(1)`) | 2000 ms | the AP side sees no reason to give up sooner; a timeout logs with the phase |
+| `FLAGS` at `+0x10` | untouched (only the standard-SCMI AML path writes `FLAG`/`SIGN`) | writes 0 | matches the vendor *DT* driver, which is the path our boot mode uses |
+| on timeout | returns, leaves `CFRE` alone | writes `CHAN_STAT = FREE` | we refuse to leave a shared mailbox wedged. Accepted risk: if the PM was mid-transfer, we stomp it. Revisit only if a `not free…` timeout is ever observed while SCMI is active |
+| response buffer | copied into `RESP` | not read | the vendor DT driver does not either; there is no defined fan-mode response we could act on |
+| mutual exclusion | ACPI mutex `MBXM` | our own `mutex` | an ACPI mutex is only visible to AML. Moot on our boot (`acpi=off`), and a real hazard if anyone ever boots `acpi=force` with this driver loaded |
 
 ## State model — and why `mute` is not a governor state
 
-PM modes are `0 = mute / 1 = normal / 2 = performance`. The cooling device exposes
+PM modes are `0 = mute / 1 = normal / 2 = performance` as seen from the AP (see the frame
+section for the AML evidence, and its second half for why the PM's own numbering may differ —
+that is an open, board-testable risk, not a settled fact). The cooling device exposes
 **`max_state = 1`**: state `0 → normal`, state `1 → performance`. `mute` is deliberately
 unreachable: [`docs/platform/cooling.md`](../../docs/platform/cooling.md) measures the mute
 curve holding ~0 rpm until **90 °C**, which is *above* the 85 °C passive trip. Handing that to
@@ -66,7 +151,19 @@ a governor would be a thermal hazard, not a quiet-profile feature.
 
 `get_cur_state` returns the last mode **this driver wrote**. There is no PM mode readback in
 the ABI at all — that is a hardware/interface limit, documented so nobody later mistakes
-`cur_state` for a sensor.
+`cur_state` for a sensor. Two consequences are handled in code rather than left to luck:
+
+- **probe asserts `normal` instead of assuming it.** A cached assumption fails silently and
+  permanently here, because `set_mode()` short-circuits when the cache already matches: if the
+  PM came up in another mode — its own default on other configs, or whatever the previous
+  kernel left, since a kexec restarts the AP without resetting the PM — the first governor
+  write of `normal` would be skipped and nothing would ever correct it. Asserting once costs
+  one transaction, is idempotent, and makes the cache a measurement.
+- **a cache that could not be established is `MSRFAN_MODE_UNKNOWN` (0xff)**, never the nearest
+  plausible value. It matches no mode, so the next governor write cannot be skipped on its
+  account; `get_cur_state` reports `0` for it. This applies when the probe assert or the resume
+  re-assert fails. Resume re-asserts **unconditionally** for the same reason — a conditional
+  resume would skip the write exactly when cache and PM might disagree.
 
 ## What the DT must carry (this is the part that makes it bind)
 
@@ -182,7 +279,40 @@ firmware default with no controller at all. The gate is the `cdev*/cur_state` lo
 
 ## Verify (the gate, per objective: no "documented as benign" shortcuts)
 
-1. `dmesg | grep msr1-fan` → one registration line, no channel timeouts.
+0. **Does a mode write move the fan at all, and in which direction?** **This gate comes first:
+   everything below assumes it, and nothing here can prove it** (no tach is reachable from the
+   AP). Attended, ~1 minute, using the vendor node while it still exists — no `devmem`, because
+   this mailbox is shared with `ap_to_pm_scmi`:
+
+   ```sh
+   # one fixed load so temperature has a slope to react to
+   stress-ng --cpu 12 &  sleep 30
+   for m in 1 2 1; do
+       echo "$m" > /sys/cix_scmi_fan/mode
+       echo "mode=$m $(date +%T) $(tr -d '\n' < /sys/class/thermal/thermal_zone0/temp)"
+       sleep 45            # listen: which step is audibly louder?
+   done
+   ```
+
+   Four outcomes, each with a different consequence: **(a)** `2` louder, `1` quieter → the wire
+   mapping in this driver is right and `0x6590000` is the live window; keep everything.
+   **(b)** `2` quieter, or no change in loudness order → the PM's own `fan_mode_t` numbering is
+   in play (`NORMAL=0/PERFORMANCE=1/QUIET=2`); **flip the two wire constants in
+   `msr1_fan.c` (`MSRFAN_MODE_PERFORMANCE`) before this driver is trusted**, because the current
+   mapping would then request quiet when the box is hot. **(c)** no acoustic or thermal response
+   on either value → the window is wrong; the AML's fan region (`0x065D0000`, see the frame
+   section) becomes the candidate and this driver must not be relied on until one of them is
+   proven. **(d)** the write fails or times out → channel contention, see item 5.
+
+   Record which happened in [`docs/platform/cooling.md`](../../docs/platform/cooling.md); until
+   then treat the fan as **unowned** and do not retire `msr1-fanctl` or `msr1-guard`'s fan write
+   (§Load). Optional read-only corroboration, same window, no writes:
+   `devmem 0x6590004 32` and `devmem 0x65d0004 32` — the live mailbox should report `CFRE` set
+   (bit 0 = 1) when idle; a dead one reads 0 or garbage.
+
+1. `dmesg | grep msr1-fan` → one registration line, no channel timeouts. Probe also emits
+   exactly one `mode … -> 1` line (the NORMAL assertion); `mode 255 ->` in a later line means a
+   forced write failed and the cache is `UNKNOWN`.
 2. Binding: the `cdev*/cur_state` file exists under each `cpu-*-thermal` zone.
 3. Drive it: `stress-ng --cpu 12` and watch `cat /sys/class/thermal/cooling_deviceN/cur_state`
    go `0 → 1` at the trip, then back after load ends — and confirm the return happens only
@@ -200,8 +330,15 @@ firmware default with no controller at all. The gate is the `cdev*/cur_state` lo
 
 ## Known limits (hardware's, not ours)
 
-- No mode readback, no PWM/duty, no tach — the PM firmware owns the RPM curve per mode.
-  Anything wanting true RPM needs a different (unavailable) interface.
+- **Two things this driver cannot prove about itself**: that `0x06590000` is the window the
+  PM's fan service reads, and that its mode numbering matches the AP-side naming. Both are
+  unresolvable from everything in this corpus (source for the PM's `0x802` handler does not
+  exist here) and both are settled by §Verify 0, which has never been run. If either is wrong,
+  the driver reports success while the fan does not move — the only visible symptom would be
+  temperature behaviour.
+- No mode readback, no PWM/duty, no tach **reachable from the AP** — the PM firmware owns the
+  RPM curve per mode and reads tach itself (see the frame section for the strings proving it
+  exists on that side). Anything wanting true RPM needs a different, unavailable interface.
 - `set_cur_state` can block up to 2 s waiting for the mailbox. Legal (all callers are
   sleepable process context) but means the governor's work item can stall that long.
 - The theft check (read-back before doorbell) is detection, not exclusion. This driver must

@@ -153,7 +153,10 @@ to the file and menu item, with the reboot/flash cost stated.
    [`drivers/msr1-pm-fan/`](../../drivers/msr1-pm-fan/) (`cix_sysctl_drv`, direct AP↔PM mailbox at
    `0x06590000`, message `0x802`; no rpm readback and no duty control exist in the mailbox) binds the
    `cix,pm-fan-mode` node and exposes **`/sys/cix_scmi_fan/mode`** = `mute | normal | performance`.
-   The PM firmware never rewrites the mode itself (measured: a forced `performance` at idle 31 °C
+   That node is an enablement of ours: it is absent from all 26 stock firmware DTBs, and vendor
+   `sky1.dtsi:3734` ships it `status = "disabled"` with no board override — see
+   [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md).
+    The PM firmware never rewrites the mode itself (measured: a forced `performance` at idle 31 °C
    held unchanged across a 150 s window with no other writer) — the writers are ours:
    * **`msr1-fanctl.service`** ([`tools/msr1-fanctl/`](../../tools/msr1-fanctl/)) owns the
      steady-state target from the max of the four `cpu-*-thermal` zones every 5 s: `performance` at
@@ -170,8 +173,21 @@ to the file and menu item, with the reboot/flash cost stated.
    `mute` is never written automatically. Measured context (full 12-core CPU load, no GPU/NPU):
    cpu zones plateau at **42 °C**, so a CPU-only load deliberately stays under the step — the ramp
    answers genuinely hot silicon. If a more eager curve is wanted, lower `ON`/`OFF` there; the
-   modes' acoustic character is the remaining unknown (no rpm telemetry), to be filled by an
-   attended listen.
+   modes' acoustic character is the remaining unknown (no rpm telemetry on the AP side — the PM
+   firmware does read tach and prints it on its own console, `fan <mask> get_stat`, but nothing
+   exposes it to Linux), to be filled by an attended listen. **That listen is now a defined gate
+   with four outcomes and it has never been run**: see
+   [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md) §Verify 0, which must settle it
+   before any fan controller is retired. Two things the whole fan stack assumes and has never
+   measured: (i) that the PM's fan service reads the mailbox at `0x06590000` — the shipped AML
+   writes its fan frame at a **different** base, `0x065D0000` (`PMMX` / `_HID "CIXHA000"`,
+   `ref/acpi/dsdt.dsl:2168`; that address also appears in the Q3 tables and in the PM firmware
+   image, so these are likely distinct channels rather than one being wrong); and (ii) that the
+   wire mode numbering matches the PM's own — the PM's `fan_mode_t` is
+   `NORMAL=0 / PERFORMANCE=1 / QUIET=2` (`pm_export_config.h:91-95`) while every AP-side source
+   says `mute=0 / normal=1 / performance=2`. If the PM passed the byte through unchanged, asking
+   for performance would request **quiet** — wrong in the dangerous direction, and detectable in
+   one attended minute.
 
 `cix-fan-policy.service` and the `/sys/cix_fan/mode` path (ACPI-only `CIXHA024` device) are not part
 of the DT boot; the working DT path is item 3.

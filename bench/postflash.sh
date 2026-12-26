@@ -1,6 +1,7 @@
 #!/bin/bash
 # postflash: snapshot dmi+dmesg, quick memtester sanity, then relaunch canary matrix
-cd /root/msr1 || exit 1
+MSR1_HOME=${MSR1_HOME:-/usr/src/msr1}   # board home since 2026-12-25; /root/msr1 no longer exists
+cd "$MSR1_HOME" || exit 1
 echo "=== POSTFLASH $(date -u) ===" >> POSTFLASH.txt
 echo "--- dmi bios ---" >> POSTFLASH.txt
 dmidecode -s bios-version >> POSTFLASH.txt 2>&1

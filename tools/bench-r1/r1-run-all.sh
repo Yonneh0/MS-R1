@@ -1,4 +1,11 @@
 #!/bin/bash
+# STATUS 2026-12-26 (lead): DORMANT. Nothing on the board or in this repo invokes it; the llama.cpp
+# A/B procedure this encodes is the only copy, so it is kept rather than deleted. The paths below
+# name the pre-2026-12-25 /root/msr1 layout AND a scratch tree (bq/, RUNSTAMP, out/) that exists in
+# neither place. If revived: root everything at /usr/src/msr1-bench/bench-r1 (the bench home -
+# /usr/src/msr1/bench does not exist), hang every path off one variable, create the output dirs, and
+# re-verify the canary thresholds before trusting a number. Do not repair paths alone: a script with
+# live paths and dead inputs looks alive, which is exactly how the guard's no-op load hid (0214f7a).
 # r1-run-all.sh -- master: targets then spec battery, every arm bq-gated.
 # Pins: all rows all-big 0,5-11 (board rated ceiling, matches the 20261222 final canary run).
 # Ordering: spec battery BEFORE big-model 32K prefill (phase2) - the spec arms are the

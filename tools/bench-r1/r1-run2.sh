@@ -1,4 +1,6 @@
 #!/bin/bash
+# STATUS 2026-12-26 (lead): DORMANT - see the header of r1-run-all.sh for the decision and the
+# revival rules. Same /root/msr1 layout, same missing bq/ scratch, same prohibition on half-fixing.
 # r1-run2.sh -- phase 2: long-prefill arms (-r 1 only; 30B pp32768 is hours per rep).
 set -u
 TB=/root/msr1/bench-r1/r1-tb.sh

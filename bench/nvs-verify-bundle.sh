@@ -1,4 +1,7 @@
 #!/bin/sh
+# STATUS 2026-12-26 (lead): DORMANT with V100 work CLOSED. Names /root/nvdriver/kernel-open/
+# nvidia_rs.ko, which is not the current V100 layout and not on this board. Read evidence/v100/
+# README first; do not treat a pass here as a statement about the shipped system.
 # nvs-verify-bundle.sh -- post-driver-load verification for the MS-R1 V100 board.
 #
 # Run ON THE BOARD, as root, AFTER the NVIDIA driver is loaded:

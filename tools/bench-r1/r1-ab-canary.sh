@@ -1,4 +1,6 @@
 #!/bin/bash
+# STATUS 2026-12-26 (lead): DORMANT - see the header of r1-run-all.sh for the decision and the
+# revival rules. Same /root/msr1 layout, same missing bq/ scratch, same prohibition on half-fixing.
 # r1-ab-canary.sh TREE [TREE...] -- bq-gated canary probe per llama.cpp build tree.
 # Protocol probe pair: pp512 r=3 then tg128 r=3, pin 0,5-11 (all-big), -t 8 -fa 1.
 # TREE = build dir name under /home/llama/llama.cpp (e.g. build-r1 build-r1arch build-r1kaia).

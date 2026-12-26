@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+# STATUS 2026-12-26 (lead): SUPERSEDED. No bootguard unit is installed on the board (systemctl
+# list-unit-files finds none) and the copy that actually ran lives at /usr/src/msr1-archive/
+# bootguard/. This file stays as the readable source - the archive is scratch - but the paths here
+# name the dead /root/msr1 layout, including BACKUPS=/root/msr1/esp-backup. Anything that writes
+# the ESP must re-read docs/platform/boot-chain.md §5 first: read the ESP before writing it, inside
+# an explicit maintenance window, and the NORMAL slot is frozen operator-only.
 # Install the bootguard on R1. Run ON R1 as root (or via ssh from X1).
 #
 #   install-bootguard.sh            install / update

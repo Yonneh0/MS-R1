@@ -94,6 +94,12 @@ test it - hence S2 rather than a cheaper probe.
 * **Module side.** Builds clean against the shipped headers; on the production tree it resolves all
   12 domain ids correctly and then fails at the OPP layer with -517 (the `#clock-cells` false
   provider). That is S2's target, and S3's diagnosis is therefore already bounded.
-* Re-check any of it: `cd /root/msr1 && make check-full`, and for the live half
-  `systemctl is-active msr1-guard; cat /sys/class/watchdog/watchdog0/state;
+* Re-check any of it from the board home — `cd /usr/src/msr1 && make check-<variant>` — but read
+  `Makefile:50-54` before believing red output: `make cache` and `make full` **fail on this master by
+  design**, on two things the gate is right about (the cpu-node shift, and the vendor 4 GiB memory
+  node), so a failure there is the known state of the tree and not something this change caused.
+  `identity` is the variant whose gate is meant to pass. `check-full` is a real target
+  (`VARIANTS := identity cache full` feeding the `check-%` rule) — it just is not a green one, and an
+  instruction that quotes it without saying so sends an operator chasing a phantom regression.
+  For the live half: `systemctl is-active msr1-guard; cat /sys/class/watchdog/watchdog0/state;
   ls -d /sys/devices/system/cpu/cpufreq/policy* | wc -l`.

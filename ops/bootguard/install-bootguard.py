@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# STATUS 2026-12-26 (lead): SUPERSEDED - see install-bootguard.sh for the evidence (no unit
+# installed; authoritative copy archived at /usr/src/msr1-archive/bootguard/). Kept as source, not
+# for use; its paths still name the pre-2026-12-25 /root/msr1 layout.
 """Idempotently install the msr1 bootguard block into R1's GRUB config on the ESP.
 
 Run on R1 (python3, as root, ESP mounted rw at /mnt/esp):

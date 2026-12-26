@@ -1,4 +1,9 @@
 #!/bin/sh
+# STATUS 2026-12-26 (lead): RETIRED - DO NOT RUN IN AN INCIDENT. The five scripts this chmods
+# (gov-arm, mtpshape2, sve-read, gate-qwen4, f1gate-check) do not exist on the board, and the line
+# ends in `|| true`, so it exits 0 having applied nothing. For a recovery helper that is the worst
+# possible property: it manufactures false confidence at the worst moment. The live recovery
+# procedure is docs/platform/recovery-runbook.md. Kept for provenance, not for use.
 # recovery-apply-mem.sh — run over ssh ONCE: deploys bench scripts, arms single-line deadman, reboots.
 # EDK2 rule: startup.nsh = single-line commands ONLY (no if-blocks).
 set -eu

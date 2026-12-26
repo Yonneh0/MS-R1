@@ -1,6 +1,10 @@
 #!/bin/bash
 # R1 thermal behaviour probe - answers three questions with numbers:
 #   1. does /sys/cix_scmi_fan/mode change anything measurable under load?
+#      ANSWERED 2026-12-26: yes, and by how much - performance vs normal is 8-10 C under an
+#      identical 8-core load, mute tracks normal. docs/platform/cooling.md sec.6 has the numbers,
+#      the method (stop msr1-fanctl first, or you measure the loop) and the limits. This script is
+#      how to re-run it; it still cannot answer the acoustic question, which stays open.
 #   2. does anything throttle (CPU clock fall, trip fire) when it gets hot?
 #   3. how hot does it actually get, per zone?
 #
@@ -14,7 +18,8 @@
 # temperature response, which is what this measures.
 
 LOAD=${1:-60}
-WORK=${2:-/root/msr1/logs}
+MSR1_HOME=${MSR1_HOME:-/usr/src/msr1}   # board home since 2026-12-25; the old default /root/msr1/logs is gone
+WORK=${2:-$MSR1_HOME/logs}
 MODES=${3:-}
 export MODES
 FAN=/sys/cix_scmi_fan/mode

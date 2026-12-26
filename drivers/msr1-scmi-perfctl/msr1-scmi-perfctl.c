@@ -21,7 +21,13 @@
  * the same PERF_LEVEL_SET the vendor intends. It translates nothing and asserts nothing:
  * `level` is the raw SCMI performance level, `freq_hz` is what the firmware reports for
  * the domain, and the ground truth is measured outside the kernel by a board-side
- * probe (`bench/msr1-perfctl.sh` drives `/root/msr1/bench/cpuclock`).
+ * probe (`bench/msr1-perfctl.sh`, installed on the board as
+ * `/usr/local/bin/msr1-perfctl.sh`). What that probe does, since this comment once described
+ * neither its path nor its mechanism: its `clock` verb pins one core with `taskset` and divides
+ * `cycles` by `task-clock` measured with `perf` over a one-second `md5sum /dev/zero` window - no
+ * helper binary is involved, and no `bench/cpuclock` exists or existed. It is invoked by hand and
+ * from `msr1-guard.sh`'s revert path (`PERFCTL=/usr/local/bin/msr1-perfctl.sh`); there is no
+ * `msr1-perfctl.service`.
  *
  * Safety: PERF_LEVEL_SET is accepted by the PM firmware on every domain (attributes
  * set_perf=1). A level the firmware cannot realise is refused by it, not by this driver.

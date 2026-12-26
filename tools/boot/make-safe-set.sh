@@ -1,4 +1,14 @@
 #!/bin/bash
+# STATUS 2026-12-26 (lead): STALE AGAINST THE CURRENT BOOT MAP - DO NOT RUN UNTIL REWRITTEN.
+# It refuses today for the wrong reason: GATE 2 greps `^menuentry '0  NORMAL` and `'1  SAFE`, but
+# the flashed and repo config (md5 edca698c...) names them `'0  MSR1 NORMAL'` and `'2  MSR1 SAFE'`
+# - the SAFE slot is entry 2 now, not 1. So the gate fires on a name that no longer exists, not on
+# a checked property. Worse: if only the paths were fixed, it would build SAFE.MANIFEST over
+# $ESP/SKY1-MSR1.DTB (the vendor blob) and never checksum SKY1-MSR1-SAFE.DTB, which is what entries
+# 2 and 3 actually boot (both 73cd00b8...) - a manifest that omits the file the recovery path uses.
+# Three independent stalenesses: dead working dir, superseded entry names/numbers, wrong manifest
+# file set. boot-chain.md §5 is the authority on the current map; rebuild steps for a half-fixed
+# tool are worse than none. See boot-chain.md §5 note before reviving this.
 # Recreate the MS-R1 recovery safe-set on the ESP: the files GRUB entry 1 boots
 # (/Image.safe + /SKY1-MSR1.DTB at the ESP root -- same path style entry 0 proves readable).
 #

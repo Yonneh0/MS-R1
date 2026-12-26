@@ -218,6 +218,19 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
   registers ([`memory-ddr.md`](memory-ddr.md) §3). Arming entry 5 right now boots a known-dead
   artifact; stage the single-delta candidate first (`make stage-V` / `msr1-dt-deploy.py stage`) and
   read its md5 back.
+  That map is pinned to the md5 above and to `evidence/GRUB.CFG.espsnap-20261226`, not to "today":
+  after any menu edit the `grep` commands earlier in this section are the authority. It is written
+  down at all only because entry numbers are load-bearing (which slot a one-shot arms, which entry
+  carries the blacklist) and the sole earlier capture in the repo described a different layout.
+* **`tools/boot/make-safe-set.sh` cannot rebuild the safe-set today, and its own gate is why nobody
+  noticed what it would produce.** It greps the rootfs menu for `'0  NORMAL'` and `'1  SAFE'` -
+  superseded 8-entry names; the live map is `'0  MSR1 NORMAL'` and `'2  MSR1 SAFE'`, SAFE having
+  moved to entry 2 - so it refuses on a name that no longer exists rather than on a property it
+  checked. Fix only its dead paths and it writes `SAFE.MANIFEST` over `$ESP/SKY1-MSR1.DTB` (the
+  untouched vendor blob) while never checksumming `SKY1-MSR1-SAFE.DTB`, the file entries 2 and 3
+  boot. Three independent stalenesses: dead working dir, superseded entry names, wrong manifest file
+  set. Half-fixed, it prints a green manifest over the wrong files - worse than refusing - so it is
+  marked stale in place and the safe-set stays operator-only until the tool is rewritten here.
 * **Firmware does not touch the GRUB-passed DTB** (complete EDK2 audit): `DtbUpdateDxeSi` is the
   only firmware driver that opens an ESP `SKY1-*.DTB` read-write and rewrites it at ReadyToBoot,
   and it is `#INF`-commented-out only in MGP1WSB.fdf — shipped in no firmware volume for this

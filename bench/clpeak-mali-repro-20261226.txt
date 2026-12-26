@@ -1,0 +1,58 @@
+# clpeak Mali reproduction, 2026-12-26, DT boot msr1-c5-pptt12, mali_kbase in-tree + loaded, /dev/mali0 live
+# gpu devfreq: governor=performance cur_freq sampled every 1s during the int8 pass:
+1000000000 
+
+## clpeak --opencl --int8-dot-product-compute --single-precision-compute
+Backend: OpenCL
+  Platform 0: ARM Platform
+    Device 0: Mali-G720-Immortalis r0p0
+      Driver version   : 3.0
+      Compute units    : 10
+      Clock frequency  : 1000 MHz
+
+      Single-precision compute
+        float    : 2.45 TFLOPS
+        float2   : 2.49 TFLOPS
+        float4   : 2.51 TFLOPS
+        float8   : 2.51 TFLOPS
+        float16  : 2.46 TFLOPS
+
+      INT8 dot-product compute
+        int8_dp  : 8.04 TOPS
+        int8_dp2 : 7.31 TOPS
+        int8_dp4 : 6.97 TOPS
+        int8_dp8 : 5.64 TOPS
+        int8_dp16 : 5.67 TOPS
+
+
+## clpeak --opencl --half-precision-compute
+Backend: OpenCL
+  Platform 0: ARM Platform
+    Device 0: Mali-G720-Immortalis r0p0
+      Driver version   : 3.0
+      Compute units    : 10
+      Clock frequency  : 1000 MHz
+
+      Half-precision compute
+        half     : 2.45 TFLOPS
+        half2    : 4.88 TFLOPS
+        half4    : 4.90 TFLOPS
+        half8    : 4.90 TFLOPS
+        half16   : 4.77 TFLOPS
+
+
+## clpeak --opencl --global-memory-bandwidth
+Backend: OpenCL
+  Platform 0: ARM Platform
+    Device 0: Mali-G720-Immortalis r0p0
+      Driver version   : 3.0
+      Compute units    : 10
+      Clock frequency  : 1000 MHz
+
+      Global memory bandwidth
+        float    : 44.4 GB/s
+        float2   : 46.5 GB/s
+        float4   : 48.9 GB/s
+        float8   : 34.7 GB/s
+        float16  : 14.4 GB/s
+

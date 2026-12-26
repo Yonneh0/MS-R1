@@ -288,7 +288,7 @@ def main():
                     else "PPTT shape: 8 real L2 + 4 size-0 Hayes slots")
             verdict(True, "cache-model",
                     "pptt: asserts the FIRMWARE table, which the CLIDR sweep contradicts for the "
-                    "little cores (docs/platform/cpu-cache.md sec.2)", hard=False)
+                    "little cores (docs/platform/cpu-cache.md sec.1)", hard=False)
         bad_l3 = sorted(k for k, v in l3.items() if (v["size"], v["sets"]) != (12582912, 16384))
         verdict(len(l3) == 1 and not bad_l3, "l3-nodes",
                 "%d nodes %s, want 1x(12582912/16384s); off: %s"

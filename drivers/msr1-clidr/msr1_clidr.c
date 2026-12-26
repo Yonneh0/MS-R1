@@ -2,8 +2,13 @@
 /*
  * msr1-clidr - raw per-CPU cache-geometry snapshot for the CIX P1 (Sky1).
  *
- * Sweeps CSSELR_EL1 selector 0..7 with both InD views and dumps the CSSELR
- * read-back + CCSIDR_EL1 raw value per core. CCSIDR2_EL1 is deliberately NOT
+ * Sweeps CSSELR_EL1 Level 0..6 with both InD views and dumps the CSSELR
+ * read-back + CCSIDR_EL1 raw value per core. CSSELR_EL1 is Level = [3:1] and
+ * InD = [0] (0 = data, 1 = instruction), so value `2*level + ind` addresses one
+ * (level, view) pair and the printed CSSELR read-back makes the pairing
+ * verifiable from the log instead of assumed. Both cores implement Level as two
+ * bits, so a selector of 4 wraps to level 0 - visible in the read-back, and the
+ * reason the sweep stops at 3 (CLIDR reports 3 levels max). CCSIDR2_EL1 is deliberately NOT
  * read: on the Arm GNU assembler in the kernel headers it assembles to a
  * numeric system-register form the toolchain rejects, and reading a feature-
  * conditional register risks a trap. The A720 L1/L2 and A520 L1 geometry is
@@ -37,18 +42,18 @@ static void dump_one(void *unused)
 	pr_info("msr1_clidr: cpu%-2u MIDR=%08x CLIDR=%016llx CTR=%016llx levels=%u\n",
 		cpu, read_cpuid_id(), clidr, ctr, levels);
 
-	for (unsigned int sel = 0; sel <= 7; sel++) {
+	for (unsigned int level = 0; level <= 3; level++) {
 		u32 ind;
 
 		for (ind = 0; ind <= 1; ind++) {
-			u32 s = (sel & 0xf) | (ind ? BIT(31) : 0);
+			u32 s = (level << 1) | (ind & 1);
 			u64 csse, ccsidr;
 
 			asm volatile("msr csselr_el1, %x[v]\n\tisb" :: [v] "r" (s));
 			csse   = read_sysreg(csselr_el1);
 			ccsidr = read_sysreg(ccsidr_el1);
-			pr_info("msr1_clidr: cpu%-2u req=%u ind=%u CSSELR=%016llx CCSIDR=%016llx\n",
-				cpu, sel, ind, csse, ccsidr);
+			pr_info("msr1_clidr: cpu%-2u lvl=%u ind=%u CSSELR=%016llx CCSIDR=%016llx\n",
+				cpu, level, ind, csse, ccsidr);
 		}
 	}
 }

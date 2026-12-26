@@ -23,7 +23,7 @@
 // (needs a real provider, C6). The cpu/cache node layout is final as written: this kernel binds cpu
 // nodes to logical ids in an order that is NOT node order - logical 1-4 bind to nodes cpu0@0..cpu3@300 -
 // so nodes 0-3 carry the A520 profile onto the four real A520s, and the big nodes their domains. The
-// map, its read-back, and the one tree that gets it wrong: docs/platform/cpu-cache.md sec.6. Read the
+// map, its read-back, and the one tree that gets it wrong: docs/platform/cpu-cache.md sec.5. Read the
 // hardware per logical CPU with midr_el1, not /proc/cpuinfo: this kernel emits no `CPU part` lines, so
 // that form of the check prints nothing.
 // dtb_id: msr1-c8-bindings

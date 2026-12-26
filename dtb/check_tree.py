@@ -63,7 +63,7 @@ BIG = sorted((str(LOGICAL_TO_NODE[c]) for c in range(12) if c not in LITTLE_LOGI
 # trees carry it on nodes 1-4: that binds it to logical 2-5, giving a real A720 the little
 # description and a real A520 the big one. Third and independent: each node's capacity-dmips-mhz
 # and [id]-cache-size cells read back on the core whose hardware matches them (logical 1-4 -> 279
-# and 32 KiB; logical 0 and 5-11 -> 866-1024 and 64 KiB). See docs/platform/cpu-cache.md sec.6.
+# and 32 KiB; logical 0 and 5-11 -> 866-1024 and 64 KiB). See docs/platform/cpu-cache.md sec.5.
 
 problems = []
 

@@ -8,8 +8,8 @@
 > OPP-in-DT. Cache topology shipped later and separately, on two blobs that differ on purpose:
 > PRODUCTION `msr1-c5-pptt12` (`../dtb/msr1-c5.dts`) is **PPTT**-faithful (including the fabricated
 > size-0 little-L2 nodes), TEST `msr1-c7-hwcache` (`../dtb/msr1-c7.dts`, gate PASS, booted +
-> verified 2026-12-25) is **hardware**-true (no little L2, 8 private L2, shared L3) — both booted,
-> and the big-L2 *size* is still open: [`../docs/platform/cpu-cache.md`](../docs/platform/cpu-cache.md). `full` (OPP-in-DT) has never booted; open issue, needs serial/IP-KVM console
+> verified 2026-12-25) is **hardware**-true (no little L2, 8 private L2, shared L3) — both booted.
+> Cache geometry is measured, not inferred: [`../docs/platform/cpu-cache.md`](../docs/platform/cpu-cache.md). `full` (OPP-in-DT) has never booted; open issue, needs serial/IP-KVM console
 > (pstore/ramoops never armed for it). Lesson held: never graft nodes onto a re-ordered cpu-node
 > tree — the panicking Dec-23/24 blobs carried permuted `clocks`/`cpu-idle-states`/
 > `capacity-dmips-mhz` across cpu nodes; a vendor byte base with additions-only excludes that class

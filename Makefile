@@ -44,13 +44,11 @@
 # Hand trees (dtb/msr1-<v>.dts, one explicit block each): c5 (PPTT-faithful, PRODUCTION),
 #           c7 (hardware-true, TEST).
 #
-# KNOWN-FAILING today, and deliberately not "fixed" by weakening the gate: `make cache`/`make full`
-# gate the master's cache nodes against the CLIDR-measured 8x(524288 B / 1024 sets), but
-# dtb/sky1-msr1.dts:547-557 declares 1 MiB (16-way x 1024 sets) from a clpeak throughput knee. The
-# gate rejects that, so both variants fail on `l2-nodes` until the size is measured - which is the
-# one open item in docs/platform/cpu-cache.md sec.2/sec.4. The blob we actually boots (c5/c7) says
-# 512 KiB, as does the vendor sky1.dtsi and the CLIDR sweep; do not resolve this by editing either
-# number, resolve it with the command in that doc, then make the two artifacts agree.
+# The master's cache nodes are gated against the geometry measured from the cores
+# (drivers/msr1-clidr, CCSIDR_EL1): 8x(524288 B / 1024 sets) + 1x(12582912 / 16384 sets).
+# `make cache`/`make full` still FAIL on master, and deliberately so, on two things the gate is
+# right about: the cpu-node shift (little profile on nodes 1-4) and the vendor 4 GiB memory node.
+# See docs/platform/cpu-cache.md sec.1 (geometry) and sec.5 (numbering).
 
 # There is no CAP in this pipeline any more. `opp-capped` still exists as a derive/gate variant for
 # a deliberate temporary reduction (make build/opp-capped.gate CAP=1800), but it now refuses to run

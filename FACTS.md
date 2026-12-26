@@ -116,19 +116,18 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   differs by boot path** — ACPI boot: big {0,1,6–11}, little {2–5}; DT boot: big {0,5–11},
   little {1–4} (BSP = MPIDR 0xb00 → logical0). State the boot path with any pin set or capacity
   claim. SVE2 + SVE-i8mm + SVE-BF16 + I8MM on **all** cores.
-- CPU cache (**hardware `CLIDR` is authoritative, and it overrides the PPTT**): per core L1i+L1d
-  (big 64 KiB each, little 32 KiB each, line 64); **private L2 exists on the 8 A720 big cores
-  only** — the A520 `CLIDR` reports 2 levels, so the little cores have **no L2** and go straight to
-  the L3; the production tree's size-0 "little L2" nodes were fabricated to mirror a hardcoded
-  0-size PPTT subtable and do not exist in hardware. **one 12 MiB L3 shared over all 12 cores**
-  (`shared_cpu_list=[0-11]`). So: **8 L2 domains + 1 L3**, not 12. Big-L2 *size* is an **open
-  contradiction in this repo** (512 KiB from the `CLIDR` decode in `dtb/msr1-c7.dts` vs 1 MiB in
-  `dtb/sky1-msr1.dts:547-557`) — see [`docs/platform/cpu-cache.md`](docs/platform/cpu-cache.md) §2
-  for both claims and the one command that settles it; do not quote a size until then. Production
-  blob `msr1-c5-pptt12` reproduces the **PPTT**; TEST blob `msr1-c7-hwcache` (`dtb/msr1-c7.dts`,
-  gate PASS, booted+verified 2026-12-25) reproduces the **hardware**. Live read (state the booted
-  `msr1-dtb-id` with any cache claim):
-  `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,shared_cpu_list}`.
+- CPU cache (**measured on the cores themselves: `CCSIDR_EL1`/`CLIDR_EL1` via `drivers/msr1-clidr`,
+  which overrides the PPTT**): A720 L1 **64 KiB I + 64 KiB D** (4-way, 256 sets, line 64) + **private
+  L2 512 KiB** (8-way, 1024 sets); A520 L1 **32 KiB I + 32 KiB D** (4-way, 128 sets) and **no L2 at
+  all** — `CLIDR` reports 2 levels and the level-2 entry *is* the 12 MiB cache; **one 12 MiB L3**
+  (12-way × 16384 sets) **shared over all 12 cores** (`shared_cpu_list=[0-11]`). So: **8 L2 domains +
+  1 L3**, not 12. The production tree's size-0 "little L2" nodes were fabricated to mirror a hardcoded
+  0-size PPTT subtable and do not exist in hardware. Production blob `msr1-c5-pptt12` reproduces the
+  **PPTT**; TEST blob `msr1-c7-hwcache` (`dtb/msr1-c7.dts`, gate PASS, booted+verified) reproduces the
+  **hardware**. Table, raw CCSIDR words and the instrument:
+  [`docs/platform/cpu-cache.md`](docs/platform/cpu-cache.md) §1-2. A sysfs `index*/size` read is a
+  device-tree readback (`cacheinfo.c:129` is the only writer of `->size`), never a hardware read —
+  state the booted `msr1-dtb-id` with any such read.
 - CPU: **three SKUs on one die** — `4× Cortex-A720 @ 2.6 GHz (big)` + `4× Cortex-A720 @ 2.4 GHz (medium)` +
   `4× Cortex-A520 @ 1.8 GHz (LITTLE)`
   ([SBCwiki CD8180/P1](https://sbcwiki.com/docs/soc-manufacturers/cix/cd8180-p1/)); "8×A720 + 4×A520" is the

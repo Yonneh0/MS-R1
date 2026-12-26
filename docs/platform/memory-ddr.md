@@ -34,6 +34,14 @@ device here, and the ECC bits are not folded into that number. The field that st
 independently of SMBIOS: `ddrc0_apb … ddrc3_apb` and `ddr_phy0 … ddr_phy3` all exist in
 `/sys/kernel/debug/clk/clk_summary`, and FACTS §4 quotes `ddrc0..3_dficlk` — four of them.
 
+**This width is the only basis for a bandwidth figure.** 128-bit at 6400 MT/s is **102.4 GB/s**
+theoretical (88 GB/s at 5500). Measured STREAM here is ~42.7 GB/s at 5500 and ~44.2 GB/s at 6400 —
++3.6 % throughput for a +16 % rate change, which is itself the evidence that DRAM rate is not what caps
+that measurement (`firmware/MEM-6400.md` attributes it to the `ci700_gclk0` fabric clock). So ~44 GB/s
+is roughly **43 % of the bus's theoretical peak**, in one measured configuration, and FACTS §4 states it
+is not a machine-wide ceiling. A number that lands on a ~50 GB/s "peak" has assumed a 64-bit bus and is
+wrong by a factor of two.
+
 `MemTotal` = 65,328,628 kB, and there is **no `mem=` on the kernel cmdline**.
 
 ## 2. How the kernel gets its RAM (so: why a wrong DT memory node is invisible)

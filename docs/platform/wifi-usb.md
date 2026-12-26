@@ -19,9 +19,10 @@ modprobe -n -v rtw88_8822bu
 | USB enumeration | present, `0bda:b812`, one device on bus 1 — the box is not "missing" it |
 | Netdev / wiphy | **none** |
 | `/lib/modules/…/realtek/` | `rtl818x rtl8xxxu rtlwifi rtw88 rtw89` directories exist |
+| `find /lib/modules/$(uname -r) -name 'rtw88*'` | `rtw88_core.ko`, `rtw88_8723d`, `rtw88_8821c`, `rtw88_8723de`, `rtw88_8821ce` … — **core and PCIe chip modules only; no `rtw88_usb`, no `rtw88_8822bu`** |
 | `CONFIG_RTW88` | `=m`, and `RTW88_PCI` + `8822BE/8822CE/8723DE/8821CE` on |
 | every `RTW88_*U` symbol | **`is not set`** (`RTW88_8822BU`, `8822CU`, `8821CU`, `8723DU` …) |
-| `modprobe rtw88_8822bu` | `FATAL: Module … not found` |
+| `modprobe -n -v rtw88_8822bu` | `FATAL: Module rtw88_8822bu not found in directory /lib/modules/6.6.10-cix-build-generic` — correct name, so this is not a naming mistake: the module was never built, exactly as the config says |
 | `/lib/firmware/rtw88/` | `rtw8822b_fw.bin`, `rtw8822c_fw.bin`, `rtw8822c_wow_fw.bin` — no `*bu` file |
 | build headers | `/lib/modules/$(uname -r)/build` **exists** → external module builds are possible on the board |
 
@@ -30,7 +31,20 @@ and `rtlwifi`/`rtl8xxxu` do not claim this chip: `rtlwifi`'s USB code is 8188/81
 (`rtl8822be` is PCIe-only) and `rtl8xxxu` has no RTL8822BU entry — the negative that matters is that
 neither module binds, which the empty `ip -br link` already shows.
 
+**Checked and rejected: the vendor's own Realtek driver.** `rtl_wlan.ko` (4,947,968 B,
+`/lib/modules/$(uname -r)/extra/rtl_wlan.ko`, CIX `cix_opensource__wlan__rtl_wlan_driver`) is **loaded
+right now**, refcount 0, together with `rtl_btusb`. `modinfo -F alias rtl_wlan | grep -cE 'b812|8822'` →
+**0**: no match for this adapter, so it cannot be the route. Its dmesg identity line is
+`RTW: rtl8852be v1.15.10.0.5-…` — an RTL8852x part — which is easy to misread as "Realtek Wi-Fi covered";
+any earlier note citing `rtl8852be` as evidence of working Realtek Wi-Fi is describing a driver that binds
+nothing on this board (the working Wi-Fi is the MediaTek).
+
 ## 2. The chip and what the driver needs
+
+RTL8822BU is 2×2 (2T2R) 802.11ac — AC1200 class: 867 Mbps at 5 GHz + 300 Mbps at 2.4 GHz — with Bluetooth
+4.1 on the same USB 2.0 connection. rtw88 claims the WLAN function; the Bluetooth function is a separate
+interface for `btusb` and is out of scope here (whether this stick exposes it at all:
+`lsusb -v -d 0bda:b812`).
 
 `0bda:b812` is an **RTL8822BU** (2×2 802.11ac, "AC1200"). In-tree the driver is
 `drivers/net/wireless/realtek/rtw88/rtw8822bu.c`, whose ID table opens with
@@ -47,6 +61,11 @@ required; the driver claims the function directly. The hardware spec it points a
 the *same* spec as the PCIe 8822B — and that chip file requests
 `.fw_name = "rtw88/rtw8822b_fw.bin"` (`rtw8822b.c`), **which is already installed on this board**. No
 firmware download is needed on the 6.6 route.
+
+**In the tree since v6.2.** `rtw8822bu.c` is absent at tag `v6.1` and present at `v6.2`
+(`45794099f5e1` "wifi: rtw88: Add rtw8822bu chipset support"), and 6.1's rtw88 had no USB transport at all
+(`pci.c` only, no `usb.c`) — the USB layer arrived with the same release. Four kernel generations of
+upstream history behind it, so on a 6.6 base there is nothing to backport, only something to enable.
 
 Two naming traps, both live:
 
@@ -74,14 +93,21 @@ Two naming traps, both live:
    **they will not appear by themselves**, they must be written into the explicit-enable list. Also put the
    firmware file that build actually asks for into `/lib/firmware` (see the trap above). This is the
    durable fix and it rides the kernel work rather than adding a second one.
-2. **Now, on the running 6.6.10: build the 6.6.y rtw88 tree as external modules.** `gregkh/linux@linux-6.6.y`
-   carries the whole USB stack (`rtw88/Makefile`: `rtw88_usb.o` + `rtw88_8822bu.o`; `rtw8822bu.c` present,
-   5,058 B) — i.e. **stable backported RTL8822BU USB into the 6.6.y series**, which is why this is not a
-   "6.8+"-only feature. Fetch that `drivers/net/wireless/realtek/rtw88/` directory and build it against
-   `/lib/modules/$(uname -r)/build` (`make -C … M=…`), then `modprobe rtw88_8822bu`. Self-contained: it
-   replaces only rtw88 modules, and nothing on this board uses rtw88 (the Wi-Fi is MediaTek), so there is
-   no conflict with a loaded driver, no boot-chain change, and no reboot risk. It also settles the API-gap
-   question empirically instead of by archaeology.
+2. **On the running 6.6.10: dead end, measured.** The CIX tree carries the USB stack itself —
+   `/usr/src/linux-cix-6.6/drivers/net/wireless/realtek/rtw88/` holds 71 files including `usb.c`,
+   `usb.h`, `rtw8822bu.c`, `rtw8821cu.c` (same vintage as `gregkh/linux@linux-6.6.y`; stable did
+   backport RTL8822BU USB into the 6.6.y series, so this is not a "6.8+"-only feature) — and the config
+   simply never enables the promptless `CONFIG_RTW88_USB`. It cannot build against this kernel, and not
+   for a header reason: `usb.c:403` calls `ieee80211_purge_tx_queue(rtwdev->hw, &txcb->tx_ack_queue)`,
+   which this kernel's mac80211 contains but **does not export** — `/proc/kallsyms` says
+   `t ieee80211_purge_tx_queue [mac80211]` (lowercase `t` = local) and `Module.symvers` has no entry for
+   it, while the installed `include/net/mac80211.h` does not declare it either. Building the 6.6.y tree
+   against `/lib/modules/$(uname -r)/build` produced 41 `.o` (including `rtw88_8822bu.o`) and stopped at
+   `usb.o`: `error: implicit declaration of function 'ieee80211_purge_tx_queue'`. A probe module with its
+   own prototype fails at the next stage instead — `modpost: "ieee80211_purge_tx_queue" undefined` — which
+   proves it is the export, not the header. Making it work means rebuilding mac80211 itself, which is not
+   a modules-only change on a box whose working Wi-Fi rides that subsystem. Sources parked at
+   `/usr/src/rtw88-6.6y` (71 files, 0 `.ko`), log at `/tmp/rtw88-build.log`.
 3. **Out-of-tree vendor driver — last resort.** The CIX BSP ships
    ` wireless/rtl8822bu/rtl8822bu-V5.15.7.1-21-g187f6516a.20230323_beta` in its Android build tree (
    `docs/sources/cix-source-map.md`), i.e. a Realtek drop that is ~3 years old, was cut for Android, and
@@ -94,14 +120,13 @@ Two naming traps, both live:
 
 ## 4. Deciding evidence, and what is still open
 
-**Decided:** the hardware is fine, the ID is in the in-tree table, no firmware is missing on the 6.6
-route, the reason it is dead is the unset `RTW88_USB`/`RTW88_8822BU` symbols in the vendor config, and the
-6.18 build can carry it in-tree.
+**Decided:** the hardware is fine, the ID is in the in-tree table, no firmware is missing, the reason it
+is dead is the unset `RTW88_USB`/`RTW88_8822BU` symbols in the vendor config, and **the 6.6.10 vendor
+kernel cannot carry the driver at all** — its mac80211 does not export the symbol the USB transport
+calls (route 2). The adapter therefore comes up on the 6.18 build via route 1 or not before it; forcing
+it on 6.6.10 means replacing mac80211, which is a larger risk than a non-working USB dongle.
 
 **Open:**
-- Whether the 6.6.y rtw88 directory compiles against CIX's 6.6.10 headers (route 2). Run it; the compile
-  output *is* the answer. If it needs API backports, route 1 stands alone and the adapter waits for the
-  6.18 boot — say so rather than forcing a patch.
 - Which firmware file the **6.18** build requests (§2 trap).
 - Whether the adapter is on a port that stays powered: it is on USB bus 1 (`ls -d /sys/bus/usb/devices/1-1*`),
   and the operator noted it may have been unplugged before the last reboot. If a future boot shows the

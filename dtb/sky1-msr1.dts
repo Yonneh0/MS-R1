@@ -546,24 +546,19 @@
 
 		/* Private L2 per A720 core, and the shared 12 MB DSU L3.
 		 *
-		 * CONTESTED, and this file is the ONLY artifact in the repo that says it: the
-		 * 1 MB figure here (16-way x 1024 sets x 64B) is an inference from a clpeak
-		 * throughput knee, and dtb/gate.py rejects it (`l2-nodes` wants 524288/1024s,
-		 * the CLIDR/CCSIDR sweep), so `make cache` and `make full` FAIL on this tree
-		 * today. The CLIDR decode, the vendor sky1.dtsi, and both trees we actually boot
-		 * (dtb/msr1-c5.dts, dtb/msr1-c7.dts) all say 512 KiB / 8-way.
-		 * The suggestion that the sky1.dtsi "512KB/8-way" line "describes a different
-		 * CP SKU" - which this comment used to assert - is a hypothesis, not a
-		 * measurement, and it is not the resolution. Settle the size with sec.4 of
-		 * docs/platform/cpu-cache.md, then make this node and the gate agree; do NOT
-		 * relax the gate to match this number.
-		 *
-		 * L3 12 MB = 12582912 B / 16384 sets stands (measured: hits at
-		 * 8-16 MB, DRAM only at 32 MB). One node per core is what makes shared_cpu_list
-		 * per-core instead of the all-12 mask the kernel invents without this. */
+		 * MEASURED from the cores themselves (drivers/msr1-clidr sweeps CSSELR_EL1 /
+		 * CCSIDR_EL1 on every online CPU): A720 L2 = 64 B x 8-way x 1024 sets =
+		 * 524288 B (CCSIDR 0x000003ff0000003a), L3 = 64 B x 12-way x 16384 sets =
+		 * 12582912 B (0x00003fff0000005a). The same sweep says the A520 has no private
+		 * L2 - its level-2 entry IS the 12 MB cache - which is why the little nodes
+		 * chain straight to l3_cache.
+		 * The 1 MB figure this node carried was an inference from a clpeak throughput
+		 * knee and is gone; dtb/gate.py (`l2-nodes` = 524288/1024s) now agrees with the
+		 * hardware instead of failing this tree. Command and decode:
+		 * docs/platform/cpu-cache.md sec.1-2. */
 		l2_cache_0: l2-cache-0 {
 			compatible = "cache";
-			cache-size = <1048576>;
+			cache-size = <524288>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -573,7 +568,7 @@
 
 		l2_cache_5: l2-cache-5 {
 			compatible = "cache";
-			cache-size = <1048576>;
+			cache-size = <524288>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -583,7 +578,7 @@
 
 		l2_cache_6: l2-cache-6 {
 			compatible = "cache";
-			cache-size = <1048576>;
+			cache-size = <524288>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -593,7 +588,7 @@
 
 		l2_cache_7: l2-cache-7 {
 			compatible = "cache";
-			cache-size = <1048576>;
+			cache-size = <524288>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -603,7 +598,7 @@
 
 		l2_cache_8: l2-cache-8 {
 			compatible = "cache";
-			cache-size = <1048576>;
+			cache-size = <524288>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -613,7 +608,7 @@
 
 		l2_cache_9: l2-cache-9 {
 			compatible = "cache";
-			cache-size = <1048576>;
+			cache-size = <524288>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -623,7 +618,7 @@
 
 		l2_cache_10: l2-cache-10 {
 			compatible = "cache";
-			cache-size = <1048576>;
+			cache-size = <524288>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;
@@ -633,7 +628,7 @@
 
 		l2_cache_11: l2-cache-11 {
 			compatible = "cache";
-			cache-size = <1048576>;
+			cache-size = <524288>;
 			cache-line-size = <64>;
 			cache-sets = <1024>;
 			cache-level = <2>;

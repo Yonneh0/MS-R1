@@ -4,8 +4,8 @@
     python3 dtb/test_gate_models.py        # exits 0 iff every case behaves as specified
 
 Why this exists: gate.py is the only thing standing between a hand-authored tree and the ESP TEST
-slot, and its cache checks encode a claim that is still being measured (big-core L2 size, see
-docs/platform/cpu-cache.md sec.2). A check that nobody exercises is a check that silently stops
+slot, and its cache checks encode geometry measured from the cores (`drivers/msr1-clidr`,
+docs/platform/cpu-cache.md sec.1) - a claim that is easy to get wrong by editing a tree. A check that nobody exercises is a check that silently stops
 checking - and the failure mode here is a tree that boots and reports the wrong topology.
 
 `dtc` is stubbed by patching subprocess.run: gate.py's single dtc use is `dtc -I dtb -O dts

@@ -9,12 +9,18 @@
 // The A520 CLIDR reports only 2 cache levels (L1 + shared); the c5 size-0 "little L2" nodes
 // were fabricated to mirror the PPTT's hardcoded 0-size Hayes subtable and do not exist in HW.
 //
-// Delta from c7, one property per change, each traceable to a triage entry:
+// Delta from c7, one change per line, each traceable to a triage entry:
 //   iommu@0b1b0000  + dma-coherent          (dmesg-triage.md B1)
+//   i2s@07020000    okay -> disabled        (C1: it steals the HDA jack's pins -> no audio)
+//   dp@14140000     okay -> disabled        (C10: no eDP DPTX is used on this board)
+//   panel_edp0      okay -> disabled        (C10: no eDP panel is fitted)
 //
-// NOT YET IN, and c8 is just c7 until they are (do not stage before): fan node #cooling-cells +
-// cooling-maps (drivers/msr1-fan/README.md), audio pinctrl ownership, edp-panel bus-format/bpc/
-// power-supply, dp_phy provider, macb PHY - see temp/audit/dmesg-triage-C1.md / -C2.md.
+// NOT YET IN, and do not stage before it is: the fan node (#cooling-cells + cooling-maps, and the
+// compatible rule that keeps ONE owner of the PM mailbox - drivers/msr1-pm-fan/README.md sec.0 and
+// drivers/msr1-fan/README.md). Also deliberately absent pending evidence: ipb-hda `model` property
+// (needs the codec part ID, C1), ethernet@9320000 PHY (needs schematic/MDIO, C9), usbc role-switch
+// (needs a real provider, C6). Plus the cpu/core cache remap of docs/platform/cpu-cache.md sec.6,
+// which waits for the `CPU part` read-back rather than my reading of a log line.
 // dtb_id: msr1-c8-bindings
 /dts-v1/;
 
@@ -1800,7 +1806,18 @@
 			cdns,mclk-idx = [00];
 			cdns,cru-ctrl = <0x56>;
 			#sound-dai-cells = <0x00>;
-			status = "okay";
+			/* dmesg-triage.md C1. This controller claims pinctrl_substrate_i2s0 (phandle 0x58),
+			 * which muxes pads 0xa8/ac/b0/b4/b8 to function 1 - the same five pads
+			 * ipb-hda@070c0000 needs at function 0 for the audio jack. Pinmux admits one owner,
+			 * HDA lost the claim ("SKY1_IOMUXC_HDA_BITCLK already requested by 7020000.i2s") and
+			 * then reported "no codecs found": onboard audio was dead because of this line.
+			 * The firmware position is explicit - the matching ACPI device (I2S0, _HID
+			 * CIXH6010) is permanently absent via _STA = Zero && GETV(0x28) in
+			 * ref/acpi/dsdt.dsl:12586 - and on an ACPI boot, where it stays off, HDA probes
+			 * and creates card0. So the EVB blob enabling I2S0 is the defect; disabling it
+			 * is the fix. The other nine I2S controllers are untouched.
+			 */
+			status = "disabled";
 			pinctrl-names = "default";
 			pinctrl-0 = <0x58>;
 			dmas = <0x59 0x00 0xff 0x59 0x01 0xff>;
@@ -3581,7 +3598,11 @@
 			resets = <0x51 0x6b 0x51 0x1a 0x51 0x1d>;
 			reset-names = "dp_rcsu_reset\0dp_reset\0phy_reset";
 			enabled_by_gop = <0x00>;
-			status = "okay";
+			/* dmesg-triage.md C10. Mirrors dtb/sky1-msr1.dts:3736 (MSR1-FIX(no-edp-dptx)): this
+			 * DPTX exists only to drive panel_edp0, which the MS-R1 does not have. Enabled, it
+			 * probed far enough to log "no dp_phy" and to expose a disconnected eDP-1 connector.
+			 */
+			status = "disabled";
 			edp-panel = <0xa5>;
 			phandle = <0xf2>;
 
@@ -5833,7 +5854,12 @@
 	};
 
 	panel_edp0 {
-		status = "okay";
+		/* dmesg-triage.md C10. Mirrors dtb/sky1-msr1.dts:6012 (MSR1-FIX(no-edp-panel)): MGP1WSB
+		 * has no eDP panel. This EVB node is what produced "supply power not found",
+		 * "Specify missing bus_format" and "Expected bpc in {6,8} but got: 0" - it describes
+		 * hardware that is not on this board, so the properties were never going to be filled.
+		 */
+		status = "disabled";
 		compatible = "cix-edp-panel";
 		pinctrl-names = "default";
 		pinctrl-0 = <0xf8>;

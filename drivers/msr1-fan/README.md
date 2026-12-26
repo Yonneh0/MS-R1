@@ -4,13 +4,22 @@ Kernel **thermal cooling device** for the MS-R1 chassis fan. It owns the CIX PM 
 IPC transaction directly and lets the thermal framework decide when the fan goes to
 performance — no shell loop, no polling thread, no read-back re-assert dance.
 
-> **Status: written, API-reviewed, frame-audited against the firmware. NOT COMPILED, NOT RUN.**
-> The build host (R1) was down while this was written, so nothing below is verified on hardware.
+> **Status: written, API-reviewed, frame-audited against the firmware, and it COMPILES AND LINKS
+> against the running kernel. NOT RUN.** Built native on the board
+> (`/usr/src/msr1-fan`, `make` against `/lib/modules/$(uname -r)/build`): clean rebuild, zero compiler
+> diagnostics, `vermagic = 6.6.10-cix-build-generic SMP preempt mod_unload modversions aarch64` —
+> exactly `uname -r` — and `nm -u` shows its only thermal-framework import is
+> `devm_thermal_of_cooling_device_register`, which `modpost` resolved **with a modversions CRC**, so
+> the §API-review claim about that signature is no longer a reading exercise. The only build warning is
+> the generic one (`kernel built by Arm 12.3.1, you are using Debian 12.2.0`), which applies to every
+> out-of-tree module on this image.
 > 2026-12-25: both sides of the mailbox contract were read (`§Frame checked…`) — the frame and
 > handshake match what the shipped AML and UEFI use, but **which window and which mode numbering
 > the PM's fan service honours are unproven**, and two code defects found by that review are
-> fixed in-tree (probe now asserts the idle mode; `mode_cache` is read with `READ_ONCE`). Treat
-> the code as a reviewed design until `§Verify 0` and the build have passed once.
+> fixed in-tree (probe now asserts the idle mode; `mode_cache` is read with `READ_ONCE`). Building
+> proves the code speaks the kernel's API; it proves nothing about the fan. §Verify 0 remains the
+> gate, and loading the module is not a test of it: without `#cooling-cells` on the node the module
+> registers a cooling device that binds nothing (§Load).
 
 ## API review (by reading, not building)
 

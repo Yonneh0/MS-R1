@@ -1,0 +1,680 @@
+=== core=all  taskset=none  09:41:13
+taskset: invalid option -- 'f'
+Try 'taskset --help' for more information.
+=== core=0  taskset=-c 0  09:41:13
+Backend: CPU
+  Device 0: CIX P1 CP8180
+    Vendor           : Arm
+    ISA              : SVE2 (VL=128b)
+    Cores            : 12 threads / 12 cores, 1 usable
+    Clock            : 2600 MHz
+    L1d              : 640 KB (64 KB x 8 + 32 KB x 4)
+    L2               : 4 MB (512 KB x 8)
+    L3               : 12 MB
+    RAM              : 62.3 GB
+
+    Single-precision compute [NEON]
+      float ST : 27.7 GFLOPS
+      float MT : 27.7 GFLOPS
+
+    Single-precision compute [SVE2]
+      float ST : 41.6 GFLOPS
+      float MT : 41.6 GFLOPS
+
+    Half-precision compute [NEON FP16]
+      half ST  : 73.9 GFLOPS
+      half MT  : 73.9 GFLOPS
+
+    Double-precision compute [NEON]
+      double ST : 13.8 GFLOPS
+      double MT : 13.8 GFLOPS
+
+    Double-precision compute [SVE2]
+      double ST : 20.8 GFLOPS
+      double MT : 20.8 GFLOPS
+
+    Mixed-precision compute fp16xfp16+fp32 [NEON FP16FML]
+      mp ST    : 30.2 GFLOPS
+      mp MT    : 30.2 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [NEON BF16]
+      bf16 ST  : 83.1 GFLOPS
+      bf16 MT  : 83.1 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [SVE BF16]
+      bf16 ST  : 83.1 GFLOPS
+      bf16 MT  : 83.1 GFLOPS
+
+    Divide and square-root throughput [NEON]
+      fdiv fp32 ST : 2.60 GFLOPS
+      fdiv fp32 MT : 2.60 GFLOPS
+      fdiv fp64 ST : 2.52 GFLOPS
+      fdiv fp64 MT : 2.52 GFLOPS
+      fsqrt fp32 ST : 2.60 GFLOPS
+      fsqrt fp32 MT : 2.60 GFLOPS
+      fsqrt fp64 ST : 2.58 GFLOPS
+      fsqrt fp64 MT : 2.58 GFLOPS
+
+    Divide and square-root throughput [SVE2]
+      fdiv fp32 ST : 1.30 GFLOPS
+      fdiv fp32 MT : 1.30 GFLOPS
+      fdiv fp64 ST : 1.30 GFLOPS
+      fdiv fp64 MT : 1.30 GFLOPS
+      fsqrt fp32 ST : 1.30 GFLOPS
+      fsqrt fp32 MT : 1.30 GFLOPS
+      fsqrt fp64 ST : 1.29 GFLOPS
+      fsqrt fp64 MT : 1.29 GFLOPS
+
+    Integer compute [NEON]
+      int ST   : 17.7 GOPS
+      int MT   : 17.7 GOPS
+
+    Integer compute [SVE2]
+      int ST   : 20.8 GOPS
+      int MT   : 20.8 GOPS
+
+    Integer dot-product compute [NEON DotProd]
+      int8_dp ST : 166 GOPS
+      int8_dp MT : 166 GOPS
+
+    Integer dot-product compute [SVE2]
+      int8_dp ST : 1.33 TOPS
+      int8_dp MT : 1.33 TOPS
+
+    Integer divide compute u64
+      u64 ST   : 144 MOPS
+      u64 MT   : 144 MOPS
+
+    CPU matrix engine [BFMMLA]
+      bf16 ST  : 166 GFLOPS
+      bf16 MT  : 166 GFLOPS
+
+    CPU matrix engine [SVE BFMMLA]
+      bf16 ST  : 166 GFLOPS
+      bf16 MT  : 166 GFLOPS
+
+    CPU matrix engine [SMMLA]
+      int8 ST  : 332 GOPS
+      int8 MT  : 332 GOPS
+
+    CPU matrix engine [SVE SMMLA]
+      int8 ST  : 2.66 TOPS
+      int8 MT  : 2.66 TOPS
+
+    AES-128 encrypt [NEON AES]
+      aes ST   : 7.56 GB/s
+      aes MT   : 7.56 GB/s
+
+    SHA-256 hash [NEON SHA2]
+      sha256 ST : 2.83 GB/s
+      sha256 MT : 2.83 GB/s
+
+    SHA-512 hash [NEON SHA512]
+      sha512 ST : 803 MB/s
+      sha512 MT : 801 MB/s
+
+    CRC32-C checksum [ARMv8 CRC32]
+      crc32c ST : 20.8 GB/s
+      crc32c MT : 20.8 GB/s
+
+    String scan [NEON]
+      byte_scan ST : 33.2 GB/s
+      byte_scan MT : 33.2 GB/s
+
+    String scan [SVE2]
+      byte_scan ST : 28.4 GB/s
+      byte_scan MT : 28.4 GB/s
+
+    UTF-8 validate [NEON]
+      utf8 ST  : 4.89 GB/s
+      utf8 MT  : 4.89 GB/s
+
+    DRAM bandwidth
+      read     : 22.1 GB/s
+      copy     : 27.6 GB/s
+      triad    : 25.0 GB/s
+
+    Cache bandwidth (read)
+      L1 ST    : 81.9 GB/s
+      L1 MT    : 81.9 GB/s
+      L2 ST    : 54.5 GB/s
+      L2 MT    : 54.0 GB/s
+      L3 ST    : 39.4 GB/s
+      L3 MT    : 39.4 GB/s
+
+    L1 bandwidth (write / copy)
+      write ST : 82.9 GB/s
+      write MT : 82.9 GB/s
+      copy ST  : 121 GB/s
+      copy MT  : 121 GB/s
+
+    Memory latency (pointer-chase)
+      L1       : 1.54 ns
+      L2       : 4.00 ns
+      L3       : 5.04 ns
+      DRAM     : 205 ns
+      DRAM linear : 3.13 ns
+      DRAM x8     : 25.4 ns
+      DRAM x32    : 8.01 ns
+      TLB miss    : 4.28 ns
+
+    Atomic fetch-add latency
+      uncontended ST : 3.08 ns
+      contended MT   : 3.08 ns
+
+    Branch mispredict penalty
+      predicted : 0.62 ns
+      random    : 3.41 ns
+      penalty   : 5.58 ns
+
+    Store-to-load forwarding
+      st->ld ST : 2.31 ns
+
+=== core=2  taskset=-c 2  09:43:46
+Backend: CPU
+  Device 0: CIX P1 CP8180
+    Vendor           : Arm
+    ISA              : SVE2 (VL=128b)
+    Cores            : 12 threads / 12 cores, 1 usable
+    Clock            : 1800 MHz
+    L1d              : 640 KB (64 KB x 8 + 32 KB x 4)
+    L2               : 15 MB (11 MB + 512 KB x 8) (measured)
+    L3               : 12 MB
+    RAM              : 62.3 GB
+
+    Single-precision compute [NEON]
+      float ST : 8.61 GFLOPS
+      float MT : 8.61 GFLOPS
+
+    Single-precision compute [SVE2]
+      float ST : 9.57 GFLOPS
+      float MT : 9.57 GFLOPS
+
+    Half-precision compute [NEON FP16]
+      half ST  : 24.2 GFLOPS
+      half MT  : 24.2 GFLOPS
+
+    Double-precision compute [NEON]
+      double ST : 4.30 GFLOPS
+      double MT : 4.30 GFLOPS
+
+    Double-precision compute [SVE2]
+      double ST : 4.78 GFLOPS
+      double MT : 4.78 GFLOPS
+
+    Mixed-precision compute fp16xfp16+fp32 [NEON FP16FML]
+      mp ST    : 5.84 GFLOPS
+      mp MT    : 5.84 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [NEON BF16]
+      bf16 ST  : 8.83 GFLOPS
+      bf16 MT  : 8.83 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [SVE BF16]
+      bf16 ST  : 8.83 GFLOPS
+      bf16 MT  : 8.83 GFLOPS
+
+    Divide and square-root throughput [NEON]
+      fdiv fp32 ST : 617 MFLOPS
+      fdiv fp32 MT : 617 MFLOPS
+      fdiv fp64 ST : 309 MFLOPS
+      fdiv fp64 MT : 309 MFLOPS
+      fsqrt fp32 ST : 510 MFLOPS
+      fsqrt fp32 MT : 510 MFLOPS
+      fsqrt fp64 ST : 149 MFLOPS
+      fsqrt fp64 MT : 149 MFLOPS
+
+    Divide and square-root throughput [SVE2]
+      fdiv fp32 ST : 326 MFLOPS
+      fdiv fp32 MT : 326 MFLOPS
+      fdiv fp64 ST : 163 MFLOPS
+      fdiv fp64 MT : 163 MFLOPS
+      fsqrt fp32 ST : 255 MFLOPS
+      fsqrt fp32 MT : 255 MFLOPS
+      fsqrt fp64 ST : 74.5 MFLOPS
+      fsqrt fp64 MT : 74.5 MFLOPS
+
+    Integer compute [NEON]
+      int ST   : 2.21 GOPS
+      int MT   : 2.21 GOPS
+
+    Integer compute [SVE2]
+      int ST   : 9.57 GOPS
+      int MT   : 9.57 GOPS
+
+    Integer dot-product compute [NEON DotProd]
+      int8_dp ST : 38.3 GOPS
+      int8_dp MT : 38.3 GOPS
+
+    Integer dot-product compute [SVE2]
+      int8_dp ST : 230 GOPS
+      int8_dp MT : 230 GOPS
+
+    Integer divide compute u64
+      u64 ST   : 104 MOPS
+      u64 MT   : 104 MOPS
+
+    CPU matrix engine [BFMMLA]
+      bf16 ST  : 23.0 GFLOPS
+      bf16 MT  : 23.0 GFLOPS
+
+    CPU matrix engine [SVE BFMMLA]
+      bf16 ST  : 23.0 GFLOPS
+      bf16 MT  : 23.0 GFLOPS
+
+    CPU matrix engine [SMMLA]
+      int8 ST  : 115 GOPS
+      int8 MT  : 115 GOPS
+
+    CPU matrix engine [SVE SMMLA]
+      int8 ST  : 459 GOPS
+      int8 MT  : 459 GOPS
+
+    AES-128 encrypt [NEON AES]
+      aes ST   : 2.61 GB/s
+      aes MT   : 2.61 GB/s
+
+    SHA-256 hash [NEON SHA2]
+      sha256 ST : 873 MB/s
+      sha256 MT : 873 MB/s
+
+    SHA-512 hash [NEON SHA512]
+      sha512 ST : 111 MB/s
+      sha512 MT : 111 MB/s
+
+    CRC32-C checksum [ARMv8 CRC32]
+      crc32c ST : 14.3 GB/s
+      crc32c MT : 14.3 GB/s
+
+    String scan [NEON]
+      byte_scan ST : 8.60 GB/s
+      byte_scan MT : 8.60 GB/s
+
+    String scan [SVE2]
+      byte_scan ST : 6.72 GB/s
+      byte_scan MT : 6.72 GB/s
+
+    UTF-8 validate [NEON]
+      utf8 ST  : 1.12 GB/s
+      utf8 MT  : 1.12 GB/s
+
+    DRAM bandwidth
+      read     : 11.0 GB/s
+      copy     : 17.5 GB/s
+      triad    : 7.16 GB/s
+
+    Cache bandwidth (read)
+      L1 ST    : 20.7 GB/s
+      L1 MT    : 20.7 GB/s
+      L2 ST    : 11.1 GB/s
+      L2 MT    : 11.1 GB/s
+      L3 ST    : 11.1 GB/s
+      L3 MT    : 11.0 GB/s
+
+    L1 bandwidth (write / copy)
+      write ST : 22.0 GB/s
+      write MT : 22.0 GB/s
+      copy ST  : 10.4 GB/s
+      copy MT  : 10.4 GB/s
+
+    Memory latency (pointer-chase)
+      L1       : 2.79 ns
+      L2       : 40.5 ns
+      L3       : 41.7 ns
+      DRAM     : 215 ns
+      DRAM linear : 5.77 ns
+      DRAM x8     : 42.1 ns
+      DRAM x32    : 51.8 ns
+      TLB miss    : 39.9 ns
+
+    Atomic fetch-add latency
+      uncontended ST : 3.39 ns
+      contended MT   : 3.38 ns
+
+    Branch mispredict penalty
+      predicted : 1.68 ns
+      random    : 4.98 ns
+      penalty   : 6.60 ns
+
+    Store-to-load forwarding
+      st->ld ST : 2.79 ns
+
+=== core=5  taskset=-c 5  09:46:36
+Backend: CPU
+  Device 0: CIX P1 CP8180
+    Vendor           : Arm
+    ISA              : SVE2 (VL=128b)
+    Cores            : 12 threads / 12 cores, 1 usable
+    Clock            : 2300 MHz
+    L1d              : 640 KB (64 KB x 8 + 32 KB x 4)
+    L2               : 4 MB (512 KB x 8)
+    L3               : 12 MB
+    RAM              : 62.3 GB
+
+    Single-precision compute [NEON]
+      float ST : 24.5 GFLOPS
+      float MT : 24.5 GFLOPS
+
+    Single-precision compute [SVE2]
+      float ST : 36.8 GFLOPS
+      float MT : 36.8 GFLOPS
+
+    Half-precision compute [NEON FP16]
+      half ST  : 65.4 GFLOPS
+      half MT  : 65.4 GFLOPS
+
+    Double-precision compute [NEON]
+      double ST : 12.3 GFLOPS
+      double MT : 12.3 GFLOPS
+
+    Double-precision compute [SVE2]
+      double ST : 18.4 GFLOPS
+      double MT : 18.4 GFLOPS
+
+    Mixed-precision compute fp16xfp16+fp32 [NEON FP16FML]
+      mp ST    : 26.7 GFLOPS
+      mp MT    : 26.7 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [NEON BF16]
+      bf16 ST  : 73.5 GFLOPS
+      bf16 MT  : 73.5 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [SVE BF16]
+      bf16 ST  : 73.5 GFLOPS
+      bf16 MT  : 73.5 GFLOPS
+
+    Divide and square-root throughput [NEON]
+      fdiv fp32 ST : 2.30 GFLOPS
+      fdiv fp32 MT : 2.30 GFLOPS
+      fdiv fp64 ST : 2.23 GFLOPS
+      fdiv fp64 MT : 2.23 GFLOPS
+      fsqrt fp32 ST : 2.30 GFLOPS
+      fsqrt fp32 MT : 2.30 GFLOPS
+      fsqrt fp64 ST : 2.28 GFLOPS
+      fsqrt fp64 MT : 2.28 GFLOPS
+
+    Divide and square-root throughput [SVE2]
+      fdiv fp32 ST : 1.15 GFLOPS
+      fdiv fp32 MT : 1.15 GFLOPS
+      fdiv fp64 ST : 1.15 GFLOPS
+      fdiv fp64 MT : 1.15 GFLOPS
+      fsqrt fp32 ST : 1.15 GFLOPS
+      fsqrt fp32 MT : 1.15 GFLOPS
+      fsqrt fp64 ST : 1.14 GFLOPS
+      fsqrt fp64 MT : 1.14 GFLOPS
+
+    Integer compute [NEON]
+      int ST   : 15.7 GOPS
+      int MT   : 15.7 GOPS
+
+    Integer compute [SVE2]
+      int ST   : 18.4 GOPS
+      int MT   : 18.4 GOPS
+
+    Integer dot-product compute [NEON DotProd]
+      int8_dp ST : 147 GOPS
+      int8_dp MT : 147 GOPS
+
+    Integer dot-product compute [SVE2]
+      int8_dp ST : 1.18 TOPS
+      int8_dp MT : 1.18 TOPS
+
+    Integer divide compute u64
+      u64 ST   : 128 MOPS
+      u64 MT   : 128 MOPS
+
+    CPU matrix engine [BFMMLA]
+      bf16 ST  : 147 GFLOPS
+      bf16 MT  : 147 GFLOPS
+
+    CPU matrix engine [SVE BFMMLA]
+      bf16 ST  : 147 GFLOPS
+      bf16 MT  : 147 GFLOPS
+
+    CPU matrix engine [SMMLA]
+      int8 ST  : 294 GOPS
+      int8 MT  : 294 GOPS
+
+    CPU matrix engine [SVE SMMLA]
+      int8 ST  : 2.35 TOPS
+      int8 MT  : 2.35 TOPS
+
+    AES-128 encrypt [NEON AES]
+      aes ST   : 6.69 GB/s
+      aes MT   : 6.69 GB/s
+
+    SHA-256 hash [NEON SHA2]
+      sha256 ST : 2.50 GB/s
+      sha256 MT : 2.50 GB/s
+
+    SHA-512 hash [NEON SHA512]
+      sha512 ST : 711 MB/s
+      sha512 MT : 713 MB/s
+
+    CRC32-C checksum [ARMv8 CRC32]
+      crc32c ST : 18.4 GB/s
+      crc32c MT : 18.4 GB/s
+
+    String scan [NEON]
+      byte_scan ST : 29.4 GB/s
+      byte_scan MT : 29.4 GB/s
+
+    String scan [SVE2]
+      byte_scan ST : 25.1 GB/s
+      byte_scan MT : 25.1 GB/s
+
+    UTF-8 validate [NEON]
+      utf8 ST  : 4.32 GB/s
+      utf8 MT  : 4.32 GB/s
+
+    DRAM bandwidth
+      read     : 23.2 GB/s
+      copy     : 28.4 GB/s
+      triad    : 24.8 GB/s
+
+    Cache bandwidth (read)
+      L1 ST    : 72.5 GB/s
+      L1 MT    : 72.5 GB/s
+      L2 ST    : 35.6 GB/s
+      L2 MT    : 35.6 GB/s
+      L3 ST    : 35.2 GB/s
+      L3 MT    : 35.8 GB/s
+
+    L1 bandwidth (write / copy)
+      write ST : 73.4 GB/s
+      write MT : 73.4 GB/s
+      copy ST  : 105 GB/s
+      copy MT  : 103 GB/s
+
+    Memory latency (pointer-chase)
+      L1       : 1.74 ns
+      L2       : 5.08 ns
+      L3       : 5.51 ns
+      DRAM     : 202 ns
+      DRAM linear : 3.01 ns
+      DRAM x8     : 24.7 ns
+      DRAM x32    : 7.85 ns
+      TLB miss    : 4.55 ns
+
+    Atomic fetch-add latency
+      uncontended ST : 3.49 ns
+      contended MT   : 3.49 ns
+
+    Branch mispredict penalty
+      predicted : 0.71 ns
+      random    : 4.05 ns
+      penalty   : 6.68 ns
+
+    Store-to-load forwarding
+      st->ld ST : 2.61 ns
+
+=== core=11  taskset=-c 11  09:49:10
+Backend: CPU
+  Device 0: CIX P1 CP8180
+    Vendor           : Arm
+    ISA              : SVE2 (VL=128b)
+    Cores            : 12 threads / 12 cores, 1 usable
+    Clock            : 2600 MHz
+    L1d              : 640 KB (64 KB x 8 + 32 KB x 4)
+    L2               : 4 MB (512 KB x 8)
+    L3               : 12 MB
+    RAM              : 62.3 GB
+
+    Single-precision compute [NEON]
+      float ST : 27.7 GFLOPS
+      float MT : 27.7 GFLOPS
+
+    Single-precision compute [SVE2]
+      float ST : 41.6 GFLOPS
+      float MT : 41.6 GFLOPS
+
+    Half-precision compute [NEON FP16]
+      half ST  : 73.9 GFLOPS
+      half MT  : 73.9 GFLOPS
+
+    Double-precision compute [NEON]
+      double ST : 13.9 GFLOPS
+      double MT : 13.9 GFLOPS
+
+    Double-precision compute [SVE2]
+      double ST : 20.8 GFLOPS
+      double MT : 20.8 GFLOPS
+
+    Mixed-precision compute fp16xfp16+fp32 [NEON FP16FML]
+      mp ST    : 30.2 GFLOPS
+      mp MT    : 30.2 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [NEON BF16]
+      bf16 ST  : 83.2 GFLOPS
+      bf16 MT  : 83.2 GFLOPS
+
+    BF16 compute bf16xbf16+fp32 [SVE BF16]
+      bf16 ST  : 83.2 GFLOPS
+      bf16 MT  : 83.2 GFLOPS
+
+    Divide and square-root throughput [NEON]
+      fdiv fp32 ST : 2.60 GFLOPS
+      fdiv fp32 MT : 2.60 GFLOPS
+      fdiv fp64 ST : 2.52 GFLOPS
+      fdiv fp64 MT : 2.52 GFLOPS
+      fsqrt fp32 ST : 2.60 GFLOPS
+      fsqrt fp32 MT : 2.60 GFLOPS
+      fsqrt fp64 ST : 2.58 GFLOPS
+      fsqrt fp64 MT : 2.58 GFLOPS
+
+    Divide and square-root throughput [SVE2]
+      fdiv fp32 ST : 1.30 GFLOPS
+      fdiv fp32 MT : 1.30 GFLOPS
+      fdiv fp64 ST : 1.30 GFLOPS
+      fdiv fp64 MT : 1.30 GFLOPS
+      fsqrt fp32 ST : 1.30 GFLOPS
+      fsqrt fp32 MT : 1.30 GFLOPS
+      fsqrt fp64 ST : 1.29 GFLOPS
+      fsqrt fp64 MT : 1.29 GFLOPS
+
+    Integer compute [NEON]
+      int ST   : 17.7 GOPS
+      int MT   : 17.7 GOPS
+
+    Integer compute [SVE2]
+      int ST   : 20.8 GOPS
+      int MT   : 20.8 GOPS
+
+    Integer dot-product compute [NEON DotProd]
+      int8_dp ST : 166 GOPS
+      int8_dp MT : 166 GOPS
+
+    Integer dot-product compute [SVE2]
+      int8_dp ST : 1.33 TOPS
+      int8_dp MT : 1.33 TOPS
+
+    Integer divide compute u64
+      u64 ST   : 144 MOPS
+      u64 MT   : 144 MOPS
+
+    CPU matrix engine [BFMMLA]
+      bf16 ST  : 166 GFLOPS
+      bf16 MT  : 166 GFLOPS
+
+    CPU matrix engine [SVE BFMMLA]
+      bf16 ST  : 166 GFLOPS
+      bf16 MT  : 166 GFLOPS
+
+    CPU matrix engine [SMMLA]
+      int8 ST  : 333 GOPS
+      int8 MT  : 333 GOPS
+
+    CPU matrix engine [SVE SMMLA]
+      int8 ST  : 2.66 TOPS
+      int8 MT  : 2.66 TOPS
+
+    AES-128 encrypt [NEON AES]
+      aes ST   : 7.56 GB/s
+      aes MT   : 7.56 GB/s
+
+    SHA-256 hash [NEON SHA2]
+      sha256 ST : 2.83 GB/s
+      sha256 MT : 2.83 GB/s
+
+    SHA-512 hash [NEON SHA512]
+      sha512 ST : 806 MB/s
+      sha512 MT : 801 MB/s
+
+    CRC32-C checksum [ARMv8 CRC32]
+      crc32c ST : 20.8 GB/s
+      crc32c MT : 20.8 GB/s
+
+    String scan [NEON]
+      byte_scan ST : 33.3 GB/s
+      byte_scan MT : 33.3 GB/s
+
+    String scan [SVE2]
+      byte_scan ST : 28.4 GB/s
+      byte_scan MT : 28.4 GB/s
+
+    UTF-8 validate [NEON]
+      utf8 ST  : 4.89 GB/s
+      utf8 MT  : 4.89 GB/s
+
+    DRAM bandwidth
+      read     : 22.7 GB/s
+      copy     : 26.8 GB/s
+      triad    : 24.5 GB/s
+
+    Cache bandwidth (read)
+      L1 ST    : 82.0 GB/s
+      L1 MT    : 82.0 GB/s
+      L2 ST    : 54.9 GB/s
+      L2 MT    : 54.5 GB/s
+      L3 ST    : 39.5 GB/s
+      L3 MT    : 39.4 GB/s
+
+    L1 bandwidth (write / copy)
+      write ST : 82.9 GB/s
+      write MT : 82.9 GB/s
+      copy ST  : 121 GB/s
+      copy MT  : 121 GB/s
+
+    Memory latency (pointer-chase)
+      L1       : 1.54 ns
+      L2       : 3.99 ns
+      L3       : 4.85 ns
+      DRAM     : 205 ns
+      DRAM linear : 3.09 ns
+      DRAM x8     : 24.4 ns
+      DRAM x32    : 7.79 ns
+      TLB miss    : 4.32 ns
+
+    Atomic fetch-add latency
+      uncontended ST : 3.08 ns
+      contended MT   : 3.08 ns
+
+    Branch mispredict penalty
+      predicted : 0.62 ns
+      random    : 3.47 ns
+      penalty   : 5.70 ns
+
+    Store-to-load forwarding
+      st->ld ST : 2.31 ns
+
+DONE 09:51:43

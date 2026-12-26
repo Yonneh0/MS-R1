@@ -86,8 +86,14 @@ def memory_ranges(text):
     A multi-range `reg` is written `<cells>, <cells>` across several lines, so collect the cells of
     every angle group and chunk them in order: with #address-cells/#size-cells fixed at 2/2 the cell
     sequence is linear across the commas, while a single `<...>` capture stops at the first range and
-    the node then reads as if it declared only that one."""
+    the node then reads as if it declared only that one.
+
+    Also returns the cell-level defects, because the value arithmetic here is deliberately lenient
+    and leniency once hid a real bug: `reg` written `<0x00 0x100000000 ...>` reads back here as the
+    correct 0x1_0000_0000 base while `dtc` rejects it outright ("Value out of range for 32-bit array
+    element"), so a tree that cannot compile passed every value check this file makes."""
     out = []
+    defects = []
     for name in sorted(set(re.findall(r"(?m)^\s*([A-Za-z0-9_@,.-]*memory@[0-9a-fA-F]+)\s*\{", text))):
         body = dtutil.node_body(text, r"^\s*(?:[A-Za-z0-9_-]+:\s*)?%s\s*\{" % re.escape(name))
         if 'device_type = "memory"' not in body:
@@ -98,9 +104,16 @@ def memory_ranges(text):
         seg = body[i:]
         seg = seg[:seg.index(";")] if ";" in seg else seg
         cells = [int(t, 0) for g in re.findall(r"<([^>]*)>", seg) for t in g.split()]
+        wide = ["0x%x" % c for c in cells if c > 0xFFFFFFFF]
+        if wide:
+            defects.append("%s: %d cell(s) wider than 32 bits (%s) - a 64-bit value must be written "
+                           "as two cells, dtc refuses this" % (name, len(wide), ", ".join(wide[:4])))
+        if len(cells) % 4:
+            defects.append("%s: %d cells, not a multiple of #address-cells+#size-cells (4)"
+                           % (name, len(cells)))
         for i in range(0, len(cells) - 3, 4):
             out.append(((cells[i] << 32) | cells[i + 1], (cells[i + 2] << 32) | cells[i + 3]))
-    return out
+    return out, defects
 
 
 def check(ok, label, detail=""):
@@ -253,8 +266,10 @@ def main():
         check(bool(host) and host[-1] == ENABLED_SMMU,
               "it is on the enabled mmhub SMMU (%s)" % ENABLED_SMMU, host[-1] if host else "none")
 
-    mem = memory_ranges(text)
+    mem, mem_defects = memory_ranges(text)
     check(len(mem) > 0, 'one device_type="memory" node', mem)
+    check(not mem_defects, "memory reg cells are dtc-compilable (one 32-bit cell each)",
+          mem_defects)
     if mem:
         total = sum(s for _, s in mem)
         check(total >= RAM_MIN, "memory node covers the LPDDR5 the board has (>= %d GiB)"

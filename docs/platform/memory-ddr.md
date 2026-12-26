@@ -91,11 +91,17 @@ Fix belongs in **c8 (TEST slot)** — PROD `SKY1-MSR1-PROD.DTB` is frozen
 (`reg = <0x00 0x85000000 0x00 0x0f000000>, …`), not a rounded single span: the holes are real
 (firmware, `dpu_gop@84800000`, `mali_protected@bce00000`, `vpu_private@bde00000` … see
 `dtb/msr1-c8.dts:548-660`) and reserved-memory nodes exist to carve them out — a span that swallows them is
-a different bug. Written into `dtb/msr1-c8.dts` (7 spans, 63.6 GiB total) and asserted by
-`dtb/check_tree.py`: a memory node must reach above 4 GiB and must cover >= 60 GiB, so a vendor-shaped
-4 GiB node fails the gate instead of shipping. `dtb/gate.py`, which runs on the compiled `.dtb` of every
-slot, does **not** assert it — `c5` and `c7` still carry the 4 GiB node, and a frozen artifact cannot be
-fixed by a gate.
+a different bug. Written into `dtb/msr1-c8.dts` (7 spans, 65,146 MiB) and asserted by
+`dtb/check_tree.py`: a memory node must reach above 4 GiB, must cover >= 60 GiB, and every `reg` cell must
+fit one 32-bit cell. That last assertion is load-bearing: reading a multi-range `reg` tolerantly reports
+`<0x00 0x100000000 0x06 0xf0cd0000>` as a correct base while `dtc` refuses the same line outright
+(`Value out of range for 32-bit array element`), so without it a tree that cannot compile passes every
+value check in the source gate. The node compiles now — 110,309 B from the board's `dtc`, at
+`/usr/src/msr1-dtb/build/msr1-c8.dtb` — and `dtb/gate.py` still stops it, on `reg_format` (10
+`dp@…/ports/port@N: property has invalid length`) and on the `cache-absent` variant policy, which forbids
+cache topology in a tree named `msr1-c8` while §5 puts it there. Nothing is staged until both are resolved.
+`dtb/gate.py` does **not** assert the memory spans for other slots — `c5` and `c7` still carry the 4 GiB
+node, and a frozen artifact cannot be fixed by a gate.
 **Re-read `/proc/iomem` after any firmware or kernel change before touching these cells** — the low
 ranges move with the UEFI layout, the 32 GiB upper bank does not.
 

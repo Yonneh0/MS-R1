@@ -14,11 +14,13 @@ performance — no shell loop, no polling thread, no read-back re-assert dance.
 > the generic one (`kernel built by Arm 12.3.1, you are using Debian 12.2.0`), which applies to every
 > out-of-tree module on this image.
 > 2026-12-25: both sides of the mailbox contract were read (`§Frame checked…`) — the frame and
-> handshake match what the shipped AML and UEFI use, but **which window and which mode numbering
-> the PM's fan service honours are unproven**, and two code defects found by that review are
-> fixed in-tree (probe now asserts the idle mode; `mode_cache` is read with `READ_ONCE`). Building
-> proves the code speaks the kernel's API; it proves nothing about the fan. §Verify 0 remains the
-> gate, and loading the module is not a test of it: without `#cooling-cells` on the node the module
+> handshake match what the shipped AML and UEFI use, and two code defects found by that review are
+> fixed in-tree (probe now asserts the idle mode; `mode_cache` is read with `READ_ONCE`). **What the
+> 2026-12-26 thermal differential settles** (`docs/platform/cooling.md` §6): writing `performance`
+> through this mailbox cools the board 8-10 °C more than `normal` under identical load, so the
+> window is live and the numbering is not inverted in the direction that mattered. **What it cannot
+> settle** is loudness - which is what §Verify 0 asks for - so the attended listen remains the gate,
+> and loading the module is not a test of it: without `#cooling-cells` on the node the module
 > registers a cooling device that binds nothing (§Load).
 
 ## API review (by reading, not building)
@@ -296,11 +298,17 @@ firmware default with no controller at all. The gate is the `cdev*/cur_state` lo
    ```sh
    # one fixed load so temperature has a slope to react to
    stress-ng --cpu 12 &  sleep 30
-   for m in 1 2 1; do
+   # Resolve zones BY TYPE. Numbers are probe order, not identity: on the 2026-12-26 boot
+   # thermal_zone0 is `vpu-thermal` and cpu-b0-thermal is thermal_zone11, so the version of this
+   # recipe that read thermal_zone0 printed a VPU number while claiming to track CPU load.
+   z=$(grep -l 'cpu-b0-thermal' /sys/class/thermal/thermal_zone*/type | head -1 | sed 's|/type||')
+   systemctl stop msr1-fanctl     # else the loop re-asserts and you measure the loop, not the fan
+   for m in normal performance normal; do
        echo "$m" > /sys/cix_scmi_fan/mode
-       echo "mode=$m $(date +%T) $(tr -d '\n' < /sys/class/thermal/thermal_zone0/temp)"
+       echo "mode=$m readback=$(cat /sys/cix_scmi_fan/mode) $(date +%T) $(tr -d '\n' < $z/temp)"
        sleep 45            # listen: which step is audibly louder?
    done
+   pkill -x stress-ng; echo normal > /sys/cix_scmi_fan/mode; systemctl start msr1-fanctl
    ```
 
    Four outcomes, each with a different consequence: **(a)** `2` louder, `1` quieter → the wire
@@ -312,6 +320,19 @@ firmware default with no controller at all. The gate is the `cdev*/cur_state` lo
    on either value → the window is wrong; the AML's fan region (`0x065D0000`, see the frame
    section) becomes the candidate and this driver must not be relied on until one of them is
    proven. **(d)** the write fails or times out → channel contention, see item 5.
+
+   **Two of the four outcomes are already settled thermally, so read them with that in mind.** A
+   three-phase run on 2026-12-26 ([`docs/platform/cooling.md`](../../docs/platform/cooling.md) §6,
+   capture [`bench/fan-mode-thermal-20261226.txt`](../../bench/fan-mode-thermal-20261226.txt)) wrote
+   each mode through this same vendor node under an identical 8-core load with `msr1-fanctl` stopped:
+   `performance` (value 2) slid the board 46 → 38 °C, while `normal` (value 1) sat at 48–49 °C and
+   `mute` tracked `normal`. Therefore **(c) is refuted**: there is a large thermal response and it is
+   ordered, so `0x6590000` is the live window for these frames. The dangerous reading of **(b)** is
+   refuted too: a mode that requested *quiet* while the box was hot would run hotter, not 8–10 °C
+   cooler, so the numbering is not inverted in the direction that mattered and
+   `MSRFAN_MODE_PERFORMANCE` needs no flip on numbering grounds. What temperature cannot do is rank
+   loudness — whether 2 is audibly louder than 1 is still unmeasured, so the attended listen stays
+   the gate, and nothing here retires `msr1-fanctl` or `msr1-guard`’s fan write (§Load).
 
    Record which happened in [`docs/platform/cooling.md`](../../docs/platform/cooling.md); until
    then treat the fan as **unowned** and do not retire `msr1-fanctl` or `msr1-guard`'s fan write

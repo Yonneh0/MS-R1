@@ -163,36 +163,128 @@ to the file and menu item, with the reboot/flash cost stated.
    [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md).
     The PM firmware never rewrites the mode itself (measured: a forced `performance` at idle 31 °C
    held unchanged across a 150 s window with no other writer) — the writers are ours:
-   * **`msr1-fanctl.service`** ([`tools/msr1-fanctl/`](../../tools/msr1-fanctl/)) owns the
-     steady-state target from the max of the four `cpu-*-thermal` zones every 5 s: `performance` at
-     the ON threshold, back to `normal` after cooling below OFF for a dwell — 60 s by default
-     (`DWELL=60`, `tools/msr1-fanctl/msr1-fanctl.sh`), overridable via `/etc/msr1/fanctl.conf`
-     (`NEEDS-R1: cat /etc/msr1/fanctl.conf`). Every pass
-     compares the **file readback** to the target and re-asserts on mismatch, journalled — so no
-     other writer can pin the mode (verified: a manual `performance` write was overridden within
-     one poll). Thresholds: `/etc/msr1/fanctl.conf`; history: `journalctl -u msr1-fanctl`.
+    * **`msr1-fanctl.service`** ([`tools/msr1-fanctl/`](../../tools/msr1-fanctl/)) owns the
+      steady-state target from the max of the four `cpu-*-thermal` zones every 5 s: `performance` at
+      the ON threshold, back to `normal` after cooling below OFF for a dwell. **The live thresholds
+      are not the script's defaults.** `/etc/msr1/fanctl.conf` (read 2026-12-26, mtime 2026-12-24
+      22:50) is `ON=46000 OFF=41000 POLL=5 DWELL=90`; `tools/msr1-fanctl/msr1-fanctl.sh` ships
+      `ON=60000 OFF=50000 POLL=5 DWELL=60`. The deployed `/usr/local/bin/msr1-fanctl.sh` is
+      byte-identical to that repo file (`md5 3d190677c84b64117e706e09c7cf4c3b`), so every difference
+      is the conf, which was changed on 2026-12-24. A 5 °C band sitting on a ~41 °C idle means the
+      loop lives at its own switching point: the journal is full of `cpu 46C: mode 'normal' != target
+      'performance' -> performance` re-assertions, which is expected behaviour and not a race.
+      Every pass compares the **file readback** to the target and re-asserts on mismatch, journalled —
+      so no other writer can pin the mode (verified: a manual `performance` write was overridden
+      within one poll). Read that precisely: `mode` reports the last value the *driver* successfully
+      wrote, because there is no PM "get fan mode" command
+      ([`../sources/cix-source-map.md`](../sources/cix-source-map.md) §5, `cix_sysctl_drv.c`), so a
+      readback match proves the frame was accepted, **not** that the fan changed. That the fan
+      changes is now measured separately — §6. History: `journalctl -u msr1-fanctl`.
    * **`msr1-guard.service`** ([`tools/msr1-guard/`](../../tools/msr1-guard/), the thermal guard
      of §5) forces `performance` on its warn/crit paths only. Its former **unconditional
      `fan_perf` at startup was the "fan forced to performance at boot/GUI start" symptom**: every
-     boot pinned the mode when graphical came up. Removed from the startup path; warn/crit stays.
-   `mute` is never written automatically. Measured context (full 12-core CPU load, no GPU/NPU):
-   cpu zones plateau at **42 °C**, so a CPU-only load deliberately stays under the step — the ramp
-   answers genuinely hot silicon. If a more eager curve is wanted, lower `ON`/`OFF` there; the
-   modes' acoustic character is the remaining unknown (no rpm telemetry on the AP side — the PM
-   firmware does read tach and prints it on its own console, `fan <mask> get_stat`, but nothing
-   exposes it to Linux), to be filled by an attended listen. **That listen is now a defined gate
-   with four outcomes and it has never been run**: see
-   [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md) §Verify 0, which must settle it
-   before any fan controller is retired. Two things the whole fan stack assumes and has never
-   measured: (i) that the PM's fan service reads the mailbox at `0x06590000` — the shipped AML
-   writes its fan frame at a **different** base, `0x065D0000` (`PMMX` / `_HID "CIXHA000"`,
-   `ref/acpi/dsdt.dsl:2168`; that address also appears in the Q3 tables and in the PM firmware
-   image, so these are likely distinct channels rather than one being wrong); and (ii) that the
-   wire mode numbering matches the PM's own — the PM's `fan_mode_t` is
-   `NORMAL=0 / PERFORMANCE=1 / QUIET=2` (`pm_export_config.h:91-95`) while every AP-side source
-   says `mute=0 / normal=1 / performance=2`. If the PM passed the byte through unchanged, asking
-   for performance would request **quiet** — wrong in the dangerous direction, and detectable in
-   one attended minute.
+      boot pinned the mode when graphical came up. Removed from the startup path; warn/crit stays.
+    `mute` is never written automatically.
+
+    **Retired here: "measured context (full 12-core CPU load, no GPU/NPU): cpu zones plateau at
+    42 °C, so a CPU-only load deliberately stays under the step — the ramp answers genuinely hot
+    silicon."** That plateau was sampled while this loop was already holding `performance`, so it
+    measured the ramp's output rather than the board's response. With `msr1-fanctl` stopped and the
+    mode pinned (§6), `normal` reaches **48–49 °C** under 8 × `sha256sum /dev/zero` — above the live
+    `ON=46`. Ordinary CPU load *does* fire the step on the machine as configured since 2026-12-24;
+    the design intent "stay silent under CPU-only work" is not what the conf now does, and it is
+    nobody's accident but a conf edit that did not come back to this section.
+
+    **Settled: (ii) the wire mode numbering, in the direction that mattered.** This section warned
+    that the PM's `fan_mode_t` is `NORMAL=0 / PERFORMANCE=1 / QUIET=2` (`pm_export_config.h:91-95`)
+    while every AP-side source says `mute=0 / normal=1 / performance=2`, and that an unchanged
+    pass-through would make a request for performance request **quiet** — wrong in the dangerous
+    direction. §6 measures the AP-side value `2` cooling the board by 8–10 °C relative to value `1`
+    under identical load. Whatever the PM calls its internal enum, the frame the driver writes
+    (`PAYLOAD` = the AP-side enum index, `cix_sysctl_drv.c:109-130`) yields *more* cooling, so the
+    inversion risk is closed by thermal response without needing the PM's own names or its console.
+
+    **Still open: (i) the mailbox base** (`0x06590000` for this driver vs the AML fan frame at
+    `0x065D0000`, `PMMX` / `_HID "CIXHA000"`, `ref/acpi/dsdt.dsl:2168`) — §6 shows *a* channel works
+    from Linux but does not identify it against the AML, and the DT boot never loads that AML anyway.
+    **Still open: the acoustic character** of the three modes (no rpm telemetry on the AP side — the
+    PM firmware reads tach and prints it on its own console, `fan <mask> get_stat`, but nothing
+    exposes it to Linux). §6 is thermal, not acoustic, so the four-outcome attended listen in
+    [`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md) §Verify 0 remains unrun and
+    remains a gate before any fan controller is retired.
 
 `cix-fan-policy.service` and the `/sys/cix_fan/mode` path (ACPI-only `CIXHA024` device) are not part
 of the DT boot; the working DT path is item 3.
+
+## 6. What the three modes are worth: a three-phase thermal differential (measured 2026-12-26)
+
+Needed because §4 item 3's readback proves only that the driver accepted a frame, and because the
+numbering question above was flagged as dangerous-but-unmeasured. Method, so it is repeatable and its
+limits are visible: stop `msr1-fanctl.service` (otherwise the loop re-asserts and the experiment
+measures the loop, not the fan); for each mode in turn write `/sys/cix_scmi_fan/mode`, wait 2 s and
+read it back; run 8 × `taskset -c N sha256sum /dev/zero` for 75 s while sampling the max of the
+`cpu*/gpu*/soc*/ddr*/vpu*` thermal zones every 5 s; kill the load, wait 5 s, next mode. Restore
+`normal` and restart the service — confirmed afterwards: `active`, mode `normal`. Capture:
+[`bench/fan-mode-thermal-20261226.txt`](../../bench/fan-mode-thermal-20261226.txt).
+
+| mode written | start °C | peak °C | last sample (t+75 s) |
+|---|---|---|---|
+| `mute` | 42 | 48 | 47, still climbing |
+| `normal` | 46 | 49 | 46 |
+| `performance` | 46 | 47 at t+5 s, then monotone down | **38** |
+
+What this supports, and what it does not:
+
+* **The mailbox actuates a real fan.** `mode` is a cached string, so it can be doubted; a 47 → 38 °C
+  slide under constant load cannot. That is the end of "does writing this node do anything".
+* **`normal` vs `performance` is the apples-to-apples pair** — both phases started at 46 °C. `mute`
+  started 4 °C cooler and still finished hotter than `normal`, so ordering does not flatter it.
+* **`mute` ≈ `normal` at this load** (peaks 48 vs 49, samples overlapping). That is *not* "mute does
+  nothing": the modes differ in the PM's own curve and this load may simply not reach where they
+  separate. What it does establish is a bound on the risk of silence — 8 cores of sha256 in `mute`
+  peaked 48 °C, under the guard's WARN=55 and far under CRIT=70 / PARK=80 (`/etc/msr1/thermal.conf`).
+* **Resolution is ~1 °C on a ~1 min time constant.** Big effects only; this cannot rank small duty
+  changes, and it makes no acoustic claim anywhere. §Verify 0 stays open.
+* `msr1-guard` stayed running through it; its `fan_perf()` needs WARN=55, which no phase held, so
+  the guard is not a hidden variable in these samples.
+
+Fan-path instrument inventory, as measured on this boot: `cix_sysctl_drv` (installed at
+`/lib/modules/6.6.10-cix-build-generic/updates/cix_sysctl_drv.ko`, bound to
+`/sys/devices/platform/soc@0/6590000.cix-pm-fan`) is the only fan owner; hwmon is `scmi_sensors` +
+`mt7921_phy0` with **no `fan*` or `pwm*` attribute anywhere**; `4110000.pwm0` and `4111000.pwm1`
+exist as platform devices but expose nothing for the fan. Mode-select is therefore the only knob and
+temperature the only feedback — which is exactly why §5's userspace guard exists.
+
+## 7. The guard's sensor credibility self-test had been running no load at all (fixed 2026-12-26)
+
+`msr1-guard.sh` opens with a credibility check: ~12 s of all-core load, then every `CPU_*` gate zone
+must respond. Since the board moved out of `/root` the load line had been path-sed to
+`/usr/src/msr1/bench/cpuloop`, and **that directory does not exist** (`/usr/src/msr1` has no `bench`
+entry; the binary lived in `build/series/` and its source `cpuloop.c` is in neither the repo nor the
+board). Every child died into `/dev/null`, so on *every* boot: `STALE: CPU_B0 unchanged at 41000
+through 12 s of full load`, same for `CPU_B1` and `CPU_M1`, and `/var/lib/msr1/sensor-state` read
+`degraded` — permanently, on a board whose sensors move perfectly well. `CPU_M0` passed, by **falling**
+one quantisation step (41000 → 40000) with nothing loaded: the criterion was "changed", not "rose".
+Verified by diff before touching anything: the installed guard differed from repo `HEAD` by exactly
+that one sed'ed line, so no board-only fix was at risk.
+
+The degrade path itself is right and was not the bug — log loudly, keep running, arm the watchdog
+anyway, because every action in the unit is downward. The damage is that a signal reading `degraded`
+on a healthy board cannot flag an unhealthy one, and the one question this test exists to answer —
+"did the sensor path survive that kernel/DT change" — it had silently stopped answering.
+
+Fixed in [`tools/msr1-guard/msr1-guard.sh`](../../tools/msr1-guard/msr1-guard.sh): the load is now
+`taskset -c N sha256sum /dev/zero` per core (coreutils, so there is no binary to ship or to lose),
+children are tracked and killed by PID, a load that cannot start is logged as an explicit failure
+(`sensor-state=unknown`) instead of looking like dead sensors, and the criterion is a **rise of at
+least one 1 °C step** with the delta printed. Measured on the installed unit after deploying:
+`live: CPU_B0 40000 -> 43000 (+3000 milli-deg)`, `CPU_B1 +4000`, `CPU_M0 +3000`, `CPU_M1 +2000`,
+`sensor check passed`, state file absent, `active`, `NRestarts=0`, watchdog `state=active timeout=30`.
+Previous install kept as `/usr/local/bin/msr1-guard.sh.bak-20261226T120430Z`.
+
+Two traps hit while fixing it, both cheap to avoid once known, both recorded in the source comments:
+`pkill -f "sha256sum /dev/zero"` matches the *invoking* shell if that string is in its command line —
+it killed the session that was testing the fix; and `$(seq 0 $(( $(nproc) - 1 ) ))` is not arithmetic
+at all, because the space before the closing parens means bash never sees `))`, so it parses as `$(` +
+subshell, executes nproc's output as a command (`12: command not found`) and hands `seq` one argument:
+one core loaded, reported as 0/12. A green syntax check (`bash -n`) passed all of that.

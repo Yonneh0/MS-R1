@@ -490,6 +490,15 @@ absent from `evidence/boot-20261222/diag-full.txt`, `evidence/boot-20261222/dmes
 — see the refinement in A1. Any future entry in this file that cites a capture should state its boot
 mode, because at least three classes here are mode-dependent.
 
+**The same discipline applies to the AML we cite, and it was being violated.** `ref/acpi/*.dsl` is a
+factory-generation dump: it declares four thermal zones (`TZB0`/`TZB1`/`TZM0`/`TZM1`, `dsdt.dsl:1791-1965`)
+and **no `TZGT`**, and its GPU `_DSD` says `"thermal-zone" = ""` (`:12232`). The tables from the installed
+Q3 image are held *binary* in `evidence/acpi-tables-20261224.tgz`, and its DSDT does contain `TZGT` twice.
+So a citation like `dsdt.dsl:12586` is a citation to the **factory** table, and the five-zone line numbers
+used in [`mali-kbase.md`](mali-kbase.md) §2.1 belong to a Q3 disassembly that is not in this repo at all.
+State which generation a cited table came from; `NEEDS-R1: acpidump -b && iasl -d dsdt.dat` produces the
+one that matches the running image.
+
 ## C1. `SKY1_IOMUXC_HDA_BITCLK already requested by 7020000.i2s` → `cix-ipbloq-hda … no codecs found!` — **FIX-DT** (onboard audio is dead)
 
 - **Mechanism, read off the tree we boot.** `i2s@07020000` (`compatible = "cdns,sky1-i2s-sc"`) is

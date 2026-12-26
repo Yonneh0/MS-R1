@@ -1816,6 +1816,11 @@
 			 * ref/acpi/dsdt.dsl:12586 - and on an ACPI boot, where it stays off, HDA probes
 			 * and creates card0. So the EVB blob enabling I2S0 is the defect; disabling it
 			 * is the fix. The other nine I2S controllers are untouched.
+			 * Provenance of that firmware leg: ref/acpi is a factory-generation dump (4 thermal
+			 * zones, no TZGT); the Q3-era tables are held binary in
+			 * evidence/acpi-tables-20261224.tgz, whose DSDT carries CIXH6010 3x but whose _STA
+			 * is undecoded here. NEEDS-R1: acpidump -b && iasl -d dsdt.dat, then re-check that
+			 * gate against the installed image (dmesg-triage.md C0).
 			 */
 			status = "disabled";
 			pinctrl-names = "default";

@@ -91,8 +91,44 @@ string, but it is **not** part of the thermal binding. `CLKT` is a per-device cl
 lists `gpu_clk_core` / `gpu_clk_stacks` / `gpu_clk_200M` / `gpu_clk_400M` against the GPU
 object. Clock configuration, not thermal. `[TRACED]`
 
-**Firmware matrix:** factory 10/25/2025 = clean · Q3-generation = poisoned · 0429 = clean
-(probe-level, commit a94d18e; the unfilled matrix cell).
+**Firmware matrix, stated per image *under an ACPI boot*:** factory 10/25/2025 = clean · Q3-generation =
+poisoned · 0429 = clean (probe-level, commit a94d18e; the unfilled matrix cell). Under `acpi=off`, which
+is how this board is actually booted, the Q3 row does not apply — §2.1a.
+
+### 2.1a Which firmware supplies the zone name, and why a clean DT boot proves nothing about firmware
+
+Three different dumps got conflated into "firmware generation", and the conflation is why this read as a
+pure firmware property:
+
+* **`ref/acpi/*.dsl`, our only disassembled DSDT, has no `TZGT` at all.** It declares exactly four zones
+  (`TZB0` :1791, `TZB1` :1849, `TZM0` :1907, `TZM1` :1965) and its `Device (GPU)` (`_HID "CIXH5000"`,
+  `dsdt.dsl:12072-12074`) carries `"thermal-zone" = ""` at `:12232`. An empty name is the *benign* path —
+  that is precisely dec18's `No thermal zone specified, will use the default temperature value of 55000`.
+  So that dump is a factory-generation capture regardless of what sits next to it, and the line numbers
+  cited in §2.1 (`:13414-13417`, `:13503-13507`, a five-zone tree) are **not** from this file; the
+  five-zone Q3 disassembly is not in `ref/`.
+* **`evidence/acpi-tables-20261224.tgz` — the binary tables taken on 2026-12-24, after the Q3 recovery
+  re-flash — does contain `TZGT`, twice**, in a 71,269-byte DSDT that also holds `TZB0`, `TZM0`,
+  `CIXH5000` and one `thermal-zone` literal (byte scan of the extracted table; `iasl` is not available
+  here, so its `_STA` values are undecoded). The Q3 tables add the zone; our disassembled reference
+  predates them. `NEEDS-R1: acpidump -b && iasl -d dsdt.dat` re-dumps against whatever is installed.
+* **On `acpi=off` the name comes from the DTB, not from AML.** All **26** vendored blobs in
+  `ref/dtbs/all_dtbs_dump.txt` set `power_model@0` `thermal-zone = "gpu1-thermal"` *and* declare that zone
+  node; so do `dtb/sky1-msr1.dts:3938`, `msr1-c5.dts:3792`, `msr1-c7.dts:3758`, `msr1-c8.dts:3797`.
+  `tzgt` appears in none of them. With AML never read, the lookup resolves and the §2.1 chain cannot
+  start — so that row is a property of Q3 **under ACPI**, not of Q3 on this board's boot path.
+
+Two consequences. The clean GPU probe of 2026-12-22 was a DT boot, so it is not evidence about which
+firmware is installed and it cannot settle the STATUS conflict above. And the debugfs read of `tzgt`
+(`evidence/mali/kbase-thermal-zone-name-20261221.txt`, E1) can only have come from AML, because nothing in
+this repo spells the name in a blob — with E2 (the shipped `.ko` contains neither the `tzgt` nor the
+`acpitz` literal, so the name is firmware data) that boot was ACPI-mode `[INFERRED: from those two
+premises]`.
+
+Latent trap in the same class: the vendor kernel's own source uses a **third** name —
+`arch/arm64/boot/dts/cix/sky1.dtsi:3111` sets `thermal-zone = "tz-gpu-avg"`, and that string appears in
+zero of the blobs we hold. Building that source against a stock blob reproduces the `-517` chain on a DT
+boot with no AML in the picture whatsoever.
 
 ### 2.2 Driver face: no guard after failed power-model init
 

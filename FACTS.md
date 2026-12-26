@@ -279,7 +279,10 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
    Q3 is the BAR1-capable image (§8), so a missing GV100 would be a seating/firmware question, not the firmware's BAR window — re-check with `lspci -d 10de:` (§8).
   Mali availability is boot-conditional —
   `mali_kbase` is cmdline-blacklisted on the current boot (§6).
-- Firmware matrix (kbase behavior): factory 10/25/2025 = clean; **Q3-generation = poisoned**
+- Firmware matrix (kbase behavior; **per image, and only under an ACPI boot** — on our `acpi=off` boot the
+  GPU zone name comes from the DTB (`gpu1-thermal`, present in all 26 vendored blobs), so the Q3 row does
+  not apply there; see `docs/platform/mali-kbase.md` §2.1a): factory 10/25/2025 = clean;
+  **Q3-generation = poisoned**
   (Q3 AML **adds** `ThermalZone(TZGT)` and the GPU `_DSD` `"thermal-zone"="tzgt"`; the kernel
   registers every AML zone as `acpitz`, so the by-name lookup fails → power-model −517 → NULL-deref
   crash, §6); **0429 = clean**

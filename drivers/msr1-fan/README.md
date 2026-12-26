@@ -306,9 +306,13 @@ firmware default with no controller at all. The gate is the `cdev*/cur_state` lo
 
    Record which happened in [`docs/platform/cooling.md`](../../docs/platform/cooling.md); until
    then treat the fan as **unowned** and do not retire `msr1-fanctl` or `msr1-guard`'s fan write
-   (§Load). Optional read-only corroboration, same window, no writes:
-   `devmem 0x6590004 32` and `devmem 0x65d0004 32` — the live mailbox should report `CFRE` set
-   (bit 0 = 1) when idle; a dead one reads 0 or garbage.
+   (§Load). Corroborate without touching the window: the vendor driver carries an IPC trace
+   (`module_param(debug, bool, 0644)`, `cix_sysctl_drv.c:22`), so `echo 1 >
+   /sys/module/cix_sysctl_drv/parameters/debug` before a mode write and `dmesg | tail` after it
+   show the frame the driver put on the wire and whether the channel reported FREE. `/dev/mem`
+   reads of a mailbox are not corroboration: see the board-safety rule in
+   [`docs/platform/npu-zhouyi.md`](../../docs/platform/npu-zhouyi.md) §1 — an offset in an
+   unpowered partition never completes and the board self-reboots through an SError.
 
 1. `dmesg | grep msr1-fan` → one registration line, no channel timeouts. Probe also emits
    exactly one `mode … -> 1` line (the NORMAL assertion); `mode 255 ->` in a later line means a

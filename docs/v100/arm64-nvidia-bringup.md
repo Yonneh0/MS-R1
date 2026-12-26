@@ -3,11 +3,14 @@
 Facts and measurements for anyone attempting an NVIDIA discrete GPU on an aarch64 Linux host.
 Every claim is `[MEASURED]` (run on this board), `[SOURCE]` (read in the driver or tooling), or
 `[TRACED]` (from the stock V100 MMIO trace shipped in the driver repository). Artifact pointers are
-given instead of pasted output. **Capture files named in this document live in untracked local
-scratch under `temp/` — present on the workstation, deliberately not versioned in this repo, and
-purged periodically.** A claim whose only backing is such a capture is marked `[UNVERIFIED]` above
-the line: it is real measurement, but it is not reproducible from a clone. The fix is to promote the
-capture into `evidence/`, not to re-run the analysis.
+given instead of pasted output. **The run logs this document cites are versioned in
+[`evidence/v100/`](../../evidence/v100/)** (provenance, line counts, sha256s, the two-host caveat and
+the MAC-masking table in that directory's README); cite them as `evidence/v100/<file>.txt:<line>`.
+Two claims still rest only on untracked scratch under `temp/` and are marked `[UNVERIFIED]` in place —
+real measurement, but not reproducible from a clone, so treat those two as open. One capture,
+`fprobe-barriers.txt`, was **lost with the scratch directory** and is not coming back; where a value
+depended on it alone, that is stated where you will read it. The rule for any future case is to
+promote the artifact into `evidence/`, not to re-run the analysis.
 
 Related: [driver-adapt.md](driver-adapt.md) (board artifact index) ·
 [upstream-issue-stuck-refcount.md](upstream-issue-stuck-refcount.md) ·
@@ -346,7 +349,7 @@ failed bring-up: the next person should not spend a day on any of them.
 | The device tree mis-states PCIe coherency | Closed | `dma-coherent` appears **nowhere** in the live device tree (`find … -name dma-coherent` → 0) and nowhere in the vendor `sky1.dtsi`, so the kernel takes the conservative non-coherent path and performs cache maintenance for streaming mappings. There is no DT property here that could have made window traffic invisible `[MEASURED]` |
 | The board-object power-group upload is what arms the PMU's fatal evaluation (the operational reading of SD-189) | Closed | Tested with `v100_pmu_power_groups=0`, which gates **both** upload call sites (`pmu_bringup.rs:5467-5471` runtime, `:7379-7380` F′ probe) and was confirmed active at runtime (`/sys/module/nvidia_rs/parameters/v100_pmu_power_groups = N`). No upload ever started — the run's only `stage=` line is the halt log itself (`stage=6 a=0x17b3a b=0x8dec c=0x530`) — and the PMU still halted at the same place with the same zero events: `504d0063 = 0x200`, `64 = 0x11`, `65 = 0`, `66 = 0x17b3a`, `62 = 0`, `504d0024 = 0x10016` unchanged, `41430001 = ffff0004`, open `EIO` at 1.1 s. Two further facts argue against a policy-timer mechanism at all: the halt was observed **~200 µs** after the probe's `b2` gate (103.517469 → 103.517675), not the 9–20 ms the PMU's evaluation tick needs, and the only therm-leg status changed (`504d00b6`: `0xc0` unsuppressed → `0xd6` suppressed) while the halt did not. So the power-group upload is **not** the trigger; SD-189's missing-clock-groups mechanism may still describe where the PMU ends up, but it is not armed by anything we send in this window `[MEASURED]` |
 
-| The absolute placement our `vram_limit_mb=4096` creates — PMU root page-table directory and instance block at the top of 4 GiB rather than the top of 32 GiB | Closed **without a reboot**, by a capture already held | Comparing R1 against golden's two unclamped runs makes this look causal: `504d0018` (PMU root directory in 4 KiB pages, `pmu_bringup.rs:1508`) is `0x007fdf7d` there and `0x000ff77d` here — the same relative layout (`root = instance − 1 page`, cf. `41430026`) sitting 28 GiB lower — and `504d0013` (`NOTE_BUFFER_BUS`) and `504d0014` (`NOTE_SECOND_BUS`) differ too. The third golden capture settles it: `temp/staging/golden-clamped.txt` is golden loaded **with `vram_limit_mb=4096`**, and it emits `504d0018 = 000ff77d` — **identical to R1** — with `15`/`16`/`17` (PMU-space surface / buffer / second VAs: `0x4000`, `0x4208`, `0x420a`) identical as well, and its PMU boots: `41430001 = 0x00080000` (`STAGE_COMPLETED`), `504d0063` absent, no `0x17b3a` anywhere in the run, `504d0062 = 1` (an event posted), `504d0024 = 0x10015`, `504d0021 = 2`. [UNVERIFIED: backed only by untracked scratch under `temp/` (present on the workstation, absent from this repo) — promote the file to `evidence/` to make this checkable] Only the two bus addresses remain different, and those are host-RAM DMA addresses of a KVM guest versus a physical board — not comparable, and §3b already shows the clamp moves `4232 0002/0003/0004` the same way on both hosts `[MEASURED]` |
+| The absolute placement our `vram_limit_mb=4096` creates — PMU root page-table directory and instance block at the top of 4 GiB rather than the top of 32 GiB | Closed **without a reboot**, by a capture already held | Comparing R1 against golden's two unclamped runs makes this look causal: `504d0018` (PMU root directory in 4 KiB pages, `pmu_bringup.rs:1508`) is `0x007fdf7d` there and `0x000ff77d` here — the same relative layout (`root = instance − 1 page`, cf. `41430026`) sitting 28 GiB lower — and `504d0013` (`NOTE_BUFFER_BUS`) and `504d0014` (`NOTE_SECOND_BUS`) differ too. The third golden capture settles it: `evidence/v100/golden-clamped.txt` is golden loaded **with `vram_limit_mb=4096`**, and it emits `504d0018 = 000ff77d` — **identical to R1** — with `15`/`16`/`17` (PMU-space surface / buffer / second VAs: `0x4000`, `0x4208`, `0x420a`) identical as well, and its PMU boots: `41430001 = 0x00080000` (`STAGE_COMPLETED`), `504d0063` absent, no `0x17b3a` anywhere in the run, `504d0062 = 1` (an event posted), `504d0024 = 0x10015`, `504d0021 = 2`. `[MEASURED: evidence/v100/golden-clamped.txt, sha256 83461470…]` Only the two bus addresses remain different, and those are host-RAM DMA addresses of a KVM guest versus a physical board — not comparable, and §3b already shows the clamp moves `4232 0002/0003/0004` the same way on both hosts `[MEASURED]` |
 
 | The PMU code image is corrupted in delivery to framebuffer (the `store_words` path the falcon images actually take) | Closed | `acr_load.rs:566` writes each falcon image with one `store_words` call; commit `2ed6e7c1` put the CRC readback on that branch and the run emitted five triples, every one with source CRC equal to readback CRC and verdict bit 0 clear — lengths 17,408 / 34,816 / 204,544 / 230,144 / **288,512** B, the last being the GV100 PMU ucode's size — while the halt stayed identical (`66 = 0x17b3a`, `62 = 0`). That run's probes covered only the first 8 KiB of each image; the whole-image verdict came later — the bound was raised to 512 KiB and all five images re-verified whole (§4) — so corruption beyond the prefix is excluded for the images themselves, while four of the five lengths remain unattributed to named clients `[MEASURED]` |
 | The argument block we build for the falcon carries wrong addresses | Closed | Its address-bearing words were unnoted until commit `416610fe`; measured on R1: `+0x1c` surface VA `0x04000000`, `+0x20` `0x00000000`, `+0x24` params `0x20207a00` (`surface_bytes` low half `0x207a00`, matching the traced board), instance `0x00000000ff77e000`, alongside frequency `0x202fbf00` and flags `0`, both byte-identical to golden. Every one of these was predicted from code plus the existing captures before the run and each prediction hit; the instance is this board's own placement (`41430026 << 12`), and `traced_v100()`'s constants are test-only (`pmu_ls_start.rs:180`), so no x86 address leaked into the production path `[MEASURED]` |
@@ -501,8 +504,8 @@ further until each is checked against a path that reaches a running PMU.
 
 ### 3b. The BAR2 block: what diverges, and what the notes cannot tell us `[MEASURED]`
 
-Full `4232 0001..0006` block, golden vs R1 (captures: `temp/staging/golden-open-x86.txt`,
-`golden-clamped.txt`, `r1-halt-gatecodes.txt`, `fprobe-barriers.txt`). [UNVERIFIED: backed only by untracked scratch under `temp/` (present on the workstation, absent from this repo) — promote the file to `evidence/` to make this checkable] `0003` is
+Full `4232 0001..0006` block, golden vs R1 (captures: `evidence/v100/golden-open-x86.txt`,
+`evidence/v100/golden-clamped.txt`, `evidence/v100/r1-halt-gatecodes.txt`, and `fprobe-barriers.txt`). `fprobe-barriers.txt` was **lost with the scratch directory and is not recoverable** — the `0001`/`0005`/`0006` values it alone backed stay `[UNVERIFIED]`; `0002`/`0003`/`0004` are checkable in the promoted files `0003` is
 `NOTE_BAR2_SELF_MAP`, emitted **twice** by `bar2_diag_verify` (`adapter_start.rs:1068-1081`) as
 `bar2_read32(plan.page_levels_va())` and `+4`; `0004` is the same directory read through PRAMIN.
 
@@ -548,7 +551,7 @@ with `EXCI = 0x11`, posting **zero** events (`504d0062 = 0`); golden posts `504d
 things are now known about *where* it dies, and they are newer than most of this document:
 
 1. **The halt happens *inside* the first board-object group upload, at the first group.** In
-   `r1-halt-gatecodes.txt` the halt dump (`504d0063 = 0x200`, `64 = 0x11`, `66 = 0x17b3a`) sits in
+   `evidence/v100/r1-halt-gatecodes.txt` the halt dump (`504d0063 = 0x200`, `64 = 0x11`, `66 = 0x17b3a`) sits in
    file order between the F′ probe's `504d00b2` (tables validated) and `504d00b3` (upload returned),
    ~1.04 ms after the upload's `stage=2`, with the loop logging **status `0x80000056`** for the first
    `BOARDOBJ_GRP_CMD`. Golden runs the **identical** upload — same mask `0x83ff`, same count `0x7` —
@@ -592,11 +595,11 @@ unsuppressed `[MEASURED]`.
 **The falcon halt register file, first read on this board.** Because the built tree now includes
 `f88adfb9` (it never had been — R1 previously built `8ed70d54`), the F'''' probe ran and emitted the
 ICD register file at `504d0080`–`504d0096` plus CPUCTL at `504d0098`; verbatim, from
-`temp/staging/r1-up68-default.txt`: `80 00001854`, `81 00000528`, `82 0001d41d`, `83 001d1140`,
+`evidence/v100/r1-up68-default.txt` (MAC addresses masked 1:1 in place — see [`evidence/v100/README.md`](../../evidence/v100/README.md); line numbers unaffected): `80 00001854`, `81 00000528`, `82 0001d41d`, `83 001d1140`,
 `84 00009ec4`, `85 a5a5a5a5`, `86 00000528`, `87 00009e44`, `88 a5a5a5a5`, `89 00000000`,
 `8a 00001854`, `8b 00000528`, `8c 00000000`, `8d 00000001`, `8e 00000530`, `8f 00000001`,
 `90 00001b57`, `91 00001b95`, `92 00000000`, `93 00001bad`, `94 00009dd0`, `95 00017b3a`,
-`96 00ff6c81`, `98 00000050` `[MEASURED]`. [UNVERIFIED: backed only by untracked scratch under `temp/` (present on the workstation, absent from this repo) — promote the file to `evidence/` to make this checkable] `94`/`95` are `SP`/`PC` and agree with `504d0066`, so the
+`96 00ff6c81`, `98 00000050` `[MEASURED]`. `[MEASURED: evidence/v100/r1-up68-default.txt, MACs masked 1:1, sha256 a2829afd…]` `94`/`95` are `SP`/`PC` and agree with `504d0066`, so the
 ICD indexing convention matches `halted()` (`pmu_bringup.rs:1459-1468`, index `0x15` → `0x1508` for
 PC); two indexes read the driver-visible pattern `0xa5a5a5a5`. The cold-POST admission inputs also
 landed for the first time — `504d00d0 = 00000000` (scratch-0 bit 0 **clear**), `504d00d1 = 00000002`,

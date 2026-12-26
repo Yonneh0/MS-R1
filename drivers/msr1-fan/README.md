@@ -71,8 +71,12 @@ the ABI at all — that is a hardware/interface limit, documented so nobody late
 ## What the DT must carry (this is the part that makes it bind)
 
 `thermal_of` in 6.6 binds a cooling map **only** by `cooling_spec.np == cdev->np`, so a
-cooling device registered without a DT node can never bind — which is exactly why every
-cooling-map on this board is currently dead. Required edits (they belong to DT **c8**):
+cooling device registered without a DT node can never bind. (Precision, from the tree we boot: the
+six maps that exist are *not* dead phandles — they name `gpu@15010000` and four CPU nodes that all
+carry `#cooling-cells`, so they are bindable, and whether they did bind at runtime is a read-back:
+`NEEDS-R1: ls /sys/class/thermal/thermal_zone*/cdev*`. What is missing is that **no map names a
+fan**, which is the gap this module plus the DT edit closes.) Required edits (they belong to DT
+**c8**):
 
 ```dts
 /* 1) the fan node: our compatible + the mandatory #cooling-cells */
@@ -102,16 +106,52 @@ Zone/trip node names and phandles (`cpu-*-thermal` trips `0xd8/0xda/0xdc/0xde`) 
 No new sensor or zone is needed — the fan hangs off the existing CPU zones, and the
 governor needs no DT entry (`step_wise` is the compiled default).
 
+## What the booted device tree actually says (measured 2026-12-25 in `dtb/msr1-c7.dts`)
+
+This settles the open question the retire order below was gating on, read from the tree we boot
+(id `msr1-c7-hwcache`) rather than assumed:
+
+- **`#cooling-cells = <0x02>` is already present on all 12 CPU nodes** (`msr1-c7.dts:202-411`) and on
+  `gpu@15010000` (`:3749`). CPU-frequency cooling is therefore referenceable today; it was never the
+  missing piece.
+- **No thermal zone references any fan.** Twelve zones exist (`:5117-5422`); only six have
+  cooling-maps — `gpu1-thermal` → `0xd6` (the GPU) and the four `cpu-*-thermal` zones → `0x06/0x08/
+  0x0a/0x0c`, which resolve to `cpu4@400`, `cpu6@600`, `cpu8@800`, `cpu10@a00` (the four A720 pairs).
+  `vpu`/`brc`/`ddr0`/`ddr1`/`ci700`/`npu`/`trc` have trips and no maps at all. **That is the
+  mechanism behind the userspace poller**: the thermal framework has no fan to command, so something
+  in userspace had to. It also means the DT change here is mandatory, not cosmetic.
+- The vendor node `cix-pm-fan@6590000` (`:4921-4925`) has `compatible`, `reg` and `status="okay"` —
+  and **no `#cooling-cells`, no phandle**. Nothing could point at it even though it is enabled, which
+  matches the vendor driver registering no cooling device.
+- **Watch the false positive:** `pwm-fan` (`:1257-1262`) *does* carry `#cooling-cells` +
+  `cooling-levels`, so `find /sys/firmware/devicetree/base -path '*fan*' -name '#cooling-cells'`
+  prints a line and proves nothing about our node — its I²C parent `ec@76` (`google,cros-ec-i2c`) is
+  `status="disabled"` (`:1248`), so neither the `google,cros-ec-pwm` provider nor `pwm-fan` ever
+  probes. Query the specific node instead (command in §Load).
+- The four CPU zones already have two maps each, and **both** trips are phandled — `0xd8`/`0xd9`
+  (cpu-m1), `0xda`/`0xdb` (cpu-b1), `0xdc`/`0xdd` (cpu-m0), `0xde`/`0xdf` (cpu-b0), at 60 °C and
+  85 °C passive respectively. So `map-fan` is a **third** map per zone, and there is a design choice
+  to state rather than inherit: a cooling-map fires at the trip it names, so the snippet below maps
+  the **60 °C** trip (fan starts early, quiet steady state) while `msr1-guard`'s emergency boost
+  today fires at its warn/crit path — closer to the 85 °C trip. Mapping **both** (two entries, the
+  second one only reaching higher states) is what reproduces "early ramp + emergency boost" in one
+  mechanism; decide that on the first bound boot, with `cur_state` observed, not from the log.
+- Unrelated but recorded while measuring: no zone maps the little cluster (cpu0-3), so the A520 quad
+  has no cpufreq cooling bound to it. Whether that matters on this package is not established here.
+
 ## Load / retire order (the order is not optional)
 
 ```sh
 make                                      # KDIR defaults to the running kernel
 modinfo -F vermagic msr1_fan.ko           # must match `uname -r` exactly
 
-# 0. PROVE the DT carries the binding BEFORE touching any service. Without
-#    #cooling-cells this module loads happily, registers a cooling device, and binds
-#    nothing - then the fan has NO controller once the services are off.
-find /sys/firmware/devicetree/base -path '*fan*' -name '#cooling-cells'   # must print one
+# 0. PROVE the DT carries the binding on OUR node, BEFORE touching any service.
+#    Without #cooling-cells this module loads happily, registers a cooling device,
+#    and binds nothing - then the fan has NO controller once the services are off.
+#    Do NOT use `find ... -path '*fan*' -name '#cooling-cells'`: the dead pwm-fan
+#    node matches it (see the measured section), so it passes on an unbound tree.
+ls /proc/device-tree/*fan*/#cooling-cells          # must name the msr1 fan node, not pwm-fan
+tr -d '\0' < /proc/device-tree/msr1-dtb-id         # say which blob this answer is for
 
 # 1. install + load; confirm it is the only owner
 cp msr1_fan.ko /lib/modules/$(uname -r)/extra/ && depmod -a

@@ -8,10 +8,16 @@
 >
 > **Status (2026-12-25).** Group **A (core platform): merged**, 8 classes, from
 > `temp/audit/dmesg-triage-A.md` (419 lines, every claim `file:line@version` + URL).
-> Groups **B (SMMU / PCIe / storage)** and **C (audio / display / net / USB)**: research running,
-> entries below are marked **PENDING** — they are *not* resolved, and nothing here should be read as
-> if they were. Source log: `temp/dmesg-warnerr.txt` (88 lines ≈ 30 classes), captured from a
-> healthy NORMAL boot.
+> Group **B (SMMU / PCIe / storage / GPU timeouts): merged**, 7 classes, from
+> `temp/audit/dmesg-triage-B.md` (271 lines, same citation discipline; the CIX-tree and mainline
+> regions were diffed rather than assumed equal).
+> Group **C (audio / display / net / USB)**: research running, its entry below is marked **PENDING**
+> — it is *not* resolved, and nothing here should be read as if it were. Source log for all groups:
+> `temp/dmesg-warnerr.txt` (88 lines ≈ 30 classes), captured from a healthy NORMAL boot.
+>
+> **What group B changed outside this file:** the GPT entry (B5) is a real on-disk defect with an
+> offline-only repair, and two standing claims in `known-issues.md` about the V100's IOMMU position
+> were falsified or re-scoped by B3/B4. Both are recorded there, not just here.
 >
 > **No live measurement in this file is newer than that log.** R1 went down during the research
 > (see [`kernel-upgrade.md`](kernel-upgrade.md) §10.4), so anything needing the board is written as
@@ -184,15 +190,212 @@ Two independent sources, both mechanism-explained above: `TAINT_CPU_OUT_OF_SPEC`
 cpufeature sanity path) and `TAINT_OOT_MODULE` (A4). Any future claim of the form "the taint means
 X" must name which bit.
 
-## PENDING — group B (SMMU / PCIe / storage)
+## B1. `arm-smmu-v3 b1b0000.iommu: IDR0.COHACC overridden by FW configuration (false)` — **FIX-DT**
 
-`arm-smmu-v3 IDR0.COHACC overridden` · `2-level strtab only covers 25/32 bits of SID` · `IOMMU
-driver was not able to establish FW requested direct mapping` · `pci 0000:c1:00.0: BAR 1: assigned
-to efifb but device is disabled!` · GPT `partition_entry_array_crc32` mismatch · `sky1-pcie
-LTSSTTRAN` link-state spam on empty slots · Mali `capped from Xms to 4500ms` ×11 and
-`BASE_MEM_UNCACHED_GPU`. → merged from `temp/audit/dmesg-triage-B.md` when it lands. Two of these
-already have real consequences recorded in [`known-issues.md`](known-issues.md) ("Not noise, still
-open") and must be carried over, not downgraded.
+- **Instances:** 1 (SMMU probe). Only the mmhub SMMU `b1b0000` is enabled; the other two SMMU nodes
+  are `status="disabled"` (`dtb/msr1-c7.dts:682,709`), so one instance is all there can be.
+- **Mechanism:** mainline code, not vendor — `arm-smmu-v3.c:3530-3536@v6.6` warns when
+  `!!(IDR0 & IDR0_COHACC) != coherent`, where `coherent` comes from
+  `ARM_SMMU_FEAT_COHERENCY`. On a **DT** boot that flag is set *only* by
+  `of_dma_is_coherent(dev->of_node)`, i.e. by a **`dma-coherent` property on the SMMU node**
+  (`:3732-3752`; the ACPI path instead reads IORT `COHACC_OVERRIDE`). The text says `(false)` while
+  the mismatch fired, so **hardware says coherent and our DT says it is not**.
+- **Corroboration:** the firmware's own ACPI description agrees with the hardware — UEFI IORT sets
+  `COHACC Override: 1` on *both* SMMUv3 nodes (`ref/acpi/iort.dsl`, nodes @0x48 and @0xDC, flags
+  word `0x00000001`). Our node inherits the omission from the vendor dtsi
+  (`ref/vendor-kernel/arch_arm64_boot_dts_cix_sky1.dtsi:707-717`). Binding text:
+  `arm,smmu.yaml:183-189` — and note it applies to the SMMU's own table walks, not to upstream masters.
+- **Cost — correct-but-pessimistic, so low priority:** `IOMMU_CAP_CACHE_COHERENCY` reports false
+  (`:2018-2025`), io-pgtable gets `.coherent_walk = 0` (`:2224`, matters for SVA — no SVA users
+  here), `ARM_SMMU_OPT_MSIPOLL` is not taken (`:3518-3522`; this SMMU uses SPIs, not MSI). No
+  cache-maintenance correctness bug follows from the pessimistic setting: tables are
+  `dmam_alloc_coherent` either way. Which in-kernel consumers act on that cap on *this* board is
+  **UNVERIFIED**.
+- **Fix:** add `dma-coherent;` to `iommu@0b1b0000` in the `c8` tree (`msr1-c7.dts:686`; likewise
+  `iommu@0b0e0000` / `iommu@0b010000` if they are ever enabled). Gate: recompile + TEST slot, and
+  the check is simply that the warning is gone — a wrong `dma-coherent` would not warn, it would
+  corrupt, so this one ships only behind the c8 boot verification.
+- **Sources:** `temp/audit/dmesg-triage-B.md` §1; `arm-smmu-v3.c@v6.6:3473,3518-3522,3530-3536,3719-3720`;
+  `arm-smmu-v3.h:36`; CIX-tree copy `:3714-3721` (same code); v6.18 still warns (`:4374`).
+
+## B2. `arm-smmu-v3 b1b0000.iommu: 2-level strtab only covers 25/32 bits of SID` — **ACCEPT-WITH-MECHANISM**
+
+- **Mechanism, arithmetic:** `arm_smmu_init_strtab_2lvl()` (`arm-smmu-v3.c:3006-3042@v6.6`) sizes L1
+  at `STRTAB_L1_SZ_SHIFT - (ilog2(STRTAB_L1_DESC_DWORDS)+3)` = 20-3 = **17 index bits**, capped by
+  `sid_bits - STRTAB_SPLIT` = min(17, 32-8), so coverage is 17+8 = **25 bits** against
+  `IDR1.SIDSIZE = 32`. No module param, DT property, `STALL` or `IDR0.SS` feeds it — only the
+  hardware SID width and the compile-time 1 MiB L1 cap. A full 32-bit 2-level table would need
+  2^24 L1 descriptors = 128 MiB; the cap is deliberate and unchanged in design through v6.18
+  (`STRTAB_MAX_L1_ENTRIES = 1<<17`, `arm-smmu-v3.h:232@v6.18`, same warning text at `:3810-3823`).
+- **The deciding question is whether any SID ≥ 2^25 exists here, and none does:** every enabled
+  `iommus` cell on this SMMU maxes at **0x22** (DPU0-4 at `msr1-c7.dts:3093,3157,3221,3285,3349`,
+  AEUs `:3411-3463`, NPU `:3696`, CBDs `:4344,4389`), and IORT agrees (`ref/acpi/iort.dsl` named
+  components, max 0x22). PCIe SIDs would reach 0xffff, but see B3 — on this tree they are not
+  translated at all. Deployed space ≤ 0xffff ≪ 2^25.
+- **Why it is not an isolation hole:** an SID above the covered range gets **no STE**, i.e. a stream
+  fault/reject — the gap fails closed, never into bypass.
+- **Fix:** none, and it cannot be silenced short of a kernel patch (bare `dev_warn`, no gate). Do
+  not re-open this; the number is a hardware declaration, not a configuration error.
+- **Sources:** `temp/audit/dmesg-triage-B.md` §2.
+
+## B3. `iommu smmu3.0x…b1b0000: IOMMU driver was not able to establish FW requested direct mapping.` — **ACCEPT-WITH-MECHANISM** (and it falsifies a standing claim)
+
+- **Instances:** 1 (`dev_warn_once` per SMMU, on the *iommu device*, hence the odd
+  `smmu3.0x000000000b1b0000` name — `iommu_device_sysfs_add(… "smmu3.%pa")`).
+- **What "FW requested" actually is:** not `iommu.passthrough`, not `arm-smmu-v3.disable_bypass`,
+  not a "default-id" property. It is the DT reserved-memory `iommu-addresses` on
+  `dpu_gop@84800000` (`msr1-c7.dts:540-546`) whose phandles 0x12-0x16 are the five
+  `armchina,linlon-d6` DPUs. Because the declared IOVA equals the node's physical `reg`,
+  `iommu_resv_region_get_type()` types it **`IOMMU_RESV_DIRECT`**
+  (`of_iommu.c:183-203`, the test is `start == phys->start && end == phys->end`). (`status="disabled"`
+  on that node does *not* suppress it — `of_iommu_get_resv_regions()` never checks status.)
+- **Why the "failure" is a first attempt, not a failure:** `iommu_create_device_direct_mappings()`
+  runs *before attach*, and arm-smmu-v3 allocates `pgtbl_ops` only at `arm_smmu_domain_finalise()`
+  (called from attach), so `arm_smmu_map_pages()` returns **`-ENODEV` on `!pgtbl_ops`**
+  (`arm-smmu-v3.c:2605-2613`, CIX tree). Upstream knows: `iommu_setup_default_domain()` retries the
+  direct mappings *after* the must-succeed attach (`iommu.c:3019-3025@v6.6`, "Hack around this
+  defect by trying again after attaching") and the retry succeeds **silently**. So the device ends
+  with an ordinary translated **DMA domain plus the identity map** for that region — neither bypass
+  nor blocked. Had the retry also failed, the DPU probe would have failed with it; it does not.
+- **The finding that matters more than the log line:** `known-issues.md` claimed the V100 "sits in
+  iommu group 1, so its DMA is translated". On the current DTB that cannot be true — **all five
+  PCIe hosts' `iommu-map` point at phandle 0x86 = `iommu@0b010000`, which is `status="disabled"`**
+  (`msr1-c7.dts:703-711`; maps at `:2814,2869,2924,2995,3032`; vendor `sky1.dtsi:2308,2376,2445,2527,2576`
+  same), and a device whose SMMU node is disabled gets **no `iommu_group` at all**
+  (`of_iommu.c:29-32` → NO_IOMMU). If that reads back as expected, V100/NVMe/NICs/Wi-Fi DMA is
+  **untranslated physical**, which is the opposite of what the address reasoning in
+  `known-issues.md` assumed. `NEEDS-R1: readlink /sys/bus/pci/devices/0000:c1:00.0/iommu_group`
+  plus `ls /sys/kernel/iommu_groups/` settles it; do not rely on either version of the claim until it does.
+- **Fix:** none for the log line (moving the `dev_warn_once` after the retry would be an unowned
+  local patch to `drivers/iommu/iommu.c`; not recommended). Doc fix applied to `known-issues.md`.
+- **Sources:** `temp/audit/dmesg-triage-B.md` §3; `iommu.c@v6.6:1052-1116,2944-3042`;
+  `of_iommu.c@v6.6:22-51,183-203,219-281`; CIX `arm-smmu-v3.c:2340,2354,2554,2605-2613`.
+
+## B4. `pci 0000:c1:00.0: BAR 1: assigned to efifb but device is disabled!` — **ACCEPT-WITH-MECHANISM** (firmware-side; carries a doc consequence)
+
+- **Mechanism:** the PCI class fixup `efifb_fixup_resources()` (registered for *any* display-class
+  device, `efifb.c:683-684@CIX`) compares `screen_info.lfb_base` against each MEM BAR, and
+  `record_efifb_bar_resource()` (`:635-654`) prints exactly this `dev_err` and sets
+  `pci_dev_disabled = true` when the device's `PCI_COMMAND.MEMORY` bit is clear. `c1:00.0` is the
+  **Tesla V100** and the only display-class device on the bus, so the match means **UEFI's GOP
+  framebuffer pointer falls inside the V100's BAR1** — the 32 GiB prefetchable window at
+  `0x18_0000_0000` that ACR work calls home. Firmware enumerated it but never enabled memory decoding.
+- **Consequence chain:** `efifb_probe()` bails on `pci_dev_disabled` (`:368`), so **efifb does not
+  bind on this configuration** — which is inconsistent with `README.md:40-42` and `FACTS.md:505`
+  describing `/dev/fb0` as "EFI VGA at 1920×1080". Either those predate this DTB/V100 configuration
+  or the fb0 came from a boot where MEM was set at fixup time; the log cannot settle which.
+  `NEEDS-R1: ls /sys/class/graphics/; cat /sys/class/graphics/fb0/name 2>/dev/null` and
+  `lspci -nn -s c1: -vv | grep -E "Control:|Region"`. Moot for a headless box whose real display
+  path is the linlon DPU stack, but the claim must be corrected once read.
+- **Fixes that do NOT work, so nobody re-tries them:** `video=efifb:off` (the fixup has no cmdline
+  gate — the message still prints), `nomodeset` (DRM-only), removing a DT `simple-framebuffer`
+  (this is the `screen_info`/EFI path, not a DT node). Forcing MEM-enable via a quirk would paper
+  over a firmware GOP misconfiguration. The clean options are UEFI setup (stop registering the
+  headless V100's BAR as the GOP framebuffer) or accepting the line.
+- **Sources:** `temp/audit/dmesg-triage-B.md` §4; `efifb.c@v6.6:352,368,635-691`.
+
+## B5. `GPT:partition_entry_array_crc32 values don't match: 0x6155aaa7 != 0xab54d286` — **FIX-USERSPACE** (the only true on-disk defect in groups A/B)
+
+- **Critical reading of the message:** `compare_gpts()` (`block/partitions/efi.c:536-543@v6.6`)
+  compares the CRC field **stored in the primary header** against the one **stored in the backup
+  header** — it is *not* a computed-vs-stored check. Both tables were validated individually first
+  (`compare_gpts` only runs if both headers passed `is_gpt_valid()`, `:581-667`), so this is **two
+  internally-consistent GPTs describing different layouts**: the backup is stale.
+- **Evidence of when:** the Dec-18 capture in `evidence/usbdp/gpt_ss.txt:2-5` shows the *same*
+  backup value `0xab54d286` against primary `0xd7cb6317`, and that tool already said
+  "Main and backup partition tables differ! / Backup partition table: ERROR". Primary moved
+  `0xd7cb6317 → 0x6155aaa7` between Dec 18 and this log, backup never followed ⇒ rewritten at the
+  **2026-12-22 rootfs re-flash** without syncing the backup. Disk is `/dev/nvme0n1` (Kingston
+  954 G, ESP + rootfs `root=PARTUUID=9b09cd6c-…`); the only GPT disk, so the two instances (boot
+  scan + `partprobe`) are both it.
+- **Cost:** boot path is fine — the kernel uses the primary (`:641-648`). The **recovery path is
+  wrong**: if the primary is ever damaged, the fallback reconstructs an older layout ⇒ wrong or
+  unbootable partitions, i.e. data loss precisely when you are trying to recover. Latent, not active.
+- **Fix — offline only, never a live write on the root NVMe:** (1) read-only identify —
+  `sgdisk -v /dev/nvme0n1`, `lsblk`, `findmnt /`; (2) dump both regions before touching anything —
+  `dd if=/dev/nvme0n1 of=msr1-gpt-primary.img bs=512 count=34` and the last 34 sectors via
+  `skip=$(( $(blockdev --getsz /dev/nvme0n1) - 34 )`, plus `sgdisk -p > msr1-gpt-layout.txt`
+  (a full-disk image is the only genuinely safe pre-state for a root disk); (3) boot a **rescue
+  USB** so the disk is unmounted, `gdisk /dev/nvme0n1` then `w` — gdisk regenerates backup header
+  *and* entry array from the primary. **Not `sgdisk -e`**: that relocates a *misplaced* secondary
+  (clone-from-smaller-image case), ours is in place but stale. `parted` cannot rewrite the backup
+  GPT, despite the kernel's hint; (4) verify `sgdisk -v` clean, same PARTUUID, reboot, `dmesg | grep GPT`;
+  (5) abort rule — if the partitions do not look exactly as in step 1, restore the step-2 dumps and
+  stop; never iterate on a live table.
+- **Sources:** `temp/audit/dmesg-triage-B.md` §5; `efi.c@v6.6:430-439,536-543,560-561,581-667`.
+
+## B6. `sky1-pcie …: local err0 int: LTSSTTRAN happend` + `ltssttran changed: DISABLE_LINK_6 -> DETECT_QUIET_ENTRY` — **FIX-VENDOR-PATCH** (log hygiene)
+
+- **Correction to the standing description:** these are **populated slots, not empty ones**.
+  `a0c0000.pcie` is the x2 Wi-Fi slot (mt7921e enumerates later) and `a0d0000.pcie` the x1 NIC slot
+  (RTL8127s enumerate later). One pair per port, all timestamps < 1 s.
+- **Mechanism:** vendor `pci-sky1.c` (`cix_p1_k6.6_master`): the local-error IRQ handler prints
+  `dev_err` for every set bit of `I_LOCAL_ERR_STS_REG0` (`:526-527`), bit 31 =
+  `LOCAL_ERR_LTSSTTRAN` (`:96`), which calls `sky1_pcie_ltssttran_clear()` (`:493-512`) printing one
+  line per set bit of `LTSSM_TRANS_DEBUG_CTRL_STATUS`. *Which* transitions are reported is
+  programmed by `sky1_pcie_enable_indicatbit_int()` (`:247-290`): a fixed set of seven LTSSM edges,
+  including `DISABLE_LINK_6 → DETECT_QUIET_ENTRY`. **Successful training is not in that set**, so
+  the one logged edge per port *is* the whole boot story — the port leaving link-disable and
+  entering LTSSM Detect when the driver enables it during probe.
+- **What a demotion would cost:** a healthy port logs this once at boot; a port flapping after boot
+  would re-log it. So `dev_dbg` loses post-boot visibility while `dev_info_ratelimited` keeps it —
+  choose the latter if the AER-storm family (`community-intel.md`) is still being watched. Delete in
+  the same patch the two `dev_info(…, "line = %d sta = 0x%08x", __LINE__, …)` leftovers (`:523,:537`)
+  and the `AXI_SLAVE_CTRL` prints (`:486,:490`).
+- **Where the patch must land:** 6.6 `drivers/pci/controller/cadence/pci-sky1.c` **and**
+  `patches-6.18/0031-add-cix-vendor-pci-driver.patch` (its `pci-sky1-cix.c` carries byte-identical
+  code, patch lines 459-496, 2996-3012). Separately noted gap: the 6.18 **DT** driver
+  (`00305-PCI-sky1-Add-PCIe-host-support…`) has **no local-error IRQ handling at all**, so on a 6.18
+  DT boot these lines cannot appear — and local-error/AER-local reporting is simply missing there.
+  That absence is its own item for the 6.18 bring-up, not a reason to consider this resolved.
+- **Sources:** `temp/audit/dmesg-triage-B.md` §6.
+
+## B7. `mali 15000000.gpu: … is capped from Xms to 4500ms` ×11, and `Clearing BASE_MEM_UNCACHED_GPU flag…` — **ACCEPT-WITH-MECHANISM** (with teeth)
+
+- **Mechanism:** DDK `kbase_device_set_timeout_ms()` (`backend/gpu/mali_kbase_time.c:180-204`,
+  r53p0-00eac0) clamps any timeout ≥ `MAX_TIMEOUT_MS` **on silicon** (`impl_tech ≤ SILICON`) to
+  `MAX_TIMEOUT_MS = 4500`, a compile-time `#define` in `mali_kbase_config_defaults.h:330` sized to
+  stay under the Android ANR horizon. **There is no module parameter for it.** Every DDK timeout is
+  a generous cycle count (62 s reset, 120 s profiling/stop, 31 s suspend), so on real hardware *all
+  of them* collapse to 4.5 s.
+- **Real consequences, stated rather than waved through:** `CSF_GPU_RESET_TIMEOUT` 62 s→4.5 s means
+  a genuinely slow CSF reset is declared failed and the GPU left in the failed state (this board has
+  GPU-hang forensics history: `forensics/crash-2026-12-19.md`); `KBASE_PRFCNT_ACTIVE_TIMEOUT`
+  120 s→4.5 s makes profiling sessions longer than 4.5 s impossible; suspend/stop waits abort
+  earlier under load. Normal rendering and the long inference runs actually performed do not hit
+  these paths (no reset messages observed) — the edges are where it bites.
+- **The cap is patchable but only in the right tree:** change `mali_kbase_config_defaults.h:330`
+  (or make it per-selector) and rebuild. **Caveat found while auditing:** the shipped `.ko` prints a
+  `KCPU_FENCE_SIGNAL_TIMEOUT` cap line, but that selector does **not exist** in the open
+  `cix_p1_k6.6_master` snapshot's enum — the deb is built from a different (newer or CIX-internal)
+  source than the published tree. Patch the deb's build tree, confirmed via `modinfo`, not the open
+  repo blindly. Whether multi-second compute jobs traverse the kCPU fence path is **UNVERIFIED**.
+- **`BASE_MEM_UNCACHED_GPU`:** benign. `mali_kbase_mem_linux.c:325-329` clears the GPU-uncached bit
+  when the buffer is CPU-cached, `dev_warn_once`, so the two sides agree on cacheability instead of
+  presenting an MMA (memory-attribute) conflict. It over-warns (fires on any CPU-cached alloc), and
+  the related `mma_wa_id` PBHA workaround is at `mali_kbase_native_mgm.c:132`.
+- **Sources:** `temp/audit/dmesg-triage-B.md` §7; `mali_kbase_time.c:41-72,180-204`;
+  `mali_kbase_config_defaults.h:236-260,330`; `mali_kbase_mem_linux.c:325-329`.
+
+## NEEDS-R1 — group B (exact commands, read-only)
+
+```
+# B3: adjudicate the V100 IOMMU position (the claim in known-issues.md and its negation both need this)
+ls /sys/kernel/iommu_groups/ 2>/dev/null
+readlink /sys/bus/pci/devices/0000:c1:00.0/iommu_group
+readlink /sys/bus/pci/devices/0000:91:00.0/iommu_group
+cat /sys/kernel/iommu_groups/*/type 2>/dev/null | sort | uniq -c
+# B4: efifb / V100 BAR1
+lspci -nn -s c1: -vv | grep -E "Control:|Region|Kernel driver in use"
+ls /sys/class/graphics/ ; cat /sys/class/graphics/fb0/name 2>/dev/null
+dmesg | grep -i efifb
+# B5: GPT state before any repair window (read-only)
+sgdisk -v /dev/nvme0n1 ; sgdisk -p /dev/nvme0n1 ; lsblk -o NAME,SIZE,MODEL,SERIAL,MOUNTPOINT
+# B6: confirm the LTSSTTRAN pairs are boot-time only (expect 2 pairs, timestamps < 1 s)
+dmesg | grep -c LTSSTTRAN
+# B7: settle the .ko-vs-snapshot divergence
+ls /sys/module/mali_kbase/parameters/ ; modinfo $(modinfo -n mali_kbase) | head -5
+```
 
 ## PENDING — group C (audio / display / net / USB)
 

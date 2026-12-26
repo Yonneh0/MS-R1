@@ -38,7 +38,38 @@ Resolved elsewhere, do not re-derive here: the GPIO static-base deprecation ×4
 **still open** (A1: the caller has not been identified, and the "OF-only helper on an ACPI boot"
 explanation that used to sit here was wrong, since this board boots DT with `acpi=off` and the line
 appears anyway).
-**Not noise, still open:** `iommu smmu3.0x000000000b1b0000: IOMMU driver was not able to establish FW requested direct mapping` — the firmware-requested identity map was not honored; the V100 sits in iommu group 1, so its DMA is translated, and any reasoning about whether falcon-programmed addresses are IOVA or physical must account for that. And `pci 0000:c1:00.0: BAR 1: assigned to efifb but device is disabled!` — the host resource tree records BAR1's range (`0x18_0000_0000`, the 32 GiB window the ACR image is loaded through) as owned by `efifb`, so the kernel never assigned or validated it; our placement evidence is the firmware-set BAR read via `lspci`, not a kernel-validated allocation. BAR1 access demonstrably works, but the discrepancy is unexplained and load-bearing.
+**Not noise, still open:**
+
+* **The V100's IOMMU position is unresolved, and the old sentence about it is withdrawn.** This file
+  used to say the `FW requested direct mapping` line meant "the identity map was not honored" and
+  that "the V100 sits in iommu group 1, so its DMA is translated". Both halves failed
+  ([dmesg-triage.md](dmesg-triage.md) B3): the identity map **is** established — the warning is a
+  first attempt that returns `-ENODEV` before `pgtbl_ops` exists and upstream retries it after
+  attach, silently succeeding — and on the current DTB a *group* is unlikely at all, because all
+  five PCIe hosts' `iommu-map` point at `iommu@0b010000`, which is `status="disabled"`
+  (`dtb/msr1-c7.dts:703-711`), and a device behind a disabled SMMU gets no `iommu_group`. That
+  would make V100/NVMe/NIC/Wi-Fi DMA **untranslated physical** — the reverse of the assumption the
+  falcon/ACR address reasoning here rested on. `NEEDS-R1: readlink
+  /sys/bus/pci/devices/0000:c1:00.0/iommu_group; ls /sys/kernel/iommu_groups/` before using either
+  version of the claim; it decides whether falcon-programmed addresses are IOVA or physical.
+* **GPT: backup table on the root NVMe is stale** (`partition_entry_array_crc32 0x6155aaa7 !=
+  0xab54d286`, every boot since the 2026-12-22 re-flash; the Dec-18 evidence in
+  `evidence/usbdp/gpt_ss.txt` already showed `Backup partition table: ERROR` with a *different*
+  primary CRC). Boot is unaffected — the kernel uses the primary — but the **recovery copy describes
+  an older layout**, so a fallback after primary damage reconstructs the wrong partitions. Repair is
+  **offline-only** (rescue USB, dump both GPT regions first, `gdisk` `w`; **not** `sgdisk -e`), full
+  procedure and abort rule in [dmesg-triage.md](dmesg-triage.md) B5. Do it before anything that
+  could endanger the primary table; never as a live write on the root disk.
+* **`pci 0000:c1:00.0: BAR 1: assigned to efifb but device is disabled!` — mechanism now named,
+  still load-bearing as evidence provenance.** UEFI's GOP framebuffer pointer falls inside the
+  V100's BAR 1 (`0x18_0000_0000`, the 32 GiB ACR window) and the card's `PCI_COMMAND.MEM` was clear
+  at fixup time, so efifb claims the range and refuses to bind
+  ([dmesg-triage.md](dmesg-triage.md) B4). What that means for us is unchanged and important: the
+  host resource tree records BAR1 as `efifb`-owned, so the kernel never assigned or validated it —
+  our placement evidence is the firmware-set BAR read via `lspci`, not a kernel-validated
+  allocation. BAR1 access demonstrably works. `video=efifb:off` does **not** silence it (no cmdline
+  gate). One consequence to check: if efifb never binds, the `/dev/fb0` = "EFI VGA" line in
+  `README.md` / `FACTS.md` is stale — `NEEDS-R1: ls /sys/class/graphics/`.
 
 ## USB — recurring `usb14-port1` enable failure (hardware, undiagnosed)
 - **Dated observation, 2026-12-20:** `usb usb14-port1: Cannot enable. Maybe the USB cable is bad?` recurs at err level on this unit. Present in three consecutive boots that day — `-3` (16:55–18:22 UTC): 1100 lines; `-2` (18:23–18:24): 26; `-1` (18:28–19:00): 286 — and none in boot `0` (from 19:00:57) as of ~19:06, i.e. intermittent or not yet triggered. **Confined to `usb14-port1` exclusively**; no other port or controller in any boot (per-boot `journalctl` grep).

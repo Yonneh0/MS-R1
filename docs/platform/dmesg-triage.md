@@ -112,9 +112,8 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
 - **6.18 does not inherit it** — `dgd` found no `dsp_heap`/`vpu_heap`/`DMABUF_HEAPS_DSP` patch anywhere
   in `patches-6.18/`, `-7.0`, `-7.3` of `cix-linux-main` (whole-repo tarball grep; UNVERIFIED by me,
   re-check when the 6.18 log is captured: the line should simply be absent).
-- **Correction to the old note:** `known-issues.md` explained this as "an OF-only helper on an ACPI
-  boot". Wrong on both counts — this board boots **DT** (`acpi=off`) and the line appears in the
-  DT-boot log, so the ACPI explanation could not have applied.
+- This board boots **DT** (`acpi=off`) and the line appears in the DT-boot log, so an ACPI-boot
+  explanation cannot apply here.
 - **Confirm on the board (one minute, read-only).** The published branch is 6.6.89 and we run 6.6.10,
   so these three are the last leg, not the research:
   1. `NEEDS-R1: grep -rn "of_reserved_mem_lookup() returned NULL" /usr/src/linux-cix-6.6/drivers 2>/dev/null`
@@ -161,12 +160,48 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
   `-EBUSY` (`fs/pstore/platform.c:470-474`, assignment at the end of `pstore_register`). `ramoops`
   (our DT node `cix_ramoops@83d00000`) registers first; `efi_pstore`
   (`drivers/firmware/efi/efi-pstore.c`, `CONFIG_EFI_VARS_PSTORE` default y) is refused.
-- **Cost:** only the EFI/NVRAM crash-log path is lost. All repo forensics use the DRAM backend, so
-  this is the backend we want. Note separately that pstore has never actually captured a dump on
-  this board for reasons unrelated to this line ([`boot-chain.md`](boot-chain.md) §5).
-- **Verdict:** `ACCEPT-WITH-MECHANISM`; optional silence `FIX-CONFIG` `CONFIG_EFI_VARS_PSTORE=n`.
-- **Verify:** `NEEDS-R1: cat /sys/module/pstore/parameters/backend` → `ramoops`.
-- **Sources:** `fs/pstore/platform.c:470-474,495-501@linux-6.6.y`.
+- **Cost of the line itself:** the EFI/NVRAM crash-log path only. Everything in this repo's forensics
+  uses the DRAM backend, so the winner is the one we want.
+
+  **The real problem is one level down: pstore never records on this board, under either backend, at
+  any timing.** That is a measurement, not an inference, and it replaces the timing argument this repo
+  used in four places (`boot-chain.md` §5, `kernel-upgrade.md` §10.4, `recovery-runbook.md` Rung 1,
+  `memory-ddr.md` §3):
+
+  | test | backend | result |
+  |---|---|---|
+  | boot as shipped | `ramoops` (`printk: console [ramoops-1] enabled` @0.0206 s, `using 0xa0000@0x83d00000, ecc: 0`) | `/sys/fs/pstore` empty |
+  | `cix_ramoops` node `status = "disabled"` (tree `msr1-c11-paniclog`) | `pstore: Registered efi_pstore as persistent store backend`, `backend=efi_pstore` | empty |
+  | real `echo c > /proc/sysrq-trigger`, `kernel.panic=15` | either | empty. The oops itself is in the previous boot's journal, last line `SMP: stopping secondary CPUs` |
+  | `echo ... > /dev/pmsg0` read back in the same live boot | either | no record |
+  | `printf ... > /sys/firmware/efi/efivars/MSR1Probe-<guid>` | - | **WRITE OK**: firmware variable writes work, so they are not the blocker |
+
+  Reading the reservation directly - `drivers/msr1-ramoops-peek`, `memremap` and a scan, no pstore
+  involved - shows `0x83d00000..0x83d9ffff` almost entirely zero, except a block starting ~`0x83d8f000`
+  that holds real console text for `0.2 s` to `~6.7 s` of one boot and ends mid-line. That is not
+  pstore's layout (from that base its zones would be console, ftrace, pmsg, in the first 0x21000), and
+  it contains no panic; it is a separate vendor writer whose owner is OPEN.
+- **Excluded by those rows:** timing (the pmsg control fails on a healthy live boot), retention (a warm
+  `systemctl reboot` with a stamped pmsg still yields nothing), and firmware variable-write capability.
+  What is left is the pstore write/expose path in this vendor kernel and how this reservation is mapped
+  - one or the other must be at fault. `drivers/soc/cix/` competing for the store is the third candidate.
+- **A hazard measured twice, on the way:** a module writing to this reservation through a `MEMREMAP_WT`
+  alias panicked the board; both attempts' journals end `insmod ... SMP: stopping secondary CPUs`. The
+  node has **no `no-map`** (`OF: reserved mem: 0x83d00000..0x83d9ffff (640 KiB) map non-reusable`), so
+  the region is already write-back in the linear map, and arm64 does not allow a second mapping of the
+  same memory with different cache attributes. Plain `memset()` on the `__iomem` cookie (wide, unaligned
+  accesses) is the other candidate. `msr1_paniclog` now uses a WB mapping, `memset_io`, and a single-byte
+  write/read-back probe, so the next attempt names its own failure point instead of just dying.
+- **Consequence for every other document here:** an empty `/sys/fs/pstore` is not evidence about when or
+  how a boot died. The only on-board witness is journald (`journalctl -b -1`), and only for a death that
+  lived long enough to flush. `drivers/msr1-paniclog` is the sink that does not depend on pstore.
+- **Verdict:** `ACCEPT-WITH-MECHANISM` for the message, `OPEN` for the write path. Optional silence
+  `FIX-CONFIG` `CONFIG_EFI_VARS_PSTORE=n`.
+- **Verify:** `cat /sys/module/pstore/parameters/backend` → `ramoops`, or `efi_pstore` with the tree
+  above; `python3 tools/pstore-check.py state` for registration, node properties and record count;
+  `drivers/msr1-ramoops-peek` for what is physically in the region.
+- **Sources:** `fs/pstore/platform.c:470-474,495-501@linux-6.6.y`; `drivers/msr1-ramoops-peek/`;
+  `drivers/msr1-paniclog/`; `tools/pstore-check.py`.
 
 ## A4. `msr1_scmi_cpufreq: loading out-of-tree module taints kernel.` (and siblings)
 
@@ -811,10 +846,9 @@ while MUX1 declares no usb groups at `ssdt1.dsl:1175-1310`), and
 only under the non-`_dbg` names). Two messages per missing group (`core.c:755` +
 `pinctrl-sky1-base.c:204`) → 11 × 2 = 22.
 
-**Correction to [`known-issues.md`](known-issues.md) §"Boot-log noise baseline":** it calls this an
-"AML↔driver SKU mismatch". Wrong in mechanism — the driver's table matches the AML producers; the same
-firmware's consumers reference names it never declares. It is an EDK2 defect, and it is not part of the
-DT-boot noise baseline at all.
+The driver's table matches the AML producers, and the mismatch is in the firmware: the same
+firmware's consumers reference names it never declares. It is an EDK2 defect, and it is not part of
+the DT-boot noise baseline at all.
 
 ## C6. Type-C data-role switching is absent (`rts5453.c:397` "USB role switch handle is error", `:489` "No switch control for port") — **REAL GAP**
 
@@ -834,8 +868,9 @@ without `IRQF_SHARED` (`rts5453.c:613`), genirq refuses the second owner
 (`kernel/irq/manage.c:1648-1651`, `:1837-1843`), and the loser is retained on `rts_list` and serviced
 by the winner's ISR (`rts5453.c:160-196`) — an intentional single-owner fan-out, observed working in
 the usbdp audit and `evidence/rts5453h-genirq-20261220.txt`. So: **do not** add `IRQF_SHARED` and
-**do not** delete the DT `interrupts` property — `dtb/sky1-msr1.dts:1517-1529` already records that
-attempt being withdrawn. In the log the mismatch is new `7-0031` against old `7-0030`.
+**do not** delete the DT `interrupts` property — `dtb/sky1-msr1.dts:1517-1529` records why the
+property stays: production runs with exactly that refusal, and the fix belongs in the driver, not
+the DT. In the log the mismatch is new `7-0031` against old `7-0030`.
 
 ## C8. Display / input / RTC / BT notices — **ACCEPT-WITH-MECHANISM** (bundle)
 

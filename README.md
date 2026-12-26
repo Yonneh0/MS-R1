@@ -71,11 +71,15 @@ under `/usr/src/` (`msr1` = the DT pipeline, `msr1-bench`, `msr1-clidr`, `msr1-n
   (big 64 KiB, little 32 KiB) + **private L2 on the 8 A720 big cores only** — the A520 quad has
   **no L2** (`CLIDR` levels=2) and reaches the shared L3 directly, so the production tree's size-0
   "little L2" nodes are fabricated PPTT artefacts; **one 12 MiB L3 shared by all 12 cores**
-  (`share=[0-11]`). Big-L2 *size* is still contested in this repo (512 KiB vs 1 MiB) —
-  [`docs/platform/cpu-cache.md`](docs/platform/cpu-cache.md) holds both claims and the command that
-  settles it. PPTT-faithful blob `msr1-c5-pptt12` ([`dtb/msr1-c5.dts`](dtb/msr1-c5.dts)) is
-  PRODUCTION; hardware-true blob `msr1-c7-hwcache`
-  ([`dtb/msr1-c7.dts`](dtb/msr1-c7.dts)) is TEST.
+(share=[0-11]) directly, so the vendor tree's size-0 "little L2" nodes are fabricated PPTT
+  artefacts; the private big L2 is **512 KiB / 8-way / 1024 sets** (`CCSIDR` `0x3ff`/`0x3a`), which
+  `lscpu -C` and the `msr1_clidr` sweep both confirm - nothing here is open on cache geometry.
+  `lscpu` numbers levels along each CPU's own chain, so the shared L3 appears as `index2` on the
+  little quad and `index3` on the big cores; the tree declares one L3 and `cpu-cache.md` sec.2
+  covers the representation. PPTT-faithful blob `msr1-c5-pptt12`
+  ([`dtb/msr1-c5.dts`](dtb/msr1-c5.dts)) is the SAFE rollback; hardware-true trees
+  ([`dtb/msr1-c7.dts`](dtb/msr1-c7.dts) and its successors) are what the box runs.
+  Live read (with the booted `msr1-dtb-id`): `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,shared_cpu_list}`.
   Live read (with the booted `msr1-dtb-id`): `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,shared_cpu_list}`.
 - **V100 / GV100:** on the bus and **driver-blocked, not seating-blocked** — `lspci -d 10de:` shows it with
   32 GiB BAR1 and `nvidia` bound, but RM refuses init, so `nvidia-smi` finds no device. Replacement driver

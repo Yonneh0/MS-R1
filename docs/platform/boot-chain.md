@@ -160,9 +160,10 @@ Rules that do not change:
   an environment block (`load_env` is not called; there is no `grubenv` on the ESP), so `set default=5`
   re-selects the dead tree forever. Measured
   2026-12-26: an unattended `set default=5` with a tree that dies early produced an infinite loop with
-  **no log anywhere** (the tree died before `printk: console [ramoops-1] enabled` at ~0.02 s, so the
-  640 KiB `cix_ramoops@83d00000` region stayed empty, and the wired NIC never answers on a boot that
-  dies before it). Only a person catching the 4-second menu ends it. A flag file the OS deletes is
+**no log anywhere** (pstore never records on this machine, so the 640 KiB `cix_ramoops@83d00000`
+region is empty after every boot and not just this one - [`dmesg-triage.md`](dmesg-triage.md) A3 -
+and the wired NIC never answers on a boot that dies before it). Only a person catching the 4-second
+menu ends it. A flag file the OS deletes is
   likewise useless (same reason), which cost a recovery boot on 2026-12-22.
    Boot a candidate **once**, through a path that cannot persist: the `next_entry` one-shot above (a
    pasted 9-line block + `tools/grub-env.py`, consumed during config parsing), or a person selects the
@@ -236,8 +237,12 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
   board. `msr1-dtb-id` stamps survive into `/proc/device-tree` on every boot.
   The `PcdSiliconDtbUpdate*` PCDs record intended lineage (EVB); nothing executes them.
 * **Panic text reaches only the operator's console.** pstore/ramoops has never produced a dump on
-  this board. Before boot-testing an unverified tree, state exactly which console output is
-  needed if it dies.
+  this board, and the reason is not boot timing: measured 2026-12-26, a real panic whose full oops
+  is in the previous boot's journal leaves zero `/sys/fs/pstore` records under the `ramoops` backend
+  and zero under `efi_pstore` as well, and a userspace write to `/dev/pmsg0` leaves none on the same
+  live boot ([`dmesg-triage.md`](dmesg-triage.md) A3). Before boot-testing an unverified tree, state
+  exactly which console output is needed if it dies; `drivers/msr1-paniclog` is the sink that does
+  not depend on pstore.
 * **Slot tooling** `tools/msr1-dt-deploy.py` in the board's repo checkout (verbs `status`,
   `stage --variant V`, `boot-check --variant V`; gate marker `<dtb-id> ok` in `build/`): `stage` is
   the only write path and it targets `SKY1-MSR1-TEST.DTB` and nothing else. `stage` accepts **any**

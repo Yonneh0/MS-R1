@@ -99,9 +99,11 @@ does not change GRUB's default, so a persistent `set default` aimed at a bad ent
 person ends the loop by catching the 4-second menu: with a healthy ESP pick `0 MSR1 NORMAL`; if
 the ESP itself is the suspect, pick `3 MSR1 RECOVERY` or go to Rung 1b. A tree
 block). Nothing ends it but a person catching the 4-second menu and picking `0 MSR1 NORMAL`: a tree
-that dies early never brings up `enP2p1s0`, so the box is silent on `10.255.0.2` while alive, and
-it also dies before `printk: console [ramoops-1] enabled` (~0.02 s), so it leaves **no log at all** —
-`/sys/fs/pstore/` on the next NORMAL boot was empty.
+that dies early never brings up `enP2p1s0`, so the box is silent on `10.255.0.2` while it is alive, and
+it leaves **no on-board log** - not because it died early, but because pstore never records on this
+machine at any timing ([`dmesg-triage.md`](dmesg-triage.md) A3). The only on-board witness is the
+previous boot's journald record, and only for a death that lived long enough to be flushed;
+`drivers/msr1-paniclog` is the sink that closes the rest.
 
 So `default` is the known-good policy and stays `0`. Boot a candidate exactly once, by a route that
 cannot persist:

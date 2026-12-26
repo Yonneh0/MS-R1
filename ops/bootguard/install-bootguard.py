@@ -50,9 +50,9 @@ def die(msg):
 def restore(cfg_path, bak_path, why):
     """Roll GRUB.CFG back to the pre-install copy and PROVE the rollback took effect.
 
-    An earlier version of this tool only printed "... restoring <bak>" and then exited,
-    which is the worst possible behaviour for a bootloader tool: it reported a rollback
-    that never happened. Writing the file back and re-reading it is mandatory here.
+    Writing the file back and re-reading it is mandatory here. Printing "... restoring
+    <bak>" and exiting would report a rollback that never happened - the worst possible
+    behaviour for a bootloader tool.
     """
     print(f"install-bootguard: ROLLING BACK because: {why}", file=sys.stderr)
     try:

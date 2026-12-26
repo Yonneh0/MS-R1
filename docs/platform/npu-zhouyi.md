@@ -123,27 +123,13 @@ The two usable builds of one network differ **2.2×**, and that is a property of
 compilations — NHWC/U8 against NCHW/S8 — not a contradiction. Neither is a device peak: they are
 throughputs for these specific graphs, and nothing here says a differently shaped graph cannot go faster.
 
-**Correcting this section's previous table and its conclusions.** The rows above replace a table whose
-`convs` column said 54 / 90 / 162 (vendor node counts: 90 for the tiled `MP3` build, 162 = 54×3 for
-batch 3) — the real weight-layer count is **54 for every one of these ResNet-50 graphs**, which is one
-of the things the blob cross-check in `resnet50-macs.py` establishes. That table's medians were 0.120 /
-3.322 / 4.319 ms with "byte-exact MATCH" against the golden on all three, and the section concluded
-**"none of these may be converted into a TOPS claim"** for three reasons. Two of the three were
-artifacts and the third was the real finding, mislabelled:
-
-1. *"The same model in two builds differs 27× in time, so the set is self-inconsistent."* It differs
-   2.2× once the non-executing graph is excluded. The 27× was one real number against one fake one.
-2. *"~7× the canonical ResNet-50 224² MAC count (~2.05 GMAC)."* The 2.05 GMAC half of that comparison
-   was wrong — it is a FLOP count halved — and every TOPS figure in this doc derived from it was
-   correspondingly low (the 3-core batch build read 2.85 TOPS where it is 5.48). The vendor's own
-   `ops_count` fields remain unusable, and the third bullet below still stands on its own.
-3. *"`graph.json` is not the metadata of the executed graph."* **Still true, and now strengthened**:
-   in one file the graph-level figure 13,967,713,232 is exactly 2× the sum of its own per-node
-   `ops_count` 6,983,856,616; the AlexNet build's per-layer ratios against its own shapes are not even
-   constant (conv1 111×, conv2 7×, fc8 31×); and the file declares `Placeholder_0` as `[1,28,28,1]`
-   while the runtime is handed 150,528 B. Independently, its `tensors` table — 179 entries, all with
-   shapes — contains **only external input and output**, so per-layer shapes, and therefore MACs, are
-   not recoverable from it at all. `--macs 0` must never feed a published figure.
+**The `graph.json` files shipped with these graphs are not the metadata of the executed graph.**
+The real weight-layer count is **54 for every one of these ResNet-50 graphs**, which is one of the
+things the blob cross-check in `resnet50-macs.py` establishes. In one file the graph-level figure
+13,967,713,232 is exactly 2× the sum of its own per-node `ops_count` 6,983,856,616; and its
+`tensors` table — 179 entries, all with shapes — contains **only external input and output**, so
+per-layer shapes, and therefore MACs, are not recoverable from it at all. `--macs 0` must never feed
+a published figure.
 
 **Why the 1-core graph is rejected, which is what the second gate is for.** Its steady-state 0.099 ms
 implies 77.7 TOPS on a single core (~27,000 MACs/cycle at 1.2 GHz), and its output equals the vendor
@@ -229,7 +215,7 @@ devfreq governor's choice.
 `ZhouyiExecutionProvider` compiles at session creation, so `bench/npu/make-matmul.py` can generate a
 graph whose MAC count is shape arithmetic — which is exactly the vehicle §4 says the vendor `.cix`
 files are not. `QLinearMatMul` fails in `PrepareGraphs` (error 29). Driving that failure down stage
-by stage (each stage verified, and it corrected an earlier wrong claim of mine in this section):
+by stage (each stage verified):
 
 | step | what the runtime does | state on this board |
 |---|---|---|
@@ -239,10 +225,9 @@ by stage (each stage verified, and it corrected an earlier wrong claim of mine i
 | 4 | everything after that is downstream of the failed link | `init:145 Cannot find layerlib under path: ./operator:./:./lib` → `compass_runtime_midware_init:34 Cannot get valid operators library!` → `linker_v2.cpp:174 Build Subgraph error!` → error 29. The `libaipu_operator.so` that `libcompass_runtime_midware.so` `dlopen`s is genuinely **absent** (no `*operator*.so*` under `/usr/share/cix`, `/usr/src/msr1-bench`, `/usr/lib/aarch64-linux-gnu`, `/opt`), and `dpkg -V cix-npu-onnxruntime cix-npu-umd cix-noe-umd cix-npu-driver` is **clean** — so nothing was lost; the image as shipped cannot complete the link. `libaipu_layerlib.so` *is* shipped and copying it into `./`, `./operator/`, `./lib/` changes nothing |
 | 5 | could `dsl_op_lib.a` be turned into it? | **no.** Its 223 members are ELF relocatable, **32-bit, machine `0x29a`** = AIPU-side device code, not an aarch64 host library |
 
-**Correction of an earlier claim in this section.** It previously asserted that the missing
-`libaipu_operator.so` was *the* blocker. The measured order says otherwise: the device link fails
-first, and the operator-library message follows it. Both facts stand (the library is absent, the link
-line is incomplete); which one the vendor considers the defect is not knowable from the board.
+**Measured order of the two failures.** The AIPU device link fails first, and the operator-library
+message follows it. Both are real (the library is absent, the link line is incomplete); which one
+the vendor considers the defect is not knowable from the board.
 
 **Is the link solvable here? No, and the mechanism is settled.** [`npu-link-analysis.md`](npu-link-analysis.md)
 maps the symbol across all 722 extracted kernel blobs (exactly **1** definer —

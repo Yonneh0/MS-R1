@@ -266,11 +266,13 @@ reconciling in the DT work regardless.
 
 ### 10.4 kexec is NOT a valid test vehicle on this board — measured, control included
 
-Every attempt carried `panic=`. `ramoops` registers at ~0.02 s (our `cix_ramoops@0x83d00000`,
-`compatible="ramoops"`, is live on 6.6, and 6.18's config has `CONFIG_PSTORE_CONSOLE=y` +
-`CONFIG_PSTORE_RAM=y`), so **"pstore empty" is a timing measurement**: the kernel died before
-ramoops registered, which is why the same vehicle that boots a healthy kernel leaves no trace when
-the image is bad.
+Every attempt carried `panic=`. The empty pstore column below does **not** date the deaths. That
+was argued here as a timing measurement - `ramoops` registers at ~0.02 s, so an empty store must mean
+a death before 0.02 s - and the premise is gone: pstore on this machine registers a backend and then
+never writes a record, at any timing, under either backend (measured 2026-12-26 with a real sysrq-c
+panic and with a userspace `pmsg` write: [`dmesg-triage.md`](dmesg-triage.md) A3). What these rows
+establish is that the vehicle left no on-board trace, and that journald is where a death with any
+uptime does get written.
 
 | # | what was started | result |
 |---|---|---|

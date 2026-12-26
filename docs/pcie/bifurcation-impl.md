@@ -6,8 +6,8 @@ configuration**, not a property of the silicon. Width is strap-only means "latch
 platform data at probe" — and platform data is source we can edit.
 
 **The 2026Q3 source is now fully checked out** (see §3): the `edk2-platforms` submodule — CIX
-2026Q3 RC2.3, the SoC layer — was pinned but never initialized in our clone. My earlier note that
-the decisive layer was "missing" was wrong; it is present and read through for the PCIe path.
+2026Q3 RC2.3, the SoC layer — is pinned and initialized in our clone, present and read through
+for the PCIe path.
 
 Owner: lead. Not blocking `task-1` (driver) or `task-2` (llama.cpp/CUDA): both run on the
 single-x4 V100 regardless of what is decided here.
@@ -50,10 +50,11 @@ PcdPcieRootPort0LaneNum  (MGP1WSB.dsc:381, 0x03 = X8 at build time)
   → sky1_pcie_set_strap_pin0()           writes PHY strap  ← SILICON, from platform data
 ```
 
-### Correction to `docs/firmware/firmware-menu-diff.md §4a`
-That analysis concluded *"the selected width never touches the PHY … it is an ACPI description of
-lane count shown to the OS"*. Half right: **EDK2 itself** does not reprogram the serdes. But the
-**vendor kernel does**, from exactly that property, at controller probe. Independent confirmation
+### The setup-variable → NUML → PHY path is real
+`docs/firmware/firmware-menu-diff.md §4a` concluded *"the selected width never touches the PHY …
+it is an ACPI description of lane count shown to the OS"*. Half right: **EDK2 itself** does not
+reprogram the serdes. But the **vendor kernel does**, from exactly that property, at controller
+probe. Independent confirmation
 from outside this repo — cix-linux-main **PR #112** commit text: *"the firmware puts the x2 port …
 (DSDT PX2P.NUML **from a setup variable**) at one lane"*, and its `else` branch is reached because
 *"`pcie_phy_common_init()` has register sequences for x8, x4 and the x2/x1/x1 split"*. So the

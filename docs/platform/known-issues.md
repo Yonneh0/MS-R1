@@ -28,13 +28,12 @@ mechanism, verdict, fix and verification command per class, which is why this se
 adjudicates them. What follows is only what that file has not yet absorbed; "we have seen this
 before" is not a verdict, so nothing here should be read as exonerated.
 
-Triaged since (do not re-derive here; the sentences that used to be in this file were wrong in
-mechanism, so they were deleted rather than caveated):
+Triaged since (do not re-derive here):
 
 * **The largest err class — `sky1-pinctrl CIXHA017:00: does not have pin group pinctrl_usbN` ×22 — is
-  not part of our boot path at all.** It was described here as an "AML↔driver SKU mismatch". Wrong: on
-  an ACPI boot the driver's group table *is* the AML producers, and it is the firmware's own DSDT
-  **consumers** that name groups the same firmware never declares. It occurs only in `acpi=force`
+  not part of our boot path at all.** On an ACPI boot the driver's group table *is* the AML
+  producers, and it is the firmware's own DSDT **consumers** that name groups the same firmware
+  never declares. It occurs only in `acpi=force`
   captures, and cannot occur on the DT boot we ship, where pinctrl builds its groups from DT children.
   See [dmesg-triage.md](dmesg-triage.md) C5 (and C0 for the per-capture boot modes — reading a
   `journalctl -p err` count across boot modes is what made this class look like a 22-line constant).
@@ -49,8 +48,8 @@ mechanism, so they were deleted rather than caveated):
 * `cix-audio-switch.service: Service has no ExecStart=` — dead vendor unit, owner unknown (C4).
 * `of_reserved_mem_lookup() returned NULL` — **solved** (A1): `drivers/dma-buf/heaps/vpu_heap.c:389`
   asks for the `vpu_private` reserved region, which our tree declares with `status = "disabled"`, so the
-  FDT scan never registers the name. The "OF-only helper on an ACPI boot" explanation that used to sit
-  here was wrong twice over, and the line prints on **both** boot modes for **two different reasons**.
+  FDT scan never registers the name. The line prints on **both** boot modes for **two different
+  reasons**.
 
 Still not triaged, recorded without a mechanism: `armchina CIXH4000:00: sky1_npu_probe: … done` logged at
 err level though it is an info line; `Error: Driver 'sdei' is already registered, aborting...` (vendor
@@ -59,18 +58,16 @@ double-registration); `module ice: .gnu.linkonce.this_module section size must m
 The GPIO static-base deprecation ×4 is [dmesg-triage.md](dmesg-triage.md) A7.
 **Not noise, still open:**
 
-* **The V100's IOMMU position is unresolved, and the old sentence about it is withdrawn.** This file
-  used to say the `FW requested direct mapping` line meant "the identity map was not honored" and
-  that "the V100 sits in iommu group 1, so its DMA is translated". Both halves failed
-  ([dmesg-triage.md](dmesg-triage.md) B3): the identity map **is** established — the warning is a
-  first attempt that returns `-ENODEV` before `pgtbl_ops` exists and upstream retries it after
-  attach, silently succeeding — and on the current DTB a *group* is unlikely at all, because all
-  five PCIe hosts' `iommu-map` point at `iommu@0b010000`, which is `status="disabled"`
-  (`dtb/msr1-c7.dts:703-711`), and a device behind a disabled SMMU gets no `iommu_group`. That
-  would make V100/NVMe/NIC/Wi-Fi DMA **untranslated physical** — the reverse of the assumption the
-  falcon/ACR address reasoning here rested on. `NEEDS-R1: readlink
-  /sys/bus/pci/devices/0000:c1:00.0/iommu_group; ls /sys/kernel/iommu_groups/` before using either
-  version of the claim; it decides whether falcon-programmed addresses are IOVA or physical.
+* **The V100's IOMMU position is unresolved.** ([dmesg-triage.md](dmesg-triage.md) B3): the
+  `FW requested direct mapping` warning is a first attempt that returns `-ENODEV` before
+  `pgtbl_ops` exists, and upstream retries it after attach, silently succeeding — the identity map
+  **is** established. On the current DTB a *group* is unlikely at all, because all five PCIe hosts'
+  `iommu-map` point at `iommu@0b010000`, which is `status="disabled"` (`dtb/msr1-c7.dts:703-711`),
+  and a device behind a disabled SMMU gets no `iommu_group`. That would make V100/NVMe/NIC/Wi-Fi
+  DMA **untranslated physical** — the reverse of the assumption the falcon/ACR address reasoning
+  here rests on. `NEEDS-R1: readlink
+  /sys/bus/pci/devices/0000:c1:00.0/iommu_group; ls /sys/kernel/iommu_groups/` — it decides whether
+  falcon-programmed addresses are IOVA or physical.
 * **GPT: backup table on the root NVMe is stale** (`partition_entry_array_crc32 0x6155aaa7 !=
   0xab54d286`, every boot since the 2026-12-22 re-flash; the Dec-18 evidence in
   `evidence/usbdp/gpt_ss.txt` already showed `Backup partition table: ERROR` with a *different*
@@ -93,7 +90,7 @@ The GPIO static-base deprecation ×4 is [dmesg-triage.md](dmesg-triage.md) A7.
 ## USB — recurring `usb14-port1` enable failure (hardware, undiagnosed)
 - **Dated observation, 2026-12-20:** `usb usb14-port1: Cannot enable. Maybe the USB cable is bad?` recurs at err level on this unit. Present in three consecutive boots that day — `-3` (16:55–18:22 UTC): 1100 lines; `-2` (18:23–18:24): 26; `-1` (18:28–19:00): 286 — and none in boot `0` (from 19:00:57) as of ~19:06, i.e. intermittent or not yet triggered. **Confined to `usb14-port1` exclusively**; no other port or controller in any boot (per-boot `journalctl` grep).
 - **Not diagnosed.** Whether it is the cable, the port, or the attached device is unknown — the kernel's `Maybe the USB cable is bad?` is a guess, not a finding. One-of-one machine. Recorded so a future lane does not mistake it for GPU/ACR fallout or re-chase it; it is not evidence about the V100 or the OCuLink dock, and it is not ours to fix.
-- **Update 2026-12-22b — supersedes the root-cause note below/above.** The `Cannot enable` retries do correlate 1:1 with `trilin-dptx-cix …: mode is not PHY_MODE_DP` on the port whose combo PHY has no typec consumer, but the conclusions drawn then were wrong. Alt-mode entry **does complete** wherever a RT5453 typec port is bound (`Alt Mode:DP`, `register partner`, `mux_set mode: 6`, `main link training done`) and those sockets carry a desktop; the gate is not fatal even where it bites (HDMI scans out through 101 log lines). So this is **software-visible and already characterised**: a device-tree property (`mode-switch`) inherited from `sky1-evb.dts` on the two PHYs that have no typec port on this board — not a hardware/PD wall. This boot: bad-cable storm **0** lines, `No switch control for port` **0**, genirq mismatch **1**. Details [video-stack.md](video-stack.md) §2-§3, [display-bringup.md](display-bringup.md).
+- **Correlates 1:1 with alt-mode gating; software-visible and already characterised.** The `Cannot enable` retries correlate 1:1 with `trilin-dptx-cix …: mode is not PHY_MODE_DP` on the port whose combo PHY has no typec consumer. Alt-mode entry **does complete** wherever a RT5453 typec port is bound (`Alt Mode:DP`, `register partner`, `mux_set mode: 6`, `main link training done`) and those sockets carry a desktop; the gate is not fatal even where it bites (HDMI scans out through 101 log lines). The cause is a device-tree property (`mode-switch`) inherited from `sky1-evb.dts` on the two PHYs that have no typec port on this board — not a hardware/PD wall. As of the 2026-12-22 boot: bad-cable storm **0** lines, `No switch control for port` **0**, genirq mismatch **1**. Details [video-stack.md](video-stack.md) §2-§3, [display-bringup.md](display-bringup.md).
 
 ## Model-adjacent (llama.cpp, affects serving choices)
 - qwen4exp UD-IQ4_XS >40 K ctx stutter on prefix-resume (#34331) → `cache_prompt:false` in soak/serving until resolved.

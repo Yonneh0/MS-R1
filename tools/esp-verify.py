@@ -123,6 +123,10 @@ def cmd_check(a):
     want = read_manifest(a.manifest)
     got = scan()
     bad = 0
+    # Label the digest column. The hashes here are SHA-256; the ESP files are also quoted by md5 in
+    # the docs. An unlabeled 16-hex column invites comparing the two and "finding" drift that is not
+    # there, which is what happened once.
+    print("%-9s %-34s %10s  %-18s %s" % ("STATE", "PAYLOAD", "SIZE", "SHA256[0:16]", "MTIME UTC"))
     for name in PAYLOADS:
         entry = got[name]
         if entry is None:
@@ -171,7 +175,10 @@ def cmd_record(a):
             missing.append(name)
             continue
         digest, size, _ = entry
-        lines.append("%s  %s   # %d B" % (digest, name, size))
+        # Keep the file `sha256sum -c` compatible: the size goes on its own comment line, never
+        # inline after the name, or the manifest stops being usable by the standard tool.
+        lines.append("# %s  %d B" % (name, size))
+        lines.append("%s  %s" % (digest, name))
     body = "\n".join(lines) + ("\n# MISSING at record time: %s\n" % " ".join(missing)
                                 if missing else "\n")
     with open(a.manifest, "w", encoding="utf-8") as fh:

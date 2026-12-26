@@ -196,6 +196,9 @@ $(eval $(call HAND_GATE,c9,pptt))
 $(eval $(call HAND_ID,c10))
 $(eval $(call HAND_DTB,c10))
 $(eval $(call HAND_GATE,c10,pptt))
+$(eval $(call HAND_ID,c12))
+$(eval $(call HAND_DTB,c12))
+$(eval $(call HAND_GATE,c12,hw))
 
 # ---------------------------------------------------------------- stages: board operations
 $(BUILD)/%.staged: $(BUILD)/%.gate

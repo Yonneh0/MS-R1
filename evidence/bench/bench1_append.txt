@@ -3,7 +3,7 @@ numpy (single-thread elementwise; pinning irrelevant, all ~24):
   single cpu0: best 24.05 GB/s | big8: 24.98 | all12: 23.91
 C OpenMP triad (real scaling, best-of-20):
   omp1 cpu0:        22.99 GB/s
-  omp8 big8:        42.68 GB/s  <- headline, ~97% of 44 GB/s theoretical ceiling
+  omp8 big8:        42.68 GB/s  <- headline
   omp12 all:        41.85 GB/s  (little cores add nothing; slightly worse than big8)
 VERDICT: memory subsystem HEALTHY. No 20/30 GB/s anomaly. Big8 >= all12.
 PEAK TEMP since logger start: 49.0 C (fan policy svc auto-switches perf 55-65C; manual echo performance reverts - noted)

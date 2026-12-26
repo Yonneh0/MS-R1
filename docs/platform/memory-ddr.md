@@ -60,18 +60,27 @@ ffff0000-ffffdfff    100000000-7f0ccffff  8000000000-887fffffff
 The last one is a **32 GiB bank at the 512 GiB offset** (`0x80_0000_0000`) — this is not a flat
 "RAM starts at 2 GiB" platform.
 
-**The kernel did not learn this from the device tree, and the reason is still open.** Measured on the
-running system: the live tree exports exactly one memory node, `memory@80000000`, with `reg`
-`<0x00 0x80000000 0x01 0x00>` — §3's vendor 4 GiB node, **verbatim**, with no firmware-added ranges
-alongside it (`od -An -tx1 -v /proc/device-tree/memory*/reg`; also `ls -d /proc/device-tree/memory*`
-= one entry). So the widely-assumed mechanism — the EFI stub re-creating the FDT it hands over via
-`update_fdt_memmap()` — is **not what happens on this board**: nothing rewrote the node, and yet the
-kernel maps 64 GiB across those seven ranges and runs with `Memory: 64422748K/67098560K available`.
-Which code path actually populates `memblock` here is **UNVERIFIED**, and the honest statement is the
-dependency, not the mechanism: the map comes from a firmware-supplied route, so §3's node is never
-consulted on any boot path measured so far. The claim that matters for §3 is therefore narrower and
-stronger: *this* tree's memory node is dead weight today, and it stays dead weight only as long as that
-route exists — a loader that does not supply one (see §3) gets what the node says.
+**The map is the UEFI memory map, not the device tree.** The live tree exports exactly one memory
+node, `memory@80000000`, with `reg` `<0x00 0x80000000 0x01 0x00>` - §3's vendor 4 GiB node, verbatim -
+and nothing rewrites it (`od -An -tx1 -v /proc/device-tree/memory*/reg`, and `ls -d
+/proc/device-tree/memory*` = one entry). Yet the kernel maps all seven ranges, because the kernel
+discards the device tree's answer deliberately on a UEFI boot:
+
+| step | code | effect |
+|---|---|---|
+| DT memory node -> `memblock` | `arch/arm64/kernel/setup.c:184,197` -> `drivers/of/fdt.c:1293,1305,1139` | the 4 GiB node IS added, first |
+| `efi_init()` | `setup.c:340` -> `drivers/firmware/efi/efi-init.c:210` | runs before `unflatten_device_tree()` (`setup.c:359`) |
+| the wipe | `efi-init.c:167` `memblock_remove(0, PHYS_ADDR_MAX)` | its own comment (`:163-166`): any memblock so far "originates from memory nodes in the DT, and UEFI uses its own memory map instead"
+| the re-add | `efi-init.c:169,195` `for_each_efi_memory_desc` -> `early_init_dt_add_memory_arch()` | every EFI RAM region = the seven ranges; `:197-199` marks non-usable types `nomap` |
+| non-UEFI fallback | `efi-init.c:216-218` `if (!efi_system_table) return;` | with no `linux,uefi-*` in `/chosen` the wipe never runs, so the DT node IS the source |
+
+That is the whole dependency §3 needs: the vendor node is inert on the boot path measured here and
+load-bearing on the other one. Two DT routes do survive the wipe and land on top of the EFI map -
+`/reserved-memory` and `/memreserve/` - via `early_init_fdt_scan_reserved_mem()`
+(`drivers/of/fdt.c:631`, called from `arch/arm64/mm/init.c:444`, which `setup.c:349` reaches after
+`efi_init`). The kernel-dump carve-out is not a DT reservation at all: `kernel_dump_mem_reserve()`
+(`drivers/soc/cix/cix_dst/memory_dump/kernel_dump.c:308`) takes `0x7f0cd0000-0x7ffffffff` at runtime,
+which is why that range reads as reserved with no DT node naming it.
 
 ## 3. Defect, open — the DT `memory` node claims 4 GiB
 
@@ -121,9 +130,10 @@ not the file name: `--variant cache` selects "this tree claims a cache topology"
 for a cache-free tree and fails `cache-absent` on c8's cache nodes, which would be a measurement of the
 wrong question. Staged to TEST (`SKY1-MSR1-TEST.DTB` md5 `b0d3b2ebdade953369f482c649f1870d`) and
 **booted once — it is not deployable as written**: the board died before `printk: console
-[ramoops-1] enabled` (~0.02 s), so it left no log anywhere and looped until the operator broke the
-loop by hand ([`recovery-runbook.md`](recovery-runbook.md) Rung 1). `gate.py` passing a compile is not
-a deployability result.
+[ramoops-1] enabled` (~0.02 s), which turns out to explain nothing: pstore never records on this
+board at any timing ([`dmesg-triage.md`](dmesg-triage.md) A3). It left no on-board record and looped
+until the operator broke the loop by hand ([`recovery-runbook.md`](recovery-runbook.md) Rung 1).
+`gate.py` passing a compile is not a deployability result.
 
 Two things that follow from that, both structural rather than cosmetic. **(1) `c8` is three changes at
 once** — hardware cache topology, the binding fixes, and the memory spans — so a failure it produces

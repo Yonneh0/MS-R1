@@ -133,12 +133,11 @@ static struct thermal_zone_params tzgt_tzp = {
  *
  *   CHOSEN BY THIS FILE
  *     Trip values       taken EXACT from _PSV/_CRT (85050 / 98050 mdegC), not
- *                       rounded. An earlier version used 85000 / 98000, i.e.
- *                       50 mdegC below the firmware's own thresholds: nothing
- *                       was "wrong" arithmetically, but it silently made this
- *                       zone trip earlier than TZGT itself, and with
- *                       hysteresis 0 a sensor sitting exactly at 85.05 C
- *                       disagrees between the two zones. One definition wins.
+ *                       rounded: a rounded trip sits below the firmware's own
+ *                       thresholds and silently makes this zone trip earlier
+ *                       than TZGT itself, and with hysteresis 0 a sensor
+ *                       sitting exactly at 85.05 C disagrees between the two
+ *                       zones. One definition wins.
  *     get_temp rounding  exact (multiples of 100 mdegC). The in-tree ACPI path
  *                       rounds the same sensor to whole degrees, which is why
  *                       the two TZGT zones read 38050 vs 38000 side by side.
@@ -463,11 +462,11 @@ static int tzgt_cdev_get_cur_state(struct thermal_cooling_device *cdev,
  * tzgt_arm_polling() held act_lock across thermal_zone_device_enable(); the governor ran inline in
  * that same task and our set_cur_state blocked on act_lock it already owned - a self-deadlock in
  * this module (evidence/mali/ctlB-hang-20261221.txt). The 21:00/21:13 hangs were the same deadlock
- * seen from kbase's side. My earlier "no deeper frame" reading of those stacks meant nothing: the
- * capture was head -4 truncated, and on this build a mutex_lock site shows as the caller's own
- * frame (two cat processes parked at thermal_zone_get_temp+0x34 prove it). Mainline 6.6 has no
- * thermal-core lock inversion - that source finding stands. defer_actuation=Y keeps OPP/QoS work
- * off these locks; =N is the bench control for whether that has ever been necessary. */
+ * seen from kbase's side. Those stack captures are head -4 truncated, and on this build a
+ * mutex_lock site shows as the caller's own frame (two cat processes parked at
+ * thermal_zone_get_temp+0x34 prove it). Mainline 6.6 has no thermal-core lock inversion.
+ * defer_actuation=Y keeps OPP/QoS work off these locks; =N is the bench control for whether
+ * that has ever been necessary. */
 	static bool defer_actuation = true;
 module_param(defer_actuation, bool, 0444);
 MODULE_PARM_DESC(defer_actuation, "Apply the GPU cap from a workqueue instead of inline in the cooling-device op (default Y; =N is the bench control - it is NOT what caused the 2026-12-21 wedge, which was act_lock held across thermal_zone_device_enable)");

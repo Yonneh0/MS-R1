@@ -17,13 +17,11 @@ here, without the broken wrapper and without touching MMIO from userspace.
 For resnet_v1_50 at 224x224 that count is 3,857,973,248 MACs/image (dense int8, 54 weight layers,
 4x bottleneck expansion, every conv of a stage's first block at the post-stride resolution).
 Derive it, do not quote it: the arithmetic is in bench/npu/resnet50-macs.py, and it cross-checks
-against the shipped blob - 25,502,912 parameters against a 25,458,928-byte int8 aipu.bin. An earlier
-version of this docstring carried 2.05e9, the figure you get by halving a FLOP count, and it printed
-1.25 TOPS for a graph that measures 5.47.
+against the shipped blob - 25,502,912 parameters against a 25,458,928-byte int8 aipu.bin.
 
 Two validity gates run before the timed loop when --expect is given, because libnoe returns success
 for jobs that did not compute: the output must equal the vendor golden, AND the output must CHANGE
-when the input changes. Passing only the first is how a cached graph printed 78.7 TOPS on one core.
+when the input changes. Passing only the first is how a cached graph's latency reads as throughput.
 
 Usage (on the board):
     python3 noe-tops.py --graph /usr/share/cix/testdata/npu/tflite_resnet50_3core_3batch/noe.cix \
@@ -89,13 +87,14 @@ def read_output(npu, job_id):
 def verify(npu, job_id, path):
     """Return a one-line verdict comparing the job's output against a golden file.
 
-    This exists because latency alone is not evidence of work: on the 2026-12-26 boot the 1-core
-    resnet50 graph returned in 0.098 ms - 78.7 TOPS on ONE core, against the vendor's 28.8 TOPS
-    figure for the whole 3-core NPU - with ret == 0 on every call. The runtime is not obliging
-    enough to say it skipped the work, so this byte comparison is one of the two validity gates
-    every TOPS number from this script passes through. It is NOT sufficient on its own: a stale
-    output buffer matches the golden perfectly while nothing runs, which is what reexec_probe()
-    below is for.
+    This exists because latency alone is not evidence of work: the 1-core resnet50 graph is a
+    cached-answer graph - within one process its first inference is the real one and later
+    submissions are answered from the stored result (docs/platform/npu-zhouyi.md §4) - and its
+    cached 0.098 ms return works out to ~27,000 MACs/cycle at 1.2 GHz, with ret == 0 on every
+    call. The runtime is not obliging enough to say it skipped the work, so this byte comparison
+    is one of the two validity gates every TOPS number from this script passes through. It is NOT
+    sufficient on its own: a stale output buffer matches the golden perfectly while nothing runs,
+    which is what reexec_probe() below is for.
     """
     try:
         with open(path, "rb") as fh:

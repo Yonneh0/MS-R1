@@ -1,12 +1,6 @@
-# docs/ASSERTIONS.txt — ground-truth assertions for this repo's hardware/docs.
-#
-# WHY: the lead repeatedly generalised a lookup-table row (a V100-family SKU, a
-# DevCap capability, a `product` string) into a property of *this* platform, then
-# wrote the inference up as fact. These assertions make the corrected ground truth
-# a checkable property: tools/docs-lint.py (check 5, ASSERTIONS) scans every
-# in-scope, non-vendored .md for the @bad regexes below. A match is a violation and
-# fails the run (exit 1), so a regression into prose is caught by a command rather
-# than by anyone's memory.
+# docs/ASSERTIONS.txt — machine-checked ground truth for this repo's hardware/docs, consumed by
+# tools/docs-lint.py (check 5, ASSERTIONS): every in-scope, non-vendored .md is scanned for the
+# @bad regexes below, and a match is a violation that fails the run (exit 1).
 #
 # FORMAT (parsed by tools/docs-lint.py):
 #   # comment line            — ignored

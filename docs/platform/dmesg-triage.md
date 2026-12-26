@@ -8,9 +8,10 @@
 >
 > **Status (2026-12-25).** Group **A (core platform): merged**, 11 classes; group **B (SMMU /
 > PCIe / storage / GPU timeouts): merged**, 7 classes; the CIX-tree and mainline regions were
-> diffed rather than assumed equal. Group **C (audio / display / net / USB)**: research running,
-> its entry below is marked **PENDING** — it is *not* resolved, and nothing here should be read
-> as if it were. The per-class working notes behind these groups lived in untracked scratch under `temp/` (not versioned here, and purged periodically); the
+> diffed rather than assumed equal. Group **C (audio / display / net / USB / GPU)**: **20 classes**,
+> C1–C20, every one of them re-measured against the two tracked captures; where the mechanism is not
+> established the verdict says `UNVERIFIED` rather than softening (C11, C19 are). Nothing here is
+> "documented as benign". The per-class working notes behind these groups lived in untracked scratch under `temp/` (not versioned here, and purged periodically); the
 > entries below are the record, and each entry's own citations are the evidence. The source logs
 > are tracked: `evidence/boot-20261222/dmesg-full.txt` (healthy NORMAL boot, DT `acpi=off`, 1779 lines,
 > **UTF-16LE with BOM**) and `evidence/variantC-readback-20261225.txt` (3528 lines, **ASCII/UTF-8**, no
@@ -702,13 +703,25 @@ edited copy, and when the question is "what does the firmware ship", quote the b
 - **6.18:** unchanged on the DT path (ipbloq HDA is carried by patches 00132/00135), so the same fix is
   needed there.
 
-## C2. `cdns-i2s …: dmaengine component:-517` ×7 — **ACCEPT-WITH-MECHANISM**
+## C2. `cdns-i2s …: Failed to register dmaengine component:-517` ×12 / ×15 — **ACCEPT-WITH-MECHANISM**
 
-Transient `-EPROBE_DEFER` from `devm_snd_dmaengine_pcm_register` (`cdns_i2s_sc.c:1149-1155`) waiting
-on the DMA-350 provider; every enabled I2S controller does end up probed (`evidence/boot-20261222/dmesg-full.txt:1467-1475` shows the
-"I2S-MC/SC driver probed" lines). Published 6.6.89 and 6.18 both wrap that message in
-`if (ret != -EPROBE_DEFER)`; the running 6.6.10 (built 2026-04-29) predates the guard — source skew,
-not a defect. Moot on `c8` anyway once C1 disables `7020000.i2s`.
+- **Instances (corrected).** ×12 in `evidence/boot-20261222/dmesg-full.txt:1441-1463` (`cdns-i2s-mc` ×8,
+  `cdns-i2s-sc` ×4) and ×15 in `evidence/variantC-readback-20261225.txt` (×10 / ×5). The heading here
+  previously said ×7 — a fourth instance of the counting error recorded at the top of this file, found
+  only because an agent's number was worth re-measuring rather than arguing with.
+- **Mechanism.** Transient `-EPROBE_DEFER` from `devm_snd_dmaengine_pcm_register()`, waiting on the
+  DMA-350 provider (`arm-dma350 7010000.dma-controller: initialized` at `dmesg-full.txt:1466`). Emitter
+  is the *client* driver at two sites, not the DMA driver: `cdns_i2s_sc.c:1152-1156` and
+  `cdns_i2s_mc.c:1052-1056` (published 6.6.89; the string occurs nowhere else in `sound/soc/cix/`, which
+  holds five files).
+- **Every failing controller does end up probed — verified per capture, not asserted.** The set of
+  `7*.i2s` nodes printing −517 and the set printing `I2S-MC/SC driver probed` are the same 8 devices in
+  both captures (`dmesg-full.txt:1467-1475`, DMA350 init between the two groups); zero devices fail
+  without a later successful probe, in either boot.
+- **Why the line appears at all.** Both sites wrap the print in `if (ret != -EPROBE_DEFER)`
+  (`sc.c:1154`, `mc.c:1054`) — so the published tree would not print this. The running 6.6.10 (built
+  2026-04-29) predates the guard: source skew, not a defect. Contrast C12, where the *same* guard in the
+  same kernel demonstrably does fire. Moot on `c8` once C1 disables `7020000.i2s`.
 
 ## C3. `rt5682s … ID register 0` — **ACCEPT-WITH-MECHANISM** (ACPI boots only)
 
@@ -870,7 +883,178 @@ related `trilin-dptx … no dp_phy` message is by design (the eDP DPTX has no ex
   known-good USB3 device and cable on the **front** socket versus the same device on the **rear**
   socket, watched with `dmesg -w`. Front-only ⇒ this socket's lane/mux; both ⇒ controller or
   software; neither ⇒ the device/cable from the 12-22 boot, and this entry gets re-labelled
-  RESOLVED-not-reproduced with that boot recorded as the only instance.
+   RESOLVED-not-reproduced with that boot recorded as the only instance.
+
+## C12. `sky1-asoc-card sound: cix_card_parse_of failed (-517)` ×7 — **REAL GAP of the tree that boot used**; cannot occur on our trees
+
+- **Instances:** ×7 in `dmesg-full.txt:1485, 1522, 1538, 1569, 1587, 1591, 1601`, each immediately after
+  the link it is failing on (`dai-link name:codec_alc5682` / `cpu dai name:7020000.i2s`, e.g.
+  `:1483-1484`). **0** in `variantC` — that boot printed no `sky1-asoc-card` line at all.
+- **Mechanism, as far as the log supports it.** Emitter is `sky1-card.c:31`
+  (`dev_err(dev, "cix_card_parse_of failed (%d)\n", ret)`), reached from the DAI-link parser:
+  `card-utils.c:481` calls `snd_soc_of_get_dai_link_codecs()`, and `soc-core.c:3479` initialises
+  `int ret = -EPROBE_DEFER`, cleared only if some registered ASoC component matches the codec phandle.
+  So −517 here means *no codec component existed*, and the card re-probes — seven times, then stops.
+- **A useful negative, and the opposite of C2.** The inner print `codec dai not found`
+  (`card-utils.c:484`) is guarded by `ret != -EPROBE_DEFER` at `:483` and **does not appear** in the
+  capture: at this site the running kernel honours the guard. Same kernel, same errno, one site silent
+  (C12) and one site printing what its guard forbids (C2) — which is what pins C2 to a per-file source
+  skew rather than to "the guard is a lie".
+- **Why the codec component never appears is UNVERIFIED.** The candidates are exactly C3's (the
+  rt5682s at 0x1a not answering, unpowered, or un-gated); settling them needs `i2cdetect`, i.e. the board.
+- **The class is a boot-tree discriminator.** The `sound` node is `status = "disabled"` in all four
+  trees we deploy (verified in `sky1-msr1.dts`, `c5`, `c7`, `c8`), so on our boots the card driver never
+  probes and this cannot print — variantC's zero is that case. A capture containing it did **not** boot
+  one of our trees (see C0's lineage evidence).
+- **Withdrawn claim (mine).** A working note asserted the card "comes up later, around `:1746`"
+  (`sky1_snd_runtime_init`). False: `dmesg-full.txt:1746` is a `usb usb10-port1: Cannot enable` line
+  (C11), and `Skz1|runtime_init` returns **nothing** in this capture. After `:1601` there is **no** line
+  mentioning `sound`/`asoc`/`i2s`/`codec` until the capture ends at t=438 s — on that boot the card never
+  came up at all.
+
+## C13. `<dst::regsdump_init:27> cannot find reg-dump-regions in dts!` ×1 — **ACCEPT-WITH-MECHANISM** (optional property that nobody in the ecosystem populates)
+
+- **Instances:** ×1 each — `dmesg-full.txt:457`, `variantC:465`, byte-identical shape. Any count of 2 is
+  the two-boot sum.
+- **Mechanism.** `drivers/soc/cix/cix_dst/blackbox/platform_ap/rdr_ap_regdump.c:25-29` reads
+  `reg-dump-regions` with `device_property_read_u32()`; on failure it prints and jumps to `ioinit_fail`,
+  which **returns 0** at `:76` — deliberately non-fatal "optional property absent". Caller:
+  `rdr_ap_adapter.c:363`, bound by `compatible = "rdr,rdr_ap_adapter"` (`:420`).
+- **The property exists nowhere:** 0 occurrences in all five tracked trees, 0 occurrences across the whole
+  stock blob dump (`ref/dtbs/all_dtbs_dump.txt`, decoded UTF-16), and the vendor's own
+  `arch/arm64/boot/dts/cix/sky1.dtsi:4251-4255` ships the example **commented out**. This is not us
+  forgetting a property; it is a hook the vendor never wired up.
+- **What it costs:** register snapshots inside cix_dst crash dumps, and nothing else — no runtime effect
+  on a working system. Moot on 6.18, where cix_dst goes away (`docs/platform/kernel-upgrade.md:199-203`).
+
+## C14. `mali 15000000.gpu: r0p0 status 8 not found in HW issues table;` ×1 / ×2 — **ACCEPT-WITH-MECHANISM** (the mechanism is in the two lines that follow it)
+
+- **Instances:** ×1 (`dmesg-full.txt:1477`), ×2 (`variantC:1322, 1390`). It recurs: every GPU-enabled
+  boot in evidence prints it, so it belongs to the baseline rather than to a watch-list.
+- **Mechanism read from the capture, not from source.** The driver reads a `status` value from the GPU
+  (8), finds no errata-table entry for that revision/status pair, and states its own remedy verbatim:
+  `:1478 falling back to closest match: r0p0 status 0` → `:1479 Execution proceeding normally with
+  fallback match` → `:1480 GPU identified as 0x0 arch 12.8.7 r0p0 status 0`. Initialisation continues
+  (`:1476 Register LUT 000c0000 initialized for GPU arch 0x000c0807`; DDK `r53p0-00eac0` at `:1454`).
+- **What is NOT established, and must not be overstated:** what `status 8` means, and whether the
+  status-0 errata set is correct for this die. Mali kbase is **not in any source we hold** — for this
+  kernel `drivers/gpu` has no `arm/` directory and `drivers/gpu/drm` contains `arm`, `cix`, `panfrost`,
+  `panthor` … and no kbase — so the table's contents are unreadable here. "The driver says it is
+  proceeding normally" is not the same as "the fallback is right".
+- **Orthogonal to the thermal-zone defect** in [`mali-kbase.md`](mali-kbase.md): this is an `acpi=off` DT
+  boot, so the thermal zone name comes from the DTB, not from AML (C0, and that file's §2.1a).
+
+## C15. `macb 9320000.ethernet: invalid hw address, using random` ×1 — **ACCEPT-WITH-MECHANISM**, fixable only together with C9
+
+- **Instances:** ×1 each (`dmesg-full.txt:1056`, `variantC:1072`).
+- **Mechanism.** The `ethernet@9320000` node carries no `mac-address` and no `local-mac-address` in **any**
+  of the four trees (measured: 0 occurrences of either property in every file), and the controller's MAC
+  registers read empty, so the driver synthesises a random locally-administered address. That it is
+  genuinely per-boot, not per-board: `eth0: … (c2:f3:da:45:a8:54)` at `dmesg-full.txt:1120` versus
+  `(0a:13:e3:20:ea:ef)` at `variantC:1117`.
+- **What it costs today: nothing**, because the interface is dead for a different reason —
+  `Could not attach PHY (-22)` (`:1598` / `:1495`), which is C9. It becomes a real defect the day C9 is
+  fixed: a MAC that changes every boot cannot be keyed on by anything (DHCP reservations, firewall,
+  bridging, wake-on-LAN).
+- **Fix, when C9 lands:** give the node a MAC. If one value is hardcoded it **must** be locally
+  administered (bit 1 of the first octet set) — a universal address burned into every board is a
+  LAN-wide collision — and a per-board burned-in value is better. No persistent MAC source on this board
+  has been identified, so **held with C9**; do not "fix" this line in isolation.
+
+## C16. `cfg80211: loaded regulatory.db is malformed or signature is missing/invalid` ×1 — **FIX-CONFIG** (userspace; the kernel is behaving correctly)
+
+- **Instances:** ×1 each (`dmesg-full.txt:1529`, `variantC:1384`).
+- **Mechanism.** The running build requires a regdb signed with keys compiled into the kernel:
+  `CONFIG_CFG80211_REQUIRE_SIGNED_REGDB=y`, `CONFIG_CFG80211_USE_KERNEL_REGDB_KEYS=y`
+  (`ref/kernel-config-6.6.10-cix-build-generic:1640-1641`). Either the `regulatory.db`/`.p7s` pair is
+  absent from `/lib/firmware` or it is signed with someone else's key (Debian's `wireless-regdb`
+  signature does not satisfy an upstream-keys-only build); cfg80211 discards it and falls back to the
+  kernel's built-in world regulatory domain.
+- **What it costs:** conservative 2.4 GHz limits and largely `NO_IR`/DFS-bound 5 GHz — a regulatory
+  ceiling, not a failure, on a stack that is certainly in use (`mt7921e`/`rtl8852be` load at
+  `dmesg-full.txt:1531+` and `variantC:1468+`).
+- **Fix:** install an upstream-signed `regulatory.db` + `.p7s`, or accept the world domain deliberately.
+  Not a kernel change: the config is the security-correct setting, and weakening it is the wrong fix.
+- **Verify:** `NEEDS-R1: ls -l /lib/firmware/regulatory.db*; iw reg get` — a `country XX`/world dump
+  confirms the fallback is still in effect.
+
+## C17. `Failed to start ifupdown-wait-online.service` ×1 — **FIX-CONFIG, already applied on the board 2026-12-22**; nothing in this repo to change
+
+- **Instances:** ×1 in `dmesg-full.txt` — `:1369` start, `:1388-1390` `status=1/FAILURE`. **0 failures**
+  in `variantC`, where the unit starts at `:1220` and finishes at `:1243`.
+- **Mechanism.** The factory `/etc/network/interfaces` named `eth0`/`eth1`, which do not exist on this
+  board (the front RJ45s are the PCIe RTL8127s — C9), so `/lib/ifupdown/wait-online.sh` exits 1. It costs
+  ~20 ms and lands *after* `network-online.target` was already reached at 1.456 s through NetworkManager
+  (`evidence/boot-20261222/diag-live-1616Z.txt:44-46`): no boot delay, just a failed unit and a red line.
+- **The fix lives on the machine, not in this repo.** The file is now lo-only
+  (`evidence/boot-20261222/diag-live-1616Z.txt:409-418`) and the unit exits 0 on the 16:05 boot
+  (`:401-406`). Optional hygiene: `systemctl mask ifupdown-wait-online.service` — safe, because it is a
+  pure synchronisation barrier, NetworkManager owns the RTL8127s, and masking cannot deconfigure anything.
+- **Verify:** `NEEDS-R1: systemctl is-enabled ifupdown-wait-online.service; systemctl --failed`.
+
+## C18. `rts5453h 1-0030 / 1-0031 … probe … failed with error -108` ×3 each — **RESOLVED in our trees** (firmware-DT ghost; do not touch)
+
+- **Instances:** `dmesg-full.txt` only — `Failed to register port` at `:586, 589`, then
+  `typec port(2|3):i2c transfer error = -6, disable irq` / `typec event handling error -108` /
+  `probe of 1-0030 failed with error -108` at `:916-923`. **0** `rts5453h 1-*` lines in `variantC`.
+- **Mechanism.** Nothing ACKs at 0x30/0x31 on the bus under `i2c@04020000` (`-6` = ENXIO); the driver
+  converts any i2c failure to `ret = -ESHUTDOWN` at `rts5453.c:342-343` and the probe returns it through
+  `:645-648`. Worth knowing for next time: the branch immediately above, `:641-643`, returns
+  `-EPROBE_DEFER` instead — so **−108 specifically means "the chip never answered"**, not "not ready yet".
+- **Whose device tree.** These are the `id = <0x02>`/`<0x03>` pair (`usbc_con2`/`usbc_con3`), already
+  `status = "disabled"` in every tree we hold (`sky1-msr1.dts:1166,1201`; `c5:1051,1086`; `c7:1017,1052`;
+  `c8:1041,1076`) — while **all 76** retimer nodes in the stock blob dump are `okay`
+  (`ref/dtbs/all_dtbs_dump.txt`, UTF-16 decoded). Nothing is wired at that address on MS-R1
+  (`dtb/C6-BUS-MAPPING.md:47,73`). So the message belongs to a firmware-tree boot, and its absence from
+  variantC is exactly what our trees produce.
+- **Do not touch.** Keep it apart from C7 (the *live* pair's `irq N already registerd` genirq refusal) and
+  C11 (the front-port reset flood): one chip family, three unrelated defects, and conflating them has
+  already cost this project a wrong conclusion once.
+
+## C19. `trilin-dptx-cix 141b4000.dp: … Wait too long for phy ready!` ×2 — **UNVERIFIED**, and it is **not** C10
+
+- **Instances:** ×2 in `dmesg-full.txt:1267, 1670` —
+  `[drm:trilin_dp_hpd_event_work_func][ERROR]Wait too long for phy ready!`, ~403 s apart, monitor
+  attached. **0** in `variantC`.
+- **Why it is not C10.** C10 is the **eDP** controller `dp@14140000` / `panel_edp0`, which `c8` disables.
+  This is `dp@141b0000` (device `141b4000.dp`), `status = "okay"` in **both c7 and c8** (read from the
+  node in each file) — a live output path that the C10 change neither touches nor can cure.
+- **Established:** the hotplug-event work function timed out waiting for a PHY-ready bit, on a controller
+  we ship enabled. **Not established:** which PHY, which timeout, and whether a real monitor was attached
+  at both instants. Do not treat as benign, and do not count it as covered by C10.
+- **Verify:** `NEEDS-R1:` on a `c8` boot, `dmesg -w` while (re)plugging a monitor into each DP/HDMI
+  output. Recurrence on our trees ⇒ a real DP HPD/PHY bring-up investigation. Never recurring ⇒ artifact
+  of that firmware-tree boot, and this entry gets re-labelled accordingly.
+
+## C20. `NVRM: GPU 0000:c1:00.0: RmInitAdapter failed! (0x24:0x72:1589)` ×6 (+6 `rm_init_adapter failed`) — **ACCEPT-WITH-MECHANISM** for the log line; the defect itself is the project's objective, tracked in `FACTS.md`
+
+- **Instances:** bursts of 6 + 6 in exactly **two** of the 107 files under `evidence/`:
+  `variantC:1528-1539` (wall `2026:12:25 11:06:54`) and
+  `evidence/v100/r1-up68-default.txt:1495-1506` (wall `18:44:32`). Interleaved
+  `RmInitAdapter failed! (0x24:0x72:1589)` / `rm_init_adapter failed, device minor number 0`, ~170 ms
+  apart, from a single userspace opener (`gsd-xsettings`), then silence. The module itself loads fine
+  (`575.57.08`, `variantC:1470`); every other capture has 0 NVRM lines.
+- **There is no success anywhere to soften this.** A repo-wide search for `succeeded (status 0x0)`,
+  `NVRM: load success` and `RmInitAdapter succeeded` returns **no matches in any file we hold**. Any
+  statement of the form "the V100 works now" is unsupported by this repository; `nvidia-smi -L`
+  reporting "No devices found" is the consistent state (`FACTS.md:662`).
+- **Adjacent, causally unproven.** One line earlier the same process prints
+  `NVRM: Chipset not recognized (vendor ID 0x1f6c, device ID 0x0001)` (`variantC:1524`), and `1f6c:0001`
+  is the **CIX PCIe root port** above the GPU (`evidence/boot-20261222/diag-full.txt:400`) — stock RM
+  failing to recognise the host bridge. Log adjacency is not causation; keep it phrased that way.
+- **The triple, decoded only as far as this repo can support.** Field 3 (`1589`) is a **source line number**
+  in the closed RM, and moves with driver version (`FACTS.md:673-674`). For fields 1 and 2 the honest
+  answer is **UNRESOLVED**: the note that mapped `0x24` to a named RM init stage, and the object file a
+  string offset was once quoted from, are **not in this repository** (`docs/v100/first-open-spine.md` and
+  `fw-src/nv-kernel.o_binary` do not exist here), and no status-code header we hold reaches `0x72`. An
+  earlier working session asserted a success capture existed and could not be cited — that is exactly the
+  failure mode this entry exists to prevent, so the uncitable decode is recorded as uncitable rather than
+  promoted.
+- **Scope of the verdict.** The mechanism and the decision — stock driver cannot initialise on this host,
+  `nvdriver_rs` is the path — are canonical at `FACTS.md:659-686`, `docs/v100/README.md:9-14`
+  ("No CUDA run has ever happened on this card") and `ops/nvdriver-msr1/README.md:7-8`. This entry adds
+  per-capture counts and changes nothing. Blacklisting the stock module is cosmetic: 12 fewer log lines,
+  nothing cured, nothing lost (the capability is already absent).
 
 ## DT changes for `c8` from group C
 
@@ -880,8 +1064,11 @@ related `trilin-dptx … no dp_phy` message is by design (the eDP DPTX has no ex
 | `ipb-hda@070c0000` | `+ model = "CIX SKY1 EVB HDA";` | C1 | **gated** on a confirmed codec part ID |
 | `panel_edp0`, `dp@14140000` | `status` → `"disabled"` | C10 | ready |
 | `ethernet@9320000` | (PHY fixup) | C9 | **held** — schematic/MDIO first |
+| `ethernet@9320000` | `+ local-mac-address` (locally administered, or per-board) | C15 | **held with C9** — fixing it alone is pointless until the PHY attaches |
 | `usbc_con0/1` | `usb-role-switch` | C6 | **not applicable** until a real provider exists |
 | RTS5453H `interrupts` | — | C7 | **do not touch** |
+| RTS5453H `usbc_con2/3` | — | C18 | **do not touch** — already `disabled` in all four trees; the ghost is the firmware's |
+| `dp@141b0000` | — | C19 | **not part of the C10 change**; enabled deliberately in c7/c8, so C19 is not cured by it |
 | `cix-pm-fan@6590000` | `compatible = "msr1,sky1-fan"` only, `#cooling-cells = <2>`, cooling-maps | fan | see `drivers/msr1-fan/README.md` + `drivers/msr1-pm-fan/README.md` §0 |
 
 ## NEEDS-R1 — group C (read-only)
@@ -896,6 +1083,16 @@ dpkg -S /lib/systemd/system/cix-audio-switch.service
 systemctl show cix-audio-switch.service -p UnitFileState,ActiveState,ExecMainStatus
 # C9: is anything on GMAC0's MDIO bus?
 cat /sys/bus/mdio_bus/devices/*/*/phy_id 2>/dev/null ; dmesg | grep -i mdio
+# C15: does the interface even have a stable name/MAC now?
+ip -br link show ; cat /sys/class/net/eth0/address 2>/dev/null
+# C16: which regulatory path did cfg80211 take?
+ls -l /lib/firmware/regulatory.db* ; iw reg get
+# C17: did the unit stay fixed?
+systemctl is-enabled ifupdown-wait-online.service ; systemctl --failed
+# C12: is this boot's DT one of ours? (compare against the deployed blob, not against our .dts)
+md5sum /sys/firmware/fdt ; ls -l /boot/efi/EFI/BOOT/*.DTB 2>/dev/null
+# C19: reproduce on our own tree with a monitor attached
+dmesg -w | grep --line-buffered -iE 'trilin|phy ready|hpd'
 # C0 discipline: record which mode a capture came from
 cat /proc/cmdline
 ```

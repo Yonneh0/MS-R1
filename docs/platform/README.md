@@ -14,6 +14,7 @@ superseded text in place rather than appending.
 | CPU DVFS / PM config (`csu_pm_config`) | [`dvfs-pm-config.md`](dvfs-pm-config.md) (authoritative; brick rules inside) |
 | CPU cache topology (`CLIDR` vs PPTT; what each blob asserts) | [`cpu-cache.md`](cpu-cache.md) |
 | Memory / DDR (128-bit geometry, ECC, the `memory` node, `ddr_ctrl`) | [`memory-ddr.md`](memory-ddr.md) |
+| NPU (`armchina,zhouyi` / AIPU) — zero-core mechanism, register-read safety, the 45/28.8 TOPS basis | [`npu-zhouyi.md`](npu-zhouyi.md) |
 | DVFS vendor scoping notes (Orion O6 comparison) | `scoping-orion-o6.md` |
 | Vendor source map / repos | `cix-repos.md`, `../sources/cix-source-map.md` |
 | Display / video / Type-C DP | `video-stack.md`, `mali-display-path.md`, `display-bringup.md` |

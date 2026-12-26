@@ -81,8 +81,11 @@ Two packaging facts measured while building it (2026-12-21, on the R1):
 on the checked-out dir 2026-12-25, superseding the earlier "96 `0xxx`").
 Carries the ACPI/Sky1 enablement: SCMI/mailbox/pinctrl/clock/reset, the linlon-dp/trilin display
 stack, PCIe (cadence sky1), the **AER-storm fix** (PR #103), thermal (IPA), and **panthor** (§6).
-Key ones: `0011` panthor-ACPI (CIXH5000 match + SCMI power-on + DVFS), `0042` thermal
-`thermal_zone` type-from-firmware, `0051/0053/0018/0020/0021/0043` panthor Sky1 G720.
+The GPU ones are `0011-drm-panthor-add-acpi-support-for-cix-p1` — which adds **both** the
+`{ .compatible = "arm,mali-valhall" }` entry to panthor's `dt_match[]` and the `CIXH5000` ACPI id —
+plus `0038-gpu-panthor-fix-suspend-resume-for-sky1` and
+`0040-panthor-set-DPM_FLAG_NO_DIRECT_COMPLETE-for-STR-on-s…`. `0042` sets the ACPI thermal-zone type
+from firmware; `0051` is the IPA thermal driver (`drivers/thermal/cix/`), not GPU work.
 
 **Config:** `config-msr1-7.0.1` (= `config.sky1` with `CONFIG_ARMCHINA_NPU_SOC_SKY1` **off** — the
 NPU must stay off or the kernel crashes, Sky1-Linux issue #12). Enables `DRM_PANTHOR=m`,
@@ -98,9 +101,15 @@ NPU must stay off or the kernel crashes, Sky1-Linux issue #12). Enables `DRM_PAN
   with `mali_kbase` (they'd both claim the device). panthor's Sky1 G720 match is
   `arm,mali-valhall` — which is exactly what our DTB already carries (`dtb/sky1-msr1.dts:3898`,
   `gpu@15010000`, regs `gpu_rcsu`@0x15000000 + `gpu`@0x15010000, IRQs JOB/MMU/GPU, SCMI power
-  domain + 4 clocks). **Caveat:** upstream panthor's device table matches
-  `arm,mali-valhall-csf` / `arm,mali-gen5-am`, *not* bare `arm,mali-valhall` — the CIX patches
-  reconcile this; a stock kernel would need the compatible aligned.
+  domain + 4 clocks). **Caveat:** upstream panthor's device table matches `arm,mali-valhall-csf` /
+  `arm,mali-gen5-am`, *not* bare `arm,mali-valhall`; `0011` is what closes that gap, inserting
+  `arm,mali-valhall` into `dt_match[]` immediately above `arm,mali-valhall-csf` and registering
+  `MODULE_DEVICE_TABLE(of, dt_match)` (verified in the patch, `0011-…patch:1016-1022`). A stock
+  6.18 without the CIX series therefore will not bind our node.
+  **As staged, the 6.18 build has no GPU driver at all:** `/usr/src/linux-6.18.71/.config` carries
+  `# CONFIG_DRM_PANTHOR is not set` (and `mali_kbase` has no 6.18 line to build from), so enabling
+  panthor is a prerequisite for any GPU measurement on the new kernel — and it inherits the
+  Mesa/firmware floor below.
 - **Userspace floor:** panthor needs **Mesa ≥ 25.1** (CIX README: "panthor | mesa since v25.1")
   + **linux-firmware ≥ 2025-08-08** (the CSF firmware). The board is **bookworm** with
   `cix-mesa 24.0.4` + stock 22.3.6 → this is a **distro move (trixie + backports)**, not an
@@ -120,6 +129,14 @@ NPU must stay off or the kernel crashes, Sky1-Linux issue #12). Enables `DRM_PAN
 - **linlon_dp display** is carried ACPI-aware in the patch set, but EvilOlaf saw linlondp errors
   on 7.3.4 — cosmetic headless, blacklist if noisy.
 - **panthor runtime-PM** → stray DMA corruption (cix-linux #70; GPU/HDA lack IOMMU groups;
+  `power/control=on` is the workaround) — the reason a GPU benchmark needs the iommu/power path
+  settled first, not just the driver enabled.
+- **The vendor thermal path is ACPI-bound.** `drivers/thermal/cix/Kconfig`: `config CIX_THERMAL …
+  depends on ACPI_CPPC_CPUFREQ` (verified in the applied tree), and we boot `acpi=off` — so the CIX
+  IPA governor and the CPPC-sourced OPP tables (`0052`/`0064`) cannot run here no matter what the
+  config says (`# CONFIG_CIX_THERMAL is not set` in our build, which is correct, not an omission).
+  The kernel fan module therefore has to be built on OF/thermal-framework primitives, and the
+  scheduler has no energy model from this path either.
   workaround `power/control=on`).
 - **Our own drivers** (`drivers/msr1-*`: scmi-cpufreq, dpforce, usbc-pd, scmi-probe/perfctl) were
   written against the **6.6.10** tree and would need re-basing for 6.18; some may be moot there
@@ -160,9 +177,16 @@ fix commits). Where something is still inference it says **UNVERIFIED**.
 ### 10.1 The series must be applied in plain glob order
 
 `git am /usr/src/cix-linux-main/patches-6.18/*.patch` — i.e. shell glob order, which is what the
-vendor README tells you to do — applies **103 of 105**. Sorting by version/name instead (the
-tempting "correct" order) applies only **94** and silently loses the Sky1 PCIe patches, because the
-`00xxx` and `0xxx` generations interleave. Rejects under glob order, both analysed, both benign:
+vendor README tells you to do — applies **103 of 105**. Sorting by version instead (the tempting
+"correct" order, `sort -V`) applies **94** and loses the Sky1 PCIe host series outright —
+`0031-add-cix-vendor-pci-driver`, `0032-pci-cadence-sky1-cix-fix-sky1-cix-vendor-pcie-driver`,
+`0035-pci-cadence-fix-clk-under-ACPI`, `0039-pci-cadence-add-PCI_SKY1_HOST_CIX-for-bsp-driver` — plus
+`0043`/`0047`/`0053`/`0057` (linlon-dp AFBC, hdmi-str, dptx HPD, dptx null-check) and `0071`
+(hda-realtek), because the `00xxx` and `0xxx` generations interleave. Both tallies are reproducible
+with **`tools/cix-patch-series.py`** (board copy `/usr/local/bin/`): its default `--order glob` is the
+measured-good one, and `--mode probe` re-runs the whole series in a throwaway `git worktree` off the
+base commit, so this claim is re-checkable without touching the shipped tree. Rejects under glob
+order, both analysed, both benign:
 
 | Rejected patch | Why it fails | Cost of skipping |
 |---|---|---|
@@ -180,7 +204,11 @@ would be `6.18.71-msr1+`. Result: `make -j12 Image dtbs modules` clean, `Image` 
 md5 `7d510f5a3de1c56110e79263b4d3642a`; `modules_install` → `/lib/modules/6.18.71-msr1+/` (97 M).
 Staged additively on the ESP as `IMAGE-618` + `INITRD-618.CPIO.GZ` (55 973 721 B, md5
 `11738ecb55f11b12ff41c6fd66aabcb1`) — nothing in `GRUB.CFG` references them, so a power cycle still
-boots NORMAL.
+boots NORMAL. That the staged copy is the built copy is a check, not a memory:
+`md5sum /mnt/esp/IMAGE-618 /usr/src/linux-6.18.71/arch/arm64/boot/Image` → both
+`7d510f5a3de1c56110e79263b4d3642a`. The ESP is `/dev/nvme0n1p1` and is not in `fstab`, so it is
+unmounted by default: `fsck.vfat -n` gate → `mount -o ro /dev/nvme0n1p1 /mnt/esp` → `umount`
+(`docs/platform/boot-chain.md`).
 
 Boot-critical symbols confirmed `=y` in the built config: `PCI_SKY1_HOST`, `PCIE_CADENCE_HOST`,
 `PCI_ECAM`, `PHY_CIX_PCIE`, `RESET_SKY1`, `PINCTRL_SKY1`, `MAILBOX`, `ARM_SCMI` + both transports +

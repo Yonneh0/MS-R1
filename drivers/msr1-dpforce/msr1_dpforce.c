@@ -7,7 +7,7 @@
  * was ever what made video work.
  *
  * Why this exists (all line numbers are 6.6.10-cix-build-generic sources on
- * the board at /root/src/linux-cix-6.6, mirrored for the PHY driver at
+ * the board at /usr/src/linux-cix-6.6, mirrored for the PHY driver at
  * reference/vendor-kernel/drivers_phy_cix_phy-cix-usbdp.c):
  *
  *   - drivers/gpu/drm/cix/dptx/trilin_dptx.c:2864 polls

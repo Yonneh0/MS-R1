@@ -13,7 +13,7 @@ frequency control — `cpufreq-dt` + DT OPPs, `scmi-cpufreq` + PM levels, or
 publish `operating-points-v2` CPU tables for Sky1 (with voltages)?**
 
 Verdict up front, then evidence. All file:line refs are the CIX 6.6 tree
-(`/root/src/linux-cix-6.6` = `cixtech/cix_opensource__linux@cix_p1_k6.6_master`,
+(`/usr/src/linux-cix-6.6` = `cixtech/cix_opensource__linux@cix_p1_k6.6_master`,
 both 6.6.89) plus the stock DTBs in `ref/dtbs`.
 
 ## Verdict

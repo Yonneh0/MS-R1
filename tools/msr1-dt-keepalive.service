@@ -1,6 +1,6 @@
 [Unit]
 Description=MS-R1 DT keepalive - clear the one-shot device-tree boot flag
-Documentation=file:///root/msr1/dtb
+Documentation=file:///usr/src/msr1/dtb
 # Runs before anything cares about the ESP. Errors are ignored so this unit can
 # never become the reason a boot fails; a failed unit would also add journal noise.
 DefaultDependencies=no

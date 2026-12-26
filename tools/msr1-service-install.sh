@@ -9,7 +9,8 @@
 # replaced only after being kept as <unit>.bak-<utc>.
 set -euo pipefail
 
-REPO=${REPO:-/root/msr1}
+MSR1_HOME=${MSR1_HOME:-/usr/src/msr1}
+REPO=${REPO:-$MSR1_HOME}
 SRC_DIR=$REPO/system
 DEST=/etc/systemd/system
 

@@ -1,7 +1,7 @@
 # MS-R1 video stack — sockets, PHYs, connectors
 
 Labels: **[MEASURED]** read off this board, **[SOURCE]** `6.6.10-cix-build-generic` at
-`/root/src/linux-cix-6.6` (also mirrored under `reference/`), **[VENDOR]** Minisforum
+`/usr/src/linux-cix-6.6` (also mirrored under `reference/`), **[VENDOR]** Minisforum
 `MS-R1-Docs`. Every claim names the command that re-reads it.
 
 ## 1. Socket → controller map

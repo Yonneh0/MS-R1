@@ -3,7 +3,7 @@
 **This directory holds the vendor driver source itself.** `cix_sysctl_drv.c` (355 lines) is tracked here
 and is byte-identical (file hash, 2026-12-25) to the mirror at
 `ref/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c`; the upstream home is
-`drivers/soc/cix/cix_sysctl/cix_sysctl_drv.c` in the CIX 6.6 tree (`/root/src/linux-cix-6.6`). This file
+`drivers/soc/cix/cix_sysctl/cix_sysctl_drv.c` in the CIX 6.6 tree (`/usr/src/linux-cix-6.6`). This file
 used to open with "this directory holds only this README — no driver source", which was false while the
 source sat next to it, and it was the kind of sentence someone would re-fetch or re-derive from. Nothing
 here builds or loads on its own: §3 and §9 are a recipe for compiling this source out-of-tree against the
@@ -238,12 +238,12 @@ enables `fan_dbg` traces + `cix_pm_fan_dump_regs()` pre/post-tx register dumps
 The driver ships built-in-only (`bool`), but it builds cleanly as an external
 module against the running kernel's headers. **Verified on R1 2026-12-22 —
 compiled**; load state is board state, read with `lsmod | grep cix_sysctl_drv`
-and `ls /sys/cix_scmi_fan/` `[UNVERIFIED]`. Staged at `/root/msr1/drivers/msr1-pm-fan/` on R1 (scratch).
+and `ls /sys/cix_scmi_fan/` `[UNVERIFIED]`. Staged at `/usr/src/msr1/drivers/msr1-pm-fan/` on R1 (scratch).
 
 ```sh
 # sources (from the 6.6.89 tree on R1)
-S=/root/src/linux-cix-6.6/drivers/soc/cix/cix_sysctl
-D=/root/msr1/drivers/msr1-pm-fan
+S=/usr/src/linux-cix-6.6/drivers/soc/cix/cix_sysctl
+D=/usr/src/msr1/drivers/msr1-pm-fan
 mkdir -p $D
 cp $S/cix_sysctl_drv.c $S/cix_sysctl_drv.h $D/   # .c + .h (the .h was NOT in ref/vendor-kernel/)
 printf 'obj-m += cix_sysctl_drv.o\n' > $D/Makefile   # minimal external-module Makefile
@@ -300,8 +300,8 @@ VFS/IO/mutex/OF APIs, so there are no extra symbol dependencies.
   `cix_sysctl_drv.h` (39 ln) + `Kconfig` (21 ln) — CIX 6.6 tree; local mirror
   `ref/vendor-kernel/drivers_soc_cix_cix_sysctl_cix_sysctl_drv.c` and
   `…_Kconfig`. The `.h` is **not** mirrored locally; it lives only in the tree
-  (`/root/src/linux-cix-6.6/.../cix_sysctl_drv.h`) and was copied to
-  `/root/msr1/drivers/msr1-pm-fan/` on R1 for the build.
+  (`/usr/src/linux-cix-6.6/.../cix_sysctl_drv.h`) and was copied to
+  `/usr/src/msr1/drivers/msr1-pm-fan/` on R1 for the build.
 - DT: `arch/arm64/boot/dts/cix/sky1.dtsi` (`cix_pm_fan` @3734, `thermal_zones`
   @4005) and `sky1-evb.dts` (`cix_fan`/`pwm-fan` @1925, `cros_ec_pwm` @1919,
   `cix_ec_fan` @1976, `pinctrl_fch_fan0/1/2` @652-668) — local mirror

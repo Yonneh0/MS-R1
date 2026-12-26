@@ -25,7 +25,7 @@ cpumask`, so no policy is ever created and `cpufreq_register_driver()` bails.
 
 ## 2. Root cause (chain, with citations)
 
-File/line refs are from the 6.6.89 tree (`/root/src/linux-cix-6.6`, identical
+File/line refs are from the 6.6.89 tree (`/usr/src/linux-cix-6.6`, identical
 to `cixtech/cix_opensource__linux@cix_p1_k6.6_master`); the running 6.6.10 tree
 differs only in the one line noted in §6.
 
@@ -143,7 +143,7 @@ mid1 1.6 GHz, big0/big1 1.9 GHz, dsu 1.2 GHz, npu/vpu 1.2 GHz, ci700 1.5 GHz, mm
   6.6.89** (`cix_k6.6.89_2025q4/_2026q2/_2026q3`, `cix_p1_k6.6_master`,
   tags `p1_6.6.89_v1/2/3.0.0`; Makefile `SUBLEVEL = 89`). `cix_p1_ubuntu_adaption_debs`
   ships no kernel package. **No public 6.6.10 source exists.**
-- 6.6.89 (both `/root/src/linux-cix-6.6` and GitHub) **already contains the
+- 6.6.89 (both `/usr/src/linux-cix-6.6` and GitHub) **already contains the
   `register_cpu()` fwnode fix**; the running 6.6.10 does not. So the fix we are
   backporting is literally what CIX shipped one tree-generation later.
 - R1 was unreachable (ssh refused) during the search, so the R1-side check

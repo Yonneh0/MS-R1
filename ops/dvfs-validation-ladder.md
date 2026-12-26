@@ -5,9 +5,11 @@
 > `msr1-scmi` + `performance` governor; tops lit 1800 / mid1 2200 / mid0 2300 / big0 2500 / big1
 > 2600 MHz — [`../docs/platform/power-posture.md`](../docs/platform/power-posture.md) §2). The
 > `-517` / false-clock-provider diagnosis is confirmed. S1/S2/S3 remain only as the route to
-> OPP-in-DT. Cache topology shipped later and separately: vendor byte base + additive PPTT-faithful
-> cache nodes (`msr1-c5-pptt12`, `../dtb/msr1-c5.dts`) — production blob, boots, boot-verified
-> cacheinfo == PPTT. `full` (OPP-in-DT) has never booted; open issue, needs serial/IP-KVM console
+> OPP-in-DT. Cache topology shipped later and separately, on two blobs that differ on purpose:
+> PRODUCTION `msr1-c5-pptt12` (`../dtb/msr1-c5.dts`) is **PPTT**-faithful (including the fabricated
+> size-0 little-L2 nodes), TEST `msr1-c7-hwcache` (`../dtb/msr1-c7.dts`, gate PASS, booted +
+> verified 2026-12-25) is **hardware**-true (no little L2, 8 private L2, shared L3) — both booted,
+> and the big-L2 *size* is still open: [`../docs/platform/cpu-cache.md`](../docs/platform/cpu-cache.md). `full` (OPP-in-DT) has never booted; open issue, needs serial/IP-KVM console
 > (pstore/ramoops never armed for it). Lesson held: never graft nodes onto a re-ordered cpu-node
 > tree — the panicking Dec-23/24 blobs carried permuted `clocks`/`cpu-idle-states`/
 > `capacity-dmips-mhz` across cpu nodes; a vendor byte base with additions-only excludes that class

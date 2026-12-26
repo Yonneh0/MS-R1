@@ -38,7 +38,9 @@ Why the in-tree routes stay dead, and why the built-in ladder is the workaround:
   `clk_get()` on the cpu `clocks` phandle defers forever
   ([ops/dvfs-validation-ladder.md](../../ops/dvfs-validation-ladder.md)).
 - `full` (OPP-in-DT) has never booted — open experiment. Cache topology ships separately on the
-  vendor-base tree (`msr1-c5-pptt12`); cpufreq depends on neither.
+  vendor-base tree, now as two deliberately different blobs (PPTT-faithful `msr1-c5-pptt12` in
+  production, hardware-true `msr1-c7-hwcache` in TEST —
+  [cpu-cache.md](cpu-cache.md)); cpufreq depends on neither.
 
 The CPU core clocks are not per-core CCF muxes: `clk_summary` shows `cpu_pll0..4`, which the SCMI perf
 domains drive. Firmware identity string: `CIX P1 CP8180 CPU @ 1.9GHz`.

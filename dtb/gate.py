@@ -44,6 +44,10 @@ def main():
     ap.add_argument("--factory-log", required=True)
     ap.add_argument("--id-file", required=True)
     ap.add_argument("--touch")
+    ap.add_argument("--base-log", help="dtc log of the blob this tree was derived from. A "
+                     "master-derived tree must fix reg_format outright; a tree derived from the "
+                     "vendor SKY1-MSR1 blob inherits its dp-port reg_format defects, and the gate "
+                     "then forbids increasing them rather than demanding an impossible zero.")
     a = ap.parse_args()
 
     if not os.path.exists(a.dtb):
@@ -64,8 +68,14 @@ def main():
     log = open(a.dtc_log, encoding="utf-8", errors="replace").read() if os.path.exists(a.dtc_log) else ""
     verdict("ERROR" not in log, "dtc-no-error", "%d error line(s)" % log.count("ERROR"))
     ours = warn_kinds(a.dtc_log)
-    verdict(ours.get("reg_format", 0) == 0, "reg-format",
-            "%d reg_format warnings (was the original defect)" % ours.get("reg_format", 0))
+    mine = ours.get("reg_format", 0)
+    if a.base_log:
+        base = warn_kinds(a.base_log).get("reg_format", 0)
+        verdict(mine <= base, "reg-format",
+                "%d reg_format warnings, base blob %d (must not grow)" % (mine, base))
+    else:
+        verdict(mine == 0, "reg-format",
+                "%d reg_format warnings (was the original defect)" % mine)
     # The class comparison needs the factory baseline to exist. Treating a missing file as "zero
     # factory warnings" would fail every build, and treating it as "no new classes" would pass
     # blindly, so it is a hard failure with the command that creates it.
@@ -98,18 +108,36 @@ def main():
 
     cpus = re.findall(r"(?m)^\s*cpu([0-9]+)@", src)
     verdict(len(cpus) == 12 and len(set(cpus)) == 12, "cpu-nodes", "%d nodes" % len(set(cpus)))
-    # `clocks = <0x0e N>`: cell 0 is the phandle of the SCMI node (protocol@13, the CIX
-    # PERFORMANCE protocol), cell 1 is the domain id. Reading cell 0 compares a phandle against a
-    # domain number and fails a correct tree.
-    for n, want, why in ((0, 4, "A720 -> SCMI perf domain 4 (dom04)"),
-                         (4, 2, "A520 -> SCMI perf domain 2 (dom02)")):
-        m = re.search(r"clocks = <[^>]*>", cpu_body(n))
-        got = dtutil.scmi_domain(m.group(0)) if m else None
-        verdict(got == want, "cpu%d-clock" % n, "domain %s (want %d: %s)" % (got, want, why))
-    for n, want in ((0, 1024), (1, 403)):
-        m = re.search(r"capacity-dmips-mhz = <([^>]+)>", cpu_body(n))
-        got = int(m.group(1).split()[0], 0) if m else None
-        verdict(got == want, "cpu%d-capacity" % n, "%s" % got)
+    # The core type is read from the tree, never assumed from the node name: node numbering
+    # follows MPIDR order (cpu0@0..cpu3@300 are the A520s, cpu4@400..cpu11@b00 the A720s), and
+    # a check that hard-wires "cpu0 = big" fails a correct tree. Grouping key: L1 I-cache size,
+    # 32 KiB on A520, 64 KiB on A720 - both measured from CLIDR/CCSIDR on silicon (CLIDR/CCSIDR
+    # sweep, see docs/platform/cpu-cache.md) and stable under either boot path.
+    def cpu_fact(body, prop):
+        m = re.search(r"%s = <([^>]+)>" % prop, body)
+        return int(m.group(1).split()[0], 0) if m else None
+
+    lit, bign = [], []
+    for n in sorted(set(cpus), key=int):
+        body = cpu_body(n)
+        icache = cpu_fact(body, "i-cache-size")
+        cap = cpu_fact(body, "capacity-dmips-mhz")
+        dom = dtutil.scmi_domain(re.search(r"clocks = <[^>]*>", body).group(0)) \
+            if re.search(r"clocks = <[^>]*>", body) else None
+        (lit if icache == 32768 else bign if icache == 65536 else []).append((n, cap, dom))
+    verdict(len(lit) == 4 and len(bign) == 8, "cpu-groups",
+            "A520 %s A720 %s (want 4 + 8 by L1 size)" % ([c[0] for c in lit], [c[0] for c in bign]))
+    badcap = [c for c in lit + bign if c[1] != (403 if c in lit else 1024)]
+    verdict(not badcap, "cpu-capacity",
+            "A520 403 / A720 1024 (measured PMU ratios); offenders: %s" % badcap if badcap
+            else "403/1024 everywhere")
+    lit_dom = sorted({c[2] for c in lit})
+    verdict(lit_dom == [2], "lit-clock",
+            "A520 domains %s (want [2]: single SCMI perf domain)" % lit_dom)
+    bign_dom = sorted({c[2] for c in bign})
+    counts = {d: sum(1 for c in bign if c[2] == d) for d in bign_dom}
+    verdict(bign_dom == [3, 4, 5, 6] and set(counts.values()) == {2}, "big-clock",
+            "A720 domains %s (want 2 cores each of dom03-06)" % counts)
 
     # 4. Operating points, when the variant has them: internal consistency only. A table must
     #    exist for every reference, hold >=2 points, carry no voltage we cannot source, and all
@@ -207,30 +235,59 @@ def main():
     elif a.variant in ("identity", "cache"):
         verdict(not has_opp, "opp-absent", "variant %s must not carry operating points" % a.variant)
 
-    # 5. Cache topology, when the variant has it: 8 private L2 + one L3, chained from the
-    #    A720s only. The vendor tree gives the LITTLE cores no L2 at all, so a next-level-cache
-    #    on cpu1-4 would be an invention.
-    # Count the semantic fact, not the source spelling: dtc does not carry labels into the DTB, so
-    # `l2_cache_0:` exists only in the .dts and a check written against it fails a correct tree.
-    # Measured on this tree's compiled artifact: 8 nodes with cache-level=<0x02> (suffixes 0,5-11,
-    # the A720s) and 1 with <0x03>. Tolerant of hex or decimal printing.
-    # Parse the number instead of matching it: the compiled value is zero-padded (`<0x02>`), so a
-    # pattern written as `<0x2>` matches nothing and a correct tree fails the gate.
-    levels = [int(m.group(1).split()[0], 0)
-              for m in re.finditer(r"(?m)^\s*cache-level = <([^>]+)>;", src)]
-    l2, l3 = levels.count(2), levels.count(3)
+    # 5. Cache topology, when the variant has it, checked as a GRAPH of compiled cache nodes,
+    #    not as line counts. Ground truth is silicon, read from CLIDR/CCSIDR on the running
+    #    cores (drivers/msr1-clidr, decoded in docs/platform/cpu-cache.md):
+    #      A720: L1 64K -> private L2 524288 B / 8w / 1024 sets -> shared L3 12582912 B / 16384 sets
+    #      A520: L1 32K -> the shared L3 directly (CLIDR reports 2 levels: NO private L2 exists)
+    #    A `cache-size = <0>` node - the shape the firmware PPTT uses for the Hayes L2 slot - is
+    #    rejected here: it describes nothing real and renders as a degraded cacheinfo entry.
+    cache_nodes = {}
+    for name in sorted(set(re.findall(r"(?m)^\s*([A-Za-z0-9,_-]*cache[A-Za-z0-9,_-]*)\s*\{", src))):
+        body = dtutil.node_body(src, r"^\s*%s\s*\{" % re.escape(name))
+        if 'compatible = "cache"' not in body:
+            continue
+        def cprop(prop, body=body):
+            m = re.search(r"%s = <([^>]+)>" % prop, body)
+            return int(m.group(1).split()[0], 0) if m else None
+        cache_nodes[name] = dict(level=cprop("cache-level"), size=cprop("cache-size"),
+                                 sets=cprop("cache-sets"), ph=cprop("phandle"),
+                                 nxt=cprop("next-level-cache"))
+    l2 = {k: v for k, v in cache_nodes.items() if v["level"] == 2}
+    l3 = {k: v for k, v in cache_nodes.items() if v["level"] == 3}
     if a.variant in ("cache", "opp-capped", "full"):
-        verdict(l2 == 8, "l2-nodes", "%d (vendor: 8 private, one per A720)" % l2)
-        verdict(l3 == 1, "l3-nodes", "%d" % l3)
-        lit = [n for n in (1, 2, 3, 4) if "next-level-cache" in cpu_body(n)]
-        verdict(not lit, "little-no-l2", "LITTLE cpus with next-level-cache: %s" % lit if lit
-                else "cpu1-4 have no L2, as in the vendor tree")
-        a720 = [n for n in (0, 5, 6, 7, 8, 9, 10, 11) if "next-level-cache" not in cpu_body(n)]
-        verdict(not a720, "big-chained", "A720 cpus without next-level-cache: %s" % a720 if a720
-                else "all 8 A720s chained")
+        zero = sorted(k for k, v in cache_nodes.items() if not v["size"])
+        verdict(not zero, "no-zero-size-cache", "fabricated slot nodes: %s" % zero if zero else "none")
+        bad_l2 = sorted(k for k, v in l2.items() if (v["size"], v["sets"]) != (524288, 1024))
+        verdict(len(l2) == 8 and not bad_l2, "l2-nodes",
+                "%d nodes %s, want 8x(524288/1024s); off: %s"
+                % (len(l2), sorted(l2), bad_l2) if len(l2) != 8 or bad_l2
+                else "8 private A720 L2, 512 KiB/1024 sets each")
+        bad_l3 = sorted(k for k, v in l3.items() if (v["size"], v["sets"]) != (12582912, 16384))
+        verdict(len(l3) == 1 and not bad_l3, "l3-nodes",
+                "%d nodes %s, want 1x(12582912/16384s); off: %s"
+                % (len(l3), sorted(l3), bad_l3) if len(l3) != 1 or bad_l3
+                else "one shared L3, 12 MiB/16384 sets")
+        l3ph = next(iter(l3.values()))["ph"] if len(l3) == 1 else None
+        orphans = sorted(k for k, v in l2.items() if v["nxt"] != l3ph)
+        verdict(not orphans and l3ph is not None, "l2-chain",
+                "L2 nodes not chained to the L3: %s" % orphans if orphans else "all 8 L2 -> L3")
+        l2ph = {v["ph"]: k for k, v in l2.items()}
+        wrong_lit = [n for n, _, _ in lit if re.search(r"next-level-cache", cpu_body(n))
+                     and not re.search(r"next-level-cache = <0x%x>" % l3ph, cpu_body(n))] \
+            if l3ph is not None else [n for n, _, _ in lit if "next-level-cache" in cpu_body(n)]
+        verdict(not wrong_lit, "lit-chain",
+                "A520 next-level must be the L3 directly (no private L2 in HW): %s" % wrong_lit
+                if wrong_lit else "cpu0-3 chain L1 -> L3")
+        bad_big = [n for n, _, _ in bign if not any(
+            re.search(r"next-level-cache = <0x%x>" % ph, cpu_body(n)) for ph in l2ph)]
+        verdict(not bad_big, "big-chained",
+                "A720 cpus not chained to a private L2: %s" % bad_big if bad_big
+                else "all 8 A720s chained to private L2s")
     else:
-        verdict(l2 == 0 and l3 == 0, "cache-absent",
-                "variant %s must not carry cache topology (l2=%d l3=%d)" % (a.variant, l2, l3))
+        verdict(not cache_nodes, "cache-absent",
+                "variant %s must not carry cache topology (%d cache nodes)"
+                % (a.variant, len(cache_nodes)))
 
     print("-" * 62)
     if FAILS:

@@ -65,11 +65,16 @@ SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream dri
   depend on it. Read live state with `ls /sys/devices/system/cpu/cpufreq/`,
   `cat .../scaling_cur_freq`, and `cat /sys/kernel/msr1_perf/dom*/freq_hz`
   ([`docs/platform/dvfs-pm-config.md`](docs/platform/dvfs-pm-config.md)).
-- **CPU cache topology (firmware truth, identical under both boot paths):** per core L1i+L1d
-  (big 64 KiB, little 32 KiB) + **private L2 per core** (big 512 KiB; little domain size hidden by
-  FEAT_CSSC); **one 12 MiB L3 shared by all 12 cores** (`share=[0-11]`). Production DT blob
-  reproduces the PPTT exactly: `msr1-c5-pptt12` ([`dtb/msr1-c5.dts`](dtb/msr1-c5.dts)).
-  Live read: `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,shared_cpu_list}`.
+- **CPU cache topology (hardware `CLIDR` wins over the firmware PPTT):** per core L1i+L1d
+  (big 64 KiB, little 32 KiB) + **private L2 on the 8 A720 big cores only** — the A520 quad has
+  **no L2** (`CLIDR` levels=2) and reaches the shared L3 directly, so the production tree's size-0
+  "little L2" nodes are fabricated PPTT artefacts; **one 12 MiB L3 shared by all 12 cores**
+  (`share=[0-11]`). Big-L2 *size* is still contested in this repo (512 KiB vs 1 MiB) —
+  [`docs/platform/cpu-cache.md`](docs/platform/cpu-cache.md) holds both claims and the command that
+  settles it. PPTT-faithful blob `msr1-c5-pptt12` ([`dtb/msr1-c5.dts`](dtb/msr1-c5.dts)) is
+  PRODUCTION; hardware-true blob `msr1-c7-hwcache`
+  ([`dtb/msr1-c7.dts`](dtb/msr1-c7.dts)) is TEST.
+  Live read (with the booted `msr1-dtb-id`): `cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,shared_cpu_list}`.
 - **V100 / GV100:** on the bus and **driver-blocked, not seating-blocked** — `lspci -d 10de:` shows it with
   32 GiB BAR1 and `nvidia` bound, but RM refuses init, so `nvidia-smi` finds no device. Replacement driver
   (`nvidia_rs.ko`) is its own workstream: [`docs/v100/`](docs/v100), `FACTS.md` §8.

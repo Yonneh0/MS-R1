@@ -1,0 +1,80 @@
+# CPU cache topology — MS-R1 (CIX CP8180 / Sky1, 8×A720 + 4×A520)
+
+> **Status (2026-12-25): partially resolved, one open contradiction.** What is settled is *which
+> caches exist and how they are shared* (hardware `CLIDR` + PPTT + `cacheinfo`). What is **not**
+> settled is the **big-core L2 size**: two artifacts in this repo disagree (512 KiB vs 1 MiB). Both
+> are cited below; nothing here silently picks a side. Resolve it on R1 with the commands in §4
+> before any capacity/bandwidth claim uses the number.
+
+## 1. What the hardware says (settled)
+
+Measured from the cores themselves (`CLIDR_EL1`, read via `drivers/msr1-clidr`), cross-checked
+against firmware PPTT and the kernel's `cacheinfo`:
+
+| Class | L1 | Private L2 | Next level |
+|---|---|---|---|
+| **Cortex-A720** (8×, MIDR part `0xd81`) | 64 KiB I + 64 KiB D, line 64 | **present, one per core** | shared L3 |
+| **Cortex-A520** (4×, MIDR part `0xd80`) | 32 KiB I + 32 KiB D, line 64 | **absent** — `CLIDR` reports only **2** cache levels | straight to shared L3 |
+| **L3** | — | — | one shared L3, `shared_cpu_list = [0-11]`, 12 MiB (12-way × 16384 sets × 64 B) |
+
+Two consequences that are worth more than the sizes:
+
+1. **The little cores have no L2 at all.** The vendor production tree carries size-0 "little L2"
+   nodes; they were fabricated to mirror a hardcoded 0-size Hayes subtable in the PPTT and **do not
+   exist in hardware**. `msr1-c7-hwcache` (`dtb/msr1-c7.dts`) is the corrected, additive-only tree:
+   8 private L2 nodes (big cores only) + one L3, A520 `next-level-cache` pointing at the L3.
+2. **Per-core L2 nodes are what make `shared_cpu_list` truthful.** Without one node per core the
+   kernel invents an all-12 mask at L2, which is wrong and would poison any per-core
+   bandwidth/occupancy reasoning (`dtb/sky1-msr1.dts:547-551` says the same thing).
+
+## 2. The open contradiction — big-core L2 size
+
+| Claim | Source | Basis |
+|---|---|---|
+| **512 KiB**, 8-way × 1024 sets × 64 B | `dtb/msr1-c7.dts:5-6` header (`l2_cache_4..11` = `0x80000`) | `CLIDR`/cache-register decode on the board; agrees with vendor `sky1.dtsi` ("512KB/8-way") |
+| **1 MiB**, 16-way × 1024 sets × 64 B | `dtb/sky1-msr1.dts:547-557` (`cache-size = <1048576>`) | ladder + `clpeak` inference; that comment explicitly calls the `sky1.dtsi` 512 KB line "a different CP SKU" |
+
+The 512 KiB side is self-validating: `drivers/msr1-clidr` sweeps `CSSELR_EL1` 0..7 × both `InD`
+views and dumps raw `CCSIDR_EL1` per core, and `msr1_clidr.c:13-18` states the decode plus the
+arithmetic check `line_bytes * ways * sets == cache size` validated against A720 L1 (64K/4w/256s),
+A520 L1 (32K/4w/128s) **and** A720 L2 (512K/8w/1024s). The 1 MiB side rests on a throughput knee,
+which is weaker evidence for a *size* — a knee can read one level larger than the cache that caused
+it. So the CLIDR figure is methodologically stronger, **but that is reasoning, not proof**, and the
+L3 knee evidence quoted in `sky1-msr1.dts` ("hits at 8-16 MB, DRAM only at 32 MB") was itself
+measured against a tree carrying the 1 MiB claim. The "different CP SKU" note in that comment is a
+hypothesis, not a measurement. Settle it with §4.
+
+**Impact if wrong:** L2 size only feeds capacity reasoning (working-set sizing, occupancy,
+`clpeak` interpretation). It changes no boot, no DVFS, no pinning result. The *sharing* facts in §1
+are what those conclusions actually rest on, and those are settled.
+
+## 3. Which blob carries what
+
+| Blob | Status | Cache content |
+|---|---|---|
+| `msr1-c5-pptt12` (`dtb/msr1-c5.dts`) | **PRODUCTION**, booted, boot-verified | faithful to the firmware **PPTT** — which includes the fabricated size-0 little-L2 nodes. "Reproduces the PPTT" ≠ "reproduces the hardware" |
+| `msr1-c7-hwcache` (`dtb/msr1-c7.dts`) | **TEST**, gate PASS, booted + verified 2026-12-25 | hardware-true topology (no little L2; 8 private L2; L3 shared) |
+| `sky1-msr1.dts` (main working source) | working tree | carries the **1 MiB** L2 claim of §2 — reconcile before the next bump (c8) |
+
+## 4. Settle it (run on R1, read-only)
+
+```sh
+# c7 (TEST slot) is the tree to read, because it is the one whose nodes came from CLIDR:
+for c in 0 1 5; do echo "== cpu$c"; for i in /sys/devices/system/cpu/cpu$c/cache/index*; do
+  printf '  %s lvl=%s type=%s size=%s ways=%s sets=%s shared=%s\n' "$(basename $i)" \
+    "$(cat $i/level)" "$(cat $i/type)" "$(cat $i/size)" "$(cat $i/ways_of_associativity)" \
+    "$(cat $i/number_of_sets)" "$(cat $i/shared_cpu_list)"; done; done
+# and the raw hardware side, independent of the DT:
+dmesg | grep -i clidr; cat /sys/kernel/debug/msr1-clidr/* 2>/dev/null || true
+```
+
+Expect: `ways_of_associativity` 8 with `size 512K`, **or** 16 with `1M` — one of the two is
+measurable directly, and that closes §2. Then correct the loser: `dtb/sky1-msr1.dts:547-557` if 512
+KiB, or the `msr1-c7.dts` header + `cache-size` cells if 1 MiB, and re-note which SKU statement in
+`sky1.dtsi` applies.
+
+## 5. Live reads (unchanged, what to quote in future claims)
+
+`cat /sys/devices/system/cpu/cpu*/cache/index*/{level,size,type,shared_cpu_list}` — and always say
+**which DTB id is booted** (`tr -d '\0' < /proc/device-tree/msr1-dtb-id`), because `c5` and `c7`
+report different L2 counts by construction.

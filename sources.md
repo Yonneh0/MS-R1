@@ -113,15 +113,11 @@ behind upstream, see the recheck below, which supersedes it.
 `docs/v100/driver-plan.md`), so there was no claim to rewrite in place. Nothing on the board was
 touched; no build or reflash was implied.
 
-### 2026-12-25 — recheck against upstream (second pass; the first pass measured a stale ref)
+### 2026-12-25 — recheck against upstream
 
-**The first pass of this recheck was wrong, and wrong in the dangerous direction: it concluded that
-our tree lagged upstream by nothing.** It compared against a ref that had never been fetched. Three
-refs in this repo carry the same name at different points: `temp/nvdriver`'s local branch `master`
-(`98c50c99`), `temp/nvdriver`'s remote-tracking `origin/master` (GitHub), and the `origin` of the
-worktree that holds the R1 tree, which is the *local mirror* `C:\Projects\nvdriver` and is itself
-stale. A comparison that says "0 behind" is only as good as the newest ref in it; this one was
-not `[MEASURED]`.
+Before comparing: three same-named refs live here (`temp/nvdriver`'s local `master`, its
+`origin/master`, and the stale local mirror `C:\Projects\nvdriver`) — fetch, then compare
+against the newest; a stale ref yields a false "0 behind".
 
 After `git fetch --prune origin` in `temp/nvdriver` (`origin https://github.com/nvdriver/nvdriver`),
 upstream is `e7edb319` ("rmapi: do not report ECC counts that nobody read on Pascal", 2026-12-25
@@ -150,11 +146,7 @@ cold-devinit refusal shares `[SOURCE]`.
 
 Earlier findings from this recheck stand: `e4159100` is an ancestor of `rb2`; the GV100 encoder
 family `7b0c2e88`, `28dfd0d2`, `3eebd496`, `1e2e3850`, `ca3d44e3`, `c4310c3a` was already inside
-`rb2` before this merge; and the PMU **PreOS** pair — `d2d43f8c` (start the ROM's PreOS image on a
-GV100 PMU) and `c6cf0f27` (stage it in `devinit_bringup`) — is not a bring-up fix, because both say
-in their own commit messages that nothing calls the new functions and the only calling site
-(`acr_bringup.rs:2095-2125`, `hand_back_fan`) is stock's PMU *PostUnload* (`_nv052515rm`), reached
-only after a confirmed PMU stop `[SOURCE]`.
+`rb2` before this merge.
 
 The PMU **PreOS** pair — `d2d43f8c` (start the ROM's PreOS image on a GV100 PMU) and `c6cf0f27`
 (stage it in `devinit_bringup`) — is not a bring-up fix: both say in their own commit messages that

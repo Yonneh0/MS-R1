@@ -28,8 +28,9 @@ dma-buf integration properties (`dma_buf_legacy_compat`, `dma_buf_map_on_demand`
 supported configuration of this blob.
 
 **Gap — wiring:** the box's only registered EGL ICD is `50_mesa.json`
-(`/usr/share/glvnd/egl_vendor.d/`); `libEGL_cix` is **not** registered, and there is no
-compositor (gdm masked, no weston/Xorg — `video-stack.md` §3) `[MEASURED]`. The CIX EGL
+(`/usr/share/glvnd/egl_vendor.d/`); `libEGL_cix` is **not** registered `[MEASURED]`. The
+running session is a GNOME **Wayland** one (LightDM autologin; GDM is installed but starts no
+server — `display-bringup.md` §"Display manager"). The CIX EGL
 path needs the same kind of shadowing/registration treatment the OpenCL shim already has
 (`docs/platform/opencl-mali-on-the-r1.md` §2).
 
@@ -95,9 +96,9 @@ wiring + verification, not a driver swap.
    and scan out unassisted at boot (`Alt Mode:DP` → `mux_set mode: 6` → `main link training
    done`), and HDMI is driven by Linux too. No cold-attach requirement, no `enable_fb=1`
    trick — `video-stack.md` §1-§2. What remains below is purely the **GL/import** question.
-4. ~~No compositor exists~~ — a GNOME **Wayland** session runs on this board (LightDM
-   autologin, `user-session=gnome-wayland`) and already does atomic modeset + scanout on two
-   outputs. Direct KMS (`modetest`) is still the right tool for isolating P3.
+4. The compositor is **not** missing — a GNOME **Wayland** session runs on this board
+   (LightDM autologin, `user-session=gnome-wayland`) and already does atomic modeset + scanout
+   on two outputs. Direct KMS (`modetest`) is still the right tool for isolating P3.
 
 ## 5. Board-window test plan (for when a window is posted)
 

@@ -27,9 +27,7 @@ to the kernel, which corrupts early boot. That is what made the earlier audio DT
 status flips were never the cause.
 
 Build only from `dtb/` sources through the root `Makefile` (derive → `dtc` → `dtb/gate.py` →
-`msr1-dt-deploy.py stage`). The `tools/msr1-dt-build.sh check|try` pipeline credited here in an
-earlier revision **never existed**, and with it the claim that a `check` step compared reserved
-memory — so treat that sentence as a withdrawn guarantee, not a description.
+`msr1-dt-deploy.py stage`). There is no `tools/msr1-dt-build.sh` — do not go looking for one.
 
 **Corrected measurement (2026-12-25, read from the three committed trees):** the lineage does
 carry a reserve directive — `dtb/sky1-msr1.dts:11`, `dtb/msr1-c5.dts:10`, `dtb/msr1-c7.dts:12` all

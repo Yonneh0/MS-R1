@@ -68,8 +68,9 @@ state files are switched off (one per CPU × 2 states).
   pair under load).
 - The CPU-frequency path on this DT boot is SCMI protocol `0x13` (`msr1-scmi` driver).
   `cppc_cpufreq` belongs to the vendor BSP/ACPI build, not to this one.
-- The prior posture tooling (`/etc/msr1/power.conf`, `r1-performance.service`,
-  `cix-fan-policy.service`) is **gone from the current image**; the deployed posture is §5.
+- The **prior** posture tooling (`/etc/msr1/power.conf`, the original `r1-performance.service`,
+  `cix-fan-policy.service`) is **gone from the current image**; what replaced it is §5's
+  in-tree unit — same name, different file, installed by hand (there is no install target).
 
 ## 5. What we do control, and the deployed posture
 
@@ -83,9 +84,12 @@ Devfreq **is** functional, and it was sitting on demand governors:
 | deep idle (20 files) | enabled | disabled, WFI kept |
 | cpufreq | absent (0 policies) | **live**: 5 policies, `msr1-scmi`, governor `performance` (§2) |
 
-Deployed as **`r1-performance.service`** (repo: [`../../bench/r1-performance.sh`](../../bench/r1-performance.sh)
-+ [`../../bench/r1-performance.service`](../../bench/r1-performance.service)); idempotent, re-runnable,
-and it activates the CPU branch when cpufreq is present (it is, via §2).
+Deployed as **`r1-performance.service`** — the in-tree replacement for the lost original
+(repo: [`../../bench/r1-performance.sh`](../../bench/r1-performance.sh) +
+[`../../bench/r1-performance.service`](../../bench/r1-performance.service)); idempotent,
+re-runnable, and it activates the CPU branch when cpufreq is present (it is, via §2). There
+is **no install target** — the unit ships in `bench/` and is installed by the hand steps
+below.
 
 ```sh
 install -m 755 r1-performance.sh /usr/local/bin/
@@ -94,15 +98,19 @@ systemctl enable --now r1-performance.service
 /usr/local/bin/r1-performance.sh status        # or: cat /run/r1-performance.stamp
 ```
 
-`[MEASURED]` enabled + active, and it re-applied itself across the 2026-12-22 reboot.
+`[MEASURED 2026-12-22]` enabled + active, and it re-applied itself across that reboot.
+Current state unverified since (board down): `NEEDS-R1: systemctl is-active r1-performance.service`
 
 ## 6. Limits and watch-items
 
-- **Fan is unmanaged from Linux.** No fan in any hwmon (`scmi_sensors`, `mt7921_phy0` only), because
-  the EC does not respond — see [ec-supply-chain.md](ec-supply-chain.md). Baseline thermals before
-  this posture were 37–38 °C across all 13 zones, and 39 °C peak with it applied at idle, i.e. very
-  cool headroom — but sustained-load thermals still want re-checking before long runs, since the
-  firmware's fan policy is the only thing acting and we cannot read it.
+- **Fan: mode is userspace-managed; no hwmon fan, no in-kernel cooling device yet.** Two
+  services write `/sys/cix_scmi_fan/mode` — `msr1-fanctl` (steady-state target) and
+  `msr1-guard` (warn/crit only) — see [cooling.md](cooling.md) §4; the RPM curve itself stays
+  in PM firmware, and the PM mailbox exposes mode only (no rpm readback). No fan appears in
+  hwmon (`scmi_sensors`, `mt7921_phy0` only), because the EC does not respond — see
+  [ec-supply-chain.md](ec-supply-chain.md). Baseline thermals before this posture were 37–38 °C
+  across all 13 zones, and 39 °C peak with it applied at idle, i.e. very cool headroom — but
+  sustained-load thermals still want re-checking before long runs.
 - **CPU cooling devices are registered but not bound — no kernel CPU throttling yet.** Binding cpufreq
   (§2) registered 5 CPU cooling devices (`cpufreq-cpu0/1/5/7/9`, one per policy) alongside
   `devfreq-15000000.gpu`. But the `cpu-*-thermal` zones show **zero** bound cooling devices (measured:

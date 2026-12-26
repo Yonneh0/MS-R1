@@ -7,10 +7,14 @@ factory re-flash. Firmware source of record: [`cixtech/bios`](https://github.com
 [`../../ref/q3-research/edk2-cix-sky1/`](../../ref/q3-research/edk2-cix-sky1).
 Repo inventory: [cix-repos.md](cix-repos.md).
 
-> **Doctrine (2026-12-22):** the fan is fixed from the firmware/driver side. A
-> userspace loop that samples temperatures and pokes a fan node every few seconds is not a fix — the
-> curve already exists in PM firmware and an OS poller would only fight it. Nothing in this tree
-> writes fan state on a timer.
+> **Doctrine:** the fan's RPM curve lives in PM firmware; Linux only selects among the three
+> modes via `/sys/cix_scmi_fan/mode`. Two userspace services write that node today —
+> `msr1-fanctl.service` (steady-state target from the max of the four `cpu-*-thermal` zones,
+> polled every 5 s with readback re-assert) and `msr1-guard.service` (`performance` on its
+> warn/crit paths only) — because the in-kernel replacement, a thermal cooling device bound
+> to the CPU zones, does not exist yet: no DT cooling-map names a fan
+> ([`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md)). Neither writer ever
+> writes `mute`.
 
 ## 1. The fan is firmware-owned: three paths, one table
 
@@ -40,7 +44,7 @@ Two consequences that matter more than any tuning: `QUIET` is a *thermal* hazard
 profile (on the CPU fan it holds ~0 rpm until 90 °C, above the 85 °C passive trip), and the PCIe/SSD
 fans have no PERFORMANCE or QUIET table at all, so a mode change does not move them.
 
-**The curves are already in the flashed image — this is not a missing-curve problem.** Decoding the PMCF sector of the flashed Q3 image (`python tools/pm-config-decode.py firmware/ms-r1_2026Q3.bin (the temp/pmcf/-3FC000 scratch copy was deleted in the 2026-12-22 cleanup) --all`) shows all three fan slots `fan_valid = valid`, `fan_id` 2 / 1 / 0, `fan_polarity = 2`, `scaleup_margin = 500`, `pwm_freq = 5000` — the tables above, present and valid in what is actually flashed. The Linux-side gap this doc originally described is closed as of 2026-12-22: the vendor `cix-pm-fan@6590000` node (reg `<0x6590000 0x84>`, the vendor's own address) is `status = "okay"` in the nicfix DTB, and the out-of-tree `cix_sysctl_drv` (built at `/root/msr1/fansysctl/`, loads with a kernel taint) binds it and creates `/sys/cix_scmi_fan/{mode,available_mode}`; measured that day: `mode=normal`, `available_mode=mute normal performance`. `/sys/cix_fan` (the ACPI-only interface) still cannot appear under `acpi=off`. hwmon remains `scmi_sensors` + `mt7921_phy0`; no cooling device binds unless mali loads. The curve itself still lives in PM firmware; Linux only selects among the three tables — the one knob the doctrine allows. No poller exists and none is wanted.
+**The curves are already in the flashed image — this is not a missing-curve problem.** Decoding the PMCF sector of the flashed Q3 image (`python tools/pm-config-decode.py firmware/ms-r1_2026Q3.bin (the temp/pmcf/-3FC000 scratch copy was deleted in the 2026-12-22 cleanup) --all`) shows all three fan slots `fan_valid = valid`, `fan_id` 2 / 1 / 0, `fan_polarity = 2`, `scaleup_margin = 500`, `pwm_freq = 5000` — the tables above, present and valid in what is actually flashed. The Linux-side gap this doc originally described is closed as of 2026-12-22: the vendor `cix-pm-fan@6590000` node (reg `<0x6590000 0x84>`, the vendor's own address) is `status = "okay"` in the nicfix DTB, and the out-of-tree `cix_sysctl_drv` (built at `/root/msr1/fansysctl/`, loads with a kernel taint) binds it and creates `/sys/cix_scmi_fan/{mode,available_mode}`; measured that day: `mode=normal`, `available_mode=mute normal performance`. `/sys/cix_fan` (the ACPI-only interface) still cannot appear under `acpi=off`. hwmon remains `scmi_sensors` + `mt7921_phy0`; no cooling device binds unless mali loads. The curve itself still lives in PM firmware; Linux only selects among the three tables. Two userspace services write that selection today (§4 item 3); an in-kernel cooling device would replace them and is the open work ([`drivers/msr1-fan/README.md`](../../drivers/msr1-fan/README.md)).
 
 **Mode selection at boot (this is the supported knob).** `Drivers/SetupManagerDxe/` exposes
 **Platform Menu → “EC Fan Mode”** (`PlatformMenu/Platform.uni:136` “Select the default EC fan mode.”),
@@ -153,7 +157,9 @@ to the file and menu item, with the reboot/flash cost stated.
    held unchanged across a 150 s window with no other writer) — the writers are ours:
    * **`msr1-fanctl.service`** ([`tools/msr1-fanctl/`](../../tools/msr1-fanctl/)) owns the
      steady-state target from the max of the four `cpu-*-thermal` zones every 5 s: `performance` at
-     the ON threshold, back to `normal` after cooling below OFF for a 90 s dwell. Every pass
+     the ON threshold, back to `normal` after cooling below OFF for a dwell — 60 s by default
+     (`DWELL=60`, `tools/msr1-fanctl/msr1-fanctl.sh`), overridable via `/etc/msr1/fanctl.conf`
+     (`NEEDS-R1: cat /etc/msr1/fanctl.conf`). Every pass
      compares the **file readback** to the target and re-asserts on mismatch, journalled — so no
      other writer can pin the mode (verified: a manual `performance` write was overridden within
      one poll). Thresholds: `/etc/msr1/fanctl.conf`; history: `journalctl -u msr1-fanctl`.

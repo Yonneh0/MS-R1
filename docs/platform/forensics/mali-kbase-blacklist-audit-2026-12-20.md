@@ -2,7 +2,9 @@
 
 Scope: is `mali_kbase` **actually** prevented from loading on R1, and why does loading it kill the
 box. Probed live over SSH (`root@192.168.1.209`), read-only except the two hardening steps in §6.
-Reproduce the whole audit with `bench/mali-audit.sh` (read-only, prints the layer table + verdict).
+Each layer below quotes the read-only command that established it, so the audit is reproducible by hand.
+The recovery helpers named in it (`mali-audit`, `blacklist-mali`, `mali-recover`) were board-side scripts
+and are **not in this repo** — only their effects and their text are recorded here.
 
 ## 0. Verdict
 
@@ -66,13 +68,13 @@ modprobes at boot. RV: unit grep + service state.
   candidate — its only source is `/var/lib/dpkg/status`, so `apt` cannot silently restore the file. RV.
 - **Rollback-path note:** the file was **deleted, not renamed** — no `mali_kbase.ko.disabled` anywhere on
   the box, and `/root/MALI-RECOVERED.txt` is absent (the live root was never processed by
- `mali-recover.sh`; used the manual path). No loose copy of the `.ko` exists anywhere under
-  `C:\Projects` on X1 either. Restore therefore means extracting it from a vendor BSP rootfs image under
+ `mali-recover.sh`; used the manual path). No loose copy of the `.ko` exists anywhere on the
+  analysis workstation either. Restore therefore means extracting it from a vendor BSP rootfs image under
   `ref/` — **and restoring it re-arms the crash.**
 
 ## 4. Why the documented ESP cmdline layer is missing — tooling bug (FIXED)
 
-`bench/mali-recover.sh` patched the ESP with:
+The board-side `mali-recover` patched the ESP with:
 
     sed -E '/^[[:space:]]*linux[e1]?[[:space:]]/ { /\\$/! s/$/ module_blacklist=mali_kbase/ }' "$cfg"
 
@@ -132,7 +134,7 @@ pstore decode (`oops-decode-dec20.md`); the firmware side is re-verified live he
    built-in `thermal.ko`. The by-name lookup returns `-ENODEV` → `Error -19 getting thermal zone 'tzgt'`.
    **No retry can succeed**: the supplier does not exist, so `EPROBE_DEFER` can only expire.
    (Operational note: that banner is **not** a crash canary — it appears on healthy Q3 boots too. The
-   kbase-side strings in step 4 are the canaries; `bench/mali-audit.sh` distinguishes them.)
+   kbase-side strings in step 4 are the canaries.)
 4. The failed supplier propagates: `recalculation of power model mali-simple-power-model returned error
    -517` → `IPA initialization failed` → `Continuing without devfreq`. **The driver decides to continue**
    rather than abort probe, but the power-model object was never instantiated.

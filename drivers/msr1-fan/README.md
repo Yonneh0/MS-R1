@@ -31,7 +31,7 @@ Only the build in §Verify settles those.
 
 | Incumbent | Why it goes away |
 |---|---|
-| `tools/msr1-fanctl/msr1-fanctl.sh` + `msr1-fanctl.service` | A userspace loop reimplementing a thermal governor: poll zones, compare thresholds, write the mode node, read it back, re-assert, plus a 90 s `DWELL` for hysteresis. All four jobs belong to the thermal framework (trips + `hysteresis` in DT, `step_wise` governor). `docs/platform/cooling.md` doctrine is "no OS poller"; this is how that finally holds. |
+| `tools/msr1-fanctl/msr1-fanctl.sh` + `msr1-fanctl.service` | A userspace loop reimplementing a thermal governor: poll zones, compare thresholds, write the mode node, read it back, re-assert, plus a `DWELL` for hysteresis (60 s default, `/etc/msr1/fanctl.conf` override). All four jobs belong to the thermal framework (trips + `hysteresis` in DT, `step_wise` governor); `docs/platform/cooling.md` §4 documents both current writers and why they exist. |
 | `drivers/msr1-pm-fan/` — our rehomed copy of the vendor `cix_sysctl_drv` (module name `cix_sysctl_drv`, compatible `cix,pm-fan-mode`, exposes `/sys/cix_scmi_fan/mode`) | Same MMIO frame, but it registers **no cooling device** (`thermal_cooling_device_register()` appears nowhere in its 355 lines), so the fan is invisible to thermal — which is precisely why the shell loop had to exist. Two writers of one mailbox + one MMIO window is unsafe, so it must be off when this loads (§Load). Retiring it also **removes `/sys/cix_scmi_fan/mode`**, which is a userspace ABI — see the dependency below. |
 | the fan write inside `tools/msr1-guard/msr1-guard.sh` | `docs/platform/cooling.md` §5 records that guard forces `performance` on its warn/crit thermal paths (its former *unconditional* startup `fan_perf` was the "fan pinned at boot" bug). Once map-fan is bound, an in-kernel hot/passive trip does exactly that: the 85 °C passive trip + cooling-map **is** the emergency boost, with no poller. Until binding is proven, guard's write path stays — so the retirement order below is not optional. |
 
@@ -186,7 +186,7 @@ firmware default with no controller at all. The gate is the `cdev*/cur_state` lo
 2. Binding: the `cdev*/cur_state` file exists under each `cpu-*-thermal` zone.
 3. Drive it: `stress-ng --cpu 12` and watch `cat /sys/class/thermal/cooling_deviceN/cur_state`
    go `0 → 1` at the trip, then back after load ends — and confirm the return happens only
-   after `hysteresis`, i.e. the DT replaces the old 90 s `DWELL`.
+   after `hysteresis`, i.e. the DT replaces the userspace `DWELL`.
 4. **Multi-zone semantics (open):** with one fan bound to four zones the thermal core is
    expected to apply the **hottest** zone's request. That is standard behaviour but it has
    not been re-verified on this exact `6.6.10-cix` build — check by heating one cluster and

@@ -1,12 +1,12 @@
 # DEC18-RAMOOPS — `dmesg-ramoops-dec18-2024.txt` (`/var/lib/systemd/pstore/dmesg-ramoops-1`) decoded
 
-Delegated by lead, 2026-12-19. Method: read-only, local files only. Every claim tagged
+Delegated 2026-12-19. Method: read-only, local files only. Every claim tagged
 **READ-VERIFIED(file:line)** or **INFERRED**. Line numbers refer to the file **as stored**
 (1,197 lines, LF-only). Style follows `OOPS-DECODE-DEC20.md`.
 
 ---
 
-## 0. Encoding & identity (the lead's UTF-16 question)
+## 0. Encoding & identity (the UTF-16 question)
 
 - The file is **plain ASCII/UTF-8, NOT UTF-16**. Measured: 121,869 B, **0 NUL bytes, 0 non-ASCII
   bytes**, no BOM (first four bytes `50 61 6e 69` = `Pani`), LF-only, 1,197 lines. It reads
@@ -105,7 +105,7 @@ second event:
 
 Same boot, same `rmmod` at the same uptime/wall-clock/pid, same fault. The two files are **two
 pstore records of one death**; this slot is the *later, more complete* one (it carries the full
-panic→NMI→dst→forced-reboot tail the sibling lacks). Confirms the lead's hypothesis: **same event,
+panic→NMI→dst→forced-reboot tail the sibling lacks). Confirms the hypothesis: **same event,
 different slot — not another death.** READ-VERIFIED(byte/line compare; sibling grep shows no
 panic/reboot lines).
 
@@ -153,7 +153,7 @@ Q3-generation-conditional.
 - **Fault precision.** Write-fault (`WnR=1`) to `dead000000000122` (LIST_POISON2) via
   `STR X0,[X1]` (`f9000020`) at `__clk_put+0x34`, preceded by a `__clk_put+0x12c` WARN at
   `clk.c:4594` — the signature of a **double/second `clk_put` on an already-released clock** in the
-  `linlon_dp` remove path (`component_master_del` → devres). Matches R1.md:151-155 ("double
+  `linlon_dp` remove path (`component_master_del` → devres). Matches the fleet hardware card ("double
   devm_clk_put in vendor remove path") and VIDEO-STACK-AUDIT §2. Strengthens the "never `rmmod
   linlon_dp`" hazard note with instruction-level evidence.
 - **Runtime context (new).** The board ran **clean for 2 h 20 m** (no other oops/WARN/BUG in the

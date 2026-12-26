@@ -82,12 +82,19 @@ script **has never existed**, do not go looking for it):
 
 Promotion to PROD/SAFE is a manual operator action; no tool has a `promote` verb. The `Makefile`
 targets that appeared to offer `arm`/`probe`/`promote`/`disarm`/`revert` called subcommands that were
-never implemented — four were deleted earlier, and a fifth, `promote-%`, survived until it was removed
-in this commit (it died inside argparse while looking like a supported workflow). `msr1-dt-deploy.py`
+never implemented — four were deleted earlier, and a fifth, `promote-%`, survived until 3e1a819 removed
+it (it died inside argparse while looking like a supported workflow). `msr1-dt-deploy.py`
 implements exactly three verbs: `status`, `stage`, `boot-check`. One stale claim is left in the frozen
 `tools/boot/GRUB.CFG:85`, which still describes a `promote` copy step that does not exist — that file is
 edited by the operator only, so the contradiction is recorded here instead of patched. No diary/log files
 are kept; history lives in `FACTS.md` and `firmware/FLASH-HISTORY.md`.
+
+**What may name a host path.** Repo-internal docs cite the workstation they were written on
+(`C:\Projects\…`), and that is legitimate provenance. Anything under
+[`v100/maintainer-package/`](v100/maintainer-package/) is different: it leaves the repo, so it carries no
+host path, no role name, and no citation to a file that is not in the repo — a reference like
+`R1.md:151-155` in a shipped copy is simultaneously a leak and a dead link. Say "the fleet hardware card
+(host-local, not shipped)" and keep the technical content identical.
 
 **Encoding hazard, learned the hard way here:** PowerShell `Get-Content` + `Set-Content` does NOT
 round-trip these files — it decodes UTF-8 as the console codepage and writes back a BOM, so every

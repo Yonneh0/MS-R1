@@ -18,26 +18,31 @@ a **mitigation for an unfixed defect, not a design choice**. (The §8 shim, once
 measured run is verified, is the one exception — it makes the default-parameter load the
 vendor-intended path.)
 
-> **STATUS 2026-12-22 — board is on FACTORY firmware, not Q3; the blacklist is removed and
-> `mali_kbase` loads clean.** After the operator's factory reflash, the Q3 `tzgt`
-> thermal-zone defect (the panic source above) is gone, and on the DT-nicfix boot the GPU's
-> `power_model@0` node reads `thermal-zone = "gpu1-thermal"`, which **exists and is
-> registered** (`thermal_zone2 type=gpu1-thermal`), so `thermal_zone_get_zone_by_name()`
-> resolves — no `-517`, no NULL-deref, no loop. `module_blacklist=mali_kbase` was stripped
-> from the GRUB cmdline (all entries) and the box was rebooted to verify: `mali_kbase`
-> binds (`Probed as mali0`), `/dev/mali0` present, `cooling_device0 = devfreq-15000000.gpu`
-> now exists, OPP table to 1 GHz, firmware `17edf0fe…` loaded, dmesg clean. The §8 shim and
-> the `bench/mali-*` enable scripts are **not** prerequisites here (they were Q3-only, per
-> §“Firmware provenance”). The board-safety rule above still governs any future move back to
-> Q3 firmware. Backup of the pre-change GRUB.CFG: `/root/GRUB.CFG.pre-mali-unblacklist` on
-> the board.
+> **STATUS 2026-12-22 — firmware identity UNSETTLED; the rest is the dated observation, not a
+> live-state claim.** This file's reading after the operator's reflash was **factory**
+> firmware: the Q3 `tzgt` thermal-zone defect gone, and on the DT-nicfix boot the GPU's
+> `power_model@0` node reads `thermal-zone = "gpu1-thermal"`, which exists and is registered
+> (`thermal_zone2 type=gpu1-thermal`), so `thermal_zone_get_zone_by_name()` resolves — no
+> `-517`, no NULL-deref, no loop. `mali_kbase` then bound clean: `Probed as mali0`,
+> `/dev/mali0` present, `cooling_device0 = devfreq-15000000.gpu`, OPP table to 1 GHz,
+> firmware `17edf0fe…` loaded, dmesg clean. **But `FACTS.md` §3 and the root `README.md`
+> record the live image as Q3** (`dmidecode` 1.0 / release 11/17/2026, PMCF v3.1 length
+> 3532, restored by the 2026-12-22 whole-SPI recovery re-flash). Both cannot be true; the
+> repo cannot settle it and the board is down. `NEEDS-R1: dmidecode -s bios-version -s
+> bios-release-date` — 10/25/2025 = factory, 11/17/2026 = Q3 (FACTS §3). Hanging off the
+> answer: whether the `tzgt` defect is live (§2), whether the §8 shim is load-bearing (it is
+> Q3-only, per §“Firmware provenance”), and the V100's 32 GiB BAR1 window (FACTS §3: Q3 is
+> the only image hosting it). The GRUB side is settled by the frozen `tools/boot/GRUB.CFG`:
+> `module_blacklist=mali_kbase` rides **only on entry 4 (ACPI)**; the DT entries never
+> carried it. Open: whether the `/etc/modprobe.d` layer (§4) still exists on the board. The
+> board-safety rule above still governs any Q3-firmware load. Backup of the pre-change
+> GRUB.CFG: `/root/GRUB.CFG.pre-mali-unblacklist` on the board.
 
 ## 1. Hardware identity
 
 - 10 CUs; `clinfo`: OpenCL 3.0, 1 device, **62.3 GiB (66,897,301,504 B)** unified global
   memory, 2 MiB cache, 64 B lines, 32 KiB local, 64-bit addressing. `[MEASURED]`
-  — `reports/mali-clinfo-param-off.txt` (pulled from the board capture
-  `/root/mali-mod/clinfo-mali.txt`, 2026-12-20).
+  — board capture `/root/mali-mod/clinfo-mali.txt`, 2026-12-20 (not archived in-repo).
 - 6 OPPs in the module table: **72 / 216 / 350 / 600 / 800 / 1000 MHz** (`init perf
   opp[0..5]`; opp0–2 report `real_freq` 350 MHz). `[MEASURED]` — dmesg in
   `evidence/mali/param-off-state-20261220.txt`.
@@ -149,8 +154,9 @@ ever touching a thermal zone. The NULL-deref therefore needs IPA *init* to fail,
 condition, which is why the r54p1 `if (!kbdev->ipa.configured_model) return;` guard is a separate fix
 from the name problem and neither one substitutes for the other. Whether the zone miss on this board
 also drives init failure is **not established** - it is a log-ordering question, and `sky1_power_wq`
-panics 8 ms after init in the captures. `[SOURCE]` - `reports/cix-source-audit-T9-20261221.md`
-(`mali_kbase_ipa.c:293-352`, `ipa_simple.c:291-369`, `mali_kbase_ipa.c:183-220`).
+panics 8 ms after init in the captures. `[SOURCE]` — CIX DDK source audit, 2026-12-21
+(the audit write-up is not archived in-repo): `mali_kbase_ipa.c:293-352`,
+`ipa_simple.c:291-369`, `mali_kbase_ipa.c:183-220`.
 
 Prediction, untested: CIX `0042` makes the zone type the firmware bus id (`TZGT`) instead of the
 hardcoded `acpitz`, and the compare is `strncasecmp`, so the lookup would succeed natively and this
@@ -172,93 +178,49 @@ Two consequences, stated precisely:
   is closable without a vendor fix — `bench/mali-tzgt-shim` (§8) registers a zone named
   exactly `tzgt` backed by the same `_TMP`, so the vendor lookup succeeds unmodified.
   **Verified 2026-12-20:** shim + default parameters (power model on) → clean probe,
-  `Probed as mali0` (§3, §8). The driver's power model now consumes the sensor — but
+  `Probed as mali0` (§8). The driver's power model now consumes the sensor — but
   sustained-load thermal behaviour is still uncharacterised (§6), so compute windows keep
   the rule: **`thermal_zone4` is the GPU — log it, abort at 85 °C (the passive trip).**
-  `bench/mali-thermal-gate.sh` is the enforcement layer for that rule (zone resolved by `type`, warn 75 / stop 85, SIGTERM then SIGKILL, CSV log, fail-safe if the sensor disappears; written and **hardware-verified 2026-12-21** — the stop path fired at 41 °C under a `--stop 35` gate → SIGTERM → exit 124, see §3 below — and deployed as `msr1-gpu-thermal-monitor.service`, running `--type tzgt --monitor --fan --interval 5`).
+  `bench/mali-thermal-gate.sh` is the enforcement layer for that rule (zone resolved by `type`, warn 75 / stop 85, SIGTERM then SIGKILL, CSV log, fail-safe if the sensor disappears; written and **hardware-verified 2026-12-21** — the stop path fired at 41 °C under a `--stop 35` gate → SIGTERM → exit 124). It is not deployed as a service; run it per compute window (§3).
    Whether firmware/SCP throttles the GPU independently of the OS remains unobservable
   from Linux; not assumed either way.
 
-## 3. Current state (2026-12-21 evening)
+## 3. Current state — and what the 2026-12-21 enablement stack became
 
-- `mali_kbase` **loaded** (first load of the boot, default parameters) with `tzgt_shim`
-  underneath it; board stable, `clpeak` ran against it afterwards. The Q3 DSDT precondition is
-  unchanged. `[MEASURED]` — `evidence/mali/clpeak-full-20261221.txt` header. Earlier in the day the
-  board was in the neutral state (`evidence/mali/param-off-state-20261220.txt`).
-- **Thermal actuation is still NOT in effect.** The zone resolves, reads, polls and now has a
-  cooling device bound that the governor demonstrably calls — but that cooling device cannot yet
-  cap the GPU (see §8c). Trips remain decorative until the frequency ladder is supplied.
-- **2026-12-20 param-off experiment:** `insmod /root/mali-mod/mali_kbase.ko
-  enable_sky1_power_model=0` → probe completes (`Probed as mali0`), `/dev/mali0` created,
-  dependencies auto-loaded, `clinfo` enumerates the GPU (1 platform, Mali-G720-Immortalis,
-  10 CUs), `rmmod` clean — **no panic, no Oops**. The −19/−517/IPA-fail preamble is
-  unchanged: the DSDT is still broken; the parameter only stops the fault. The stack was
-  then unloaded; the board sits in the neutralized state. `[MEASURED]` —
-  `evidence/mali/param-off-state-20261220.txt`, `reports/mali-clinfo-param-off.txt`.
-- The param-on side **without the shim** was not re-run: the historical decoded Oops *is*
-  that case (§6), and there is no reason to re-crash the board for evidence already held.
-  The param-on side **with the shim** was measured 2026-12-20 (next bullet).
-- Q3 boots fine and the V100 works with all of this in force; the Mali iGPU is the only
-  casualty (unused headless). `[MEASURED]`
-- **Task-4 measured run PASSED (2026-12-20, lead-posted window):** shim loaded (self-test:
-  `_TMP` 40050 mdegC via `\_SB_.TZGT`, lookup resolves), then `mali_kbase` with **default
-  parameters** (power model on, no crutch): no −19/−517/IPA-fail/devfreq lines,
-  `Probed as mali0`, `/dev/mali0` present; unloaded in the documented order, `rmmod`
-  clean; board returned to neutral state. `[MEASURED]` — run record
-  `evidence/mali/task4-run-record-20261220.txt`; §8. No module loads outside a posted
-  window.
+The STATUS block at the top is the current state. What it does not repeat: the 2026-12-21
+enablement stack — `/usr/local/sbin/msr1-mali-enable.sh` + `msr1-mali-enable.service`
+(arm-once load, `/var/lib/msr1/mali-arm` consumed before `insmod`), `msr1-mali-rearm.{service,
+timer}`, and `msr1-gpu-thermal-monitor.service` running the thermal gate with `--fan` — is
+**retired** (`FACTS.md` §6: the monitor unit is not deployed; its `/run/msr1-fan-demand` fan
+handshake targeted `/sys/cix_fan/mode`, an ACPI-only node that cannot exist on the DT boot —
+`cooling.md` §2). `bench/mali-thermal-gate.sh` itself stays in the repo as the enforcement
+layer for any future compute window.
 
-**Changed 2026-12-21 — the enablement is no longer a manual, windowed act.**
+Measurements from that window that outlive it — all 2026-12-21, `[MEASURED]`, and per
+§“Firmware provenance” Q3-state values to re-measure on whatever image the board is left on:
 
-- **Durable, panic-safe enablement shipped and boot-proven.** `/usr/local/sbin/msr1-mali-enable.sh`
-  (+ `msr1-mali-enable.service`) performs the shim → kbase load under systemd. Modes
-  `arm|disarm|always|never|status|enable|rearm-check`; verdict written to `/var/lib/msr1/mali-state`.
-  The design point is ordering: `/var/lib/msr1/mali-arm` is **consumed before `insmod`**, so a load that
-  panics cannot boot-loop — the next boot is clean because nothing is armed. `msr1-mali-rearm.{service,
-  timer}` re-arms 180 s after a *healthy* boot, and only while `always` mode is on, so a panic on the
-  enabled boot cannot re-arm itself either. End-to-end across a real reboot: `armed … flag consumed,
-  proceeding` → `shim up: thermal_zone5 reads 41050 m°C` → `verdict: ok (shim+default-params; Y)` →
-  `/dev/mali0` at uptime 61 s; later `always-mode: healthy at 184s, re-armed for next boot`.
-  The kbase in use is the factory `.ko`, md5 `55d5669e3bfc29dc0d378c42ed8bd7e4` (§7 anchor), loaded by
-  explicit path — which is precisely the one route the blacklist cannot cover (§4.1). `[MEASURED]` —
-  `evidence/mali/mali-enable-20261221.txt`.
-- **Thermal enforcement is live, and running it found two defects reading had missed.**
-  `msr1-gpu-thermal-monitor.service` runs `mali-thermal-gate.sh --type tzgt --monitor --fan --interval 5`
-  with CSV to `/var/log/msr1-gpu-thermal.csv`. Verified on hardware: a `--stop 35` gate tripped at
-  41 °C → SIGTERM → **exit 124**, and a workload trapping SIGTERM was escalated to **SIGKILL** after 5 s.
-  Defect 1: `--type auto` resolved to an `acpitz` board zone every time (the shim zone enumerates last,
-  and ties went to the incumbent) — it would have guarded the wrong sensor. Fixed by preferring `tzgt`,
-  `acpitz` only as fallback. Defect 2: **the fan kick never held** — a direct write of `performance` to
-  `/sys/cix_fan/mode` read back `normal` within one 5 s `cix-fan-policy` pass, so the "GPU heat raises
-  the fan" path silently did nothing. Fixed by a demand handshake: the gate writes
-  `/run/msr1-fan-demand` (TTL 600 s), `cix-fan-policy` stays the single writer of `mode`, and the gate
-  verifies the mode actually changed over a full policy cycle. Now: `fan: normal -> performance (held on
-  read-back)`, and restored on exit. A third bug surfaced via systemd: the gate's trap cleaned up but did
-  not `exit`, so stopping the unit hung until the 90 s timeout (stop is now instant). `[MEASURED]`
-- **First bandwidth numbers.** `clpeak --opencl --global-memory-bandwidth` on the iGPU at 1000 MHz:
-  float 42.8 / float2 46.7 / **float4 52.2** / float8 36.2 / float16 15.0 GB/s. The same tool's CPU
-  backend on this board: DRAM read 43.5 / copy 43.2 / triad 40.7 GB/s. iGPU and CPU landing in one band
-  is what a shared-LPDDR5X fabric predicts, and ~43 GB/s is the figure a CPU-only llama.cpp run here
-  is fighting **in this configuration** (not a universal ceiling; controller achievable bandwidth unmeasured). These are single-shot order-of-magnitude fabric numbers — **not** a sustained-load or
-  thermal-throttling characterisation of the GPU. `[MEASURED]` —
+- **First iGPU bandwidth numbers.** `clpeak --opencl --global-memory-bandwidth` at 1000 MHz:
+  float 42.8 / float2 46.7 / **float4 52.2** / float8 36.2 / float16 15.0 GB/s. The same
+  tool's CPU backend on this board: DRAM read 43.5 / copy 43.2 / triad 40.7 GB/s. iGPU and CPU
+  landing in one band is what a shared-LPDDR5X fabric predicts, and ~43 GB/s is the figure a
+  CPU-only llama.cpp run here fights **in this configuration** (single-shot order-of-magnitude
+  numbers, not a sustained-load or thermal-throttling characterisation).
   `evidence/mali/clpeak-mali-bw-20261221.txt`, `evidence/mali/clpeak-cpu-dram-bw-20261221.txt`.
- - **The thermal cap reaches silicon, and it is cheap for bandwidth-bound work.** Identical OpenCL compute
-   load with cooling state 0 vs 2: devfreq targeted and achieved `1000000000` Hz in all 40 samples uncapped,
-   and `600000000` Hz in all 40 samples capped - the governor wanted the full clock and was held down, so the
-   enforcement is real rather than bookkeeping. That 40 % clock cut costs only float 42.6->42.0, float2
-   46.6->45.9, float4 52.2->49.8 GB/s (bandwidth here is fabric-bound), though float8 falls 36.3->30.7 - a
-   shallow cap is therefore nearly free for bandwidth-bound inference, which is what this box runs. Two traps
-   in reading any GPU number here: clpeak prints `Clock frequency: 1000 MHz` even while `max_freq` and
-   `cur_freq` sit at 600000000 (that line is `CL_DEVICE_MAX_CLOCK_FREQUENCY`, the OPP table maximum, not the
-   clock), and its single-shot TFLOPS figures are noise-dominated (capped float2 measured *higher* than
-   uncapped). `[MEASURED]` - `evidence/mali/loadcap-under-load-20261221.txt`, harness
-   `bench/mali-loadcap-test.sh`.
-- **New vendor-defect candidate:** with mali loaded, a kernel thread
-  `mali-simple-power-model-temp-poll` sits in D state (`wchan` blocked) alongside `bbox_main` and a
-  `usb_hub_wq` kworker, pinning loadavg near 2.1 with no CPU consumption. Cosmetic for the GPU, but it
-  makes **loadavg useless as a busy signal** while the iGPU is up — every "board is quiet" gate that
-  reads `/proc/loadavg` (e.g. `C:\Projects\llama\bench\r1-build.sh`) can wait forever on a box that is idle. `[MEASURED]`
-  — `ps -eo pid,stat,wchan:32,comm | awk '$2 ~ /D/'`.
+- **The thermal cap reaches silicon, and it is cheap for bandwidth-bound work.** Identical
+  OpenCL compute load with cooling state 0 vs 2: devfreq targeted and achieved 1000000000 Hz
+  in all 40 samples uncapped, and 600000000 Hz in all 40 samples capped — the governor wanted
+  the full clock and was held down, so the enforcement is real rather than bookkeeping. That
+  40 % clock cut costs only float 42.6→42.0, float2 46.6→45.9, float4 52.2→49.8 GB/s
+  (bandwidth here is fabric-bound), though float8 falls 36.3→30.7 — a shallow cap is nearly
+  free for bandwidth-bound inference. Two traps in reading any GPU number here: clpeak prints
+  `Clock frequency: 1000 MHz` even while `max_freq`/`cur_freq` sit at 600000000 (that line is
+  `CL_DEVICE_MAX_CLOCK_FREQUENCY`, the OPP table maximum, not the clock), and its single-shot
+  TFLOPS figures are noise-dominated. `evidence/mali/loadcap-under-load-20261221.txt`.
+- **A D-state kernel thread makes loadavg useless while Mali is up.** With mali loaded,
+  `mali-simple-power-model-temp-poll` sits in D state (`wchan` blocked) alongside `bbox_main`
+  and a `usb_hub_wq` kworker, pinning loadavg near 2.1 with no CPU consumption — every
+  "board is quiet" gate that reads `/proc/loadavg` (e.g. `C:\Projects\llama\bench\r1-build.sh`)
+  can wait forever on a box that is idle. `ps -eo pid,stat,wchan:32,comm | awk '$2 ~ /D/'`.
 
 ## 4. The mitigation, layer by layer — and why each exists
 
@@ -269,12 +231,17 @@ Two consequences, stated precisely:
 | L3 | `.ko` absent from `/lib/modules` | every name- and path-based load, **and** the vendor `insmod`-by-`find` (§4.1) | the strongest layer; also defeats the vendor script |
 | L4 | no `CIXH5000` entry in `modules.alias` | the historical autoload mechanism itself (udev modalias match) | belt-and-braces |
 | L5 | no `modules-load.d` / `/etc/modules` entry | force-load, which would bypass L1 | |
-| L6 | kernel cmdline `module_blacklist=mali_kbase` | **ABSENT on this box** — the only layer that survives a rootfs re-image | open gap; apply at the next planned boot-file touch (`bench/mali-recover.sh`, fixed) |
+| L6 | kernel cmdline `module_blacklist=mali_kbase` | present on **GRUB entry 4 (ACPI) only** (frozen `tools/boot/GRUB.CFG`); the DT entries never carried it | the only layer that survives a rootfs re-image — but it is not on the default DT boot path |
 | L7 | `apt-mark hold cix-gpu-driver` + `dpkg-divert` of the `.ko` path | a package/BSP reinstall restoring the `.ko` | `dpkg -V` reporting it *missing* is expected — do **not** "repair" it |
 
 `blacklist` alone is not enough, and **no layer covers `insmod`**. Boot-load paths on this
 box are udev modalias autoload and `systemd-modules-load` only; nothing else modprobes at
 boot. `[MEASURED]` — `evidence/mali/vendor-switch-and-boot-paths-20261221.txt` SS1/SS1b (commands and the searched scope are inline: `/etc/modules` and both `modules-load.d` files are comment-only skeletons, and every `modprobe|insmod` hit under `/etc/systemd/system`, `/lib/systemd/system`, `/etc/udev/rules.d`, `/lib/udev/rules.d` is listed).
+
+**Open (board-dependent):** whether the L1/L2 `modprobe.d` layer still exists on the board,
+and what is actually loaded, is unsettled — the 2026-12-22 STATUS reading has `mali_kbase`
+binding clean, while `FACTS.md` records "blacklist + `install … /bin/false` still intact".
+`NEEDS-R1: ls /etc/modprobe.d/ | grep -i mali; lsmod | grep -i mali; cat /proc/cmdline`
 
 ### 4.1 The one path the blacklist cannot cover
 
@@ -437,7 +404,7 @@ boot, not just `/sys/fs/pstore`.
 
 | Time (UTC) | Sequence | Outcome |
 |---|---|---|
-| 19:08 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` **failed its own self-test** (OPP count `4294967277` = −ENODEV) → `insmod mali_kbase` **with no tzgt zone present** | Board dead ~2 s after the insmod; rebooted 19:09. **This is the known failure case, not a new one:** §3 line "The param-on side **without the shim** was not re-run: the historical decoded Oops *is* that case". I re-ran it by sequencing badly. The run's own log carries `platform CIXH5001:00: Unbalanced pm_runtime_enable!` at mali probe. `[MEASURED]` — boot `-2`: `Internal error: Oops: 0000000096000004 [#1] PREEMPT SMP`, `Comm: kworker/u25:0`, **`pc : kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]`** (same `lr`), → `Kernel panic - not syncing: Oops: Fatal exception`. The vendor power-model worker itself faulted. |
+| 19:08 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` **failed its own self-test** (OPP count `4294967277` = −ENODEV) → `insmod mali_kbase` **with no tzgt zone present** | Board dead ~2 s after the insmod; rebooted 19:09. **This is the known failure case, not a new one:** §6 records that the param-on side **without the shim** was deliberately not re-run — the historical decoded Oops *is* that case. I re-ran it by sequencing badly. The run's own log carries `platform CIXH5001:00: Unbalanced pm_runtime_enable!` at mali probe. `[MEASURED]` — boot `-2`: `Internal error: Oops: 0000000096000004 [#1] PREEMPT SMP`, `Comm: kworker/u25:0`, **`pc : kbase_get_real_power_locked+0xc8/0x354 [mali_kbase]`** (same `lr`), → `Kernel panic - not syncing: Oops: Fatal exception`. The vendor power-model worker itself faulted. |
 | 19:24 | `rmmod mali_kbase` → `rmmod tzgt_shim` → `insmod tzgt_shim` (v2.3, `mode=enabled`, **cooling device bound**, first `set_cur_state` already added a `DEV_PM_QOS_MAX_FREQUENCY` request on `CIXH5000:00`) → `insmod mali_kbase` (second load of that boot) | Connection lost during/at the insmod; rebooted 19:24. `[MEASURED]` — boot `-1` has a **two-stage** fault: `19:23:17 Comm: rmmod`, **`pc : _opp_table_kref_release+0x150/0x158`** (`lr : _opp_table_kref_release+0x74/0x158`); then `19:23:20 Internal error: Oops: 0000000096000004 [#1]`, `Comm: kworker/u24:6`, **`pc : plist_add+0x60/0xc0`**, **`lr : pm_qos_update_target+0x164/0x188`** → `Kernel panic - not syncing`. |
 
 **What is not the explanation.** I first suspected polling armed across mali's probe window. That is
@@ -486,7 +453,7 @@ first-loads proved only the safe half.
 — only the boot-init `pcieport …: AER: enabled with IRQ n` lines — and `-1` ends in the Mali/OPP oops
 above. (Live `/proc/interrupts` counters at 0 is current-boot-only and not evidence about the dead
 boots.) The ported-but-unbuilt AER fix
-(`pcie/aer-port/4016-6.6.10-final.patch`; `pcie/aer-port/README.md`) addresses a different failure class
+(`ops/aer-port/4016-6.6.10-final.patch`; `ops/aer-port/README.md`) addresses a different failure class
 (LTSSM-transition IRQ storms → the V100 retest hangs) and stays relevant *for that*; see
 `docs/platform/kernel-upgrade.md`.
 
@@ -542,14 +509,21 @@ legitimately disagree by 50 m°C because the in-tree ACPI path rounds to whole d
 `bench/mali-tzgt-shim/README.md` ("Units, and the traps in them").
 ## 9. Recovery path
 
-- `bench/mali-audit.sh` — read-only layer-by-layer verdict (L0–L7 + crash-precondition +
-  canary grep). Exit 0 = neutralized. Run this after any change.
-- `bench/blacklist-mali.sh` — (re)applies the two modprobe rules
-  (`blacklist` + `install … /bin/false`) and prints the live state.
-- `bench/mali-recover.sh` — rescue from any live Linux with the NVMe attached: removes the
-  `.ko` from every candidate rootfs, writes the modprobe rules, purges `modules-load.d`,
-  package hold + divert, and patches the ESP cmdline (`module_blacklist=mali_kbase` — the
-  rootfs-revert-proof layer; the original `sed` no-op bug is fixed, awk rewrite + verify).
+The recovery helpers named in earlier revisions — `bench/mali-audit.sh`,
+`bench/blacklist-mali.sh`, `bench/mali-recover.sh` — are **not in this repo**; the procedure
+they encoded, restated so it survives without them:
+
+- **Audit (read-only):** walk the §4 layers L1–L7 by hand — the modprobe rules, `.ko`
+  presence under `/lib/modules`, the `modules.alias` CIXH5000 entry, `modules-load.d` /
+  `/etc/modules`, and `cat /proc/cmdline`. Clean on every layer = neutralized. Run after
+  any change.
+- **Re-apply the modprobe rules:** `/etc/modprobe.d/blacklist-mali-v100.conf` carrying
+  `blacklist mali_kbase` + `install mali_kbase /bin/false` (§4 L1/L2), then print the live
+  state.
+- **Rescue from any live Linux with the NVMe attached:** remove the `.ko` from every
+  candidate rootfs, write the modprobe rules, purge `modules-load.d`, package hold +
+  divert, and patch the ESP cmdline (`module_blacklist=mali_kbase` — the rootfs-revert-proof
+  layer; in the frozen `tools/boot/GRUB.CFG` it rides on entry 4 / ACPI only).
 - After any suspected crash boot: check `/var/lib/systemd/pstore/` and `/sys/fs/pstore/`
   before the record is lost; `journalctl --list-boots` — a 2–4 s boot lifetime is the
   micro-boot signature.
@@ -570,8 +544,8 @@ evidence/field-report material, not competing reports.
   unloaded, five `acpitz` zones, modprobe conf, cmdline (no `module_blacklist`), `.ko` md5,
   full dmesg of the param-off probe (`Error -19 … 'tzgt'` → −517 → IPA fail → `Probed as
   mali0` → `clinfo` firmware load → `rmmod`).
-- `reports/mali-clinfo-param-off.txt` — `clinfo` under the param-off load (lead's pull of
-  `/root/mali-mod/clinfo-mali.txt`).
+- `clinfo` under the param-off load — board capture `/root/mali-mod/clinfo-mali.txt`
+  (lead's pull, 2026-12-20; not archived in-repo).
 - `evidence/mali/thermal-zone-map-20261220.txt` — all five zones' `device/path`, type,
   temp, trips; the kbase param list (17); build-tree API verification (2026-12-20).
 - `bench/mali-tzgt-shim/` — the name-gap shim (task-4): source, Makefile, run recipe.
@@ -603,8 +577,14 @@ evidence/field-report material, not competing reports.
 | factory `firmware/r1-spi-backup.bin` | `8f5ac3871a99bf7a92f637f76f64d8e5` | absent | absent | no gap exists |
 | `firmware/ms-r1_2026Q3.bin` | `a8706fdc373d6e48b623eaa6732a1ff3` | present (`_PSV`, `_CRT`) | present (`"tzgt"` -> `\TZGT`, `"thermal-zone" = "tzgt"`) | gap present |
 
+Which image the board is actually running is the open question in the STATUS block
+(`NEEDS-R1: dmidecode -s bios-version -s bios-release-date`); the table states what each
+image contains, not what is installed.
+
 - The `thermal_zone_get_zone_by_name("tzgt")` -> `-ENODEV` -> power-model `-517` chain is a property of **Q3 firmware**, not of the platform. On the factory image there is nothing to shim.
-- `bench/mali-tzgt-shim/`, `bench/msr1-mali-enable.sh` + units, `bench/mali-mod.sh`, `bench/mali-recover.sh`: required **only** under Q3. On factory firmware they are not prerequisites for Mali.
+- `bench/mali-tzgt-shim/` (in-repo) is required **only** under Q3; the enable/recovery
+  scripts named in earlier revisions (`msr1-mali-enable`, `mali-mod`, `mali-recover`) are
+  not in this repo. On factory firmware none of them is a prerequisite for Mali.
 - Values taken under that stack are Q3-state measurements, not platform constants, and are void unless re-measured on the image the board is left on: iGPU clpeak bandwidth, `clinfo` param-off, the thermal-zone map, the 98/85 C trip values in `tzgt_shim.c`.
 - Restore: `FU.efi -f backup.bin` from `r1-spi-backup.bin` (md5 above). Firmware write on a bricking path; console required.
 - Method: `tools/uefi-acpi-scan.py` — decompresses the LZMA firmware volume, lists ACPI tables by declared length, counts identifiers.

@@ -1,5 +1,12 @@
 # Scoping — Orion O6 / CIX Sky1 CPU frequency control (Task 3c)
 
+> **Superseded in part (2026-12-25).** The scoping analysis below — vendor architecture, DT
+> wiring, the OPP-artifact survey — still holds. Its "what the MS-R1 uses" claims do not:
+> stock `scmi-cpufreq` **fails its probe** on the running 6.6.10 build (`-19`, `fwnode ==
+> NULL` on the cpu devices), and DVFS is served by the built-in-ladder driver
+> [`drivers/msr1-scmi-cpufreq/`](../../drivers/msr1-scmi-cpufreq/) — see
+> [power-posture.md](power-posture.md) §2 and [ops/dvfs-validation-ladder.md](../../ops/dvfs-validation-ladder.md).
+
 Question: how does the CIX Sky1 family (incl. **Radxa Orion O6**) get CPU
 frequency control — `cpufreq-dt` + DT OPPs, `scmi-cpufreq` + PM levels, or
 `arm,scmi-perf-domain`? And: **does any public CIX / FluxOS / Radxa artifact
@@ -16,7 +23,9 @@ both 6.6.89) plus the stock DTBs in `ref/dtbs`.
    `scmi_dvfs` is SCMI `protocol@13` with `#clock-cells = <1>` /
    `#power-domain-cells = <1>`. The cpufreq driver is
    `drivers/cpufreq/scmi-cpufreq.c` (`CONFIG_ARM_SCMI_CPUFREQ=y`). This is the
-   vendor-intended path and the one the MS-R1 actually uses.
+   vendor-intended path — but on the running 6.6.10 build stock `scmi-cpufreq` **fails its
+   probe** (`registering cpufreq failed, err: -19`), and DVFS is actually served by the
+   built-in-ladder driver `msr1-scmi-cpufreq` (see the note at the top of this file).
 2. **NOT `cpufreq-dt` + DT OPPs.** No `operating-points-v2` exists anywhere in
    the Sky1 DT world (see §3), and `cpufreq-dt-platdev.c` has **no** cix/sky1
    allowlist entry, so `cpufreq-dt` would not bind on this SoC even if OPPs
@@ -70,11 +79,11 @@ In the live DT `scmi_dvfs`/`protocol@13` is **phandle `0x0e`** (the cpu
 what `scmi_dev_domain_id()`'s `clocks`-branch resolves
 (`drivers/firmware/arm_scmi/perf.c:804-823`).
 
-## 2. The cpufreq drivers present, and why only scmi-cpufreq is live
+## 2. The cpufreq drivers present, and what is actually live
 
 | driver | Kconfig | state | why |
 |---|---|---|---|
-| `scmi-cpufreq` (`drivers/cpufreq/scmi-cpufreq.c`) | `ARM_SCMI_CPUFREQ` | **=y (live)** | the SCMI-perf route above; needs PM levels (PMCF) + the domain-id fix |
+| `scmi-cpufreq` (`drivers/cpufreq/scmi-cpufreq.c`) | `ARM_SCMI_CPUFREQ` | =y, **probe fails** (-19) on this build | the SCMI-perf route above; needs PM levels (PMCF) + the domain-id fix. DVFS today: the `msr1-scmi-cpufreq` built-in ladder |
 | `cpufreq-dt` / `cpufreq-dt-platdev` | `CPUFREQ_DT(_PLATDEV)` | =y but inert | DT-OPP route; **no cix/sky1 allowlist entry** in `cpufreq-dt-platdev.c` (`grep -in -e cix -e sky1` → none; 128 `compatible` entries, none CIX), and no DTB has `operating-points-v2` |
 | `cix-cpufreq-dt` (`drivers/cpufreq/cix-cpufreq-dt.c`) | `ARM_CIX_CPUFREQ` | **not set** | DT-OPP skeleton (`dev_pm_opp_of_add_table`), `target_index` is a **stub `return 0`**, needs `cix,cpufreq` + `cix,freq-domain` DT nodes that the vendor DT does not provide (see `patches/msr1/dvfs/` + lead Task-1 verdict) |
 

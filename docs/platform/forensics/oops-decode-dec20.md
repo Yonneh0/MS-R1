@@ -1,6 +1,6 @@
 # OOPS-DECODE-DEC20 — `console-ramoops-dec20-microboot.txt` decoded
 
-Delegated by lead, 2026-12-19. Method: read-only, local files only. Every claim tagged
+Delegated 2026-12-19. Method: read-only, local files only. Every claim tagged
 **READ-VERIFIED(file:line)** or **INFERRED**. Line numbers for the dec20 capture refer to the
 568-line file as stored; line numbers for `pstore-oops-dec18.txt` refer to the text after
 UTF-16LE decode (the file on disk is UTF-16LE with BOM, 246,198 B, 1,115 decoded lines — the
@@ -10,7 +10,8 @@ quoted source line.
 
 Artifacts read: `evidence/pstore/console-ramoops-dec20-microboot.txt` (568 L),
 `evidence/pstore/pstore-oops-dec18.txt` (1,115 L decoded), `docs/platform/forensics/crash-2026-12-19.md`,
-`docs/meta/repo-qa-2026-12-19.md`, `C:\Projects\docs\hardware\R1.md`.
+the fleet hardware card (host-local, not in this repo). (`docs/meta/repo-qa-2026-12-19.md` was read at the time and has
+since been deleted with the rest of `docs/meta/`.)
 
 ---
 
@@ -187,10 +188,10 @@ What dec18 actually contains (single oops, "Oops#1 Part1", dec18:1):
 - The kbase NULL-deref does **not** predate Q3 on this evidence: it is absent from the 12-18
   capture. First appearances are the Q3-era journal crash-loop (CRASH-FORENSICS:4-6) and dec20.
 - dec18 instead **confirms the separate, known `linlon_dp` rmmod bug** already documented at
-  R1.md:151-155 ("Never unload the display modules. `rmmod linlon_dp` deadlocks in
-  `linlondp_platform_driver_exit()`"). Note a refinement: R1.md describes a *silent* deadlock, but
+  the fleet hardware card ("Never unload the display modules. `rmmod linlon_dp` deadlocks in
+  `linlondp_platform_driver_exit()`"). Note a refinement: the card describes a *silent* deadlock, but
   dec18 shows a **visible `__clk_put` list-poison oops** on the same exit path — same broken rmmod
-  path, different observed failure mode. READ-VERIFIED(dec18:1090-1114; R1.md:151-155).
+  path, different observed failure mode. READ-VERIFIED(dec18:1090-1114; fleet card).
 - dec18's `No thermal zone specified` line (dec18:341) shows the thermal-zone absence predates both
   firmwares, but in a benign form (default 55000, no −517) — see §3.3.
 
@@ -294,5 +295,5 @@ console-deadlock bug class**. This capture does **not** support that split:
   trace), :1113 (Code f9000020 STR).
 - Cross-refs: CRASH-FORENSICS-2026-12-19.md:4-6 (Q3 tzgt chain), :9 (mechanism), :20-22 (capture
   provenance/window), :31-32 (console-deadlock read, corrected in §6), :52-53 (open next step);
-  R1.md:41 (mali_kbase present, linlon_dp drives display), :48 (ACPI TZB0/TZB1/TZM0/TZM1),
+  fleet card: :41 (mali_kbase present, linlon_dp drives display), :48 (ACPI TZB0/TZB1/TZM0/TZM1),
   :151-155 (rmmod linlon_dp hazard), :56 (loglevel=4 cmdline).

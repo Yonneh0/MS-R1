@@ -24,7 +24,7 @@
 | GPU | ARM **Mali-G720 (Immortalis-G720) r0p0**, 10 CUs. Vendor `mali_kbase` (CIX DDK r53p0) is the driver of record — see §6 |
 | cpufreq | `msr1-scmi` (our out-of-tree SCMI driver), 5 policies - one per SCMI perf domain. Measured 2026-12-25: `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver` = `msr1-scmi`, cpufreq dirs on all 12 CPUs. The vendor `scmi-cpufreq` is built into the kernel and **fails its probe** (`scmi_cpufreq_probe: registering cpufreq failed, err: -19`, 0.416 s, preceded by 12 × `cpu cpuN: failed to get sharing cpumask`), which is why our module is what serves DVFS. `cppc_cpufreq` belongs to the ACPI/BSP build, not to this DT boot. |
 | Kernel of record | `6.6.10-cix-build-generic` (Debian 12 vendor). Public CIX tree = 6.6.89 |
-| Firmware | **factory** image as of 2026-12-22 (the 2026Q3 flash was rolled back); see `mali-kbase.md` §Firmware provenance |
+| Firmware | **contested**: factory (this file's 2026-12-22 read; the 2026Q3 flash rolled back) vs Q3 (`FACTS.md` §3, root `README.md`); settle with `dmidecode -s bios-version -s bios-release-date` — see `mali-kbase.md` STATUS |
 
 Working cmdline (historical root UUID; live root `9b09cd6c-…` after the 2026-12-22 re-flash):
 `console=tty0 console=ttyAMA0,115200 earlycon=pl011,0x040d0000 loglevel=4 arm-smmu-v3.disable_bypass=0 cma=640M acpi=force splash pcie_aspm=off root=PARTUUID=… rootwait rw`
@@ -34,7 +34,8 @@ Working cmdline (historical root UUID; live root `9b09cd6c-…` after the 2026-1
 **6.18 LTS + CIX `patches-6.18` is the only supported forward path for this SoC** — and it is an
 *open-stack migration*, not a kernel bump: the GPU becomes `panthor`, whose userspace floor is
 Mesa ≥ 25.1. Effort **L**, risk **M**. The board's firmware enumerates cleanly under it (measured),
-so it is work with a first step, not a gate. **Nothing here has been executed.**
+so it is work with a first step, not a gate. **Nothing in §1–§9 has been executed; §10 records
+what was run.**
 
 ## 3. The four routes that were researched
 
@@ -50,7 +51,7 @@ already burned us once (§4).
 
 ## 4. Why not the 7.x / edge line (the history that matters)
 
-- **The 2026-12-17 "7.3.9 mainline attempt" failed on packaging, not kernel.** `linux-image-7.3.9-cix-build-mainline73` installed with a **0-byte initrd** (`/boot/initrd.img-7.3.9-…` = 0 B), then `linux-image-7.3.9-cix-r1` was removed but its postinst died mid-way, leaving `linux-image-cix-r1` half-installed. The box dropped to a ** BusyBox initramfs** — *not* a kernel panic. Lesson: **verify the initrd is non-zero bytes before rebooting.** (`evidence/kernel/linux-image-7.3.9-cix-r1-postinst.log`, `…-initramfs-tools.log`.)
+- **The 2026-12-17 "7.3.9 mainline attempt" failed on packaging, not kernel.** `linux-image-7.3.9-cix-build-mainline73` installed with a **0-byte initrd** (`/boot/initrd.img-7.3.9-…` = 0 B), then `linux-image-7.3.9-cix-r1` was removed but its postinst died mid-way, leaving `linux-image-cix-r1` half-installed. The box dropped to a ** BusyBox initramfs** — *not* a kernel panic. Lesson: **verify the initrd is non-zero bytes before rebooting.**
 - 7.3.9 is now Armbian's **edge** line. The 7.x series carries real landmines for this SoC: no USB at all until `cdns_core_init_role()` was restored; a 12–20% CPU-throughput regression on 7.3.5 (scheduler parking on little cores); and it needed a 43→56-patch forward port of `patches-next` plus DRM-API re-ports.
 - Current landscape (Wikipedia *Linux kernel version history*, fetched 2026-12-23): mainline **7.4**; **7.3** LTS (EOL Oct 2028); **6.18** LTS (released 30 Nov 2025, **EOL Dec 2028**, current point release **6.18.68**); **6.6** LTS (EOL **Dec 2027** — our running line).
 
@@ -143,11 +144,6 @@ NPU must stay off or the kernel crashes, Sky1-Linux issue #12). Enables `DRM_PAN
 
 ## 9. Where the deep detail lives
 
-- `reports/cix-source-audit-T4T5T6-20261221.md` — patches-6.18/7.0/7.3 inventory, the AER fix,
-  the 0042 thermal patch, what's missing per track.
-- `reports/cix-source-audit-T7T8-20261221.md` — the MS-R1 6.18 tree (RandomLemon/Sky1-Linux),
-  `config-msr1-7.0.1`, the mali power-model guard.
-- `reports/cix-source-audit-T9-20261221.md`, `…-T10T11-20261221.md` — mali_kbase thermal/ACPI.
 - `docs/platform/mali-kbase.md` — the GPU canonical file (crash class, mitigation, vendor switch).
 - `docs/platform/upstream-cix-mali.md` — the five CIX defects (defect report).
 - `docs/v100/armbian-session-pack.md` — the Armbian image route.
@@ -218,9 +214,9 @@ Boot-critical symbols confirmed `=y` in the built config: `PCI_SKY1_HOST`, `PCIE
    there is **nothing newer to cherry-pick**: verified at filename *and* content level across all
    **290** patches of `cix-linux-main@main` (`patches-6.18` 105 + `patches-7.0` 96 + `patches-7.3`
    89), the only watchdog patch anywhere is `0055-watchdog-sbsa`, an unrelated Arm SBSA IP. So a
-   hand-port is the only route, and one is prepared — **UNBUILT, R1 was down**:
-   `temp/audit/wdt/sky1_wdt.c` + `Makefile` + `Kconfig.snippet`, analysis in
-   `temp/audit/sky1-wdt-618-port.md`. Against `gregkh/linux@v6.18.71` it needs **zero API changes**
+   hand-port is the only route, and one is prepared and committed — **UNBUILT, R1 was down**:
+   `patches/msr1/sky1-wdt-618/` (`sky1_wdt.c` + `Makefile` + `Kconfig.snippet`), analysis in
+   its `ANALYSIS.md`. Against `gregkh/linux@v6.18.71` it needs **zero API changes**
    (every symbol it uses is identical — `struct watchdog_device`, `watchdog_ops` with `.owner` still
    present, `watchdog_init_timeout`, `devm_watchdog_register_device`, `devm_regmap_init_mmio_clk`),
    and it maps **its own two register regions** (`0x16003000` ctrl + `0x16008000` refresh, vendor
@@ -287,9 +283,7 @@ as a *necessary* boot parameter, and its defconfig enables `PCI_SKY1_HOST_CIX` (
 handler), not `PCI_SKY1_HOST`. `Sky1-Linux/linux-sky1` (the community 6.18.11/6.18.14 line) targets
 Radxa Orion O6/O6N and its changelog is a catalogue of early-boot DT/config hangs on this SoC. Our
 posture — **DT + `acpi=off` + the vendor 6.6 DTB + a 6.6-derived config** — is the configuration
-this board needs (it is how NORMAL works today) and no upstream source validates it on 6.18. Full
-citations: `temp/audit/sky1-618-bringup-deltas.md`; the DT-vs-ACPI binding table is
-`temp/audit/dt-boot-618-gap.md`.
+this board needs (it is how NORMAL works today) and no upstream source validates it on 6.18.
 
 One cpufreq finding from reading the applied tree (**UNVERIFIED until a boot happens**): 6.18
 `scmi-cpufreq.c` resolves the perf domain from `of_node` `clocks` **first** (the 6.6 failure was

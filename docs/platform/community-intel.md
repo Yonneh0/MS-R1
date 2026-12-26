@@ -28,7 +28,7 @@ measured figure is 44.22 GB/s in that configuration. **The next bandwidth lever 
 - [edk2#16](https://github.com/HeyMeco/edk2-cix-sky1/issues/16) (ArisZou diff, masterclass): 6400-class instability on OPi6Plus was a deterministic Armbian clobber, not DRAM regression; IFR memory options identical 1.4/1.5/2026Q3.
 
 ## OC precedents
-- **MS-R1 above 5500: still nobody reported. Our board is the only known 6400.**
+- **MS-R1 above 5500: still nobody reported — unsourced priority claim.** "Our board is the only known 6400" is our reading of the public record as of 2026-12-19, **not** a survey: no link or dated comparison backs it anywhere in this repo (`FACTS.md` §4 — it needs a dated survey with sources before publication). What the artifacts do support: this board trained and ran 6400 MT/s on stock cooling, 49 °C sustained peak, STREAM 42.68 → 44.22 GB/s.
 - OPi6 (same family) ran **6400 stable with 0 ECC errors** (2026-10-19 fw, 4 h soak; llama.cpp numbers identical at 5500/6000/6400 — matching our 1B-canary-flat finding; their early fw at 6400 was sick, later fw clean) → CP8180 silicon tolerates 6400 when fabric/PLL/errata are right ([jbuck2005/orangepi6 HISTORY](https://github.com/jbuck2005/orangepi6/blob/main/HISTORY.md)).
 
 ## Headless-owner misc (ranked usefulness)

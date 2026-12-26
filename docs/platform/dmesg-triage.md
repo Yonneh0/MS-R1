@@ -30,7 +30,7 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
 
 ---
 
-## A1. `of_reserved_mem_lookup() returned NULL` — **UNVERIFIED**
+## A1. `of_reserved_mem_lookup() returned NULL` — **RESOLVED: the dma-buf VPU heap asks for `vpu_private`, which our tree disables**
 
 - **Instances:** 1, early boot, no device prefix (so a bare `pr_err`, not `dev_err`).
 - **Narrowed from the archived captures (2026-12-25, no board needed).** The line appears in **five**
@@ -51,31 +51,72 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
   field is on **all** messages, so it identifies nothing about the caller — but the *absence* of a
   `device-name:` prefix still does mean a bare `pr_*` rather than `dev_*`, which several entries here
   rely on.
-- **What is established:** the string is **not in upstream v6.6** `drivers/of/of_reserved_mem.c`, and
-  the CIX copy of that file is byte-identical (13607 B). The only in-tree occurrence of that exact
-  text in v6.6 is NXP DPAA (`drivers/soc/fsl/qbman/dpaa_sys.c:56`), which is `dev_err`-prefixed and
-  is not hardware on this board.
-- **Why it is still open:** the running kernel is Minisforum's `6.6.10-cix-build-generic`, whose
-  source is **not published** (`docs/sources/cix-source-map.md`), so the caller may exist only
-  there. Neither the caller nor the missing region name is known, therefore no impact statement is
-  possible. Explicitly **not** marked benign.
+- **The caller (settled 2026-12-25 by `dgd`, `temp/audit/dmesg-A1-caller.md`).** It is
+  `drivers/dma-buf/heaps/vpu_heap.c:389`, `pr_err("of_reserved_mem_lookup() returned NULL\n")` inside
+  `vpu_heap_create_single()`, which `vpu_heap_create()` calls once per name — first name
+  `"vpu_private"` (`:437`) — and `module_init(vpu_heap_create)` (`:451`) puts it at device_initcall
+  level 6. Read at `cixtech/cix_opensource__linux @ cix_p1_k6.6_master`, tip `9c2c8c53a` (2026-08-19).
+  That published branch is **6.6.89** while we run **6.6.10** (source unpublished), so the board grep
+  below is the definitive leg; everything else here is verified off published source, the shipped
+  config, and the timing.
+- **Why the lookup returns NULL — and it is not a missing region.** `vpu_private` *is* declared, in
+  every tree we boot: `dtb/msr1-c7.dts:624-628` (8 MiB, `no-map`), same at `msr1-c5.dts:658-662` and in
+  the factory `sky1-evb.dts:449-453` — with `status = "disabled"`. The early FDT pass skips unavailable
+  reserved-memory nodes (vendor `drivers/of/fdt.c:588` `if (!of_fdt_device_is_available(...)) continue;`,
+  helper at `:83-94`: available means status absent/`ok`/`okay`), so the name never enters
+  `reserved_mem[]`, and the `of_reserved_mem_lookup()` basename `strcmp`
+  (`drivers/of/of_reserved_mem.c:501-516`) cannot match. **A disabled-region miss, not an
+  unknown-name miss** — which is why no amount of editing the region's size or address changes the line.
+- **Why exactly one line, and why that name.** The sibling `drivers/dma-buf/heaps/dsp_heap.c:134`
+  prints the *identical* string, but looks up `dsp_reserved_heap` (`:130-131`), which is enabled
+  (`dtb/msr1-c7.dts:663-666` carries no `status`) → it succeeds and says nothing. Both heaps are built
+  into the shipped build (`ref/kernel-config-6.6.10-cix-build-generic:6958-6959` =
+  `CONFIG_DMABUF_HEAPS_DSP=y`, `CONFIG_DMABUF_HEAPS_VPU=y`; also `:1873` `DMA_SHARED_BUFFER=y`,
+  `:2149` `OF_RESERVED_MEM=y`). `vpu_heap_create()` aborts on the **first** failed name (`-EINVAL` at
+  `vpu_heap.c:390`, checked `:438-439`), so `vpu_protected` and `media_protected` are never attempted:
+  one line, and it names `vpu_private`. (Behavioural note if anyone ever hits the sibling path:
+  `dsp_heap` returns 0 on NULL — "success" with no heap registered — while `vpu_heap` returns
+  `-EINVAL`.)
+- **The initcall slot corroborates it independently.** `drivers/dma-buf/` links between
+  `drivers/block/` and `drivers/scsi/` in `drivers/Makefile`, and both bracketing messages are
+  level-6 `module_init` (`loop.c:2281`/`:2310` @v6.6; `megasas_init` `megaraid_sas_base.c:8991`,
+  `module_init` `:9136` @vendor branch). Observed at 0.180662 s, between `loop` 0.180198 and
+  `megasas` 0.187406 (`evidence/boot-20261222/dmesg-full.txt:492-494`).
+- **What it costs.** The three VPU/media dma-buf heaps are not created, so
+  `/dev/dma_heap/vpu_private`, `/dev/dma_heap/vpu_protected`, `/dev/dma_heap/media_protected` do not
+  exist. Boot continues with no follow-on error in any capture. Whether anything on this board consumes
+  those heap nodes is **UNVERIFIED** (would be the amvx VPU stack); the VPU device node carries its own
+  `memory-region` phandle (`dtb/msr1-c7.dts:3729`), so it may not need the dma-heap surface at all.
+- **Options, if we ever want the line gone rather than explained.** (1) Leave it: it is a correct
+  complaint by a driver built for a use case this board disabled in the tree. (2) Enable the three
+  regions — that carves **256 MiB** of `no-map` memory (8 + 24 + 224 MiB,
+  `dtb/msr1-c7.dts:624-640`) out of RAM available to Linux for no proven benefit; do not do it to
+  silence a log line. (3) Vendor patch to demote the message. Verdict: **ACCEPT-WITH-MECHANISM**.
+- **6.18 does not inherit it** — `dgd` found no `dsp_heap`/`vpu_heap`/`DMABUF_HEAPS_DSP` patch anywhere
+  in `patches-6.18/`, `-7.0`, `-7.3` of `cix-linux-main` (whole-repo tarball grep; UNVERIFIED by me,
+  re-check when the 6.18 log is captured: the line should simply be absent).
 - **Correction to the old note:** `known-issues.md` explained this as "an OF-only helper on an ACPI
   boot". Wrong on both counts — this board boots **DT** (`acpi=off`) and the line appears in the
   DT-boot log, so the ACPI explanation could not have applied.
-- **How to settle it (cheapest first).** The board has the vendor tree, which makes this a one-minute
-  job rather than a research project:
-  1. `NEEDS-R1: grep -rn "of_reserved_mem_lookup" /usr/src/linux-cix-6.6/drivers /usr/src/linux-cix-6.6/sound /usr/src/linux-cix-6.6/arch 2>/dev/null`
-     — enumerate callers; each looks a region up **by name**, which is the useful part. Prefer the
-     ones with an `init`-level entry point, since that is where the log puts it.
-  2. Compare those names with the names actually present in the booted tree:
-     `NEEDS-R1: for n in /proc/device-tree/reserved-memory/*; do tr -d '\0' < $n/name 2>/dev/null; echo; done`
-     (the committed inventory is `dtb/msr1-c7.dts:528-674`). A caller asking for a name the tree does
-     not declare is the whole answer.
-  3. Off-board fallback: `git clone --depth=1 --branch cix_p1_k6.6_master
-     https://github.com/cixtech/cix_opensource__linux.git` then `git grep -n "returned NULL"` —
-     tried once by the research agent and inconclusive; a full (non-shallow) clone was not done.
-- **Sources:** `temp/audit/dmesg-triage-A.md` §1; `drivers/of/of_reserved_mem.c@linux-6.6.y`;
-  `drivers/soc/fsl/qbman/dpaa_sys.c:56@linux-6.6.y`.
+- **Confirm on the board (one minute, read-only).** The published branch is 6.6.89 and we run 6.6.10,
+  so these three are the last leg, not the research:
+  1. `NEEDS-R1: grep -rn "of_reserved_mem_lookup() returned NULL" /usr/src/linux-cix-6.6/drivers 2>/dev/null`
+     → expect exactly `heaps/vpu_heap.c` and `heaps/dsp_heap.c`.
+  2. `NEEDS-R1: ls /dev/dma_heap/` → expect the `dsp` heap present and **no** `vpu_*` entries. That is
+     the runtime proof that `vpu_heap`, not `dsp_heap`, printed the line.
+  3. `NEEDS-R1: tr -d '\0' < /proc/device-tree/reserved-memory/vpu_private/status` → expect `disabled`.
+  If (1) names a printer other than those two, this entry is wrong and gets re-opened.
+- **Ruled out, do not re-chase:** upstream DPAA `dpaa_sys.c:51-55` (`dev_err`-prefixed, wrong SoC);
+  `cix_dst` patch 0066:5387 (prints a different sentence, and is `core_initcall` level 1 — outside the
+  observed window); `drivers/misc/cix` `scp_helper.c:142` (prints "unable to acquire memory-region");
+  the `linlon-dp`/`ipbloq-HDA`/`dma350`/`sof` patch families use `of_reserved_mem_device_init()`, a
+  different API that runs at probe time.
+- **Sources:** `temp/audit/dmesg-A1-caller.md` (evidence table + coverage list) and
+  `temp/audit/dmesg-triage-A.md` §1 for the capture inventory;
+  `drivers/dma-buf/heaps/{vpu_heap,dsp_heap}.c`, `drivers/of/{fdt.c,of_reserved_mem.c}`,
+  `drivers/Makefile`, `drivers/block/loop.c`, `drivers/scsi/megaraid/megaraid_sas_base.c` @
+  `cixtech/cix_opensource__linux @ cix_p1_k6.6_master (9c2c8c53a)`; `drivers/of/of_reserved_mem.c` and
+  `drivers/soc/fsl/qbman/dpaa_sys.c` @ `linux-6.6.y`.
 
 ## A2. `CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64MMFR1_EL1` (+ `Unsupported CPU feature variation detected.`)
 

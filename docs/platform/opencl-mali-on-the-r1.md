@@ -1,8 +1,9 @@
 # OpenCL on the MS-R1 — why `clinfo` / `clpeak` segfault, and what to run instead
 
-Current state of the Mali/OpenCL stack on the R1 (CIX CP8180, Debian 12); the board's live
-firmware image is contested — see `mali-kbase.md` STATUS.
-Evidence class: `[MEASURED]` unless noted.
+Current state of the Mali/OpenCL stack on the R1 (CIX CP8180, Debian 12). The board runs Q3
+firmware (`dmidecode` `1.0` / `11/17/2026`); on the DT boot `mali_kbase` loads and runs
+(measured 2026-12-26) and `clinfo` enumerates the GPU — the segfault below is the no-device
+path only. Evidence class: `[MEASURED]` unless noted.
 
 ## 1. The crash
 
@@ -26,15 +27,17 @@ unconditionally. `[MEASURED]`
 The trigger is the **absence** of the kernel module: with no `mali_kbase` there is no
 `/dev/mali0`, and **the vendor userspace has no no-device path** — after printing "No mali
 devices found" it dereferences the missing device and faults. `[MEASURED]` `[SOURCE]`
-Whether the module is loaded is boot-conditional (DT-vs-ACPI boot, blacklist state, and the
-contested firmware image — `docs/platform/mali-kbase.md` STATUS); the segfault itself
+Whether the module is loaded is boot-conditional: the DT boot loads it, and the ACPI path is
+where the `tzgt` thermal-zone defect bites (`docs/platform/mali-kbase.md`); the segfault itself
 reproduces whenever the module is not loaded.
 
-Confirmed 2026-12-20: with the kernel driver loaded via the safe path (`insmod` of the factory `.ko`
-with `enable_sky1_power_model=0` — see `docs/platform/mali-kbase.md` §6), the same binaries enumerate
-the GPU cleanly (1 platform, Mali-G720-Immortalis, 10 CUs) and exit 0. The segfault is purely the
-missing-`/dev/mali0` path, nothing else. `[MEASURED]` — board capture
-`/root/mali-mod/clinfo-mali.txt`, 2026-12-20 (not archived in-repo)
+Prerequisite (measured 2026-12-26): OpenCL needs `mali_kbase` loaded → `/dev/mali0`, plus the
+vendor `libOpenCL.so.1.0.0` + `libmali.so.0.53.0` in `/opt/cixgpu-pro/lib/aarch64-linux-gnu/`.
+With the module loaded on the live DT boot, `clinfo` returns **1 platform, `ARM Platform`,
+`OpenCL 3.0 v1.r53p0-00eac0`, `FULL_PROFILE`**, exit 0; the segfault is purely the no-device
+path. `[MEASURED]` — capture archived at `evidence/mali/param-off-state-20261220.txt` (the
+`/root/mali-mod` listing, `mali_kbase.ko` md5 `55d5669e…`, and the `clinfo` platform head,
+lines 123-163); the on-board `/root/mali-mod/` directory no longer exists.
 
 There is no Mali entry in `/etc/OpenCL/vendors/` — only `nvidia.icd`. Mali's OpenCL reaches programs
 solely through that shadowing `libOpenCL`. `clpeak`'s default backend is Vulkan, and
@@ -51,8 +54,8 @@ LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu clinfo
 ```
 
 The verified exit 0 belongs to the **device-present** state (§2: param-off run — redirect to
-file, then `echo exit=$?` → 0, one platform enumerated; board capture
-`/root/mali-mod/clinfo-mali.txt`, 2026-12-20).
+file, then `echo exit=$?` → 0, one platform enumerated; capture archived at
+`evidence/mali/param-off-state-20261220.txt`).
 The no-device exit code is **pending re-measurement** — exact command, not yet run (no board
 window): with Mali not loaded,
 `LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu timeout 60 clinfo > /tmp/clinfo-nodev.txt 2>&1; echo exit=$?`.

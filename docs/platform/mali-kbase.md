@@ -11,38 +11,36 @@ userspace half: `docs/platform/opencl-mali-on-the-r1.md`. Line-cited crash decod
 `docs/platform/forensics/oops-decode-dec20.md`; live layer audit:
 `docs/platform/forensics/mali-kbase-blacklist-audit-2026-12-20.md`.
 
-**Board-safety rule (read first):** never load `mali_kbase` with default parameters on
-Q3-generation firmware — it panics the board deterministically (~4.2 s into boot). Any
-`mali_kbase.ko` reappearing in the module tree is a board-kill event. The layers below are
-a **mitigation for an unfixed defect, not a design choice**. (The §8 shim, once its
-measured run is verified, is the one exception — it makes the default-parameter load the
-vendor-intended path.)
+**Board-safety rule (read first):** the deterministic panic is an **ACPI-boot** defect, not a
+property of the module. On Q3 firmware an ACPI boot has no DT thermal zones, so kbase's `tzgt`
+by-name lookup fails and the vendor power model NULL-derefs ~4 s in (§2). On the **DT** boot the
+zones exist and `mali_kbase` loads and runs clean — measured 2026-12-26 (Q3 firmware `1.0` /
+`11/17/2026`: `mali_kbase` in `lsmod`, `/dev/mali0` live, `gpu0/gpu1-thermal` registered, box
+stable, nothing blacklists it). So: **do not load `mali_kbase` with default parameters on an ACPI
+boot**; on the DT boot it is the working driver of record. A `mali_kbase.ko` reappearing in the
+module tree is still a board-kill event *on the ACPI path*. The layers below are a **mitigation
+for the unfixed ACPI defect, not a design choice**. (The §8 shim, once its measured run is
+verified, is the one exception — it makes the default-parameter load safe on the ACPI path.)
 
-> **STATUS 2026-12-22 — firmware identity UNSETTLED; the rest is the dated observation, not a
-> live-state claim.** This file's reading after the operator's reflash was **factory**
-> firmware: the Q3 `tzgt` thermal-zone defect gone, and on the DT-nicfix boot the GPU's
-> `power_model@0` node reads `thermal-zone = "gpu1-thermal"`, which exists and is registered
-> (`thermal_zone2 type=gpu1-thermal`), so `thermal_zone_get_zone_by_name()` resolves — no
-> `-517`, no NULL-deref, no loop. `mali_kbase` then bound clean: `Probed as mali0`,
-> `/dev/mali0` present, `cooling_device0 = devfreq-15000000.gpu`, OPP table to 1 GHz,
-> firmware `17edf0fe…` loaded, dmesg clean. **But `FACTS.md` §3 and the root `README.md`
-> record the live image as Q3** (`dmidecode` 1.0 / release 11/17/2026, PMCF v3.1 length
-> 3532, restored by the 2026-12-22 whole-SPI recovery re-flash). Both cannot be true; the
-> repo cannot settle it and the board is down. `NEEDS-R1: dmidecode -s bios-version -s
-> bios-release-date` — 10/25/2025 = factory, 11/17/2026 = Q3 (FACTS §3). Hanging off the
-> answer: whether the `tzgt` defect is live (§2), whether the §8 shim is load-bearing (it is
-> Q3-only, per §“Firmware provenance”), and the V100's 32 GiB BAR1 window (FACTS §3: Q3 is
-> the only image hosting it). The GRUB side is settled by the frozen `tools/boot/GRUB.CFG`:
-> `module_blacklist=mali_kbase` rides **only on entry 4 (ACPI)**; the DT entries never
-> carried it. Open: whether the `/etc/modprobe.d` layer (§4) still exists on the board. The
-> board-safety rule above still governs any Q3-firmware load. Backup of the pre-change
-> GRUB.CFG: `/root/GRUB.CFG.pre-mali-unblacklist` on the board.
+> **Status (settled 2026-12-26).** The board runs **Q3** firmware (`dmidecode` `bios-version`
+> `1.0`, `bios-release-date` `11/17/2026`). On the **DT** boot `mali_kbase` loads and runs:
+> `Probed as mali0`, `/dev/mali0` present, `gpu0/gpu1-thermal` registered and resolving (so
+> `thermal_zone_get_zone_by_name()` succeeds — no `-517`, no NULL-deref, no loop), cooling
+> device + OPP table live, firmware `17edf0fe…` loaded, and nothing blacklists it
+> (`blacklist.conf` carries `mali-dp` only; no `module_blacklist=` on the cmdline). The
+> boot-looping `tzgt`/power-model NULL-deref is the **ACPI** path, where the DT thermal zones do
+> not exist (§2) — the unfixed vendor defect, not a reason the iGPU is unusable on this board.
+> GRUB side: `module_blacklist=mali_kbase` rides **only on entry 4 (ACPI)** in the frozen
+> `tools/boot/GRUB.CFG`; the DT entries never carried it. Backup of the pre-change GRUB.CFG:
+> `/root/GRUB.CFG.pre-mali-unblacklist` on the board.
 
 ## 1. Hardware identity
 
 - 10 CUs; `clinfo`: OpenCL 3.0, 1 device, **62.3 GiB (66,897,301,504 B)** unified global
   memory, 2 MiB cache, 64 B lines, 32 KiB local, 64-bit addressing. `[MEASURED]`
-  — board capture `/root/mali-mod/clinfo-mali.txt`, 2026-12-20 (not archived in-repo).
+  — board capture 2026-12-20; the `clinfo` platform enumeration (1 platform, ARM, OpenCL
+  3.0 v1.r53p0-00eac0) is archived at `evidence/mali/param-off-state-20261220.txt:123-163`;
+  the full device-detail capture and the on-board `/root/mali-mod/` directory are no longer present.
 - 6 OPPs in the module table: **72 / 216 / 350 / 600 / 800 / 1000 MHz** (`init perf
   opp[0..5]`; opp0–2 report `real_freq` 350 MHz). `[MEASURED]` — dmesg in
   `evidence/mali/param-off-state-20261220.txt`.
@@ -274,10 +272,11 @@ Measurements from that window that outlive it — all 2026-12-21, `[MEASURED]`, 
 box are udev modalias autoload and `systemd-modules-load` only; nothing else modprobes at
 boot. `[MEASURED]` — `evidence/mali/vendor-switch-and-boot-paths-20261221.txt` SS1/SS1b (commands and the searched scope are inline: `/etc/modules` and both `modules-load.d` files are comment-only skeletons, and every `modprobe|insmod` hit under `/etc/systemd/system`, `/lib/systemd/system`, `/etc/udev/rules.d`, `/lib/udev/rules.d` is listed).
 
-**Open (board-dependent):** whether the L1/L2 `modprobe.d` layer still exists on the board,
-and what is actually loaded, is unsettled — the 2026-12-22 STATUS reading has `mali_kbase`
-binding clean, while `FACTS.md` records "blacklist + `install … /bin/false` still intact".
-`NEEDS-R1: ls /etc/modprobe.d/ | grep -i mali; lsmod | grep -i mali; cat /proc/cmdline`
+**Settled (measured 2026-12-26, DT boot):** `mali_kbase` loads and runs and nothing blacklists
+it — `/etc/modprobe.d/blacklist.conf` blacklists `mali-dp` only and `module_blacklist=` is absent
+from `/proc/cmdline` (`lsmod | grep -i mali` shows it loaded, `/dev/mali0` present). So the L1/L2
+`modprobe.d` layer above is **not** what the DT boot runs; those layers are the ACPI-path /
+rootfs-re-image mitigation and are historical for the working DT path.
 
 ### 4.1 The one path the blacklist cannot cover
 
@@ -363,7 +362,10 @@ The exact factory module, recovered and hash-matched:
   `/lib/modules/6.6.10-cix-build-generic/extra/mali_kbase.ko` (the running kernel's tree).
 - md5 `55d5669e3bfc29dc0d378c42ed8bd7e4` — matches the package md5sums record; re-verified
   on the board 2026-12-20. `[MEASURED]`
-- On the board: `/root/mali-mod/mali_kbase.ko` (kept out of `/lib/modules` on purpose).
+- On the board: **no copy outside the package tree survives.** The `/root/mali-mod/` working
+  directory used for the 2026-12-20 param-off experiment is gone (verified absent 2026-12-26); the
+  `clinfo` platform head from that run is archived at
+  `evidence/mali/param-off-state-20261220.txt:123-163`.
 - Recreation: `7z x` the archive → `losetup -fP --show <image>` → `mount -o ro <loop>p2` →
   copy `extra/mali_kbase.ko` out; verify md5 before use.
 - Dependencies `memory_group_manager.ko` / `protected_memory_allocator.ko` ship in the same
@@ -580,8 +582,9 @@ evidence/field-report material, not competing reports.
   unloaded, five `acpitz` zones, modprobe conf, cmdline (no `module_blacklist`), `.ko` md5,
   full dmesg of the param-off probe (`Error -19 … 'tzgt'` → −517 → IPA fail → `Probed as
   mali0` → `clinfo` firmware load → `rmmod`).
-- `clinfo` under the param-off load — board capture `/root/mali-mod/clinfo-mali.txt`
-  (lead's pull, 2026-12-20; not archived in-repo).
+- `clinfo` under the param-off load — the platform enumeration is archived inside
+  `evidence/mali/param-off-state-20261220.txt` (lines 123-163); the full capture and the
+  on-board `/root/mali-mod/` directory are no longer present.
 - `evidence/mali/thermal-zone-map-20261220.txt` — all five zones' `device/path`, type,
   temp, trips; the kbase param list (17); build-tree API verification (2026-12-20).
 - `bench/mali-tzgt-shim/` — the name-gap shim (task-4): source, Makefile, run recipe.
@@ -613,9 +616,8 @@ evidence/field-report material, not competing reports.
 | factory `firmware/r1-spi-backup.bin` | `8f5ac3871a99bf7a92f637f76f64d8e5` | absent | absent | no gap exists |
 | `firmware/ms-r1_2026Q3.bin` | `a8706fdc373d6e48b623eaa6732a1ff3` | present (`_PSV`, `_CRT`) | present (`"tzgt"` -> `\TZGT`, `"thermal-zone" = "tzgt"`) | gap present |
 
-Which image the board is actually running is the open question in the STATUS block
-(`NEEDS-R1: dmidecode -s bios-version -s bios-release-date`); the table states what each
-image contains, not what is installed.
+The board is running the **Q3** image (`dmidecode` `1.0` / `11/17/2026`, measured 2026-12-26);
+the table states what each image contains, and the Q3 row is the one that applies.
 
 - The `thermal_zone_get_zone_by_name("tzgt")` -> `-ENODEV` -> power-model `-517` chain is a property of **Q3 firmware**, not of the platform. On the factory image there is nothing to shim.
 - `bench/mali-tzgt-shim/` (in-repo) is required **only** under Q3; the enable/recovery

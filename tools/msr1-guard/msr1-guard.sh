@@ -28,7 +28,7 @@
 # It degrades rather than quitting when the sensors are not credible (see check_sensors: a failed
 # credibility check logs, records /var/lib/msr1/sensor-state, and the unit keeps running, because
 # every action here is downward and the hardware watchdog must be armed either way). `--check` proves
-# sensor actually moves under a short load, and a stale sensor would silently disable the
+# a sensor actually RISES under a short load, and a stale sensor would silently disable the
 # protection this script exists to provide.
 #
 # usage: msr1-guard.sh [--once] [--check] [--dry-run]
@@ -141,15 +141,48 @@ wd_open() {
 wd_pet() { [ "$WD_OPEN" = 1 ] && printf '\n' >&9 2>/dev/null; }
 
 # ---------------------------------------------------------------- staleness check
+# The load must not depend on a binary this repo has to ship. It used to be
+# `taskset -c N /root/msr1/bench/cpuloop`; when the board moved out of /root on 2026-12-25 that
+# line was rewritten to /usr/src/msr1/bench/cpuloop, a directory that does not exist. Every child
+# died into /dev/null, so "12 s of all-core load" was 12 s of nothing: CPU_B0/B1/M1 were logged
+# STALE on every boot and /var/lib/msr1/sensor-state has read `degraded` ever since, on a board
+# whose sensors demonstrably move (bench/fan-mode-thermal-20261226.txt). sha256sum /dev/zero is
+# coreutils, already here, and pins a core just as well - measured +3 C within 5 s on 8 cores.
+# A load that cannot start must be LOUD, which is what the alive-count check below is for.
+#
+# The children are tracked by PID and killed by PID. Do NOT "simplify" this to a pattern kill:
+# `pkill -f "sha256sum /dev/zero"` was tried first and matched the *invoking* shell (whose command
+# line contained that string while the fix was being tested), killing the session testing it. A
+# pattern kill here can kill an unrelated process, or this unit's own supervisor.
 check_sensors() {
-	local before after l v1 v2 bad=0
+	local before after l v1 v2 bad=0 c p pids nalive ncpu
 	log "sensor credibility check: sampling, then 12 s of all-core load"
+	if ! command -v sha256sum >/dev/null 2>&1 || ! command -v taskset >/dev/null 2>&1; then
+		log "CANNOT RUN the load probe (need sha256sum + taskset): sensor credibility UNKNOWN"
+		echo unknown > /var/lib/msr1/sensor-state 2>/dev/null
+		return 1
+	fi
+# ncpu once, and NO command substitution inside the arithmetic expansion. The first version of
+# this line read `$(seq 0 $(( $(nproc) - 1 ) ))`: the stray space before the closing parens means
+# bash never sees `))`, so it parsed as `$(` + subshell, executed nproc's output `12` as a command
+# ("12: command not found") and handed `seq` a single argument - the probe then loaded one core
+# and reported 0/12. Keep it as a variable. (bash 5.x, measured on the board.)
+	ncpu=$(nproc)
 	before=$(read_all)
-	for c in 0 1 2 3 4 5 6 7 8 9 10 11; do
-		( taskset -c "$c" /root/msr1/bench/cpuloop 12 >/dev/null 2>&1 ) &
+	pids=""
+	for c in $(seq 0 "$(( ncpu - 1 ))"); do
+		# exec => $! IS the sha256sum pid, so the kill below can neither miss nor overshoot.
+		( exec taskset -c "$c" sha256sum /dev/zero >/dev/null 2>&1 ) &
+		pids="$pids $!"
 	done
-	sleep 11
+	sleep 2
+	nalive=0
+	for p in $pids; do kill -0 "$p" 2>/dev/null && nalive=$((nalive + 1)); done
+	[ "$nalive" -ge 1 ] || log "load probe: NO load running - this check cannot pass"
+	[ "$nalive" -lt "$ncpu" ] && log "load probe: ${nalive}/${ncpu} cores busy"
+	sleep 9
 	after=$(read_all)
+	for p in $pids; do kill "$p" 2>/dev/null; done
 	wait
 	printf '%s\n' "$before" > /tmp/.g_b
 	printf '%s\n' "$after" > /tmp/.g_a
@@ -168,10 +201,17 @@ check_sensors() {
 		case "$l" in CPU_*) : ;; *) log "info (not load-responsive): $l $v1 -> $v2"; continue ;; esac
 		if [ "$v2" = missing ] || [ "$v1" = missing ]; then
 			log "STALE/absent: $l (before=$v1 after=$v2)"; bad=1
-		elif [ "$v1" = "$v2" ]; then
-			log "STALE: $l unchanged at $v1 through 12 s of full load"; bad=1
+		elif case "$v1$v2" in ''|*[!0-9]*) true ;; *) false ;; esac; then
+			# Non-numeric is not "stale", it is a broken probe; say which.
+			log "STALE: $l not numeric (before=$v1 after=$v2)"; bad=1
+		elif [ "$v2" -lt "$(( v1 + 1000 ))" ]; then
+			# Require a RISE, not merely a change. With no load running this test PASSED
+			# CPU_M0 because it fell one quantisation step (41000 -> 40000): a drifting sensor
+			# is not evidence the measurement path works. 1000 milli-deg = one 1 C step, the
+			# sensor quantisation, so a real load clears it and idle noise does not.
+			log "STALE: $l did not rise under load ($v1 -> $v2 over ~11 s)"; bad=1
 		else
-			log "live: $l $v1 -> $v2"
+			log "live: $l $v1 -> $v2 (+$(( v2 - v1 )) milli-deg)"
 		fi
 	done <<< "$after"
 	rm -f /tmp/.g_b /tmp/.g_a

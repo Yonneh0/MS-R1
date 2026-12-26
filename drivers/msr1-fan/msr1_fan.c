@@ -60,7 +60,6 @@
 #include <linux/device.h>
 #include <linux/err.h>
 #include <linux/io.h>
-#include <linux/jiffies.h>
 #include <linux/ktime.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
@@ -277,7 +276,10 @@ static const struct thermal_cooling_device_ops msr1_fan_cooling_ops = {
 
 /* ------------------------------------------------------------------ probe / PM */
 
-static int msr1_fan_resume(struct device *dev)
+/* __maybe_unused rather than an #ifdef CONFIG_PM_SLEEP guard: DEFINE_SIMPLE_DEV_PM_OPS
+ * references this unconditionally, so a guard would break !PM_SLEEP builds instead of
+ * fixing the "defined but not used" warning it was meant to avoid. */
+static int __maybe_unused msr1_fan_resume(struct device *dev)
 {
 	struct msr1_fan *fan = dev_get_drvdata(dev);
 	int ret;
@@ -307,14 +309,16 @@ static int msr1_fan_resume(struct device *dev)
 
 static DEFINE_SIMPLE_DEV_PM_OPS(msr1_fan_pm_ops, NULL, msr1_fan_resume);
 
+/* The 6.6 API takes a non-const `char *type`, and the thermal core may retain the pointer
+ * rather than copy it - so it must not be a stack array that dies with probe(). */
+static char msr1_fan_cdev_type[] = "msr1-fan";
+
 static int msr1_fan_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct resource *res;
 	struct thermal_cooling_device *cdev;
 	struct msr1_fan *fan;
-	char type[] = "msr1-fan";
-	int ret;
 
 	fan = devm_kzalloc(dev, sizeof(*fan), GFP_KERNEL);
 	if (!fan)
@@ -357,8 +361,8 @@ static int msr1_fan_probe(struct platform_device *pdev)
 	 * registered without a node can never be bound by the DT maps - which is exactly
 	 * why the board's existing cooling-maps are dead.
 	 */
-	cdev = devm_thermal_of_cooling_device_register(dev, dev->of_node, type, fan,
-						       &msr1_fan_cooling_ops);
+	cdev = devm_thermal_of_cooling_device_register(dev, dev->of_node, msr1_fan_cdev_type,
+						       fan, &msr1_fan_cooling_ops);
 	if (IS_ERR(cdev)) {
 		dev_err(dev, "cooling device register failed: %pe\n", cdev);
 		return PTR_ERR(cdev);

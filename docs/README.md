@@ -84,3 +84,9 @@ Promotion to PROD/SAFE is a manual operator action; no tool has a `promote` verb
 targets that appeared to offer `arm`/`probe`/`promote`/`disarm`/`revert` called subcommands that
 were never implemented and have been deleted). No diary/log files are kept; history lives in
 `FACTS.md` and `firmware/FLASH-HISTORY.md`.
+
+**Encoding hazard, learned the hard way here:** PowerShell `Get-Content` + `Set-Content` does NOT
+round-trip these files — it decodes UTF-8 as the console codepage and writes back a BOM, so every
+`—`, `§` and `→` in the file silently changes (a one-line edit once produced a 54-line diff). Edit
+with a UTF-8-safe tool, and prove it with `python tools/mojibake-scan.py` (silent = clean) before
+committing; `tools/repair-mojibake.py` fixes a tree that already got mangled.

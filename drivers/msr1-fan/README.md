@@ -4,9 +4,28 @@ Kernel **thermal cooling device** for the MS-R1 chassis fan. It owns the CIX PM 
 IPC transaction directly and lets the thermal framework decide when the fan goes to
 performance — no shell loop, no polling thread, no read-back re-assert dance.
 
-> **Status: written, NOT COMPILED, NOT RUN.** The build host (R1) was down while this was
+> **Status: written and API-reviewed, NOT COMPILED, NOT RUN.** The build host (R1) was down while this was
 > written, so nothing below is verified on hardware. Treat the code as a reviewed design
 > until the gate in §Verify has passed once.
+
+## API review (by reading, not building)
+
+Checked against the 6.6 API table in `temp/audit/fan-driver-research.md` §4/§7.5 and the vendor
+driver source. Three findings, all fixed in the file as it stands:
+
+- **`devm_ioremap`, not `devm_ioremap_resource`.** The fan window overlaps the SCMI shared-memory
+  reservation, so `request_mem_region()` inside `ioremap_resource` would fail the probe outright;
+  the vendor driver uses the same call for the same reason. This is still a *sole writer* rule — the
+  vendor module stays blacklisted (§Load), because two writers of one mailbox frame is not coexistence.
+- **The cooling-device `type` string is a `static char[]`, not a stack array.** The 6.6 signature
+  takes a non-const `char *` and the core may retain the pointer, so a stack array would dangle.
+- **`__maybe_unused` on the resume path**, not `#ifdef CONFIG_PM_SLEEP`: `DEFINE_SIMPLE_DEV_PM_OPS`
+  references the callback unconditionally, so a guard would break a `!PM_SLEEP` build instead of
+  avoiding the "defined but not used" warning it was meant to silence.
+
+Everything else here is claim-checked, not compile-checked: registration and ops signatures, `%pe`
+error formatting, `pm_sleep_ptr`, and the doorbell offset fitting the DT `reg` size (`0x80 < 0x84`).
+Only the build in §Verify settles those.
 
 ## What it replaces
 

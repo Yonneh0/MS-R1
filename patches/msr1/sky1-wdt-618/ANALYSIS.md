@@ -15,6 +15,19 @@ Debian 12, vendor `6.6.10-cix-build-generic`; live DT has `soc@0/watchdog@160030
 `LOCALVERSION="-msr1"` → `6.18.71-msr1+`; reference 6.6 tree `/usr/src/linux-cix-6.6`
 (`cix_p1_k6.6_master` tip `9c2c8c53a`).
 
+> **Corrections applied by lead after this report was filed (2026-12-25).** Two claims in the
+> original text were inherited from the task brief, not measured, and are **withdrawn**: (a) that
+> the firmware word `0x143` (`AP_AWDT`) records *this* watchdog biting, and (b) that a kernel
+> without this driver "resets at last-pet+30 s regardless of progress". Both were wrong or
+> unestablished — the report's own §5a is what disproves them: `sky1_wdt_shutdown()` runs on the
+> kexec path and reprograms the counter to ~3.26 days, and lead's control experiment (self-kexec of
+> the healthy 6.6 kernel, fired 2026-12-25 23:44:57 UTC) then produced **no reset at all in 40+
+> minutes**, it just stopped answering. Whether `sky1-wdt@0x16003000` is the block firmware calls
+> `AP_AWDT` was never established, and our 6.18 config has the `dst` reboot-reason writer disabled,
+> so that register can never describe a 6.18 kernel. The port, the API audit, the 290-patch survey
+> and the probe analysis are unaffected. Record: `docs/platform/kernel-upgrade.md` §10.4 and
+> `README.md` next to this file.
+
 ---
 
 ## 0. TLDR
@@ -36,8 +49,12 @@ Debian 12, vendor `6.6.10-cix-build-generic`; live DT has `soc@0/watchdog@160030
    the live DTB must carry both because 6.6 probes successfully — deduction, §3.4), driver compiled.
 3. **The one action:** build the ported driver **into** the 6.18 kernel (in-tree,
    `CONFIG_SKY1_WATCHDOG=y`) before the boot experiment. It is the only thing that makes 6.18 pet
-   the hardware; without it any 6.18 boot inherits an unfed fuse and resets at last-pet+30 s
-   regardless of boot progress (§6). Files delivered under `temp/audit/wdt/`; recipe §4. **UNBUILT.**
+   the hardware at all — without it the kernel has no watchdog support on a board whose DT node is
+   `status = "okay"`, so nothing can be configured, fed, or reported, whatever the hardware's own
+   deadline turns out to be. *The earlier wording here ("any 6.18 boot resets at last-pet+30 s
+   regardless of boot progress") is withdrawn — see the correction block above and §6.* Files
+   delivered in this directory (`sky1_wdt.c`, `Makefile`, `Kconfig.snippet`, plus the verbatim
+   `vendor-sky1_wdt-6.6.c` for diffing); recipe §4. **UNBUILT.**
 4. **Bonus finding (kexec):** on the kexec path the 6.6 driver's own platform `.shutdown` hook
    **does** run (`kernel_kexec` → `kernel_restart_prepare` → `device_shutdown` →
    `platform_shutdown`, kexec_core.c:1201 + reboot.c:112-115 + platform.c:1397-1407,1455) and
@@ -112,7 +129,7 @@ the board DTB enables it, lead measurement.) The adjacent SRC node (`sky1.dtsi:3
 `"syscon"`, while the board DTB's `cix,sky1-srcsyscon` (lead measurement) does not. Irrelevant to
 this driver (§3.3), relevant to anything that phandles to SRC.
 
-Verbatim original saved as `wdt/vendor-sky1_wdt-6.6.c` (byte-identical copy of the fetched file).
+Verbatim original saved as `vendor-sky1_wdt-6.6.c` (byte-identical copy of the fetched file).
 
 ---
 
@@ -166,7 +183,7 @@ PLAT_BBOX` (patch line 207) and references `MODID_AP_AWDT_BL31` (line 1490) — 
 ### 3.2 API delta analysis — result: ZERO changes required
 
 Every kernel API the driver touches is present with an identical signature in v6.18.71. The ported
-file (`wdt/sky1_wdt.c`) is the vendor file verbatim plus a non-functional header comment.
+file (`sky1_wdt.c`) is the vendor file verbatim plus a non-functional header comment.
 Evidence (all `gregkh/linux@v6.18.71`):
 
 | Driver uses | v6.18.71 location | Delta |
@@ -306,7 +323,7 @@ cat /sys/class/watchdog/watchdog0/identity  # expect: sky1, watchdog
 
 ### (b) In-tree form (recommended: `=y`)
 
-1. Copy `wdt/sky1_wdt.c` → `/usr/src/linux-6.18.71/drivers/watchdog/sky1_wdt.c`.
+1. Copy `sky1_wdt.c` → `/usr/src/linux-6.18.71/drivers/watchdog/sky1_wdt.c`.
 2. Add to `drivers/watchdog/Makefile`: `obj-$(CONFIG_SKY1_WATCHDOG) += sky1_wdt.o`
    (vendor placement: line 102 of the 6.6 tree, after `SUNPLUS_WATCHDOG`).
 3. Add the stanza in `wdt/Kconfig.snippet` to `drivers/watchdog/Kconfig` (vendor placement:
@@ -493,11 +510,17 @@ would simply double-ping — harmless.)
   ≈ 3.26 days at the driver's 1 GHz arithmetic, `sky1_wdt.c:40,45,348`) — **if** the HW honors a
   mid-count offset rewrite (UNVERIFIED). If it doesn't (or the hook is skipped — crash, hard
   power-cycle, or a 6.18 boot that never ran 6.6's shutdown), the deadline is ≤30 s from the last
-  pet. Lead's measured `0x143` AP_AWDT reboot reason is consistent with fuse expiry without a
-  successful extension (which scenario produced each occurrence: UNVERIFIED).
+  pet. **Measured update (lead, 2026-12-25): the extension did land in the one case we can see** —
+  the self-kexec control (healthy 6.6 → same 6.6, driver loaded, `.shutdown` therefore ran) produced
+  no watchdog reset in 40+ minutes; the board sat unreachable until a physical power cycle. So the
+  branch that matters for a real boot experiment is "did the rewrite take", and the only observation
+  available says yes. Attributing the `0x143` words to *this* block is withdrawn: the identity of
+  the block firmware calls `AP_AWDT` is UNVERIFIED, and with the `dst` writer disabled in our 6.18
+  config that register cannot describe a 6.18 kernel under test at all.
 - **56 MB initrd boot:** with no sky1 driver in 6.18, *nothing* pets the dog — a successful boot to
-  shell does **not** save it; the board resets at last-pet+30 s regardless of progress. The initrd
-  must come up inside the window *and* something must pet — impossible without the driver. So the
+  shell does **not** save it, and nothing can be configured after the fact either. The deadline is
+  then whatever 6.6's `.shutdown` left behind: ~3.26 days if the rewrite landed (the one observed
+  case), ≤30 s if it did not. Either way the fix is the same: the driver has to be in the kernel. So the
   experiment requires either the driver in 6.18, or a pre-kexec fuse raise/disarm.
 - **Safe pre-kexec actions from 6.6 (exact commands + evidence each produces):**
   1. Identify the holder: `fuser -v /dev/watchdog0` and `lsof /dev/watchdog*` → evidence: PID +
@@ -535,12 +558,15 @@ would simply double-ping — harmless.)
   4. Do **not** bother with: `echo 0 > /sys/class/watchdog/watchdog0/pretimeout` (attribute is
      read-only, `watchdog_dev.c:545-552`); `nowayout=0` (already 0, lead measurement — and it
      never disarms); `rmmod sky1_wdt` (no `.remove`; workqueue leaks; HW fires with no petter).
-  5. **The real fix:** land the ported driver in 6.18 (`=y`) → adoption at probe (§5d). Evidence
+5. **The real fix:** land the ported driver in 6.18 (`=y`) → adoption at probe (§5d). Evidence
      after boot: `dmesg | grep -i sky1` shows `registeration successful`;
-     `/sys/class/watchdog/watchdog0/state` = `active`; firmware reboot-reason register stays clean.
+     `/sys/class/watchdog/watchdog0/state` = `active`. (The firmware reboot-reason register is NOT
+     evidence on 6.18 — the `dst` writer that populates it is disabled in our config.)
 - **Cold reboot vs kexec:** a `reboot` command runs the same `.shutdown` path (extension as in
-  §5a); a hard power-cycle/crash does not — the 0x143 events lead measured show the fuse does bite
-  across some power transitions (mechanism per-event UNVERIFIED).
+  §5a); a hard power-cycle/crash does not. The earlier sentence reading the `0x143` events as proof
+  that "the fuse bites across some power transitions" is **withdrawn**: those words are recorded by
+  6.6/firmware, the block behind `AP_AWDT` is not identified, and the one kexec we observed with a
+  loaded driver did not reset at 30 s.
 
 ---
 

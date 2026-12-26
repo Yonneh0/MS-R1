@@ -1,5 +1,7 @@
 # MS-R1 device-tree build system. One file, one entry point; run it on the board (dtc,
-# efibootmgr):  cd /root/msr1 && make status
+# efibootmgr) in the repo checkout:  make status        (NEEDS-R1: the checkout path on the board -
+# /root/msr1 here and in docs/platform/boot-chain.md, /usr/src/msr1 in recent notes; settle it with
+# `ls -d /root/msr1 /usr/src/msr1` rather than assuming, then fix both places.)
 #
 # Every stage produces a file, so a stage's existence IS its status and make decides what is
 # stale. Nothing here remembers state.
@@ -8,21 +10,20 @@
 #                                                                        hand from here, see
 #                                                                        master-regen below)
 #   master --dtb/derive.py--> build/V.dts --dtc--> build/V.dtb --dtb/gate.py--> build/V.gate
-#   gate --(ESP write)--> build/V.staged --(BootNext one-shot)--> boot -->(read-back)-->
-#   build/V.booted --(default flip, gated on V running now)--> build/V.promoted
+#   gate --(ESP write, TEST slot only)--> build/V.staged --(manual `set default=5`)--> boot
+#   -->(read-back)--> build/V.booted
+#   Hand-authored trees (dtb/msr1-c5.dts, dtb/msr1-c7.dts) skip derive.py entirely: the .dts in
+#   dtb/ IS the source, its own msr1-dtb-id stamp becomes build/<v>.id, and the gate is run with
+#   --base-log (inherited vendor defects) + --cache-model (which truth the tree reproduces).
 #
 # TARGETS
 #   make                        derive, compile and gate every variant          [on the board]
 #   make check-<variant>        same, one variant
 #   make status                 pipeline + ESP/GRUB/BootNext + running kernel   (read-only)
 #   make stage-<variant>        copy the gated artifact to the ESP (needs check-<variant>)
-#   make probe                  arm the one-shot chain with a PRODUCTION payload: this proves
-#                               the chain itself before any experimental tree rides on it
-#   make arm-<variant>          arm the one-shot chain with this variant's tree (needs stage)
+#   make select-note-<variant>  print the MANUAL GRUB edit for one TEST boot (this is the only
+#                               "select" the board has; see the note at the boot-operation block)
 #   make boot-check-<variant>   read back which blob the running kernel booted
-#   make promote-<variant>      make it the standing default; refuses unless it is running now
-#   make disarm                 delete startup.nsh / ONESHOT.CFG / BootNext
-#   make revert                 default=0, drop test entries, disarm
 #   make delta-<variant>        SEMANTIC diff of the variant against the bootable production blob,
 #                               phandles resolved so renumbering cancels out; fails on any
 #                               difference not listed in dtb/delta-allow.txt
@@ -37,9 +38,19 @@
 #   make push                   copy this tree to the board (needs ssh+tar on the caller)
 #   make clean
 #
-# Variants: identity (core/domain/capacity/idle/cooling only, no OPP, no cache)
+# Variants (derive.py families): identity (core/domain/capacity/idle/cooling only, no OPP, no cache)
 #           cache    (+ cache topology, still no OPP)
 #           full     (+ the measured OPP ladders, uncapped - the promotion candidate)
+# Hand trees (dtb/msr1-<v>.dts, one explicit block each): c5 (PPTT-faithful, PRODUCTION),
+#           c7 (hardware-true, TEST).
+#
+# KNOWN-FAILING today, and deliberately not "fixed" by weakening the gate: `make cache`/`make full`
+# gate the master's cache nodes against the CLIDR-measured 8x(524288 B / 1024 sets), but
+# dtb/sky1-msr1.dts:547-557 declares 1 MiB (16-way x 1024 sets) from a clpeak throughput knee. The
+# gate rejects that, so both variants fail on `l2-nodes` until the size is measured - which is the
+# one open item in docs/platform/cpu-cache.md sec.2/sec.4. The blob we actually boots (c5/c7) says
+# 512 KiB, as does the vendor sky1.dtsi and the CLIDR sweep; do not resolve this by editing either
+# number, resolve it with the command in that doc, then make the two artifacts agree.
 
 # There is no CAP in this pipeline any more. `opp-capped` still exists as a derive/gate variant for
 # a deliberate temporary reduction (make build/opp-capped.gate CAP=1800), but it now refuses to run
@@ -69,6 +80,11 @@ MASTER       := dtb/sky1-msr1.dts
 FACTORY_DTS  := dtb/factory/sky1-evb.dts
 FACTORY_LOG  := dtb/factory/dtc-warnings.txt
 DEPLOY       := tools/msr1-dt-deploy.py
+# Baseline for the hand trees' inherited-defect check: the vendor blob those trees were decompiled
+# from (recorded in each tree's header: md5 411bc0731e1ab3938a907ddba10df7cf). It is round-tripped
+# through dtc so the reg_format count is measured in the same units as our tree's own dtc log.
+BASE_BLOB    ?= /mnt/esp/SKY1-MSR1.DTB
+BASE_LOG     := $(BUILD)/vendor-roundtrip.dtc.log
 # The reference tree for comparison work is the BINARY blob the firmware boots from, because that
 # is the only tree with evidence it works. Both .dts files in dtb/factory/ were decompiled from a
 # live /sys/firmware/fdt and therefore carry a previous boot's UEFI handoff (linux,uefi-mmap-start
@@ -87,7 +103,7 @@ BOOT_ARGS    ?=
 # line present `make` reports "Nothing to be done for 'all'" even with no build/ directory at
 # all; delete the line and every variant builds. The alias rules below therefore stay unlisted -
 # their names are never created as files, so they still run every time they are invoked.
-.PHONY: all check status clean push help probe disarm revert factory-live factory-gate-log master-regen factory-blob pstore pcie-link pcie-strap
+.PHONY: all check status clean push help factory-live factory-gate-log master-regen factory-blob pstore pcie-link pcie-strap
 
 # The top-level goal depends on the real artifacts, never on the aliases, so a naming problem in
 # an alias can never make `make` believe the work is finished.
@@ -95,7 +111,7 @@ all: $(addprefix $(BUILD)/,$(addsuffix .gate,$(VARIANTS)))
 check: all
 
 help:
-	@sed -n '2,33p' Makefile
+	@sed -n '/^# MS-R1 device-tree build system/,/^VARIANTS     :=/p' Makefile
 
 # ---------------------------------------------------------------- stages: derive, compile, gate
 $(BUILD)/%.dts: $(MASTER) dtb/derive.py
@@ -108,26 +124,70 @@ $(BUILD)/%.dtb: $(BUILD)/%.dts
 # Order-only: the baseline must exist before gating, but touching it must not re-gate every tree.
 $(BUILD)/%.gate: $(BUILD)/%.dtb dtb/gate.py dtb/derive.py | $(FACTORY_LOG)
 	$(PY) dtb/gate.py --dtb $< --variant $* --dtc-log $(BUILD)/$*.dtc.log \
-	  --factory-log $(FACTORY_LOG) --id-file $(BUILD)/$*.id --touch $@
+	  --factory-log $(FACTORY_LOG) --id-file $(BUILD)/$*.id --base-dts $(MASTER) --touch $@
 
 check-%: $(BUILD)/%.gate
 	@echo "READY   $* -> make stage-$*"
+
+# ---------------------------------------------------------------- hand-authored trees
+# dtb/msr1-<v>.dts is the source; derive.py must never touch it. The rules are explicit per tree
+# rather than a pattern ON PURPOSE: a pattern like `$(BUILD)/%.dtb: dtb/msr1-%.dts` competes with
+# the derive rule above, and GNU make would happily build build/c7.dts from the MASTER and compile
+# that instead. One block per tree, added by hand, is the price of not having that failure mode.
+define HAND_ID   # $(1) = tree name
+$(BUILD)/$(1).id: dtb/msr1-$(1).dts
+	@mkdir -p $(BUILD)
+	@grep -m1 'msr1-dtb-id = ' $$< | sed 's/.*"\(.*\)".*/\1/' > $$@.tmp
+	@test -s $$@.tmp || { echo "FAIL: $$< declares no msr1-dtb-id in its root node"; rm -f $$@.tmp; false; }
+	@mv $$@.tmp $$@
+	@echo "STAMP   $$(cat $$@)  <- $$<"
+endef
+
+define HAND_DTB  # $(1) = tree name
+$(BUILD)/$(1).dtb: dtb/msr1-$(1).dts $(BUILD)/$(1).id
+	@mkdir -p $(BUILD)
+	$$(DTC) -I dts -O dtb -o $$@ $$< 2> $$(BUILD)/$(1).dtc.log || { cat $$(BUILD)/$(1).dtc.log; false; }
+endef
+
+# --cache-model states which truth the tree reproduces, because c5 and c7 disagree on purpose
+# (PPTT vs CLIDR); see dtb/gate.py and docs/platform/cpu-cache.md.
+define HAND_GATE # $(1) = tree name  $(2) = cache model (hw|pptt)
+$(BUILD)/$(1).gate: $(BUILD)/$(1).dtb dtb/gate.py | $(FACTORY_LOG) $(BASE_LOG)
+	$$(PY) dtb/gate.py --dtb $$< --variant cache --cache-model $(2) \
+	  --dtc-log $$(BUILD)/$(1).dtc.log --factory-log $$(FACTORY_LOG) \
+	  --id-file $$(BUILD)/$(1).id --base-log $$(BASE_LOG) \
+	  --base-dts $$(BUILD)/vendor-roundtrip.dts --touch $$@
+check-$(1): $(BUILD)/$(1).gate
+	@echo "READY   $(1) -> make stage-$(1)"
+endef
+
+$(eval $(call HAND_ID,c5))
+$(eval $(call HAND_DTB,c5))
+$(eval $(call HAND_GATE,c5,pptt))
+$(eval $(call HAND_ID,c7))
+$(eval $(call HAND_DTB,c7))
+$(eval $(call HAND_GATE,c7,hw))
 
 # ---------------------------------------------------------------- stages: board operations
 $(BUILD)/%.staged: $(BUILD)/%.gate
 	$(PY) $(DEPLOY) stage --variant $*
 
 stage-%: $(BUILD)/%.staged
-	@echo "STAGED  $* -> make arm-$*"
+	@echo "STAGED  $* -> make select-note-$*"
 
-# Deliberately not file-driven: BootNext is consumed when used, so re-arming must always run.
-# The script refuses if the artifact is not staged or the staged id is stale.
-arm-%:
-	$(PY) $(DEPLOY) arm --variant $* $(BOOT_ARGS)
-
-probe:
-	$(PY) $(DEPLOY) probe $(BOOT_ARGS)
-
+# SELECTING A BOOT IS NOT A TOOL OPERATION. This build of GRUB has no load_env/grubenv, so there is
+# no one-shot: `set default=N` is permanent until a human edits it back, and a default pointing at a
+# tree that hangs leaves the board unreachable. msr1-dt-deploy.py implements status/stage/boot-check
+# and NOTHING that writes GRUB.CFG - the arm/probe/promote/disarm/revert targets listed here until
+# now called subcommands that were never implemented, so every one of them died on argparse.
+# They are deleted rather than stubbed; the manual edit is printed instead so the correct sequence is
+# never remembered from a chat log. (docs/platform/boot-chain.md sec.5 is the canonical rule.)
+select-note-%:
+	@echo "MANUAL, by the operator, in a fsck-gated ESP window - no tool does this:"
+	@echo "  1. GRUB/GRUB.CFG: set default=5           (TEST slot = SKY1-MSR1-TEST.DTB)"
+	@echo "  2. reboot, then on the board: make boot-check-$*   (proves WHICH blob ran)"
+	@echo "  3. GRUB/GRUB.CFG: set default=0           (back to NORMAL - do not leave it)"
+	@echo "Staged artifact: build/$*.staged ; expected id: $$(cat $(BUILD)/$*.id 2>/dev/null || echo '?')"
 boot-check-%:
 	$(PY) $(DEPLOY) boot-check --variant $*
 
@@ -169,12 +229,6 @@ pcie-watch:
 promote-%:
 	$(PY) $(DEPLOY) promote --variant $*
 
-disarm:
-	$(PY) $(DEPLOY) disarm
-
-revert:
-	$(PY) $(DEPLOY) revert
-
 status:
 	$(PY) $(DEPLOY) status
 
@@ -205,6 +259,21 @@ $(FACTORY_LOG): $(FACTORY_DTS)
 	@echo "BASELINE $(FACTORY_LOG)"
 
 factory-gate-log: $(FACTORY_LOG)
+
+# Same reasoning as the factory baseline: a hand tree inherits the vendor blob's dp-port
+# reg_format defects, so the gate compares against the vendor count instead of demanding zero.
+# Round-tripped through dtc so both sides count warnings from compiling a DTS, not from parsing a
+# DTB (the two paths emit different sets, and an apples-to-oranges count passes silently).
+$(BUILD)/vendor-roundtrip.dts:
+	@mkdir -p $(BUILD)
+	@test -e $(BASE_BLOB) || { echo "FAIL: $(BASE_BLOB) missing - mount the ESP in a maintenance window"; false; }
+	$(DTC) -I dtb -O dts $(BASE_BLOB) -o $@
+	@echo "BASETREE $@ <- $(BASE_BLOB) ($$(wc -c < $(BASE_BLOB)) B)"
+
+$(BASE_LOG): $(BUILD)/vendor-roundtrip.dts
+	-$(DTC) -I dts -O dtb $< -o /dev/null 2> $@
+	@test -s $@ || { echo "FAIL: $@ is empty - dtc wrote no diagnostics"; false; }
+	@echo "BASELOG  $@ ($$(grep -c 'reg_format' $@ || true) reg_format warnings)"
 
 # The master tree now carries hand-authored nodes (five operating-point tables, eight private
 # L2 nodes, the L3 node, the per-CPU cache properties) that msr1-dt-patch.py does not emit.

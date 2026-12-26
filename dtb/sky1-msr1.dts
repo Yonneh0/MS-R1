@@ -544,9 +544,21 @@
 			phandle = <0x0d>;
 		};
 
-		/* Private L2 per A720 core, and the shared 12 MB DSU L3. L2 1 MB = 16-way x
-		 * 1024 sets x 64B (ladder + clpeak; the sky1.dtsi "512KB/8-way" line describes a
-		 * different CP SKU). L3 12 MB = 12582912 B / 16384 sets stands (measured: hits at
+		/* Private L2 per A720 core, and the shared 12 MB DSU L3.
+		 *
+		 * CONTESTED, and this file is the ONLY artifact in the repo that says it: the
+		 * 1 MB figure here (16-way x 1024 sets x 64B) is an inference from a clpeak
+		 * throughput knee, and dtb/gate.py rejects it (`l2-nodes` wants 524288/1024s,
+		 * the CLIDR/CCSIDR sweep), so `make cache` and `make full` FAIL on this tree
+		 * today. The CLIDR decode, the vendor sky1.dtsi, and both trees we actually boot
+		 * (dtb/msr1-c5.dts, dtb/msr1-c7.dts) all say 512 KiB / 8-way.
+		 * The suggestion that the sky1.dtsi "512KB/8-way" line "describes a different
+		 * CP SKU" - which this comment used to assert - is a hypothesis, not a
+		 * measurement, and it is not the resolution. Settle the size with sec.4 of
+		 * docs/platform/cpu-cache.md, then make this node and the gate agree; do NOT
+		 * relax the gate to match this number.
+		 *
+		 * L3 12 MB = 12582912 B / 16384 sets stands (measured: hits at
 		 * 8-16 MB, DRAM only at 32 MB). One node per core is what makes shared_cpu_list
 		 * per-core instead of the all-12 mask the kernel invents without this. */
 		l2_cache_0: l2-cache-0 {

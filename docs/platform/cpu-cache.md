@@ -56,6 +56,18 @@ are what those conclusions actually rest on, and those are settled.
 | `msr1-c7-hwcache` (`dtb/msr1-c7.dts`) | **TEST**, gate PASS, booted + verified 2026-12-25 | hardware-true topology (no little L2; 8 private L2; L3 shared) |
 | `sky1-msr1.dts` (main working source) | working tree | carries the **1 MiB** L2 claim of §2 — reconcile before the next bump (c8) |
 
+The gate now records which of the two topologies an artifact was checked against:
+`dtb/gate.py --cache-model hw|pptt` (added 2026-12-25, `hw` is the default and the silicon claim).
+`make` drives it — `HAND_GATE` passes `pptt` for c5 and `hw` for c7 — so an artifact's record says
+which truth it asserts instead of leaving that to prose, and a c5-shaped tree can no longer be
+"gated PASS" as if it described hardware.
+
+**Consequence, measured with fixtures 2026-12-25:** `make cache` and `make full` **fail** on
+`l2-nodes` today, because they gate the master's cache nodes and the master says 1 MiB while the
+gate demands the CLIDR-measured `524288/1024s`. That failure is recorded in the `Makefile` header
+and is deliberately *not* fixed by relaxing the gate — the number is what §4 exists to settle. It
+blocks nothing that is actually booted (c5/c7 are hand trees and do not go through `derive.py`).
+
 ## 4. Settle it (run on R1, read-only)
 
 ```sh
@@ -65,13 +77,18 @@ for c in 0 1 5; do echo "== cpu$c"; for i in /sys/devices/system/cpu/cpu$c/cache
     "$(cat $i/level)" "$(cat $i/type)" "$(cat $i/size)" "$(cat $i/ways_of_associativity)" \
     "$(cat $i/number_of_sets)" "$(cat $i/shared_cpu_list)"; done; done
 # and the raw hardware side, independent of the DT:
-dmesg | grep -i clidr; cat /sys/kernel/debug/msr1-clidr/* 2>/dev/null || true
+insmod drivers/msr1-clidr/msr1_clidr.ko          # prints and self-unloads; insmod exiting with
+dmesg | sed -n '/msr1_clidr: snapshot begin/,/msr1_clidr: snapshot end/p'   # EAGAIN IS the success
 ```
 
 Expect: `ways_of_associativity` 8 with `size 512K`, **or** 16 with `1M` — one of the two is
 measurable directly, and that closes §2. Then correct the loser: `dtb/sky1-msr1.dts:547-557` if 512
 KiB, or the `msr1-c7.dts` header + `cache-size` cells if 1 MiB, and re-note which SKU statement in
 `sky1.dtsi` applies.
+
+There is no debugfs surface for this probe and no `clidr` line in dmesg other than what
+`msr1_clidr` itself prints — the older `cat /sys/kernel/debug/msr1-clidr/*` form of this command
+never existed.
 
 ## 5. Live reads (unchanged, what to quote in future claims)
 

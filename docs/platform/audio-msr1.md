@@ -26,9 +26,23 @@ through it silently returns reserved memory — including the `audio_alsa@d00000
 to the kernel, which corrupts early boot. That is what made the earlier audio DTB panic-loop; the intended
 status flips were never the cause.
 
-Build only from `dtb/` sources through `tools/msr1-dt-build.sh`, whose `check` gate compares the semantic
-diff, requires `reg_format=0`, and compares `reserved-memory` content against a live capture. `[MEASURED]`
-the current lineage has no `/memreserve/` directives at all and its `reserved-memory` children (42 lines,
-incl. `audio_alsa@d0000000` `no-map`) are identical to the running tree — so that failure mode cannot
-recur through this pipeline. Capture a reference with
-`dtc -I dtb -O dts /sys/firmware/fdt -o dtb/live-entry6.dts`.
+Build only from `dtb/` sources through the root `Makefile` (derive → `dtc` → `dtb/gate.py` →
+`msr1-dt-deploy.py stage`). The `tools/msr1-dt-build.sh check|try` pipeline credited here in an
+earlier revision **never existed**, and with it the claim that a `check` step compared reserved
+memory — so treat that sentence as a withdrawn guarantee, not a description.
+
+**Corrected measurement (2026-12-25, read from the three committed trees):** the lineage does
+carry a reserve directive — `dtb/sky1-msr1.dts:11`, `dtb/msr1-c5.dts:10`, `dtb/msr1-c7.dts:12` all
+say `/memreserve/ 0x0000000080000000 0x0000000006000000` (96 MiB at the base of `memory@80000000`,
+i.e. exactly the region whose loss caused the panic-loop). The older "[MEASURED] no `/memreserve/`
+directives at all" line was simply wrong — it conflated the `reserved-memory` **node** (42 lines,
+including `audio_alsa@d0000000` `no-map`, which is the audio pool) with the top-level **directive**.
+
+What guards it now: `dtb/gate.py` `memreserve-parity`, which reads the compiled artifact and fails
+the gate if any `/memreserve/` entry present in `--base-dts` (the master for derived variants, the
+round-tripped vendor blob for hand trees) is missing. Added 2026-12-25 and exercised with fixtures,
+including the negative case where the directive is dropped — it fails. `make factory-blob` keeps a
+second guard on the *baseline* side: it refuses a decompile with no `/memreserve/`.
+
+Capture a live reference with `make factory-live` (= `dtc -I dtb -O dts /sys/firmware/fdt -o
+dtb/factory/live.dts`) — never with `dtc -I fs`, which cannot represent the directive.

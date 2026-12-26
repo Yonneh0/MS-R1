@@ -118,7 +118,8 @@ Rules that do not change:
 - **Nothing automatic ever deletes a boot.** No script in `boot/` or `/root/msr1` removes a menu entry,
   a `GRUB.CFG.bak-*`, or an attic file, and no boot-count/`recordfail`/pruning logic exists. The
   recovery entry and its files are excluded from every cleanup. Removing an entry is a human edit to
-  `boot/GRUB.CFG` made while reading it. Housekeeping so far: 15 superseded `.bak` files were moved to
+  `GRUB/GRUB.CFG` on the ESP (canonical copy in the repo: `tools/boot/GRUB.CFG`), made while reading
+  it. Housekeeping so far: 15 superseded `.bak` files were moved to
   `/root/msr1/esp-attic/<utc>/` only after each copy's sha256 matched the original on the ESP.
 - **SAFE/RECOVERY boot immutable files**: `/Image.safe` + `/SKY1-MSR1-SAFE.DTB` at the ESP root
   (`SAFE.MANIFEST`, verified with `sha256sum -c`), on the same path style the production entry proves
@@ -185,10 +186,19 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
 * **Panic text reaches only the operator's console.** pstore/ramoops has never produced a dump on
   this board. Before boot-testing an unverified tree, state exactly which console output is
   needed if it dies.
-* **Slot tooling** `/root/msr1/tools/msr1-dt-deploy.py` (verbs `status`, `stage --variant V`,
-  `boot-check --variant V`; gate marker `<dtb-id> ok` in `build/`): `stage` is the only write
-  path and it targets `SKY1-MSR1-TEST.DTB` and nothing else. The v1 one-shot chain (BootNext →
-  startup.nsh → ONESHOT.CFG, GRUB.CFG swap, promote verb) is removed, not deprecated.
+* **Slot tooling** `tools/msr1-dt-deploy.py` in the board's repo checkout (verbs `status`,
+  `stage --variant V`, `boot-check --variant V`; gate marker `<dtb-id> ok` in `build/`): `stage` is
+  the only write path and it targets `SKY1-MSR1-TEST.DTB` and nothing else. `stage` accepts **any**
+  variant with a `build/V.{gate,dtb,id}` triple — before 2026-12-25 `--variant` was pinned to the
+  four `derive.py` names, which made the hand trees we actually boot (`c5`, `c7`) impossible to
+  stage through the tool at all. It now also re-reads `msr1-dtb-id` out of the compiled artifact and
+  refuses if it disagrees with `build/V.id`, rather than trusting the gate marker file.
+  The v1 one-shot chain (BootNext → startup.nsh → ONESHOT.CFG, GRUB.CFG swap, promote verb) is
+  removed, not deprecated; the `Makefile` targets that still *named* those verbs (`arm`, `probe`,
+  `promote`, `disarm`, `revert`) called argparse choices that were never implemented and have been
+  deleted, with `make select-note-V` printing the manual sequence instead.
+  NEEDS-R1: the checkout path itself — `ls -d /root/msr1 /usr/src/msr1` and then make this line and
+  the `Makefile` header agree (they currently disagree).
 
 ## 6. Open items
 

@@ -48,6 +48,18 @@ def main():
                      "master-derived tree must fix reg_format outright; a tree derived from the "
                      "vendor SKY1-MSR1 blob inherits its dp-port reg_format defects, and the gate "
                      "then forbids increasing them rather than demanding an impossible zero.")
+    ap.add_argument("--cache-model", choices=("hw", "pptt"), default="hw",
+                    help="which cache topology the tree claims to reproduce. 'hw' (default) = the "
+                         "silicon from the CLIDR/CCSIDR sweep: 8 private A720 L2, NO little L2, one "
+                         "shared L3, and any size-0 cache node is a fabrication. 'pptt' = the "
+                         "published firmware table (dtb/msr1-c5.dts): 12 L2 domains, four of them "
+                         "size-0 Hayes slots that do not exist in hardware. The two are kept apart on "
+                         "purpose, and the model is printed, so an artifact's record says which truth "
+                         "it was gated against instead of leaving that to a README. See "
+                         "docs/platform/cpu-cache.md.")
+    ap.add_argument("--base-dts", help="the tree this artifact was built from (dtb/sky1-msr1.dts for "
+                     "a derived variant, the round-tripped vendor blob for a hand tree). Its "
+                     "/memreserve/ entries must all still be present in the compiled artifact.")
     a = ap.parse_args()
 
     if not os.path.exists(a.dtb):
@@ -256,29 +268,50 @@ def main():
     l2 = {k: v for k, v in cache_nodes.items() if v["level"] == 2}
     l3 = {k: v for k, v in cache_nodes.items() if v["level"] == 3}
     if a.variant in ("cache", "opp-capped", "full"):
-        zero = sorted(k for k, v in cache_nodes.items() if not v["size"])
-        verdict(not zero, "no-zero-size-cache", "fabricated slot nodes: %s" % zero if zero else "none")
-        bad_l2 = sorted(k for k, v in l2.items() if (v["size"], v["sets"]) != (524288, 1024))
-        verdict(len(l2) == 8 and not bad_l2, "l2-nodes",
-                "%d nodes %s, want 8x(524288/1024s); off: %s"
-                % (len(l2), sorted(l2), bad_l2) if len(l2) != 8 or bad_l2
-                else "8 private A720 L2, 512 KiB/1024 sets each")
+        zero = sorted(k for k, v in l2.items() if not v["size"])
+        real = {k: v for k, v in l2.items() if v["size"]}
+        bad_l2 = sorted(k for k, v in real.items() if (v["size"], v["sets"]) != (524288, 1024))
+        if a.cache_model == "hw":
+            verdict(not zero, "no-zero-size-cache",
+                    "fabricated slot nodes (CLIDR reports no little L2): %s" % zero if zero else "none")
+            verdict(len(real) == 8 and not bad_l2, "l2-nodes",
+                    "%d nodes %s, want 8x(524288/1024s); off: %s"
+                    % (len(real), sorted(real), bad_l2) if len(real) != 8 or bad_l2
+                    else "8 private A720 L2, 512 KiB/1024 sets each")
+        else:
+            # The shape dtb/msr1-c5.dts actually declares. Checked as what it is - the published
+            # PPTT table, four size-0 slots included - and never as a hardware claim.
+            verdict(len(l2) == 12 and len(real) == 8 and len(zero) == 4 and not bad_l2, "l2-nodes",
+                    "%d L2 nodes (%d real, %d size-0 slots), want 8x(524288/1024s) + 4 slots; off: %s"
+                    % (len(l2), len(real), len(zero), bad_l2)
+                    if len(l2) != 12 or len(real) != 8 or len(zero) != 4 or bad_l2
+                    else "PPTT shape: 8 real L2 + 4 size-0 Hayes slots")
+            verdict(True, "cache-model",
+                    "pptt: asserts the FIRMWARE table, which the CLIDR sweep contradicts for the "
+                    "little cores (docs/platform/cpu-cache.md sec.2)", hard=False)
         bad_l3 = sorted(k for k, v in l3.items() if (v["size"], v["sets"]) != (12582912, 16384))
         verdict(len(l3) == 1 and not bad_l3, "l3-nodes",
                 "%d nodes %s, want 1x(12582912/16384s); off: %s"
                 % (len(l3), sorted(l3), bad_l3) if len(l3) != 1 or bad_l3
                 else "one shared L3, 12 MiB/16384 sets")
         l3ph = next(iter(l3.values()))["ph"] if len(l3) == 1 else None
-        orphans = sorted(k for k, v in l2.items() if v["nxt"] != l3ph)
+        orphans = sorted(k for k, v in real.items() if v["nxt"] != l3ph)
         verdict(not orphans and l3ph is not None, "l2-chain",
-                "L2 nodes not chained to the L3: %s" % orphans if orphans else "all 8 L2 -> L3")
+                "L2 nodes not chained to the L3: %s" % orphans if orphans else "all real L2 -> L3")
         l2ph = {v["ph"]: k for k, v in l2.items()}
         wrong_lit = [n for n, _, _ in lit if re.search(r"next-level-cache", cpu_body(n))
                      and not re.search(r"next-level-cache = <0x%x>" % l3ph, cpu_body(n))] \
             if l3ph is not None else [n for n, _, _ in lit if "next-level-cache" in cpu_body(n)]
-        verdict(not wrong_lit, "lit-chain",
-                "A520 next-level must be the L3 directly (no private L2 in HW): %s" % wrong_lit
-                if wrong_lit else "cpu0-3 chain L1 -> L3")
+        if a.cache_model == "hw":
+            verdict(not wrong_lit, "lit-chain",
+                    "A520 next-level must be the L3 directly (no private L2 in HW): %s" % wrong_lit
+                    if wrong_lit else "cpu0-3 chain L1 -> L3")
+        else:
+            # Under the PPTT model the little cores point at their size-0 slot, so this is reported
+            # and not asserted: asserting it would reject c5 for being c5.
+            verdict(True, "lit-chain",
+                    "pptt model: not asserted (L3-direct would be %s)"
+                    % ("ok" if not wrong_lit else "offending: %s" % wrong_lit), hard=False)
         bad_big = [n for n, _, _ in bign if not any(
             re.search(r"next-level-cache = <0x%x>" % ph, cpu_body(n)) for ph in l2ph)]
         verdict(not bad_big, "big-chained",
@@ -288,6 +321,32 @@ def main():
         verdict(not cache_nodes, "cache-absent",
                 "variant %s must not carry cache topology (%d cache nodes)"
                 % (a.variant, len(cache_nodes)))
+
+    # 6. The reserve map. Dropping it is not cosmetic: handing firmware-owned RAM (96 MiB at the
+    #    base of memory@80000000) back to the kernel is what made the audio DTB panic-loop, and
+    #    `dtc -I fs /proc/device-tree` cannot even represent /memreserve/, so a rebuild routed that
+    #    way loses it silently. docs/platform/audio-msr1.md has long claimed a pipeline guard for
+    #    this; until now nothing checked our own artifact, so the claim was false. This reads the
+    #    COMPILED blob - dtc re-emits the map, so an entry that did not survive is absent here.
+    def reserves(text):
+        out = set()
+        for line in text.splitlines():
+            if line.lstrip().startswith("/memreserve/"):
+                toks = line.split()
+                if len(toks) >= 3:
+                    out.add((toks[1].rstrip(";"), toks[2].rstrip(";")))
+        return out
+
+    mine_res = reserves(src)
+    if a.base_dts:
+        base_res = reserves(open(a.base_dts, encoding="utf-8", errors="replace").read())
+        lost = sorted(base_res - mine_res)
+        verdict(not lost, "memreserve-parity",
+                "artifact %s base %s%s" % (sorted(mine_res) or "NONE", sorted(base_res) or "NONE",
+                                           " ; LOST: %s" % lost if lost else ""))
+    else:
+        verdict(True, "memreserve", "%s (no --base-dts given)" % (sorted(mine_res) or "NONE"),
+                hard=False)
 
     print("-" * 62)
     if FAILS:

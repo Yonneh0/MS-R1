@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
-"""MS-R1 device-tree deploy tool (v2, frozen-NORMAL contract).
+"""MS-R1 device-tree deploy tool (v3, frozen-NORMAL contract).
 
   status                        read everything, print it (never writes)
   stage     --variant V         build/V.dtb -> ESP SKY1-MSR1-TEST.DTB (the ONLY writable slot)
   boot-check --variant V        prove from the running kernel that V booted from the TEST slot
+
+V is any tree that has passed dtb/gate.py, i.e. any build/V.{gate,dtb,id} triple. That covers
+both families of tree this repo builds, and the difference matters here:
+  * derive.py variants (identity, cache, opp-capped, full) come from the master tree and carry
+    build/V.report with the master md5, so a stale artifact is detectable (refuse_stale).
+  * hand-authored trees (dtb/msr1-c5.dts, dtb/msr1-c7.dts, ...) are compiled directly and have no
+    .report, so refuse_stale is a no-op for them by design - their provenance is the source file's
+    own md5, printed by `stage`, plus the stamp read-back below.
+Before this, --variant was pinned to the four derive.py names, which made a hand tree impossible
+to stage through the tool at all - i.e. the only path to the TEST slot for the blobs we actually
+boot (c5/c7) was an unverified manual ESP write.
 
 The contract (operator rules, 2026-12-24):
   * SKY1-MSR1-TEST.DTB is the only file this tool may ever write. All iteration happens here.
@@ -20,6 +31,7 @@ The contract (operator rules, 2026-12-24):
 import argparse
 import datetime
 import hashlib
+import glob
 import json
 import os
 import re
@@ -34,7 +46,10 @@ SLOT_TEST = "SKY1-MSR1-TEST.DTB"
 SLOT_PROD = "SKY1-MSR1-PROD.DTB"
 SLOT_SAFE = "SKY1-MSR1-SAFE.DTB"
 VENDOR = "SKY1-MSR1.DTB"
-VARIANTS = ("identity", "cache", "opp-capped", "full")
+# The derive.py families, listed only so `status` can show them even when build/ is empty.
+# They are NOT a whitelist: `stage` accepts any variant whose gate/dtb/id triple exists, so a
+# hand-authored tree is staged by the same verified path (see the docstring).
+DERIVED = ("identity", "cache", "opp-capped", "full")
 TEST_BAK_KEEP = 3
 PROMOTE_ID_FILE = "/proc/device-tree/msr1-dtb-id"
 
@@ -70,6 +85,28 @@ def read_marker(name, suffix):
 def artifact_id(variant):
     p = os.path.join(BUILD, variant + ".id")
     return open(p).read().strip() if os.path.exists(p) else None
+
+
+def stamp_of(dtb):
+    """Read the msr1-dtb-id out of the COMPILED artifact.
+
+    gate.py already compared this against build/<v>.id, but a gate marker is a file somebody
+    wrote earlier; the house rule is that a tool re-verifies what it is about to put on the
+    boot path rather than trusting an earlier success text. dtc is on the board.
+    """
+    dtc = os.environ.get("DTC", "dtc")
+    try:
+        p = subprocess.run([dtc, "-I", "dtb", "-O", "dts", dtb],
+                           capture_output=True, text=True)
+    except OSError as e:
+        sys.exit("BLOCKED: cannot run %r to read the artifact stamp (%s). Run this on the board, "
+                 "or set DTC=/path/to/dtc." % (dtc, e))
+    if p.returncode != 0 or not p.stdout.strip():
+        sys.exit("BLOCKED: %s cannot decompile %s: %s"
+                 % (dtc, dtb, (p.stderr or "").strip()[:200] or "empty output"))
+    src = p.stdout
+    m = re.search(r'msr1-dtb-id = "([^"]+)"', src)
+    return m.group(1) if m else None
 
 
 def master_stamp(variant):
@@ -148,10 +185,23 @@ def cmd_stage(a):
     dtb = os.path.join(BUILD, a.variant + ".dtb")
     if not os.path.exists(dtb):
         sys.exit("BLOCKED: no artifact at %s" % dtb)
+    vid = artifact_id(a.variant)
+    if not vid:
+        sys.exit("BLOCKED: no build/%s.id - the artifact has no declared identity, so boot-check "
+                 "could never confirm it ran (write the root-node msr1-dtb-id stamp, then re-gate)"
+                 % a.variant)
+    got = stamp_of(dtb)
+    if got != vid:
+        sys.exit("BLOCKED: %s carries stamp %r but build/%s.id says %r - the artifact was not "
+                 "produced from the tree that was gated" % (dtb, got, a.variant, vid))
     refuse_stale(a.variant)
+    hand = not os.path.exists(os.path.join(BUILD, a.variant + ".report"))
+    if hand:
+        src = os.path.join("dtb", "msr1-%s.dts" % a.variant)
+        print("TREE    hand-authored (no derive.py report); source %s%s"
+              % (src, " md5=%s" % MD5(src) if os.path.exists(src) else " ABSENT"))
     with Esp(write=True):
         md5 = put_test_slot(dtb)
-    vid = artifact_id(a.variant)
     json.dump({"id": vid, "artifact_md5": md5, "slot_md5": md5, "ts": now()},
               open(marker_path(a.variant, "staged"), "w"), indent=1)
     print("STAGED  %s -> %s  md5=%s  id=%s" % (dtb, SLOT_TEST, md5, vid))
@@ -187,21 +237,33 @@ def cmd_status(_a):
         for slot in (SLOT_PROD, SLOT_SAFE, SLOT_TEST, VENDOR):
             p = os.path.join(ESP, slot)
             print("%-19s: %s" % (slot, MD5(p) if os.path.exists(p) else "ABSENT"))
-    for v in VARIANTS:
+    seen = []
+    for v in DERIVED:
+        if os.path.exists(marker_path(v, "gate")) or os.path.exists(os.path.join(BUILD, v + ".dtb")):
+            seen.append(v)
+    for p in sorted(glob.glob(os.path.join(BUILD, "*.gate"))):
+        v = os.path.basename(p)[:-len(".gate")]
+        if v not in seen:
+            seen.append(v)
+    for v in seen:
         row = [v]
         for s in ("gate", "staged", "booted"):
             row.append("Y" if os.path.exists(marker_path(v, s)) else "-")
         row.append(artifact_id(v) or "?")
-        print("variant  %-12s gate:%s staged:%s booted:%s  id=%s" % tuple(row))
+        derived = "derive" if os.path.exists(os.path.join(BUILD, v + ".report")) else "hand  "
+        print("variant  %-12s %s gate:%s staged:%s booted:%s  id=%s" % (row[0], derived, *row[1:]))
+    if not seen:
+        print("no built variants (build/ empty): make <variant> for derive.py trees, "
+              "make build/<v>.gate for a hand-authored dtb/msr1-<v>.dts")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status").set_defaults(fn=cmd_status)
-    p = sub.add_parser("stage"); p.add_argument("--variant", required=True, choices=VARIANTS)
+    p = sub.add_parser("stage"); p.add_argument("--variant", required=True)
     p.set_defaults(fn=cmd_stage)
-    p = sub.add_parser("boot-check"); p.add_argument("--variant", required=True, choices=VARIANTS)
+    p = sub.add_parser("boot-check"); p.add_argument("--variant", required=True)
     p.set_defaults(fn=cmd_boot_check)
     a = ap.parse_args()
     a.fn(a)

@@ -29,7 +29,7 @@ page. Cross-checked against the read-only fleet card `R1.md`; verify before acti
   module_blacklist=mali_kbase systemd.unit=multi-user.target`) · `5` TEST (`SKY1-MSR1-TEST.DTB`,
   `panic=20`). Every DT entry boots `efi=runtime`, so `efibootmgr` works from NORMAL.
   **NORMAL is the frozen known-good (operator rule):** tooling writes only the TEST slot
-  (`/root/msr1/tools/msr1-dt-deploy.py` — verbs `status`/`stage`/`boot-check`); promotion to
+  (`tools/msr1-dt-deploy.py` — verbs `status`/`stage`/`boot-check`); promotion to
   PROD/SAFE is a manual operator action only. grubenv / `next_entry` / `grub-reboot` are inert in
   this build — selection is a manual `set default` edit. SAFE/RECOVERY are file-verified, not
   boot-proven. Canonical map and rules: [`platform/boot-chain.md`](platform/boot-chain.md).
@@ -64,8 +64,23 @@ page. Cross-checked against the read-only fleet card `R1.md`; verify before acti
 
 ## Repo hygiene
 
-`temp/` is purged; PMCF doc refs point at `firmware/`; the bench harness lives in `bench/`;
-the DT path is `tools/msr1-dt-patch.py` (FIXES + provenance) → `tools/msr1-dt-build.sh check|try`, whose
-gate is semantic diff + `reg_format=0` + reserved-memory parity, and slot writes go only through
-`tools/msr1-dt-deploy.py` (TEST slot only; promotion is manual operator action). No diary/log files
-are kept; history lives in `FACTS.md` and `firmware/FLASH-HISTORY.md`.
+`temp/` is purged; PMCF doc refs point at `firmware/`; the bench harness lives in `bench/`.
+
+**The DT path, as the code actually is** (the entry point is the root `Makefile`; an earlier
+revision of this file named a script called `msr1-dt-build.sh` with `check`/`try` verbs — that
+script **has never existed**, do not go looking for it):
+
+| stage | what runs | gate |
+|---|---|---|
+| factory → master | `tools/msr1-dt-patch.py` (FIXES table + provenance per fix) | idempotent, fails loudly on a non-matching fix |
+| master → variant | `dtb/derive.py --variant identity\|cache\|opp-capped\|full` | invariants + the `msr1-dtb-id` stamp |
+| variant → artifact | `dtc` (make rule) | log captured per variant |
+| artifact → gated | `dtb/gate.py` | dtc-error, `reg_format` (= 0 for master-derived, **must not grow** vs `--base-log` for hand trees), no new warning classes, stamp/id agreement, cpu grouping by L1 size, capacity, SCMI domains, OPP consistency, cache topology vs `--cache-model hw\|pptt`, `memreserve-parity` vs `--base-dts` |
+| gated → ESP | `tools/msr1-dt-deploy.py stage --variant V` (any variant with a `build/V.{gate,dtb,id}` triple, hand trees included) | writes `SKY1-MSR1-TEST.DTB` and nothing else, md5 read back |
+| ESP → boot | **manual** `set default=5` in `GRUB.CFG` (no grubenv in this build, so no one-shot); `make select-note-V` prints the sequence | `boot-check` proves *which* blob ran from `/proc/device-tree/msr1-dtb-id` |
+| semantic diff | `make delta-V` → `tools/dtb-delta.py` vs the bootable production blob | fails on anything not in `dtb/delta-allow.txt` |
+
+Promotion to PROD/SAFE is a manual operator action; no tool has a `promote` verb (the `Makefile`
+targets that appeared to offer `arm`/`probe`/`promote`/`disarm`/`revert` called subcommands that
+were never implemented and have been deleted). No diary/log files are kept; history lives in
+`FACTS.md` and `firmware/FLASH-HISTORY.md`.

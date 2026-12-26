@@ -185,10 +185,15 @@ stage-%: $(BUILD)/%.staged
 # They are deleted rather than stubbed; the manual edit is printed instead so the correct sequence is
 # never remembered from a chat log. (docs/platform/boot-chain.md sec.5 is the canonical rule.)
 select-note-%:
-	@echo "MANUAL, by the operator, in a fsck-gated ESP window - no tool does this:"
-	@echo "  1. GRUB/GRUB.CFG: set default=5           (TEST slot = SKY1-MSR1-TEST.DTB)"
-	@echo "  2. reboot, then on the board: make boot-check-$*   (proves WHICH blob ran)"
-	@echo "  3. GRUB/GRUB.CFG: set default=0           (back to NORMAL - do not leave it)"
+	@echo "BOOT THE CANDIDATE ONCE. Do NOT edit 'set default': it is permanent in this GRUB build and"
+	@echo "panic= reboots into the SAME default, so an unproven tree there loops the board until a"
+	@echo "person intervenes (measured 2026-12-26; docs/platform/recovery-runbook.md Rung 1)."
+	@echo "  1. sudo kexec --load /Image --initrd=/initrd.img-<v> --dtb=build/$*.dtb \\"
+	@echo "       --command-line=\"<entry-0 args> panic=10\"  ;  sudo kexec -e"
+	@echo "     (self-reverting: a panic reboots into GRUB default=0 = NORMAL). Prove kexec with a"
+	@echo "     known-good tree as a control run before trusting it on a candidate."
+	@echo "  2. or a person picks entry 5 at the console - required if the tree dies before ramoops."
+	@echo "  then, on the board: make boot-check-$*   (proves WHICH blob ran)"
 	@echo "Staged artifact: build/$*.staged ; expected id: $$(cat $(BUILD)/$*.id 2>/dev/null || echo '?')"
 boot-check-%:
 	$(PY) $(DEPLOY) boot-check --variant $*

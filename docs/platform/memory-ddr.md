@@ -109,9 +109,25 @@ blob, which is exactly why the hand-tree rule caps them at the baseline instead 
 not the file name: `--variant cache` selects "this tree claims a cache topology" (`gate.py:270`) and
 `--cache-model hw` selects the CLIDR truth (`cpu-cache.md` §5); passing `--variant msr1-c8` instead asks
 for a cache-free tree and fails `cache-absent` on c8's cache nodes, which would be a measurement of the
-wrong question. Staged: `SKY1-MSR1-TEST.DTB` md5 `b0d3b2ebdade953369f482c649f1870d` (TEST only —
-`boot-chain.md`). `gate.py` does **not** assert the memory spans for other slots — `c5` and `c7` still
-carry the 4 GiB node, and a frozen artifact cannot be fixed by a gate.
+wrong question. Staged to TEST (`SKY1-MSR1-TEST.DTB` md5 `b0d3b2ebdade953369f482c649f1870d`) and
+**booted once — it is not deployable as written**: the board died before `printk: console
+[ramoops-1] enabled` (~0.02 s), so it left no log anywhere and looped until the operator broke the
+loop by hand ([`recovery-runbook.md`](recovery-runbook.md) Rung 1). `gate.py` passing a compile is not
+a deployability result.
+
+Two things that follow from that, both structural rather than cosmetic. **(1) `c8` is three changes at
+once** — hardware cache topology, the binding fixes, and the memory spans — so a failure it produces
+cannot be attributed. The next artifact is one delta at a time: `msr1-c9.dts` = the *booted* `c5`
+plus the memory node alone, booted once by `kexec --dtb` (self-reverting, so a bad tree returns to
+NORMAL by construction); `c8`'s cache/binding changes are gated behind it. **(2) The span list itself
+is derived from the wrong source.** §2's ranges are the *post-reservation* `System RAM` map, so they
+omit `0x80000000-0x84ffffff` entirely — real RAM that the vendor node covers and that
+`/reserved-memory` exists to carve piece by piece (the PROD tree carves `0x82500000+0xb00000` there,
+among others). A DT-only consumer handed my spans loses that RAM outright instead of getting RAM with
+carve-outs, which is the same class of defect §3 exists to fix, in the opposite direction. The correct
+cells are the real RAM extents with the holes left to `reserved-memory`, not `System RAM` fragments.
+`gate.py` does **not** assert the memory spans for other slots — `c5` and `c7` still carry the 4 GiB
+node, and a frozen artifact cannot be fixed by a gate.
 **Re-read `/proc/iomem` after any firmware or kernel change before touching these cells** — the low
 ranges move with the UEFI layout, the 32 GiB upper bank does not.
 

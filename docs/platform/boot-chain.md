@@ -146,14 +146,23 @@ Rules that do not change:
   `dtc -I dtb -O dts -q <file> | grep -a -B3 "ranges = <0x1000000"`.
   `SKY1-EVB-PROBE.DTB` = NICFIX plus five more nodes disabled and the HDA compatible widened to
   `"cix,sky1-ipbloq-hda\0ipbloq,hda"` (36 diff lines).
-- **Iteration happens in the TEST entry, selected by a manual `set default=5` edit inside a
-  maintenance window — never by a flag file the booted OS deletes.** A flag file cannot survive a
-  panic: a kernel that dies before systemd never runs the deleter, so the dead tree is re-selected
-  on every following boot and only a physical intervention ends it. That loop cost a recovery boot
-  on 2026-12-22. The TEST entry carries `panic=20`, so an oops reboots on its own into the untouched
-  NORMAL default; the `set default=5` edit is undone (back to `0`) once the boot-check is done.
-  The firmware's `BootNext` is the one genuinely self-consuming mechanism
-  (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` §2) — reachable from NORMAL (efivars live).
+- **Iteration happens in the TEST entry, and `set default` is never pointed at it unattended.** The
+  reasoning that made it look safe — `panic=20` reboots the box, so a failed tree returns to NORMAL —
+  is false: `panic=` reboots into the *same* persistent default, and `grubenv`/`next_entry` is inert
+  here (no `load_env` block), so `set default=5` re-selects the dead tree forever. Measured
+  2026-12-26: an unattended `set default=5` with a tree that dies early produced an infinite loop with
+  **no log anywhere** (the tree died before `printk: console [ramoops-1] enabled` at ~0.02 s, so the
+  640 KiB `cix_ramoops@83d00000` region stayed empty, and the wired NIC never answers on a boot that
+  dies before it). Only a person catching the 4-second menu ends it. A flag file the OS deletes is
+  likewise useless (same reason), which cost a recovery boot on 2026-12-22.
+  Boot a candidate **once**, through a path that cannot persist: `kexec --dtb=<tree>
+  --command-line="… panic=10 …"` from the running kernel self-reverts by construction (a panic reboots
+  to `default=0`), or a person selects the TEST entry at the console. `BootNext` is the other genuinely
+  self-consuming mechanism on paper and is **UNPROVEN on this firmware**: writing `BootNext=3` then
+  cold-rebooting left the menu on `default=0` (`efibootmgr` reports `BootNext` only if it exists, and
+  it was gone with no observed effect). Do not plan a recovery around it
+  (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` §2-§3 — E13 is a single successful pass, not a proof).
+  Procedure and the evidence: [`recovery-runbook.md`](recovery-runbook.md) Rung 1.
 - **Validate a device tree against the DTB the board actually boots**, not the factory blob:
   `dtc -I dtb -O dts <the file the entry names>` and `tools/msr1-dt-diff.py` against your build.
   `/chosen` `bootargs`, `kaslr-seed` and `linux,uefi-*` are injected by the bootloader, so they show up
@@ -170,9 +179,9 @@ root=PARTUUID=9b09cd6c-… rootwait rw` (test entries append `panic=20`).
   Default 0. Every DT entry is `efi=runtime`; only the ACPI entry stays noruntime.
 * **NORMAL is the frozen known-good (operator rule 2026-12-24).** No tool or agent writes
   `SKY1-MSR1-PROD.DTB`, `SKY1-MSR1-SAFE.DTB`, `GRUB.CFG`, `/Image.safe`, or the vendor
-  `SKY1-MSR1.DTB`. Iterating a DTB means: stage to TEST, select it with `set default=5` (manual
-  edit; back to 0 when done), boot-check, report. Promoting a proven blob to PROD/SAFE is a
-  manual operator action. Read the live boot blob: `md5sum /mnt/esp/SKY1-MSR1-PROD.DTB`
+  `SKY1-MSR1.DTB`. Iterating a DTB means: stage to TEST, boot it once by `kexec` or by hand at the
+  console (never by moving `set default`), boot-check, report. Promoting a proven blob to PROD/SAFE is
+  a manual operator action. Read the live boot blob: `md5sum /mnt/esp/SKY1-MSR1-PROD.DTB`
   (currently `73cd00b8…` = `msr1-c5-pptt12`).
 * **Read the ESP before writing the ESP.** The ESP is not in fstab; it mounts only inside an
   explicit maintenance window (fsck.vfat -n gate → rw → temp+rename+md5 → clean umount → fsck

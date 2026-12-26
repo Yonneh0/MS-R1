@@ -30,20 +30,27 @@ the steps.
   necessarily boot in the order printed, so treat a recorded `BootOrder` as stale after any
   recovery flash.
 
-## Rung 0b — one-shot boot: `BootNext` → UEFI Shell
-Reachable from NORMAL (efivars mount live). `Boot0003` (shell) sits inside `BootOrder` ahead of
-NVMe, so after `BootNext` is consumed the fallback can park the board at the shell: **stage a
-CR-stripped, md5-verified `startup.nsh` before arming** (never PowerShell-generated — E11), and
-delete it the moment the pass completes (`firmware/APPLY-ONE-SHOT-UEFI-SHELL.md` §3, §6). An armed
-`BootNext` is also consumed by anyone else's reboot.
+## Rung 0b — one-shot boot: `BootNext` → UEFI Shell — **UNPROVEN on this firmware, not a fallback**
+
+The documented claim is that firmware clears `BootNext` after one attempt, making it the one
+self-consuming route. **It has never been proven to work here.** The only write + cold-reboot cycle
+on record ended with GRUB on `default=0` and no sign the override ran, and `efibootmgr` prints
+`BootNext` only when it exists — so an absent line after reboot is not evidence of consumption.
+Nothing on this machine may depend on it. Read-only state: `mount -t efivarfs efivarfs
+/sys/firmware/efi/efivars` then `ls /sys/firmware/efi/efivars/ | grep -i bootnext`, `efibootmgr -v`.
+
+Two hazards that remain true regardless: `Boot0003` (shell) sits inside `BootOrder` ahead of NVMe, so
+if a shell boot ever does happen the board parks there unless a **CR-stripped, md5-verified**
+`startup.nsh` is staged first (never PowerShell-generated — E11) and deleted the moment the pass
+completes; and an armed `BootNext` is consumed by *anyone's* reboot, including an unrelated crash.
 
 ```sh
 efibootmgr -v                    # find the shell number; confirm the '*' (else efibootmgr -b 0003 -a)
-efibootmgr -n 0003 && sync && reboot
+efibootmgr -n 0003 && sync && reboot   # UNPROVEN here: never confirmed to take effect
 ```
 
-Firmware clears `BootNext` after one attempt. Verify the experiment actually ran from `dmesg`, not
-from `/proc/cmdline` alone.
+Verify the experiment actually ran from `dmesg` (or the DT stamp — `/proc/device-tree/msr1-dtb-id`),
+never from `/proc/cmdline` alone: a line in the cmdline proves only that something passed it there.
 
 ## Rung 0c — prefer no reboot
 Look for a runtime knob before arming a reboot. IOMMU default domain is live-changeable:
@@ -59,7 +66,9 @@ so a runtime negative is weaker evidence than a boot-parameter negative.
    timestamped `GRUB.CFG.bak-*` beside the target → tmp+rename with md5 read-back → `sync` →
    `umount` → fsck again. No helper tools exist on this board.
 3. **`efibootmgr -n 0002 && sync && reboot`.** Do not reorder `BootOrder`, do not edit `GRUB.CFG`.
-   Firmware clears `BootNext` after the attempt, so the next boot is the normal one either way.
+   The "firmware clears it, so the next boot is normal either way" property is **assumed, not proven**
+   (see Rung 0b) — `kexec --command-line=…` from the running kernel is the verified-by-construction
+   alternative for a one-shot kernel-parameter experiment.
 4. Verify the experiment actually ran before believing its result (e.g. for an IOMMU test:
    `dmesg | grep "Default domain type"` must read `Identity`, not merely `/proc/cmdline` showing the
    parameter).
@@ -74,11 +83,27 @@ so a runtime negative is weaker evidence than a boot-parameter negative.
 - An unproven default boot entry is **indistinguishable from a dead board over SSH**.
 - Backup before ANY ESP edit: `cp GRUB.CFG GRUB.CFG.bak-<stamp>` beside the live file; backups accumulate and are never auto-pruned. `file_write` clears exec bits → `chmod 755`.
 
-## Rung 1 — bad boot self-reverts
-`set default=0` is never pointed at an untested tree; the TEST entry carries `panic=20`, so a
-failed experiment reboots on its own into the untouched NORMAL default. Power-cycle once
-(remember: after AC loss the EC will NOT auto-start the SoC unless the power key is pressed or the
-internal auto-power-on switch is ON).
+## Rung 1 — a bad boot does NOT self-revert; make it self-revert yourself
+
+Measured 2026-12-26 after this was gotten wrong: pointing `set default` at the TEST entry and
+rebooting unattended put the box in an **infinite boot loop**. `panic=20` reboots the machine; it
+does not change GRUB's default, and `next_entry`/`grubenv` is inert in this build (no `load_env`
+block). Nothing ends it but a person catching the 4-second menu and picking `0 MSR1 NORMAL`: a tree
+that dies early never brings up `enP2p1s0`, so the box is silent on `10.255.0.2` while alive, and
+it also dies before `printk: console [ramoops-1] enabled` (~0.02 s), so it leaves **no log at all** —
+`/sys/fs/pstore/` on the next NORMAL boot was empty.
+
+So `default` is the known-good policy and stays `0`. Boot a candidate exactly once, by a route that
+cannot persist:
+
+| boot a tree once | safe unattended | needs |
+|---|---|---|
+| `kexec --dtb=<tree> --command-line="… panic=10 …"` from the running kernel | **yes** — a panic reboots into GRUB `default=0`, so it self-reverts by construction | prove kexec works on this SoC with a **known-good** tree as a control run first |
+| a person picks entry 5 at the console | only with someone at the box | operator present; a monitor, because a pre-ramoops panic is visible nowhere else |
+| `set default=5` | **no** | do not use it. If it ever is, revert it inside the same window, before anything else |
+
+Power-cycle notes still apply: after AC loss the EC will NOT auto-start the SoC unless the power key
+is pressed or the internal auto-power-on switch is ON.
 
 ## Rung 2 — EFI shell manual boot
 The firmware has a built-in UEFI Shell in the boot order. From it:

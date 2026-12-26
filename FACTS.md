@@ -222,7 +222,8 @@ while the dock link trains — absent link ⇒ no `c*` devices at all.
   auto-power after AC loss (someone presses the button).
 - Kernel: vendor 6.6.10-cix-build-generic on Debian 12. Vendor updates are NOT coming (CIX
   won't support MGP1WSB boards; intel-audit bios#1).
-- Board work root on disk: `/root/msr1/` (never the home root); models sha-verified.
+- Board work lives under `/usr/src/` (DT pipeline `/usr/src/msr1`, bench `/usr/src/msr1-bench`); never
+  the home root, never `/tmp`; models sha-verified.
 - ESP policy: the ESP is not in fstab and is normally unmounted; every write goes through an explicit
   maintenance window (`fsck.vfat -n` gate → rw → tmp+rename + md5 read-back → umount → fsck), rules in
   `docs/platform/boot-chain.md` §5. The `msr1-esp-rw/-ro/-stage/-check` tools and

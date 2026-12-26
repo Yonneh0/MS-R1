@@ -296,12 +296,18 @@ caller not established — do **not** treat as benign · `OUT-OF-SCOPE` not ours
   The DT side is correct and needs nothing: the cpu nodes carry `clocks = <&scmi_dvfs N>`, so the
   `clocks` branch would resolve given a non-NULL `fwnode`. `dtb/sky1-msr1.dts:112-113` already
   documents this as "the 6.6.10 register_cpu() fwnode == NULL bug that breaks arm-scmi-cpufreq".
-- **What it costs — the board's largest functional defect, not a log-noise item.** No CPU frequency
-  scaling at all: no `/sys/devices/system/cpu/cpu*/cpufreq/` tree, no `scaling_driver`, no
-  governors, silicon held at firmware boot frequency with no OS control. It also kills
-  frequency-based thermal mitigation, because a CPU cooling device exists only once that CPU's
-  cpufreq policy registers — so the five zones' `cooling-maps` (`dtb/sky1-msr1.dts:5351-5362`, plus
-  `:5478,5517,5556,5595`) have nothing to bind to. (Which CPUs those maps name varies by
+- **What it costs on the vendor path — everything, which is why `msr1-scmi-cpufreq` exists.** With the
+  in-tree `arm-scmi-cpufreq` failing `-19` there is no CPU frequency scaling: no
+  `/sys/devices/system/cpu/cpu*/cpufreq/` tree, no `scaling_driver`, no governors, silicon held at
+  firmware boot frequency with no OS control. It also kills frequency-based thermal mitigation, because
+  a CPU cooling device exists only once that CPU's cpufreq policy registers — so the five zones'
+  `cooling-maps` (`dtb/sky1-msr1.dts:5351-5362`, plus `:5478,5517,5556,5595`) have nothing to bind
+  to. That is the defect this line records, and it is worked around in service: `msr1-scmi-cpufreq`
+  supplies the missing `fwnode`, **five policies are bound** (`ls /sys/devices/system/cpu/cpufreq/` →
+  `policy0 policy1 policy5 policy7 policy9`, `scaling_driver` → `msr1-scmi`), and each CPU zone now
+  reports six cooling devices (`gpu0/gpu1` keep theirs too). Read it live before repeating any
+  "no cpufreq on this box" sentence — that describes the factory posture, not this machine.
+  (Which CPUs those maps name varies by
   generation: factory aimed `cpu-b0/b1/m0/m1` at cpu4/6/8/10, `sky1-msr1.dts` re-points them at the
   policy primaries — `dtb/AUDIT-master-regressions.md:71-102`. The dependency on cpufreq is the
   same either way, and it is why a fan-only fix is not enough:

@@ -22,8 +22,11 @@ The contract (operator rules, 2026-12-24):
     no code path that writes PROD, SAFE, the vendor SKY1-MSR1.DTB, GRUB.CFG, /Image or
     /Image.safe. Moving PROD/SAFE to a proven TEST blob is a manual operator action, done by
     hand in an ESP window with md5 verification.
-  * TEST is selected for a boot by editing `set default=5` in GRUB.CFG (permanent until changed;
-    this tool never edits GRUB.CFG; there is no flag file and no grubenv on this board).
+  * Booting TEST is NOT a config change. `set default` is permanent in this GRUB build (no
+    load_env/grubenv) and `panic=` reboots into the same default, so pointing default at an unproven
+    tree loops the board until a person intervenes -- measured 2026-12-26. Boot the staged blob ONCE
+    with `kexec --dtb` from the running kernel (self-reverting: a panic returns to default=0), or have
+    a person pick entry 5 at the console. This tool never edits GRUB.CFG and has no select verb.
   * Every write is read back and compared; a tool's own success text is not evidence.
   * ESP writes happen only inside a fsck-gated mount window and the ESP is left unmounted.
 """
@@ -205,8 +208,11 @@ def cmd_stage(a):
     json.dump({"id": vid, "artifact_md5": md5, "slot_md5": md5, "ts": now()},
               open(marker_path(a.variant, "staged"), "w"), indent=1)
     print("STAGED  %s -> %s  md5=%s  id=%s" % (dtb, SLOT_TEST, md5, vid))
-    print("NEXT    select TEST for one boot: edit `set default=5` in GRUB.CFG (manual edit), reboot,")
-    print("        then: %s boot-check --variant %s" % (os.path.basename(sys.argv[0]), a.variant))
+    print("NEXT    boot it ONCE; do NOT move `set default` (permanent here, so a bad tree loops):")
+    print("          kexec --load /Image --initrd=/initrd.img-<v> --dtb=%s \\\\" % dtb)
+    print("                --command-line=\"<entry-0 args> panic=10\"  then  kexec -e")
+    print("        (or a person selects entry 5 at the console). Then:")
+    print("          %s boot-check --variant %s" % (os.path.basename(sys.argv[0]), a.variant))
 
 
 def cmd_boot_check(a):

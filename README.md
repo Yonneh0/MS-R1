@@ -7,9 +7,11 @@ file `C:\Projects\docs\hardware\R1.md`.
 ## What R1 is
 
 A production arm64 mini-PC — **not a development board**. CIX **CP8180** ("Sky1"): 8×A720 + 4×A520,
-SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, NPU (idle; upstream driver broken),
-2×RTL8127 10GbE, an OCuLink slot wired as PCIe PRC0, ARM SystemReady UEFI. Work root on R1 is
-`/root/msr1/`. Call the machine **R1** — never "the board".
+SVE2/SVEi8mm/BF16/I8MM on all cores, Mali CIXH5000 iGPU, Zhouyi NPU (`/dev/aipu`, out-of-tree KMD; it
+executes jobs — no defensible peak published by us yet, `docs/platform/npu-zhouyi.md`),
+2×RTL8127 10GbE, an OCuLink slot wired as PCIe PRC0, ARM SystemReady UEFI. Durable work homes live
+under `/usr/src/` (`msr1` = the DT pipeline, `msr1-bench`, `msr1-clidr`, `msr1-npucap`,
+`linux-6.18.71`, `aipu-*`); `/root` holds nothing but backups. Call the machine **R1** — never "the board".
 
 ## Current state — read live state, not prose
 
